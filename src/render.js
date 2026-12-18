@@ -1,4 +1,5 @@
 import { clamp, cross, diff, dot, identity, look, mix, mul, ortho, perspective, smooth, unit } from './math.js'
+import { frustum, groupBounds, drawRanges } from './frustum.js'
 import { STRIDE, textures } from './mesh.js'
 import { backing, backupView } from './reverse.js'
 import { mirrorViews } from './mirrors.js'
@@ -312,6 +313,7 @@ export class Renderer {
     const short=!dynamic && mesh.n<=65535
     const indices=short?new Uint16Array(input):input
     gpu.indexType=short?g.UNSIGNED_SHORT:g.UNSIGNED_INT
+    gpu.groups=dynamic?null:groupBounds(mesh)
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
     g.bindVertexArray(gpu.vao)
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
@@ -345,12 +347,14 @@ export class Renderer {
     program.vec4('uTime',time,light.warm,light.night,0)
     program.int('uSky',1)
   }
-  draw(items,program,shadow=false) {
-    const g=this.gl
+  draw(items,program,planes,shadow=false) {
+    const g=this.gl,ranges=[]
     let mat=null, tint=null, transparent=false, far=0
     for (const obj of items) {
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
+      drawRanges(planes,mesh,obj.model,ranges)
+      if(!ranges.length)continue
       if (!shadow && !!obj.blend!==transparent) {
         transparent=!transparent
         if (transparent) {
@@ -368,8 +372,12 @@ export class Renderer {
         else program.vec4('uTint',1,1,1,0)
       }
       g.bindVertexArray(mesh.vao)
-      g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
-      this.drawCalls++; this.triangles+=mesh.count/3
+      const bytes=mesh.indexType===g.UNSIGNED_SHORT?2:4
+      for(let i=0;i<ranges.length;i+=2){
+        const count=ranges[i+1]-ranges[i]
+        g.drawElements(g.TRIANGLES,count,mesh.indexType,ranges[i]*bytes)
+        this.drawCalls++; this.triangles+=count/3
+      }
     }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
   }
@@ -411,7 +419,7 @@ export class Renderer {
         const matrix=mul(projection,viewAxes(dir,right,up))
         g.viewport((i%3)*size,Math.floor(i/3)*size,size,size)
         shader.mat('uMatrix',matrix)
-        this.draw(objects.filter(o=>inReflection(o.box,eye,dir)),shader)
+        this.draw(objects.filter(o=>inReflection(o.box,eye,dir)),shader,frustum(matrix,eye))
       }
     }
     if(inside){
@@ -434,7 +442,7 @@ export class Renderer {
         shader.use()
         shader.vec3('uEye',eye)
         shader.mat('uMatrix',matrix)
-        this.draw(objects,shader)
+        this.draw(objects,shader,frustum(matrix,eye))
         g.bindVertexArray(this.empty)
         this.sky.use()
         this.environment(this.sky,time,light)
@@ -478,7 +486,7 @@ export class Renderer {
     this.depth.mat('uMatrix',shadowMatrix)
     this.depth.vec4('uTime',time,light.warm,light.night,0)
     this.depth.int('uTexture',0)
-    this.draw(items,this.depth,true)
+    this.draw(items,this.depth,frustum(shadowMatrix),true)
     g.disable(g.POLYGON_OFFSET_FILL)
 
     g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
@@ -523,12 +531,13 @@ export class Renderer {
     const glow=this.lights.prepare(this.scene,items,camera,car,light.night,right,up,time)
     if(glow)transparent.push(glow)
     const opaque=items.filter(it=>!it.blend)
-    this.draw(opaque,this.scene)
+    const planes=frustum(matrix,eye)
+    this.draw(opaque,this.scene,planes)
     if(camera.room?.polished){
       const reflect=new Float32Array(this.id)
       reflect[5]=-1
       reflect[13]=2*camera.room.y
-      this.draw(opaque.filter(o=>!o.hidden).map(o=>({...o,model:o.model?mul(reflect,o.model):reflect})),this.scene)
+      this.draw(opaque.filter(o=>!o.hidden).map(o=>({...o,model:o.model?mul(reflect,o.model):reflect})),this.scene,planes)
     }
     g.bindVertexArray(this.empty)
     this.sky.use()
@@ -538,7 +547,7 @@ export class Renderer {
     this.sky.vec3('uUp',up.map(v=>v*tan))
     g.drawArrays(g.TRIANGLES,0,3)
     this.scene.use()
-    this.draw(transparent,this.scene)
+    this.draw(transparent,this.scene,planes)
     g.disable(g.DEPTH_TEST)
 
     g.bindFramebuffer(g.FRAMEBUFFER,null)
