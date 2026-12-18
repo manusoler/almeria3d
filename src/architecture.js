@@ -12,12 +12,13 @@ export function fit(city,x,z,w,d,yaw=0) {
 }
 export function fitMesh(m,x,y,z,s){
   if(s===1)return
-  for(let i=0;i<m.n;i++){
-    const k=i*7
-    m.floats[k]=x+(m.floats[k]-x)*s
-    m.floats[k+1]=y+(m.floats[k+1]-y)*s
-    m.floats[k+2]=z+(m.floats[k+2]-z)*s
-  }
+  m.edit(0,(data,start,end)=>{
+    for(let k=start*7;k<end*7;k+=7){
+      data[k]=x+(data[k]-x)*s
+      data[k+1]=y+(data[k+1]-y)*s
+      data[k+2]=z+(data[k+2]-z)*s
+    }
+  })
 }
 export function masonry(m,x,y,z,w,h,d,c,mat=M.stone,scale=6) {
   const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2

@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, offset, random, nearest, heading, distance } from './math.js'
 import { fitMesh } from './architecture.js'
 
@@ -67,7 +68,7 @@ function fountain(world){
     const site=city.site(x,z,21.6*s,21.6*s,0,city.map.source==='local'?0:5)
     if(!site && city.map.source!=='local')continue
     const [u,v]=site||[x,z],y=city.land.base(u,v)
-    const m=new Mesh()
+    const m=new LandmarkMesh()
     m.at(pose(u,y,v,Math.PI-.316),()=>sculpture(m))
     fitMesh(m,u,y,v,s)
     city.prop('wall',u,v,0,10.83*s,.595)
@@ -93,7 +94,7 @@ function pergola(m){
   m.box(0,.753,1.237,8.31,.511,.197,edge,marble)
 }
 function gardens(world){
-  const {city}=world, m=new Mesh(),rng=random(259)
+  const {city}=world, m=new LandmarkMesh(),rng=random(259)
   const line=city.map.roads.find(r=>r.name==='Paseo del Parque Viejo')
   if(!line)return
   for(let i=1;i<line.points.length;i++){

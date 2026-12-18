@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { offset, pose, random } from './math.js'
 
@@ -33,7 +34,7 @@ export function parkingStands(world,trolleys){
       const [x,z]=xy(u,v)
       return [x,base(x,z)+h,z]
     }
-    const m=new Mesh(8432),letter=String.fromCharCode(65+index)
+    const m=new LandmarkMesh(),letter=String.fromCharCode(65+index)
     const center=index===3
     const mid=[(x0+x1)*.5,z0+(x1-x0)*.025]
     const strip=(u1,v1,u2,v2,c,h=-.032,mat=M.stripe)=>{

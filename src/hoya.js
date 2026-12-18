@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, along, distance, offset, TAU } from './math.js'
 import { agave } from './nature.js'
 
@@ -67,7 +68,7 @@ function orchard(m,city,x,z,r){
   }
 }
 export function hoya(world){
-  const {city}=world,m=new Mesh(8192),r=random(2023)
+  const {city}=world,m=new LandmarkMesh(),r=random(2023)
   pool(m,city,-532,-174,7.8,4.6,-.21)
   pool(m,city,-509,-196,7.8,3.54,.222)
   for(const [a,b,water] of [

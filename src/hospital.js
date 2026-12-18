@@ -1,5 +1,6 @@
 import { ambulance } from './ambulancia.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose } from './math.js'
 import { forecourt } from './forecourt.js'
 import { framed, frontage, prism } from './facade.js'
@@ -395,7 +396,7 @@ function urgentCare(site){
 
 function mobileUnits(site){
   const {p,h,x,z,y,m,world}=site
-  const shade=new Mesh(32)
+  const shade=new LandmarkMesh()
   for(const [u,v,a,plate,id] of [[35.483,60.152,Math.PI*.5,'4716 NCZ','E 24'],[-113.952,-18.454,0,'5389 NCS','E 27']]){
     const q=(i,j)=>h(...offset([u,v],i,j,a))
     const b=q(0,0)+(u>0?-.067:-.037)

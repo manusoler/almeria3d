@@ -1,7 +1,8 @@
 import { gardensOfDiezmo } from './diezmo.js'
 import { floridoSite, floridoAccess, floridoWing, floridoCourts, floridoPool, frontonShell } from './florido.js'
 import { hallSite, moisesShell, outsideMoises } from './moises.js'
-import { M, Mesh, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { pose, offset } from './math.js'
 import { fitMesh } from './architecture.js'
@@ -150,7 +151,7 @@ export function sportsHall(world,origin,id,moises=false){
   const [x,z,s,a]=site, y=complete?city.land.platform(1539.15,-36.31,41.41,66,.0383,7):city.land.platform(x,z,(W+1)*s,(D+2.76)*s,a,10)
   const wall=(u,v,w,d,h)=>city.solid(...offset([x,z],u*s,v*s,a),w*s,d*s,a,h*s)
   const eave=moises?15.62:12.412,rise=moises?.224:2.836
-  const body=new Mesh(9600), court=new Mesh(24000)
+  const body=new LandmarkMesh(), court=new LandmarkMesh()
   city.courts.push({id:moises?51:44,kind:moises?'volley':'basket',x,z,yaw:a,s,w:25.5,d:16})
   city.halls.push({name:title,x,y,z,w:W*s,d:D*s,h:(rise+eave)*s,cos:Math.cos(a),sin:Math.sin(a),floor:.025,arena:true})
   const matrix=pose(x,y,z,a)
@@ -298,7 +299,7 @@ export function rafael(world){
   if(city.map.source!=='local')return
   precinct(world,[1625,-7,.088],[40,24],[0,0,36,12],/andarax/i,57,fronton)
   precinct(world,[1621,-52,Math.PI*.493],[54,37],[0,0,52.67,35.63],/piscina/i,null,pool)
-  const m=new Mesh(9600)
+  const m=new LandmarkMesh()
   gardens(city,m)
   world.attachLandmark(1551,-151,m,254,623,.451)
 }

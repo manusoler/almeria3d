@@ -1,4 +1,5 @@
-import { M, Mesh, UP, tint } from './mesh.js'
+import { M, UP, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { distance, pose, random, TAU } from './math.js'
 import { alongBeach, localBeach, promenadeOrigin, promenadeV } from './carmen-plan.js'
 import { promenade } from './paseantes.js'
@@ -22,7 +23,7 @@ export const accesses=[-940,-897.2,-831.8,-788.33,-704.11,-619.62,-574.3,-498.61
   409.7,480.7,549.52,575.292,597.84,650.14,696.54,733.37,802.19,834.242,898.617,979.84,1009.43,1048,1112.93]
 
 export function beachBlock(world,start,end,draw,radius=0,range=511,light=.156){
-  const city=world.city,land=city.land,m=new Mesh(8600)
+  const city=world.city,land=city.land,m=new LandmarkMesh()
   const p=localBeach
   const y=(u,v)=>land.base(...p(u,v))
   const ground=(u,v)=>land.height(...p(u,v))-.094

@@ -1,4 +1,4 @@
-import { TAU, area, cross, diff, dot, identity, mul, normal, point, pose, triangulate, unit } from './math.js'
+import { TAU, area, cross, diff, dot, identity, mul, normal, pose, triangulate, unit } from './math.js'
 
 // Material numbers match the texture array and the branches of the scene shader.
 export const M = Object.freeze({
@@ -51,6 +51,7 @@ export class Mesh {
     this.capacity=size
   }
   clear() { this.n=this.count=0 }
+  edit(first,fn){fn(this.floats,first,this.n)}
   data() {
     return {vertices:this.bytes.subarray(0,this.n*STRIDE),indices:this.indices.subarray(0,this.count)}
   }
@@ -65,14 +66,18 @@ export class Mesh {
     if (i>=this.capacity) this.reserve(this.capacity*2)
     let nx=n[0],ny=n[1],nz=n[2]
     const m=this.transform
+    const a=this.floats,b=this.bytes,k=i*7,j=k*4
+    const x=p[0],y=p[1],z=p[2]
     if (m) {
-      p=point(m,p)
+      a[k]=x*m[0]+y*m[4]+z*m[8]+m[12]
+      a[k+1]=x*m[1]+y*m[5]+z*m[9]+m[13]
+      a[k+2]=x*m[2]+y*m[6]+z*m[10]+m[14]
       nx=m[0]*n[0]+m[4]*n[1]+m[8]*n[2]
       ny=m[1]*n[0]+m[5]*n[1]+m[9]*n[2]
       nz=m[2]*n[0]+m[6]*n[1]+m[10]*n[2]
+    }else{
+      a[k]=x; a[k+1]=y; a[k+2]=z
     }
-    const a=this.floats,b=this.bytes,k=i*7,j=k*4
-    a[k]=p[0]; a[k+1]=p[1]; a[k+2]=p[2]
     b[j+12]=Math.round(nx*127); b[j+13]=Math.round(ny*127); b[j+14]=Math.round(nz*127); b[j+15]=mat
     const color=rgb(c)
     b[j+16]=Math.min(255,color[0]*ao); b[j+17]=Math.min(255,color[1]*ao); b[j+18]=Math.min(255,color[2]*ao); b[j+19]=255

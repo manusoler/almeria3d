@@ -1,4 +1,5 @@
-import { M, Mesh, UP, tint } from './mesh.js'
+import { M, UP, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random, seedAt } from './math.js'
 import { plant } from './landscape.js'
 import { prism } from './facade.js'
@@ -6,7 +7,7 @@ import { prism } from './facade.js'
 // Large sites have a constant local frame but the pavement can change
 // height by several metres from one entrance to the next.
 export function forecourt(world,origin,draw,radius,range=846){
-  const {city}=world,[x,z,a]=origin,m=new Mesh(32000),rng=random(seedAt(x,z))
+  const {city}=world,[x,z,a]=origin,m=new LandmarkMesh(),rng=random(seedAt(x,z))
   const y=city.land.base(x,z),p=(u,v)=>offset(origin,u,v,a)
   const h=(u,v)=>city.land.base(...p(u,v))-y
   const on=(u,v,t=0)=>[u,h(u,v)+t,v]

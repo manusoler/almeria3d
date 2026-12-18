@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random } from './math.js'
 import { letters } from './lettering.js'
 import { coveredZones } from './mall-plan.js'
@@ -221,7 +222,7 @@ function outline(site,m){
 export function parkingHall(site){
   const {world,p,city,a}=site
   const [x,z]=p(0,0),{y}=city.land.carPark
-  const m=new Mesh(96000)
+  const m=new LandmarkMesh()
   const count=city.mallParking={cars:0,bays:0}
   m.at(pose(x,y,z,a),()=>{
     // Slabs are closed behind the openings. The ceiling follows the same

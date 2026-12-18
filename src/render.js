@@ -289,7 +289,11 @@ export class Renderer {
     return gpu
   }
   update(gpu,mesh,dynamic=true) {
-    const g=this.gl, {vertices,indices}=mesh.data()
+    const g=this.gl, {vertices,indices:input}=mesh.data()
+    // WebGL 2 reserves the largest index for primitive restart.
+    const short=!dynamic && mesh.n<=65535
+    const indices=short?new Uint16Array(input):input
+    gpu.indexType=short?g.UNSIGNED_SHORT:g.UNSIGNED_INT
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
     g.bindVertexArray(gpu.vao)
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
@@ -346,7 +350,7 @@ export class Renderer {
         else program.vec4('uTint',1,1,1,0)
       }
       g.bindVertexArray(mesh.vao)
-      g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_INT,0)
+      g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
       this.drawCalls++; this.triangles+=mesh.count/3
     }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}

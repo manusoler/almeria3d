@@ -1,4 +1,5 @@
-import { Mesh, M } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, along } from './math.js'
 import { sidewalk } from './city.js'
 import { letters } from './lettering.js'
@@ -17,7 +18,7 @@ function label(m,x,y,z,yaw) {
   })
 }
 function deck(world,e,start,end,signs){
-  const city=world.city,land=city.land,m=new Mesh(8192),road=e.road
+  const city=world.city,land=city.land,m=new LandmarkMesh(),road=e.road
   const w=road.width*.5+sidewalk(road),half=Math.max(w,1.03)
   const d=end-start,n=Math.max(1,Math.ceil(d/2.54))
   const p=(u,v,h=0)=>{

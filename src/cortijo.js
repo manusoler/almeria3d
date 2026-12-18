@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, TAU } from './math.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh } from './architecture.js'
@@ -206,7 +207,7 @@ function garden(m,city,x){
 export function villa(world){
   const {city}=world,site=city.map.source==='local'?[2067,-1310,1,0]:fitPlot(city,2063,-1310,18,14,0,/romero|cine/i)
   if(!site)return
-  const [x,z,s,yaw]=site,y=city.land.base(x,z),m=new Mesh(8192)
+  const [x,z,s,yaw]=site,y=city.land.base(x,z),m=new LandmarkMesh()
   entrance(city,18,[2067,-1310,0],site)
   city.solid(x,z,18*s,14*s,yaw,14*s)
   m.at(pose(x,y,z,yaw),()=>manor(m))

@@ -1,4 +1,5 @@
-import { Mesh, M } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random, TAU } from './math.js'
 import { places } from './almeria.js'
 import { letters } from './lettering.js'
@@ -51,7 +52,7 @@ function fragment(m,r,w,sockets){
 }
 
 export function powderMagazine(world){
-  const {city}=world,m=new Mesh(5600),r=random(774715)
+  const {city}=world,m=new LandmarkMesh(),r=random(774715)
   const position=(u,v)=>{
     const [x,z]=point(u,v)
     return [x,city.land.base(x,z),z]

@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { masonry, arcadeTop } from './architecture.js'
 import { along, distance, heading, offset, pose, random, TAU } from './math.js'
 import { climb } from './fortress-plan.js'
@@ -120,7 +121,7 @@ function belfry(m,city) {
   })
 }
 export function fortress(world) {
-  const {city}=world, m=new Mesh()
+  const {city}=world, m=new LandmarkMesh()
   if(city.survey)hillGates(city,m)
   else gates(city,m)
   belfry(m,city)

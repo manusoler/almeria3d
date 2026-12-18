@@ -1,4 +1,5 @@
-import { Mesh, M, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random } from './math.js'
 import { letters } from './lettering.js'
 
@@ -33,7 +34,7 @@ function stairs(m){
 export function memorial(world){
   const {city}=world,site=city.site(107,851,22.2,21.4,0,9)
   if(!site)return
-  const [x,z]=site,r=random(1999),m=new Mesh(8192),y=city.land.base(x,z)
+  const [x,z]=site,r=random(1999),m=new LandmarkMesh(),y=city.land.base(x,z)
   m.at(pose(x,y,z),()=>stairs(m))
   city.solid(x,z,6.51,2.194,0,4)
   // Two fields of 72 piers minus one at each entrance.

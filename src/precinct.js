@@ -1,4 +1,5 @@
-import { Mesh, M } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose } from './math.js'
 import { entrance, fitPlot } from './plots.js'
 import { fitMesh } from './architecture.js'
@@ -29,7 +30,7 @@ export function precinct(world,origin,footprint,main,pattern,id,draw,options={})
     m.at(pose(u,0,v,angle),fn)
     return true
   }
-  const m=new Mesh(8192)
+  const m=new LandmarkMesh()
   m.at(pose(x,y,z,a),()=>draw({m,city,point,y,s,a,block,step,free,part,tree,local:city.map.source==='local'||!!register,survey:!!register}))
   fitMesh(m,x,y,z,s)
   if(m.n)world.attachLandmark(x,z,m,Math.hypot(width,depth)*s*.54+6,options.distance??588,options.light??.35)

@@ -1,5 +1,6 @@
 import { villa } from './cortijo.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh } from './architecture.js'
 import { pose, TAU, random, offset } from './math.js'
@@ -47,7 +48,7 @@ function butterflies(world) {
   const {city}=world,local=city.map.source==='local'
   const site=local?city.site(8,-223,24,26,0,23):fitPlot(city,8,-223,24,26,0,/mariposas|rapallo/i)
   if(!site)return
-  const [x,z,s=1,yaw=0]=site,m=new Mesh(8192),y=city.land.base(x,z)-.23
+  const [x,z,s=1,yaw=0]=site,m=new LandmarkMesh(),y=city.land.base(x,z)-.23
   if(!local)entrance(city,2,[8,-223,0],site)
   const [a,b]=offset([x,z],0,-2.5,yaw)
   city.solid(...offset([x,z],0,-2.5*s,yaw),23.64*s,20.87*s,yaw,18*s)
@@ -116,7 +117,7 @@ function butterflies(world) {
   world.attachLandmark(x,z,m,56,1310)
 }
 function townHall(world){
-  const m=new Mesh(16400),{city}=world
+  const m=new LandmarkMesh(),{city}=world
   function arcade(cx,cz,count,yaw,main=false,links=[]){
     const registered=city.survey
     let site

@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose,offset } from './math.js'
 import { letters } from './lettering.js'
 import { precinct, sheet, fence } from './precinct.js'
@@ -106,7 +107,7 @@ function changingRooms(site){
 function terrace(world,field,level){
   const {city}=world,{x,z,yaw:a}=field,y=field.y-.036
   const p=(u,v)=>offset([x,z],u,v,a)
-  const m=new Mesh(2600),h=level-y
+  const m=new LandmarkMesh(),h=level-y
   if(h<.5)return
   const edge=-42.58
   const wall=(low,high)=>{
@@ -161,7 +162,7 @@ export function otherMolinosCourts(world){
   add([1794.84,-1066.06,Math.PI*.5+.0488],41.617,22.335,redCourt)
   for(const [x,z,a] of [[1812.08,-1054.26,.0497],[1796.47,-1093.24,Math.PI*.5+.056]]){
     add([x,z,a],10.71,20.78,site=>{
-      const glass=new Mesh(640)
+      const glass=new LandmarkMesh()
       glass.at(pose(x,site.y,z,a),()=>padel(site,0,0,glass,61))
       if(glass.n)world.attachLandmark(x,z,glass,18,278,.117,false,true)
     })

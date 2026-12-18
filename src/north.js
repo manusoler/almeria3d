@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, TAU } from './math.js'
 import { letters } from './lettering.js'
 
@@ -14,7 +15,7 @@ function pane(m,x,y,z,w,h,n){
   for(let i=0;i<=rows;i++)m.box(x,y+h*(i/rows-.5),z+.111,w,.093,.122,metal,M.metal)
 }
 function hospital(world){
-  const city=world.city,x=2048,z=-2490,m=new Mesh()
+  const city=world.city,x=2048,z=-2490,m=new LandmarkMesh()
   const y=city.land.base(x,z+30)
   const rng=random(9147)
   const wing=(u,v,w,h,d,floors,c)=>{
@@ -91,7 +92,7 @@ function hospital(world){
 }
 
 function shoppingCenter(world){
-  const city=world.city,x=2601,z=-2519,y=city.land.base(x,z+43),m=new Mesh()
+  const city=world.city,x=2601,z=-2519,y=city.land.base(x,z+43),m=new LandmarkMesh()
   city.solid(x,z,143,82,0,15.2)
   m.at(pose(x,y,z,0),()=>{
     m.box(0,4.2,0,143,21.6,82,0x67696b,M.plaster)
@@ -148,7 +149,7 @@ function shoppingCenter(world){
   world.attachLandmark(x,z,m,129,1170,.47)
 }
 function rugby(world){
-  const city=world.city,x=1657,z=-2451,m=new Mesh()
+  const city=world.city,x=1657,z=-2451,m=new LandmarkMesh()
   city.courts.push({id:26,kind:'rugby',x,z,w:34,d:59.5,s:1,yaw:0})
   const y=(u,v)=>city.land.base(x+u,z+v)
   const pos=(u,v,h=0)=>[x+u,y(u,v)+h,z+v]
@@ -200,7 +201,7 @@ function rugby(world){
   world.attachLandmark(x,z,m,106,1080,.23)
 }
 function mediterraneo(world){
-  const city=world.city,x=1482,z=-1521,y=city.land.base(x+70,z),m=new Mesh(),rng=random(6511)
+  const city=world.city,x=1482,z=-1521,y=city.land.base(x+70,z),m=new LandmarkMesh(),rng=random(6511)
   const terracotta=0x9f4d36, fascia=0x3e4345
   city.solid(x,z,146,194,0,15.2)
   city.solid(x+74,z+4,2,39,0,17)

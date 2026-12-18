@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { fitPlot,entrance } from './plots.js'
@@ -210,7 +211,7 @@ function stalls(m,street=null,gap=5.04){
 export function pavia(world){
   const {city}=world,{survey}=city
   if(city.map.source!=='local'&&!survey)return
-  const x=survey?-896.13:-896,z=survey?121.91:114,y=city.land.base(x,z),m=new Mesh(24090)
+  const x=survey?-896.13:-896,z=survey?121.91:114,y=city.land.base(x,z),m=new LandmarkMesh()
   const yaw=survey?-1.8345:0,gap=survey?5.59:5.04,pt=(u,v)=>offset([x,z],u,v,yaw)
   if(survey){
     entrance(city,28,[-896,114,0],[x,z,1,yaw])
@@ -283,7 +284,7 @@ export function abastos(world){
   if(scale && (!site || site[2]<scale-.094))site=[122,-38,scale,rotation]
   if(!site)return
   entrance(city,14,[122,-38,rotation],site)
-  const [x,z,s,yaw]=site,y=city.land.base(x,z),outer=new Mesh(8192),inside=new Mesh(16000)
+  const [x,z,s,yaw]=site,y=city.land.base(x,z),outer=new LandmarkMesh(),inside=new LandmarkMesh()
   city.halls.push({name:'Mercado Central',x,y,z,cos:Math.cos(yaw),sin:Math.sin(yaw),w:16*s,d:23*s,h:9*s})
   const solid=(u,v,w,d,h)=>{
     const p=offset([x,z],u*s,v*s,yaw)

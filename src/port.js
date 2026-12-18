@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pick, pose, random } from './math.js'
 import { letters } from './lettering.js'
 
@@ -55,7 +56,7 @@ function terminal(m,w,d,modern){
 
 export function port(world){
   const city=world.city,map=city.map,land=city.land
-  const m=new Mesh(),r=random(315)
+  const m=new LandmarkMesh(),r=random(315)
   // Port service buildings. Retain the footprints of imported warehouses.
   if(map.source==='local'){
     for(const [x,z,w,d,yaw,modern] of [
@@ -66,7 +67,7 @@ export function port(world){
     ]){
       if(!city.site(x,z,w+2,d+2,yaw,0))continue
       city.solid(x,z,w,d,yaw,modern?11:8)
-      const building=new Mesh()
+      const building=new LandmarkMesh()
       building.at(pose(x,land.base(x,z),z,yaw),()=>terminal(building,w,d,modern))
       world.attachLandmark(x,z,building,w*.57,1420,.19)
     }
@@ -75,7 +76,7 @@ export function port(world){
       [-319,713,.57,9,4],[-301,909,.527,4,7],[-573,509,.421,7,4]]) {
       // Only the coloured boxes contribute to the distant silhouette. Resolve
       // corrugations and door bars for the stacks nearest to the player.
-      const detail=new Mesh(),outer=new Mesh()
+      const detail=new LandmarkMesh(),outer=new LandmarkMesh()
       for(let i=0;i<count;i++)for(let j=0;j<rows;j++){
         if(r()>.84)continue
         const [x,z]=offset([x0,z0],(i-(count-1)*.5)*13.41,(j-(rows-1)*.5)*3.48,yaw)
@@ -106,7 +107,7 @@ export function port(world){
 export function platforms(world){
   const {city}=world,land=city.land
   if(city.map.source!=='local')return
-  const m=new Mesh(),angle=-.366
+  const m=new LandmarkMesh(),angle=-.366
   for(const side of [-1,1]){
     const [x,z]=offset([881,539],0,side*7.7,angle)
     m.at(pose(x,land.base(x,z),z,angle),()=>{

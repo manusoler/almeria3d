@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose } from './math.js'
 import { letters } from './lettering.js'
 import { plant } from './landscape.js'
@@ -76,7 +77,7 @@ export function moisesShell(m,doors){
 const stoneTop=0xdedbcf
 
 export function outsideMoises(world,y){
-  const {city}=world,m=new Mesh(9608)
+  const {city}=world,m=new LandmarkMesh()
   const [x,z,,a]=hallSite,p=(u,v)=>offset([x,z],u,v,a)
   const place=city.entrances.get(51)
   Object.assign(place,{access:p(-.51,52.711),face:p(-.125,17.53),pitch:-.178,

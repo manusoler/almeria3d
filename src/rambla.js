@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { mix,offset,pose,TAU } from './math.js'
 
 const blanca=0xf5f1e7,plate=0x9ca7a9,bronze=0x715432,jet=0xb6e5f1
@@ -72,7 +73,7 @@ function sail(m,s){
 }
 
 export function velas(world){
-  const {city}=world,m=new Mesh(),angle=.332
+  const {city}=world,m=new LandmarkMesh(),angle=.332
   fountain(city,m,106,595,2.92,24,true)
   fountain(city,m,78,648,6.11,103)
   for(const side of [-1,1]){

@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, offset, random } from './math.js'
 import { fitMesh, masonry } from './architecture.js'
 import { fitPlot, entrance } from './plots.js'
@@ -74,7 +75,7 @@ function station(world){
   const {city}=world,origin=[679,339,-.492]
   const site=fitPlot(city,679,339,40.2,19.82,origin[2],/autobuses|mercadona/i)
   if(!site)return
-  const [x,z,s,a]=site,y=city.land.base(x,z),m=new Mesh(4000)
+  const [x,z,s,a]=site,y=city.land.base(x,z),m=new LandmarkMesh()
   entrance(city,27,origin,site)
   m.at(pose(x,y,z,a),()=>terminal(m))
   world.clock(x,y+8.12*s,z,9.974*s,a,1.217*s)
@@ -91,7 +92,7 @@ function station(world){
 function fountain(world){
   const {city}=world,x=693,z=373
   if(city.net.surface(x,z,7) || city.buildingAt(x,z,7))return
-  const m=new Mesh(8000),y=city.land.base(x,z),r=random(4137)
+  const m=new LandmarkMesh(),y=city.land.base(x,z),r=random(4137)
   const clear=!city.net.surface(x,z,11)
   const size=clear?1:.64
   m.at(pose(x,y,z),()=>{

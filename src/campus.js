@@ -6,7 +6,8 @@ import { students } from './ual-estudiante.js'
 import { library } from './ual-biblioteca.js'
 import { universityPlaza } from './ual-plaza.js'
 import { mainCollege } from './ual-central.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, TAU, offset } from './math.js'
 import { masonry } from './architecture.js'
 import { letters } from './lettering.js'
@@ -115,7 +116,7 @@ export function campus(world){
       const w=w0*scale,d=d0*scale
       const site=city.site(x0,z0,w+1,d+3,yaw,19)
       if(!site)continue
-      const [x,z]=site,m=new Mesh()
+      const [x,z]=site,m=new LandmarkMesh()
       city.solid(x,z,w,d,yaw,l*4+.56)
       const y=city.land.base(x,z)
       m.at(pose(x,y,z,yaw),()=>building(m,w,d,l,name,v,rng))

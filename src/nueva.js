@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { masonry } from './architecture.js'
 import { fence, precinct, sheet } from './precinct.js'
@@ -103,7 +104,7 @@ export function nueva(world){
   services(world)
   const {city}=world
   if(city.map.source!=='local'&&!city.survey)return
-  const m=new Mesh(6800)
+  const m=new LandmarkMesh()
   if(city.survey)avenueGardens(city,m)
   else neighborhoodPark(city,m)
   fountain(city,m,1006,325,6.109,16)

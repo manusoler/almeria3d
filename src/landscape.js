@@ -1,4 +1,5 @@
-import { M, Mesh, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { len2, offset, pose, random, TAU, seedAt } from './math.js'
 import { agave } from './nature.js'
 import { letters } from './lettering.js'
@@ -74,7 +75,7 @@ export function directionSign(city,m,x,z,a,rows){
 }
 
 export function forecourt(world){
-  const {city}=world,m=new Mesh()
+  const {city}=world,m=new LandmarkMesh()
   for(const [x,z,r] of [[1968,46,15.92],[2014,-348,15.72]]) {
     ovalBed(city,m,x,z,r*.706,r*.706,0,2)
     for(let i=0;i<7;i++){
@@ -111,9 +112,10 @@ export function crown(m,x,y,z,rx,ry,rz,seed=0,paint=0xefe9b6){
   const first=m.n,rand=random(seed)
   m.ellipsoid(x,y,z,rx,ry,rz,paint,M.tree,8,5)
   const u=.18+rand()*.185,v=.153+rand()*.18,du=.431+rand()*.092,dv=.275+rand()*.06
-  for(let i=first*7;i<m.n*7;i+=7){
-    const t=m.floats[i+5]
-    m.floats[i+5]=u+t*du
-    m.floats[i+6]=v+m.floats[i+6]*dv
-  }
+  m.edit(first,(data,start,end)=>{
+    for(let i=start*7;i<end*7;i+=7){
+      data[i+5]=u+data[i+5]*du
+      data[i+6]=v+data[i+6]*dv
+    }
+  })
 }

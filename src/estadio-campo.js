@@ -1,4 +1,5 @@
-import { M, Mesh, UP, tint } from './mesh.js'
+import { M, UP, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { ellipse, sections } from './estadio-piel.js'
 import { offset, pose } from './math.js'
@@ -160,7 +161,7 @@ function video(m,x,z,yaw,height,width){
   })
 }
 export function gameField(m,city,world,x,y,z,a){
-  const glass=new Mesh()
+  const glass=new LandmarkMesh()
   const p=(u,v)=>offset([x,z],u,v,a)
   const solid=(u,v,w,d,h,turn=0)=>city.solid(...p(u,v),w,d,a+turn,h)
   const site={m,glass,city,p,y,a,solid}

@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, seedAt } from './math.js'
 import { forecourt } from './forecourt.js'
 import { prism, frontage } from './facade.js'
@@ -343,7 +344,7 @@ function street(site,base){
 const limits=[0,33.846,70.785,107.694,154.702]
 function residences(site){
   const {m,world,h,p,city,x,z,y,a}=site
-  const g=new Mesh(22500)
+  const g=new LandmarkMesh()
   const base=limits.slice(1).map((right,i)=>baseHeight+h((right+limits[i])/2,0))
   const width=limits.at(-1),center=p(width/2,-depth/2)
   g.at(pose(x,y,z,a),()=>{

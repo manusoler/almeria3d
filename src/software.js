@@ -180,12 +180,12 @@ export class SoftwareRenderer {
   }
   update(gpu,mesh){
     const {vertices,indices}=mesh.data()
-    gpu.bytes=vertices.byteLength+indices.byteLength;gpu.count=indices.length
+    gpu.idx=mesh.n<=65536?new Uint16Array(indices):indices.slice()
+    gpu.bytes=vertices.byteLength+gpu.idx.byteLength;gpu.count=indices.length
     const copy=vertices.slice().buffer
     gpu.v=new Float32Array(copy)
     gpu.s=new Int8Array(copy)
     gpu.c=new Uint8Array(copy)
-    gpu.idx=indices.slice()
     gpu.bounds=batchBounds(gpu.v,gpu.idx)
     const n=vertices.length/STRIDE+2
     if(n>this.flags.length){

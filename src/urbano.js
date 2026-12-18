@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, TAU, random } from './math.js'
 import { masonry, arcadeTop } from './architecture.js'
 import { letters } from './lettering.js'
@@ -80,7 +81,7 @@ export function urbano(world){
   // The documented elements of the square are modelled on the schematic
   // layout. Preserve the actual footprint and centre lines on OSM imports.
   if(city.map.source!=='local')return
-  const m=new Mesh(8600)
+  const m=new LandmarkMesh()
   m.at(pose(x,city.land.base(x,z),z),()=>church(m))
   city.solid(x-.25,z-1.23,18.33,22.74,0,14.4)
   city.solid(x+9.14,z+8.23,4.41,4.6,0,19.37)

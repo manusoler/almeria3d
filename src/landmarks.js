@@ -53,7 +53,8 @@ import { torreCardenas } from './torrecardenas.js'
 import { hospitalDistrict } from './hospital.js'
 import { juanRojas } from './juan-rojas.js'
 import { northDistrict } from './north.js'
-import { M, Mesh, UP, tint } from './mesh.js'
+import { M, UP, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { caves } from './caves.js'
 import { memorial } from './memorial.js'
 import { cable } from './cable.js'
@@ -79,7 +80,7 @@ function shadowSide(m,x,y,z,w,h,depth) {
   m.box(x,y+h*.5,z,w,h,depth,0x382d24,M.rubber)
 }
 function alcazaba(world) {
-  const {city}=world, land=city.land, m=new Mesh(24576)
+  const {city}=world, land=city.land, m=new LandmarkMesh()
   const belt=city.survey?fortBelt:[[-844,-110],[-826,-170],[-774,-194],[-696,-169],[-640,-135],[-569,-122],[-539,-63],[-545,-24],[-592,-10],[-641,-31],[-724,-40],[-782,-79]]
   const material=0xfcebd6
   function tower(x,z,w,h,round=false){
@@ -186,7 +187,7 @@ function alcazaba(world) {
 }
 
 function station(world) {
-  const {city}=world, m=new Mesh(), site=fitPlot(city,704,612,87,16,-.371,/estaci[oó]n|ferrocarril/i)
+  const {city}=world, m=new LandmarkMesh(), site=fitPlot(city,704,612,87,16,-.371,/estaci[oó]n|ferrocarril/i)
   if(!site)return
   const [x,z,scale,yaw]=site
   entrance(city,8,[704,612,-.371],site)
@@ -225,7 +226,7 @@ function station(world) {
 }
 
 function fountains(world) {
-  const m=new Mesh(),land=world.city.land
+  const m=new LandmarkMesh(),land=world.city.land
   for(const [x,z,r] of [[558,-420,8.3],[-93,7,3.11]]) {
     if(world.city.net.surface(x,z,r) || world.city.buildingAt(x,z,r))continue
     const y=land.base(x,z)
@@ -240,7 +241,7 @@ function fountains(world) {
 }
 
 function harbour(world){
-  const m=new Mesh(8192), sea=world.city.land, r=random(173)
+  const m=new LandmarkMesh(), sea=world.city.land, r=random(173)
   for(const [x,z,yaw] of [[-561,935,.45],[-141,1060,.46],[-1097,1052,-1.34]]) {
     if (!sea.water(x,z)) continue
     m.at(pose(x,0,z,yaw),()=>{
@@ -276,7 +277,7 @@ function harbour(world){
     })
   }
   world.attachLandmark(-572,989,m,1000,3080,.26)
-  const boats=new Mesh()
+  const boats=new LandmarkMesh()
   for(let i=0;i<42;i++){
     const x=535+r()*263,z=1119+r()*229
     if(!sea.water(x,z)) continue
@@ -299,7 +300,7 @@ function harbour(world){
 }
 
 function waterfront(world) {
-  const {city}=world, m=new Mesh(13312),r=random(2047)
+  const {city}=world, m=new LandmarkMesh(),r=random(2047)
   const umbrellas=[0xf9ead8,0xeeb15a,0x5ca9bc,0xde765b]
   for(let i=0;i<116;i++){
     const x=971+i*16.5+r()*4

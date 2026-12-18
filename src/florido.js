@@ -1,4 +1,5 @@
-import { Mesh, M } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose } from './math.js'
 import { letters } from './lettering.js'
 import { sheet, precinct, fence } from './precinct.js'
@@ -153,7 +154,7 @@ export function floridoWing(m,wall){
 }
 
 export function floridoPool(world,y,wall){
-  const city=world.city,pool=new Mesh(4900),outside=new Mesh(4500)
+  const city=world.city,pool=new LandmarkMesh(),outside=new LandmarkMesh()
   const [x,z]=point(-72.72,20.44)
   const deck=(u,v,w,d,h)=>wall(u-72.72,v+20.44,w,d,h)
   city.courts.push({id:44,kind:'pool',training:true,x,z,yaw,s:1,w:12.5,d:8.25})
@@ -265,7 +266,7 @@ export function floridoCourts(world){
   // Three transverse courts, plus two in line with Calle Instinción.
   for(const [x,z,a,count] of [[1628.16,-41.876,yaw,3],[1664.36,-70.94,.0383,2]]){
     precinct(world,[x,z,a],[10.61,21.362*count],[0,0,10.61,20.52],/florido/i,null,site=>{
-      const glass=new Mesh(832)
+      const glass=new LandmarkMesh()
       glass.at(pose(x,site.y,z,a),()=>{
         for(let i=0;i<count;i++)padel(site,0,(i-(count-1)*.5)*21.469,glass,44)
       })

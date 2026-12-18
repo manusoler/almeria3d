@@ -1,6 +1,7 @@
 import { promenade } from './paseantes.js'
 import { bicycle } from './bicycle.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, offset, random } from './math.js'
 import { letters } from './lettering.js'
 import { places } from './almeria.js'
@@ -229,7 +230,7 @@ function pavement(m,city,y,trolleys){
 }
 
 export function mediterraneoStore(world,storeSign,trolleys){
-  const city=world.city,m=new Mesh(38000)
+  const city=world.city,m=new LandmarkMesh()
   const y=city.land.platform(...point(-21.741,25.61),83.58,37.41,a,26.55)
   const rng=random(30235)
   const b=point(-21.64,1.4)

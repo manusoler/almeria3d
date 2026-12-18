@@ -2,7 +2,8 @@ import { petrol } from './petrol.js'
 import { parkingGates } from './parking-gates.js'
 import { parkingStands } from './carports.js'
 import { mediterraneoStore } from './mediterraneo-store.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh } from './architecture.js'
 import { pose, random, offset, TAU } from './math.js'
@@ -183,7 +184,7 @@ export function supermarket(world){
     return
   }
   const site=fitPlot(city,x,z,132,107,Math.PI*.5,/carrefour/i)
-  const m=new Mesh(24600)
+  const m=new LandmarkMesh()
   if(site){
     const [a,b,s,yaw]=site,h=city.land.base(...offset([a,b],0,48*s,yaw))-.14
     registerRoom(city,30,site,h,hypermarket(storeSign,trolleys))

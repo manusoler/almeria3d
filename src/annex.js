@@ -1,5 +1,6 @@
 import { athleticsApron, fieldEvents } from './anexo-pruebas.js'
-import { M, Mesh, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { bounds, len2, offset, pose } from './math.js'
 import { pitch } from './stadium.js'
 import { letters } from './lettering.js'
@@ -162,7 +163,7 @@ export function runningTrack(world) {
     const corners=[p(-46,-80),p(46,-80),p(46,80),p(-46,80)]
     if(!city.available(corners,bounds(corners)))return
   }
-  const playing=new Mesh(),panels=new Mesh()
+  const playing=new LandmarkMesh(),panels=new LandmarkMesh()
   playing.at(pose(x,y,z,yaw),()=>{
     athletics(playing,!!world.renderer.gl,city.survey)
     if(city.survey)fieldEvents(playing,city,t)

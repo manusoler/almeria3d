@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, TAU } from './math.js'
 
 const iron=0x744b3f,stone=0xbcb099,grey=0x979994
@@ -26,7 +27,7 @@ function shade(city,m,x,z,y,i){
   if(i%2===0)city.prop('bench',...offset([x,z],0,depth,a),a,.549)
 }
 export function bandstand(world){
-  const {city}=world,m=new Mesh(),x=3021.63,z=1659.76,y=city.land.base(x,z),r=6.159
+  const {city}=world,m=new LandmarkMesh(),x=3021.63,z=1659.76,y=city.land.base(x,z),r=6.159
   const side=r*Math.sqrt(3)/2,step=TAU/6,deck=1.31
   const point=(i,h)=>[Math.sin(i*step)*r,h,Math.cos(i*step)*r]
   const stoneFoot=[]

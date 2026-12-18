@@ -1,4 +1,5 @@
-import { M, Mesh, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, distance, along } from './math.js'
 import { forecourt } from './forecourt.js'
 import { nozzle } from './familias.js'
@@ -150,7 +151,7 @@ function sirenPool(site){
     const c=Math.cos(TAU*j/16),s=Math.sin(TAU*j/16)
     arcJet(m,c*1.704,s*1.704,c*2.822,s*2.822,.69,y,.039)
   }
-  const figure=new Mesh(9600)
+  const figure=new LandmarkMesh()
   figure.at(pose(site.x,site.y,site.z,site.a),()=>bronzeFigure(figure,0,y,0,.127))
   site.world.attachLandmark(site.x,site.z,figure,7,586,1)
   for(const d of [-1,1]){

@@ -1,4 +1,5 @@
-import { M, Mesh, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, TAU, random, len2 } from './math.js'
 import { letters } from './lettering.js'
 import { fitMesh } from './architecture.js'
@@ -66,7 +67,7 @@ function building(world){
   const site=fitPlot(city,alma[0],alma[1],31.14,22.26,alma[2],/espacio alma/i)
   if(!site)return
   entrance(city,39,alma,site)
-  const [x,z,s,a]=site,m=new Mesh(),y=city.land.base(x,z)
+  const [x,z,s,a]=site,m=new LandmarkMesh(),y=city.land.base(x,z)
   m.at(pose(x,y,z,a),()=>balconies(m))
   city.solid(x,z,s*29.66,s*17.81,a,14.2*s)
   for (const dir of [-1,1]) {
@@ -80,7 +81,7 @@ function building(world){
 function fountain(world){
   const {city}=world,site=city.site(...games,22.4,22.4,0,4)
   if(!site)return
-  const [x,z]=site,m=new Mesh(),y=city.land.platform(x,z,10.18,10.18,0,5)
+  const [x,z]=site,m=new LandmarkMesh(),y=city.land.platform(x,z,10.18,10.18,0,5)
   m.at(pose(x,y,z),()=>{
     m.post(0,-.441,0,.62,11.72,0xaa9e91,M.plaster,64,11.383)
     m.post(0,.165,0,.326,11.391,ivory,M.marble,72)
@@ -160,7 +161,7 @@ function booths(world){
   for(const [x,z,a,draw] of [[2445,46,1.37,ticketOffice],[2444,-53,1.772,storeFront]]){
     const p=city.site(x,z,21.37,8.13,a,6)
     if(!p)continue
-    const m=new Mesh(),y=city.land.base(...p)
+    const m=new LandmarkMesh(),y=city.land.base(...p)
     m.at(pose(p[0],y,p[1],a),()=>draw(m))
     city.solid(...p,20.75,7.93,a,4.97)
     if(draw===ticketOffice)for(const side of [-1,1])for(const v of [6.8,11.48]){
@@ -182,7 +183,7 @@ function pavement(city,m,p,q,w,colour,y=-.037){
   }
 }
 function approach(world){
-  const {city}=world,m=new Mesh(),r=random(3076)
+  const {city}=world,m=new LandmarkMesh(),r=random(3076)
   const flag=(x,z,a)=>{
     if(city.collision(x,z,.648) || city.net.surface(x,z,.713))return
     const y=city.land.base(x,z)

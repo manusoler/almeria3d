@@ -1,4 +1,5 @@
-import { Mesh, M, UP } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random, TAU } from './math.js'
 import { fountain } from './rambla.js'
 import { plant } from './landscape.js'
@@ -115,7 +116,7 @@ function pergola(city,m){
 }
 
 export function gardensOfDiezmo(world){
-  const {city}=world,m=new Mesh(8600)
+  const {city}=world,m=new LandmarkMesh()
   pool(city,m)
   walks(city,m)
   pergola(city,m)

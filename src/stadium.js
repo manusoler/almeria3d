@@ -1,6 +1,7 @@
 import { ellipse,sections,lightTower,stadiumSkin,stadiumAccess } from './estadio-piel.js'
 import { gameField } from './estadio-campo.js'
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { bounds, len2, mix, pose, TAU, offset } from './math.js'
 import { letters } from './lettering.js'
 import { entrance as registerGate } from './plots.js'
@@ -207,7 +208,7 @@ function roof(m,i) {
 export function stadium(world){
   const city=world.city, y=city.land.pitchHeight
   const angle=city.stadiumAngle=city.survey?.055:0
-  const {s,gaps}=layout(city), ring=new Mesh(),inside=new Mesh()
+  const {s,gaps}=layout(city), ring=new LandmarkMesh(),inside=new LandmarkMesh()
   const gate=i=>i%24===0 || i%24===23 || gaps.has((i+N)%N)
   registerGate(city,9,[x,z,0],[x,z,s,angle])
   const rise=(city.land.concourse||0)/s

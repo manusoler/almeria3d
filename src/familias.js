@@ -1,5 +1,6 @@
 import { places } from './almeria.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, TAU, random } from './math.js'
 import { arcadeTop,masonry } from './architecture.js'
 import { letters } from './lettering.js'
@@ -19,11 +20,12 @@ export function nozzle(m,x,y,z,h,index,ground){
     const a=2.431*i+index*2
     m.post(x+.084*Math.cos(a),y+h-.218*i,z+.079*Math.sin(a),.073,.022,0xd7eef4,M.fountain,4,.013)
   }
-  for(let i=first;i<m.n;i++){
-    const v=i*7
-    m.floats[v+5]=index
-    m.floats[v+6]=Math.max(0,m.floats[v+1]-ground-y)
-  }
+  m.edit(first,(data,start,end)=>{
+    for(let i=start*7;i<end*7;i+=7){
+      data[i+5]=index
+      data[i+6]=Math.max(0,data[i+1]-ground-y)
+    }
+  })
   m.post(x,y-.018,z,.054,.147,0xace2f5,M.jet,7)
 }
 function waterway(city,m){
@@ -80,7 +82,7 @@ function waterway(city,m){
 }
 
 export function playPark(world,{cinema,sign,slide}){
-  const {city}=world,m=new Mesh(24608)
+  const {city}=world,m=new LandmarkMesh()
   const p=waterway(city,m)
   lighthouse(city,m)
   fort(city,m,slide)

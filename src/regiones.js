@@ -1,6 +1,7 @@
 import { parroquia, luz } from './iglesias-regiones.js'
 import { regionalMarket } from './mercado-regiones.js'
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { arcadeTop, masonry } from './architecture.js'
 import { letters } from './lettering.js'
 import { pose, TAU } from './math.js'
@@ -262,7 +263,7 @@ export function sanIsidro(world){
   precinct(world,[1061,-432,1.75],[38,31],[0,0,34,24],/cruz roja/i,null,cruzRoja)
   precinct(world,[1033,-339,1.884],[7,8],[0,0,6.51,7.14],/ermita|luz/i,56,ermita,{survey:[1033.27,-338.797,1,2.9784]})
   if(city.map.source!=='local')return
-  const m=new Mesh()
+  const m=new LandmarkMesh()
   plaza(city,m,1158,-414)
   for(let i=0;i<10;i++){
     if(i===4)continue

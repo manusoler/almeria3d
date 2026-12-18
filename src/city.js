@@ -74,13 +74,20 @@ export function sidewalk(road) {
   return road.foot||road.parking?0:road.major?4.1:road.width>5?2.45:1.55
 }
 function lineHits(a,b,p,clearance=0) {
+  // A road segment only meets a handful of edges of a large footprint.
+  // Include the segment-intersection tolerance as well as the clearance.
+  const pad=clearance+.01
+  const x0=Math.min(a[0],b[0])-pad,x1=Math.max(a[0],b[0])+pad
+  const z0=Math.min(a[1],b[1])-pad,z1=Math.max(a[1],b[1])+pad
   for (let i=0; i<p.length; i++) {
     const c=p[i],d=p[(i+1)%p.length]
-    if (intersection(a,b,c,d)) return true
-    if (clearance && (nearest(...c,a,b).d<clearance || nearest(...a,c,d).d<clearance ||
-      nearest(...b,c,d).d<clearance)) return true
+    if(c[0]<x0 && d[0]<x0 || c[0]>x1 && d[0]>x1 ||
+        c[1]<z0 && d[1]<z0 || c[1]>z1 && d[1]>z1)continue
+    if(intersection(a,b,c,d))return true
+    if(clearance && (nearest(c[0],c[1],a,b).d<clearance || nearest(a[0],a[1],c,d).d<clearance ||
+      nearest(b[0],b[1],c,d).d<clearance))return true
   }
-  return inside(...a,p)
+  return inside(a[0],a[1],p)
 }
 function touches(p,q) {
   if (inside(...q[0],p)) return true
@@ -193,7 +200,7 @@ export class City {
     if(b.roof){obj.roof=b.roof;obj.rise=roofRise(b,height)}
     if(b.holes?.length)obj.holes=b.holes.map(h=>area(h)*area(obj.points)>0?h.slice().reverse():h)
     if (this.map.source!=='local' && !minHeight && b.type) {
-      for (const e of this.net.grid.rect(box.x0,box.z0,box.x1,box.z1)) {
+      for (const e of this.net.grid.scan(box.x0,box.z0,box.x1,box.z1)) {
         const path=e.road.foot, clearance=path?.408:1.04
         if (Math.max(e.a[0],e.b[0])+clearance<box.x0 || Math.min(e.a[0],e.b[0])-clearance>box.x1 ||
           Math.max(e.a[1],e.b[1])+clearance<box.z0 || Math.min(e.a[1],e.b[1])-clearance>box.z1) continue
@@ -276,7 +283,7 @@ export class City {
       if ((this.survey && x>-887 && x< -465 && z>-201 && z< -12) || (x>-861 && x<-516 && z>-202 && z<2) ||
         (x-2545)**2/55**2+(z+4)**2/80**2<1 || len2(x-this.land.arena.x,z-this.land.arena.z)<24)continue
       let occupied=false
-      for (const other of this.blocks.rect(x0,z0,x1,z1)){
+      for (const other of this.blocks.scan(x0,z0,x1,z1)){
         if (!other.monument || other.x0>=x1 || other.x1<=x0 || other.z0>=z1 || other.z1<=z0)continue
         if(touches(b.points,other.points) || inside(...b.points[0],other.points)){occupied=true;break}
       }
@@ -299,14 +306,14 @@ export class City {
     if(e)for(const rail of this.rail.rect(box.x0,box.z0,box.x1,box.z1)){
       if(lineHits(rail.a,rail.b,p,3.8))return false
     }
-    for (const other of this.net.grid.rect(box.x0,box.z0,box.x1,box.z1)) {
+    for (const other of this.net.grid.scan(box.x0,box.z0,box.x1,box.z1)) {
       if (other===e) continue
       const pad=other.road.width/2+(other.road.foot?.42:1.05)
       if (Math.max(other.a[0],other.b[0])+pad<box.x0 || Math.min(other.a[0],other.b[0])-pad>box.x1 ||
         Math.max(other.a[1],other.b[1])+pad<box.z0 || Math.min(other.a[1],other.b[1])-pad>box.z1) continue
       if (lineHits(other.a,other.b,p,pad)) return false
     }
-    for (const other of this.blocks.rect(box.x0,box.z0,box.x1,box.z1)) {
+    for (const other of this.blocks.scan(box.x0,box.z0,box.x1,box.z1)) {
       if (other.x0>box.x1 || other.x1<box.x0 || other.z0>box.z1 || other.z1<box.z0) continue
       if(other.holes?.some(ring=>p.every(q=>inside(...q,ring))))continue
       if (touches(p,other.points)) return false

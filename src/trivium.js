@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { offset, pose, random, TAU, area, distance } from './math.js'
 import { fitMesh } from './architecture.js'
@@ -216,7 +217,7 @@ function complex(world,origin,phase,id){
   entrance(city,id,origin,site)
   const [x,z,s,a]=site
   const y=city.land.platform(x,z,s*w*.5,s*d*.5,a,6)
-  const body=new Mesh(),fine=new Mesh(),glass=new Mesh()
+  const body=new LandmarkMesh(),fine=new LandmarkMesh(),glass=new LandmarkMesh()
   const transform=pose(x,y,z,a)
   const build=(u,v,W,D,levels)=>{
     const p=pose(u,0,v)
@@ -264,7 +265,7 @@ function mineralResidences(world){
     const phase=id===40?1:2
     const [x,z]=centre
     const lift=Math.max(city.land.base(x,z),...corners.map(([u,v])=>city.land.base(u,v)-1.752))
-    const main=new Mesh(33292),fine=new Mesh(6506),glass=new Mesh(7065)
+    const main=new LandmarkMesh(),fine=new LandmarkMesh(),glass=new LandmarkMesh()
     const rng=random(914+id)
     const y=lift+plinth
     city.solidShape(corners,plinth+.08)

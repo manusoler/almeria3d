@@ -1,4 +1,5 @@
-import { Mesh, M, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, offset, distance, heading, along, pick } from './math.js'
 import { boulder } from './coast.js'
 import { agave } from './nature.js'
@@ -59,7 +60,7 @@ function cave(m,city,x,z,yaw,w,r){
   }
 }
 export function caves(world){
-  const {city}=world,m=new Mesh(8192),r=random(237)
+  const {city}=world,m=new LandmarkMesh(),r=random(237)
   for(const [x,z,count,yaw] of [
     [-875,-118,6,1.539],[-877,-68,4,1.117],[-900,-39,3,.743],
     [-914,-113,4,1.443],[-921,-55,3,.733],[-859,-133,5,1.438]

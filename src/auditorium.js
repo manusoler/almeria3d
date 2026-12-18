@@ -1,7 +1,8 @@
 import { southernFountains } from './fuentes-sur.js'
 import { registerRoom } from './rooms.js'
 import { padillaHall } from './butacas.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh,masonry } from './architecture.js'
 import { pose, TAU, random, offset } from './math.js'
@@ -106,7 +107,7 @@ function fountains(world){
   const site=city.site(x,z,24,24,0,3)
   if(!site)return
   const [a,b]=site
-  const y=city.land.base(a,b),m=new Mesh(4000)
+  const y=city.land.base(a,b),m=new LandmarkMesh()
   m.post(a,y-.36,b,.96,10.6,limestone,M.marble,48)
   m.post(a,y+.61,b,.029,10.04,0x358db1,M.water,48)
   city.prop('wall',a,b,0,10.52,.68)
@@ -127,7 +128,7 @@ export function auditorium(world){
   const site=fitPlot(city,1769,1778,48,68,.204,/padilla|auditorio/i)
   fountains(world)
   if(!site)return
-  const [x,z,scale,yaw]=site,y=city.land.base(x,z),m=new Mesh(8500)
+  const [x,z,scale,yaw]=site,y=city.land.base(x,z),m=new LandmarkMesh()
   registerRoom(city,15,site,y,padillaHall)
   entrance(city,15,[1769,1778,.204],site)
   const point=(u,v)=>offset([x,z],u*scale,v*scale,yaw)

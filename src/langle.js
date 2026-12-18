@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, offset, random } from './math.js'
 import { framed, frontage, prism } from './facade.js'
 import { letters } from './lettering.js'
@@ -199,7 +200,7 @@ function sculpture(m){
 }
 
 function plaza(world){
-  const {city}=world,x=683.86,z=389.77,y=city.land.base(x,z)-.472,m=new Mesh(19000),rand=random(872)
+  const {city}=world,x=683.86,z=389.77,y=city.land.base(x,z)-.472,m=new LandmarkMesh(),rand=random(872)
   m.at(pose(x,y,z),()=>{
     m.post(0,-.637,0,.724,9.457,stone,M.marble,72)
     m.post(0,.086,0,.123,9.311,0x81a443,M.grass,72)
@@ -232,7 +233,7 @@ function plaza(world){
     carAccess:[697.97,398.07],roadside:[675,364,-.107]})
 }
 export function antiguaEstacion(world){
-  const m=new Mesh(58000),y=world.city.land.base(x,z)-.034
+  const m=new LandmarkMesh(),y=world.city.land.base(x,z)-.034
   m.at(pose(x,y,z,yaw),()=>station(world,m,y))
   world.attachLandmark(681,347,m,42,861,.48)
   plaza(world)

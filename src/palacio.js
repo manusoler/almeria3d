@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { pose, offset } from './math.js'
 import { fitMesh } from './architecture.js'
@@ -148,7 +149,7 @@ export function palace(world) {
   if(!site)return
   entrance(city,37,arena,site)
   const [x,z,s,a]=site, y=city.land.platform(x,z,w*s+1,d*s+1,a,13)
-  const outer=new Mesh(),inside=new Mesh()
+  const outer=new LandmarkMesh(),inside=new LandmarkMesh()
   city.courts.push({id:37,kind:'volley',x,z,yaw:a,s,w:25.5,d:17})
   city.halls.push({name:'Palacio de los Juegos Mediterráneos',x,z,y,w:w*s,d:d*s,h:(rise+eave)*s,cos:Math.cos(a),sin:Math.sin(a),floor:.014,arena:true})
   const wall=(u,v,W,D,h)=>{
@@ -190,7 +191,7 @@ function palaceSite(world){
     roadside:[...p(0,d+1.23),-.092]})
   city.courts.push({id:37,kind:'volley',x,z,yaw:a+Math.PI*.5,s:1,w:25.5,d:17})
   city.halls.push({name:entry.name,x,z,y,w,d,skylight:true,h:rise+eave,cos:Math.cos(a),sin:Math.sin(a),floor:.014,arena:true})
-  const shell=new Mesh(30164),stands=new Mesh(50642)
+  const shell=new LandmarkMesh(),stands=new LandmarkMesh()
   shell.at(pose(x,y,z,a),()=>cover(shell,w,d))
   stands.at(pose(x,y,z,a),()=>{
     spaceFrame(stands)

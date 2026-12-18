@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { offset, pose } from './math.js'
 import { places } from './almeria.js'
@@ -123,7 +124,7 @@ function shelter(m,city,x,z,d){
 }
 
 export function petrol(world,storeSign){
-  const {city}=world,m=new Mesh(24608)
+  const {city}=world,m=new LandmarkMesh()
   const x=1881.74,z=-228.07,a=.252
   const y=city.land.platform(x,z,17.26,4.1,a,5.34)
   m.at(pose(x,y,z,a),()=>canopy(m,storeSign))

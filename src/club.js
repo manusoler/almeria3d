@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose } from './math.js'
 import { natacion } from './goleta-plan.js'
 import { letters } from './lettering.js'
@@ -306,7 +307,7 @@ function entrance(site) {
 
 export function swimmingClub(world){
   precinct(world,natacion,[261,210],[-51.762,40.116,45.68,33.712],/nataci[oó]n|piscina/i,65,site=>{
-    const glass=new Mesh(512)
+    const glass=new LandmarkMesh()
     const [x,z]=site.point(0,0)
     swimming(site)
     glass.at(pose(x,site.y,z,site.a),()=>racquets(site,glass))

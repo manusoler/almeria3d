@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, TAU, offset, mix } from './math.js'
 import { letters } from './lettering.js'
 import { playPark } from './familias.js'
@@ -181,7 +182,7 @@ function sign(city,m,x,z,yaw,text){
   city.solid(x,z,8.16,.41,yaw,2.88)
 }
 function families(world){
-  const {city}=world,m=new Mesh()
+  const {city}=world,m=new LandmarkMesh()
   castle(city,m)
   seaPlay(city,m)
   cinema(city,m)
@@ -207,7 +208,7 @@ function waterBird(m,x,z,yaw,white) {
 }
 
 function lake(world) {
-  const {city}=world, m=new Mesh(),rng=random(542)
+  const {city}=world, m=new LandmarkMesh(),rng=random(542)
   const x=3058,z=1640,y=city.land.base(x,z),water=y-.099
   const p=(a,k,h)=>[x+Math.cos(a)*52.01*k,water+h,z+Math.sin(a)*46.48*k]
   for(let i=0;i<92;i++){

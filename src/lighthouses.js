@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, TAU, offset, distance, heading } from './math.js'
 import { fit, fitMesh, masonry, arcadeTop } from './architecture.js'
 import { letters } from './lettering.js'
@@ -98,7 +99,7 @@ export function lighthouse(world) {
   const {city}=world,site=fit(city,-2515,1282,15.1,15.15)
   city.beacons=[]
   if(site){
-    const [x,z,s]=site,y=city.land.base(x,z),m=new Mesh()
+    const [x,z,s]=site,y=city.land.base(x,z),m=new LandmarkMesh()
     city.solid(x,z,15.1*s,15*s,0,14*s)
     m.at(pose(x,y,z),()=>castle(m))
     fitMesh(m,x,y,z,s)
@@ -109,7 +110,7 @@ export function lighthouse(world) {
   // The separate, cylindrical red-topped port light is on the outer breakwater.
   const quay=fit(city,-12,1562,7.5,7.5)
   if(!quay)return
-  const [x,z,s]=quay,m=new Mesh(),y=city.land.base(x,z)
+  const [x,z,s]=quay,m=new LandmarkMesh(),y=city.land.base(x,z)
   m.at(pose(x,y,z),()=>{
     m.post(0,-2,0,3.41,3.74,0xc3bdb3,M.plaster,18,3.52)
     m.post(0,1.27,0,12,2.66,white,M.plaster,26,1.9)

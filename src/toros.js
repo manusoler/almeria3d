@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { bounds, offset, pose, TAU } from './math.js'
 import { masonry, arcadeTop } from './architecture.js'
 import { entrance as register } from './plots.js'
@@ -176,7 +177,7 @@ function terrace(m,gap,d,index){
   }
 }
 export function bullring(world){
-  const city=world.city,m=new Mesh(),inside=new Mesh(),y=city.land.arenaHeight
+  const city=world.city,m=new LandmarkMesh(),inside=new LandmarkMesh(),y=city.land.arenaHeight
   const {x:cx,z:cz,r:radius,a}=city.land.arena
   const local=city.map.source==='local' || city.survey
   const sx=radius/R

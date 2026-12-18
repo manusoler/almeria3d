@@ -1,4 +1,5 @@
-import { Mesh,M } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { dressForm } from './escaparates.js'
 import { offset,pose,TAU } from './math.js'
@@ -150,7 +151,7 @@ function circularShop(site){
   letters(m,'TIENDA OFICIAL',[0,3.712,8.478],[1,0],2.927,.465,white,null,M.backlit)
   canopy(site)
   interior(site)
-  const frame=new Mesh()
+  const frame=new LandmarkMesh()
   frame.at(pose(x,y,z,a),()=>{
     for(let i=-18;i<18;i++){
       if(i===-1 || i===0 || i<=-4 && i>=-10 || Math.abs((i+.5)*TAU/n)>2.423)continue

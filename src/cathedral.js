@@ -1,4 +1,5 @@
-import { M, Mesh, tint } from './mesh.js'
+import { M, tint } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, TAU, random, offset } from './math.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh,masonry,arcadeTop } from './architecture.js'
@@ -147,7 +148,7 @@ function square(city,m,x,z,yaw){
   }
 }
 export function cathedral(world){
-  const m=new Mesh(23400), c=world.city,site=c.survey?[-300.67,196.61,1,.331]:fitPlot(c,-299,192,76,45,0,/catedral|encarnaci[oó]n/i)
+  const m=new LandmarkMesh(), c=world.city,site=c.survey?[-300.67,196.61,1,.331]:fitPlot(c,-299,192,76,45,0,/catedral|encarnaci[oó]n/i)
   if(!site)return
   const [x,z,scale,yaw]=site
   entrance(c,3,[-299,192,0],site)

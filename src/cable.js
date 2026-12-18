@@ -1,4 +1,5 @@
-import { M, Mesh } from './mesh.js'
+import { M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { distance, mix, pose } from './math.js'
 import { cablePath, cableWidth } from './almeria.js'
 import { letters } from './lettering.js'
@@ -111,7 +112,7 @@ function terminal(m,p,at,theta,n,len,w){
   m.quad(p(len-6.46,-2.487,.02),p(len-6.46,2.487,.02),p(len-.72,2.487,.02),p(len-.72,-2.487,.02),0x934830,M.metal)
 }
 export function cable(world) {
-  const m=new Mesh(32000),{city}=world
+  const m=new LandmarkMesh(),{city}=world
   // The actual underpass is several metres above the sea datum. Anchor
   // the deck over the road so the railings, collision and camera agree.
   const path=city.cable=city.survey?cablePath.map(([x,z,y],i)=>[x,z,[9.817,10.574,11.641,13.39,15.1,16.531][i]??y]):cablePath

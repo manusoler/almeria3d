@@ -10,6 +10,7 @@ import { drawWheel } from './wheel.js'
 import { along, clamp, len2, offset, pose, TAU } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
 import { Mesh, M } from './mesh.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { landscape, roadMesh, terrainMesh } from './ground.js'
 import { linkPortals } from './portales.js'
 import { drawBuilding } from './buildings.js'
@@ -36,6 +37,7 @@ export class World {
     this.bytes=0
     this.background=landscape(city.land).map(m=>({mesh:renderer.upload(m)}))
     this.landmarks=[]
+    this.resident=0
     this.hands=[]
     addLandmarks(this)
     this.fair=new Fairground(this)
@@ -98,6 +100,15 @@ export class World {
   }
   attachLandmark(x,z,solid,radius=120,distance=1650,light=.62,reflect=true,blend=false) {
     if(!solid.count)return
+    if(solid instanceof LandmarkMesh){
+      const plan=solid.finish(light)
+      if(plan.bytes<(solid.n*28+solid.count*4)*.84 && solid.n>=512){
+        const entry={x,z,radius,distance,reflect,blend,plan,box:null,mesh:null,last:0}
+        this.landmarks.push(entry)
+        return entry
+      }
+      solid=plan.build()
+    }
     // The alpha byte is otherwise unused on this opaque pass. It carries the
     // architectural spotlight strength without adding another mesh attribute.
     if(light)for(let i=19;i<solid.n*28;i+=28)solid.bytes[i]=Math.round(255*(1-light))
@@ -105,6 +116,26 @@ export class World {
     const entry={x,z,radius,distance,reflect,blend,box,mesh:this.renderer.upload(solid)}
     this.landmarks.push(entry)
     return entry
+  }
+  loadLandmark(obj){
+    obj.last=this.frame
+    if(obj.mesh || !obj.plan)return
+    const model=obj.plan.build()
+    obj.box??=extents(model)
+    obj.mesh=this.renderer.upload(model)
+    this.resident+=obj.mesh?.bytes||0
+  }
+  trimLandmarks(eye){
+    const limit=(this.renderer.ctx || this.renderer.quality===0?36:78)*1048576
+    for(const obj of this.landmarks){
+      if(!obj.plan || !obj.mesh || obj.last===this.frame)continue
+      const d=len2(obj.x-eye[0],obj.z-eye[2])
+      // A reflection probe can still hold this entry behind the player.
+      if(d<obj.radius+90 || this.resident<limit && d<obj.distance+142)continue
+      this.resident-=obj.mesh.bytes||0
+      this.renderer.free(obj.mesh)
+      obj.mesh=null
+    }
   }
   build(tx,tz,lod) {
     const k=key(tx,tz)
@@ -144,7 +175,7 @@ export class World {
   }
   dispose() {
     for (const k of this.cache.keys()) this.evict(k)
-    for (const obj of this.background.concat(this.landmarks,this.hands)) this.renderer.free(obj.mesh)
+    for (const obj of this.background.concat(this.landmarks,this.hands)) if(obj.mesh)this.renderer.free(obj.mesh)
     this.fair.dispose()
     this.cars.dispose()
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
@@ -191,7 +222,7 @@ export class World {
       }
     }
     for (const o of this.landmarks){
-      if(o.reflect && len2(o.x-x,o.z-z)<o.radius+55)objects.push(o)
+      if(o.reflect && len2(o.x-x,o.z-z)<o.radius+55){this.loadLandmark(o);objects.push(o)}
     }
     this.local={x,z,objects}
     return objects
@@ -277,9 +308,14 @@ export class World {
       const cast=camera.aerial?len2(obj.x-target[0],obj.z-target[2])<obj.radius+162:dist<obj.radius+100
       // The bowl of an open stadium remains visible through the roof
       // when looking down from a hill, the Ferris wheel or a camera.
+      if(!cast && behind || dist>=Math.max(obj.distance,obj.overhead||0))continue
+      if(obj.overhead && !obj.box)this.loadLandmark(obj)
       const reach=obj.overhead && eye[1]>obj.box[1]+obj.box[4]+2?obj.overhead:obj.distance
-      if (dist<reach && (cast || !behind)) list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
+      if(dist>=reach)continue
+      this.loadLandmark(obj)
+      list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
     }
+    this.trimLandmarks(eye)
     if(!camera.aerial || range>=far*.78)this.pending+=this.horizon.append(list,eye,dx/d,dz/d,cutoff,far,ms===Infinity?Infinity:Math.max(.67,ms*.15))
     this.occlusion.filter(list)
     this.fair.draw(list,camera,dx/d,dz/d,cutoff)
