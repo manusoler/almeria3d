@@ -29,8 +29,8 @@ function setup(canvas,w,h){
 }
 function line(g,points){
   if (!points.length) return
-  g.moveTo(...points[0])
-  for(let i=1;i<points.length;i++)g.lineTo(...points[i])
+  g.moveTo(points[0][0],points[0][1])
+  for(let i=1;i<points.length;i++)g.lineTo(points[i][0],points[i][1])
 }
 function polygon(g,p,fill) {
   g.fillStyle=fill;g.beginPath();line(g,p);g.closePath();g.fill()
@@ -140,9 +140,13 @@ export class Atlas {
     if (!ortho && (mini || scale>.38) && range<2500) {
       g.fillStyle=mini?'#53606c':'#42515c'
       g.beginPath()
-      for(const b of this.city.blocks.near(x,z,range)){
-        line(g,b.points); g.closePath()
-        if(b.holes)for(const ring of b.holes){line(g,ring);g.closePath()}
+      // fill() closes every subpath, including reversed courtyards. On a
+      // large current path, explicitly calling closePath for each plot made
+      // Chromium rescan all preceding polygons on every call.
+      const rx=mini?range:w*.5/scale,rz=mini?range:h*.5/scale
+      for(const b of this.city.blocks.rect(x-rx,z-rz,x+rx,z+rz)){
+        line(g,b.points)
+        if(b.holes)for(const ring of b.holes)line(g,ring)
       }
       g.fill()
     }
