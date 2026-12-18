@@ -29,7 +29,7 @@ case "${1:-}" in
 esac
 target=${1:-${ALMERIA_DESTINO:-}}
 if [[ -z "$target" || $# -gt 1 ]]; then usage; exit 2; fi
-for bin in git flock realpath sha256sum tar install mktemp; do
+for bin in git flock realpath sha256sum tar install mktemp date; do
   command -v "$bin" >/dev/null || fail "Se necesita $bin."
 done
 [[ ! -L "$target" ]] || fail 'El destino debe ser una carpeta propia, sin enlaces simbólicos.'
@@ -77,7 +77,7 @@ if [[ "$mode" == rollback ]]; then
 else
   if [[ ! -d "$repo/.git" ]]; then
     [[ ! -e "$repo" ]] || fail 'Revisa la carpeta privada del repositorio.'
-    git clone --quiet --single-branch --no-tags --branch "$branch" -- "$url" "$stage/clon"
+    git clone --quiet --depth 2 --single-branch --no-tags --branch "$branch" -- "$url" "$stage/clon"
     mv -- "$stage/clon" "$repo"
   else
     [[ $(git -C "$repo" branch --show-current) == "$branch" ]] || fail 'Se esperaba la rama web.'
@@ -115,10 +115,24 @@ fi
 # All temporary files live on the same filesystem as their targets. Old
 # content-addressed resources remain available for tabs already open.
 (umask 022; mkdir -p -- "$dest" "$dest/recursos")
+# Track only files created by this installation. Never infer ownership
+# by scanning the public directory or matching a filename alone.
+declare -A owned=() seen=()
+now=$(date +%s)
+if [[ -f "$state/creados" ]]; then
+  while read -r timestamp digest name; do
+    [[ "$timestamp" =~ ^[1-9][0-9]{0,11}$ && "$digest" =~ ^[a-f0-9]{64}$ &&
+       "$name" =~ ^recursos/[a-z0-9_-]+-([a-f0-9]{14})\.(webp|bin|js)$ ]] || fail 'Revisa el registro privado de recursos.'
+    [[ "$digest" == "${BASH_REMATCH[1]}"* ]] || fail 'Huella incorrecta en el registro privado.'
+    owned[$name]=$digest
+    seen[$name]=$timestamp
+  done < "$state/creados"
+fi
 copied=0
 put() {
   local name=$1 path="$dest/$1" sum=${files[$1]}
   if [[ -f "$path" && "$(checksum "$path")" == "$sum" ]]; then return; fi
+  if [[ "$name" != index.html && ! -e "$path" ]]; then owned[$name]=$sum; fi
   temp=$(mktemp "${path%/*}/.almeria.XXXXXXXX")
   install -m 644 -- "$stage/$name" "$temp"
   [[ "$(checksum "$temp")" == "$sum" ]] || fail "Error al copiar $name."
@@ -130,7 +144,37 @@ for name in "${!files[@]}"; do
   if [[ "$name" != index.html ]]; then put "$name"; fi
 done
 if [[ "$next" != "$current" ]]; then previous="$current"; fi
+# Protect the previous release even after a long gap between updates.
+if [[ -n "$previous" ]]; then
+  git -C "$repo" show "$previous:SHA256SUMS" > "$stage/anterior"
+  while read -r digest name; do
+    if [[ "$name" =~ ^recursos/[a-z0-9_-]+\.(webp|bin|js)$ && "${owned[$name]:-}" == "$digest" ]]; then
+      seen[$name]=$now
+    fi
+  done < "$stage/anterior"
+fi
 printf '%s %s\n' "$next" "$previous" > "$stage/version"
 put index.html
 mv -fT -- "$stage/version" "$state/version"
 log "Versión ${next:0:12} en $dest · $copied archivos actualizados"
+
+# Expire old assets only on manual deployments. Keep one week of grace
+# for running games. If a file changed locally, relinquish ownership.
+removed=0
+: > "$stage/creados"
+for name in "${!owned[@]}"; do
+  digest=${owned[$name]}
+  if [[ -n "${files[$name]:-}" ]]; then seen[$name]=$now; fi
+  timestamp=${seen[$name]}
+  if (( now - timestamp >= 604800 )); then
+    path="$dest/$name"
+    if [[ -f "$path" && ! -L "$path" && "$(checksum "$path")" == "$digest" ]]; then
+      rm -- "$path"
+      removed=$((removed+1))
+    fi
+    continue
+  fi
+  printf '%s %s %s\n' "$timestamp" "$digest" "$name" >> "$stage/creados"
+done
+mv -fT -- "$stage/creados" "$state/creados"
+if ((removed)); then log "Recursos antiguos retirados · $removed"; fi

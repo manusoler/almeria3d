@@ -31,7 +31,9 @@ export ALMERIA_DESTINO=/var/www/midominio/public_html/almeria
 
 Un uso normal posterior instala la última versión de `web`. El estado y el clon Git se conservan en `$HOME/.local/state/almeria/` o en `$XDG_STATE_HOME/almeria/`. Se puede elegir otra carpeta privada y persistente mediante `ALMERIA_ESTADO`. Usa siempre el mismo usuario, destino y ubicación del estado.
 
-El script bloquea las ejecuciones simultáneas. Después del primer clon ejecuta [git pull --ff-only](https://git-scm.com/docs/git-pull), comprueba los ficheros, actualiza los recursos modificados y sustituye `index.html` al final mediante un renombrado atómico. La web sigue funcionando si falla la descarga. Conserva los archivos con huellas anteriores para las pestañas abiertas. La carpeta pública solo recibe `index.html` y `recursos/`. Cualquier control de acceso debe abarcar ambas rutas.
+El script bloquea las ejecuciones simultáneas. En el primer clon pide únicamente las dos últimas revisiones de la rama web. En adelante ejecuta [git pull --ff-only](https://git-scm.com/docs/git-pull), comprueba los ficheros, actualiza los recursos modificados y sustituye `index.html` al final mediante un renombrado atómico. La web sigue funcionando si falla la descarga. La carpeta pública solo recibe `index.html` y `recursos/`. Cualquier control de acceso debe abarcar ambas rutas.
+
+En cada actualización manual conserva los recursos de la versión activa y de la anterior, aunque hayan pasado meses. Para que las partidas abiertas sigan funcionando, deja los demás recursos antiguos al menos siete días desde su último uso por una de esas versiones. Después solo retira los archivos creados por esta instalación cuya huella siga coincidiendo. La limpieza se limita a la carpeta pública. El historial Git de la copia privada sigue disponible.
 
 ### Caché y compresión del servidor
 
@@ -67,7 +69,7 @@ El juego contiene los nombres, puntos de encuentro, frases y modelos de rostro. 
 - En el enlace normal se empieza a pie en Carrefour. **WASD** para andar, **Mayús** para correr, **Espacio** para saltar y **F** para subir al coche o bajar. En móvil se usan la palanca y los botones de la pantalla.
 - Para buscar al grupo, pulsa **M** o toca el radar y elige **Todos los lugares → Amigos**. Elige un nombre, pulsa **Ir a pie** y avanza unos dos segundos. Se puede repetir la frase pulsando **B** o tocándola.
 - Para empezar cerca de un personaje añade al enlace `?amigo=paco`, `?amigo=antonio`, `?amigo=pedro` o `?amigo=lucas`. Por ejemplo, `https://tu-dominio/almeria/?amigo=antonio` te deja en la plaza Villa Pepita.
-- En el menú **Pausa → Ajustes** se puede bajar la calidad gráfica si el móvil va lento. La versión web elige la resolución al cargar. Puedes forzar texturas pequeñas con `?ligero` o grandes con `?hd`, también en enlaces como `?amigo=lucas&ligero`.
+- En **Pausa → Ajustes → Fotogramas**, **Automático** permite hasta 60 FPS al moverse y reduce el ritmo en reposo. **Ahorro** limita el juego a 30 FPS en movimiento y 15 en reposo. En **Gráficos** prueba **Fluido** si el móvil va lento. La versión web elige la resolución al cargar. Puedes forzar texturas pequeñas con `?ligero` o grandes con `?hd`, también en enlaces como `?amigo=lucas&ligero`.
 
 ## Volver a generar las dos versiones
 

@@ -155,7 +155,7 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 
 En móvil, usa la palanca izquierda y los botones de pantalla. Gira el dispositivo para ampliar la vista. En un mando estándar, usa la palanca izquierda para moverte, la derecha para mirar y los gatillos para acelerar y frenar. El botón inferior permite subir o bajar, el superior cambia de cámara y los centrales abren mapa y pausa. Pulsa arriba en la cruceta para sacar el patinete y abajo para tocar el timbre. Los mandos disponibles dependen del navegador.
 
-En **Pausa**, ajusta la hora, el ciclo de día y noche, el tráfico, la calidad y el color del coche. La aplicación intenta guardar las preferencias y los descubrimientos en el navegador. El mapa muestra las calles con nombre visitadas y las que faltan. El progreso se guarda por origen y puede perderse si se borran los datos del navegador o se juega en modo privado.
+En **Pausa**, ajusta la hora, el ciclo de día y noche, el tráfico, la calidad y el color del coche. **Fotogramas → Automático** limita a 60 FPS en movimiento y baja a 30 a los seis segundos de reposo y a 15 al minuto. **Ahorro** limita a 30 FPS y baja a 15 en reposo. También puedes elegir un tope fijo de 60 o quitar el límite. La aplicación intenta guardar las preferencias y los descubrimientos en el navegador. El mapa muestra las calles con nombre visitadas y las que faltan. El progreso se guarda por origen y puede perderse si se borran los datos del navegador o se juega en modo privado.
 
 ## Visitas interiores
 
