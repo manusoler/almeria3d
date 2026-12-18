@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#122129">
+  <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Almería · A tu aire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23131d23'/%3E%3Cpath d='M9 33a23 23 0 0146 0zm2 6h42l-4 6H15zm8 11h26l-6 5H25z' fill='%23ffcb56'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: dark;
+  --accent: #ffcb55;
+  --paper: #fcfcf7;
+  --quiet: #b6c2c7;
+  --glass: rgba(15,24,31,.94);
+  --line: #ffffff21;
+  --edge: clamp(17px,2.4vw,48px);
+  --bottom: clamp(19px,3.8vh,52px);
+  --radar: clamp(155px,14vw,220px);
+  --meter: clamp(162px,14.4vw,225px);
+  font-family: "Inter","Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: #10191e;
+  color: var(--paper);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+* { box-sizing: border-box }
+body,html,#game { width:100%;height:100%;margin:0;overflow:hidden }
+#game { position:relative; isolation:isolate }
+[hidden],.symbols { display:none!important }
+canvas { display:block }
+svg { flex-shrink:0; vertical-align:middle }
+input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
+button,select { cursor:pointer; border:0 }
+button {
+  background:none; padding:0; display:inline-flex; justify-content:center;
+  align-items:center; gap:9px; transition:background .16s,color .16s,opacity .18s;
+}
+button:hover { color:var(--accent) }
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible { outline:2px solid var(--accent);outline-offset:3px }
+button:disabled { opacity:.45;cursor:default }
+button span[data-icon],span[data-icon] { display:inline-flex;align-items:center;justify-content:center }
+h1,h2,h3,p,strong{margin:0}
+a { color:inherit; text-underline-offset:2px }
+a:hover { color:var(--accent) }
+#scene,#planB,#hud,#map,.overlay,#loading,#atlas { position:absolute; inset:0; width:100%;height:100% }
+#scene,#planB,#atlas { touch-action:none }
+#scene,#planB { cursor:grab }
+#scene:active,#planB:active { cursor:grabbing }
+#hud {
+  pointer-events:none; transition:opacity .15s;
+  background:linear-gradient(to bottom,#0d182d4a 0%,transparent 16%,transparent 65%,#060b1221 80%,#04091469 100%);
+}
+#hud button,#hud a { pointer-events:auto }
+body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
+.brand {
+  position:absolute;left:var(--edge);top:calc(var(--edge)*.87);
+  display:flex;align-items:center;gap:11px;filter:drop-shadow(0 2px 6px #0006);
+}
+.brand svg { width:44px;height:36px;color:var(--accent) }
+.brand strong { font-size:clamp(23px,2.05vw,32px);font-weight:1000;letter-spacing:-.03em;line-height:1;transform:skewX(-11deg);color:white }
+.utilities { display:flex;align-items:center;gap:6px;position:absolute;top:calc(var(--edge)*.83);right:var(--edge) }
+.utilities button,.utilities time,#tips,#navigation,#toast,#available,.glass,#touch button,#footStatus {
+  backdrop-filter:blur(13px); background:#0b141ed6; box-shadow:0 6px 19px #0002,inset 0 0 0 1px #ffffff18;
+}
+.utilities button,.utilities time { border-radius:11px; height:40px; background:#0c151ebd }
+.utilities button { width:40px }
+.utilities button:hover,#touch button:active { background:#151e29f5;color:var(--accent) }
+.utilities time { font-size:15px; font-weight:700; display:flex;align-items:center;gap:8px; padding:0 14px;letter-spacing:.03em;margin-right:5px }
+#dayIcon,.zone,header>span,.miniBrand,#navigation>svg:first-child,#footStatus>span {color:var(--accent)}
+#locality {
+  position:absolute;bottom:var(--bottom);left:var(--edge);display:flex;align-items:flex-end;gap:17px;
+  max-width:min(42vw,520px);
+}
+#radar {
+  display:block;position:relative;width:var(--radar);height:var(--radar);flex-shrink:0;
+  border-radius:50%; overflow:hidden; background:#1d2931;
+  box-shadow:0 0 0 4px #0e1828c4,0 6px 24px #0006;
+  border:2px solid #f6f7eeaa;
+}
+#radar:hover{border-color:var(--accent)}
+#radar:after {content:"";position:absolute;inset:0;box-shadow:inset 0 0 12px 4px #0006;border-radius:50%}
+#mini {width:100%;height:100%;opacity:.94}
+.placeText {display:grid;gap:5px;text-shadow:0 2px 6px #000b,0 1px 3px #0009; padding-bottom:7px;line-height:1.13}
+.placeText strong { font-size:clamp(15px,1.27vw,22px);text-wrap:balance; max-width:clamp(150px,18vw,330px) }
+.zone {font-size:clamp(11px,.88vw,14px);text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+#meter {
+  position:absolute;right:var(--edge);bottom:calc(var(--bottom) - 7px);width:var(--meter);height:var(--meter);
+  filter:drop-shadow(0 3px 5px #0006);
+}
+#turnLeft,#turnRight {position:absolute;top:21%;color:#70edb0;font-size:calc(var(--meter)*.11);line-height:1;text-shadow:0 0 9px #27ce68}
+#turnLeft {left:32%}
+#turnRight {right:32%}
+body.cockpit #turnLeft,body.cockpit #turnRight {position:static;font-size:17px}
+body.cockpit #turnLeft {order:-1}
+#dial { height:100%;width:100%;position:absolute }
+.readout {position:absolute;inset:0;display:grid;gap:1px;place-items:center;align-content:center;transform:translateY(-2%)}
+#speed {font-size:calc(var(--meter)*.354);font-weight:850;font-style:italic;letter-spacing:-.065em;line-height:1;padding-right:.079em;color:white}
+.readout small { font-size:calc(var(--meter)*.069);font-weight:700;letter-spacing:.17em;padding-left:.16em }
+#gear {position:absolute;bottom:11%;left:50%;transform:translateX(-50%);border-radius:5px;padding:3px 8px;min-width:28px;text-align:center;background:var(--accent);color:#152127;font-weight:900;font-size:14px}
+#footStatus {position:absolute;right:var(--edge);bottom:var(--bottom);display:flex;gap:9px;align-items:center;border-radius:12px;padding:10px 16px}
+#footStatus>div {display:grid;gap:2px;font-size:14px}
+#walked {font-size:11px;color:#c5cdd1}
+#credit {position:absolute;bottom:4px;left:var(--edge);font-size:10px;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
+#credit button {font-size:11px;text-shadow:inherit;opacity:.89}
+#credit button:hover,#fitRoute:hover {text-decoration:underline}
+#tips {
+  position:absolute;left:50%;bottom:calc(var(--bottom) + 2px);transform:translateX(-50%);
+  display:flex;align-items:center;gap:16px;border-radius:12px;padding:10px 15px;
+  font-size:13px;font-weight:600;white-space:nowrap;transition:opacity .44s;
+}
+#doorHint {position:absolute;left:50%;bottom:max(15%,90px);transform:translateX(-50%);white-space:nowrap;pointer-events:auto;font-weight:700;font-size:15px;gap:12px;padding:12px 19px;border-radius:12px;box-shadow:0 6px 26px #0005}
+#doorHint kbd {background:var(--accent);color:#182330}
+#doorHint:hover {color:var(--accent)}
+#tips.fade {opacity:0;pointer-events:none}
+#tips.fade button {pointer-events:none}
+#tips button {gap:7px}
+#tips button:hover kbd { color:var(--accent);border-color:#ffca5590 }
+kbd {font-family:inherit;font-weight:700;display:inline-flex;font-size:12px;color:#f9fcff;align-items:center;justify-content:center;min-width:23px;padding:0 5px;height:23px;line-height:1;background:#ffffff12;border:1px solid #ffffff44;box-shadow:0 1px #ffffff30;border-radius:5px;white-space:nowrap}
+#toast,#navigation,#available { position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;padding:13px 20px;font-size:14px;line-height:1.3;font-weight:650;border-radius:12px;max-width:90% }
+#navigation {top:var(--edge);text-align:left;padding:10px 14px;max-width:34%;font-size:13px;gap:12px}
+#navigation>div {min-width:0}
+#navigation>svg {flex-shrink:0}
+#navigation b {font-size:15px;color:var(--accent);white-space:nowrap;margin-right:5px}
+#navigation small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dae3e9;font-size:12px;margin-top:3px}
+#toast {top:17%;z-index:6;pointer-events:none;animation:notify .2s ease-out}
+#available {top:11%;font-size:13px;color:var(--accent)}
+body.panelOpen #available,body.clean #available {display:none}
+@keyframes notify {from {opacity:0;transform:translate(-50%,7px)}}
+#touch {display:none}
+
+/* Atlas */
+#map,.overlay {z-index:4}
+#map {background:#232d35}
+.glass { background:var(--glass);box-shadow:0 11px 49px #0005,inset 0 0 0 1px var(--line);border-radius:20px }
+#atlas {cursor:crosshair}
+#atlas:active {cursor:grabbing}
+.places {position:absolute;left:var(--edge);top:var(--edge);bottom:var(--edge);width:322px;padding:20px;display:flex;flex-direction:column;gap:15px}
+header,.row { display:flex;align-items:center;gap:10px }
+header h1, header h2 { font-size:26px;letter-spacing:-.027em;line-height:1.1 }
+.close,#clearPick { margin-left:auto;border-radius:50%;background:#ffffff10;width:36px;height:36px;flex-shrink:0 }
+.close:hover,#clearPick:hover {background:#ffffff1a}
+.search {display:flex;align-items:center;gap:9px;height:45px;padding:0 12px;border-radius:11px;background:#ffffff0f;color:#c4cbd0;border:1px solid var(--line);flex-shrink:0}
+.search:focus-within {border-color:var(--accent)}
+.search input {outline:none!important;min-width:10px;border:none;background:none;flex:1;font-size:15px;color:#fff;user-select:text}
+.search input::placeholder {color:#b4bec5}
+.search input:placeholder-shown+button {display:none}
+.placeHeading,.mapStatus,.paint,.prefs label,.dataActions {display:flex;justify-content:space-between;align-items:center;gap:10px}
+h3,.placeHeading,.zone {text-transform:uppercase;font-weight:750}
+h3,.placeHeading {font-size:11px;letter-spacing:.11em;color:var(--quiet)}
+#placesCount {color:var(--accent);letter-spacing:.03em;white-space:nowrap}
+#placeOrder {font:inherit;letter-spacing:.035em;text-transform:uppercase;max-width:79%;min-width:0;border:0;border-radius:4px;padding:4px 1px;color:#d9e3eb;background-color:transparent;cursor:pointer;margin:-4px 0 -4px -3px}
+#placeOrder:hover,#placeOrder:focus-visible {color:var(--accent);background-color:#ffffff12}
+#placeOrder option {background:#16222b;color:white;font-size:13px;font-weight:600;text-transform:none}
+#matches {overflow:auto;scrollbar-width:thin;scrollbar-color:#556169 transparent;flex:1;min-height:0;margin:-7px -8px}
+.place {display:flex;width:100%;padding:12px 9px;border-radius:9px;gap:11px;text-align:left;justify-content:flex-start;font-weight:600;font-size:14px;line-height:1.3}
+.place svg {color:var(--accent)}
+.place.found svg {color:#6edecb}
+.place:hover {background:#ffffff0d}
+.place small {margin-left:auto;color:var(--quiet);font-size:12px;font-weight:500;white-space:nowrap}
+.empty {font-size:14px;color:var(--quiet);line-height:1.5;padding:12px}
+.mapStatus {border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--quiet)}
+.mapStatus button {color:var(--accent);font-weight:650}
+#selection {position:absolute;bottom:calc(var(--edge) + 10px);left:calc(50% + 171px);transform:translateX(-50%);padding:19px;width:max-content;max-width:calc(100% - 415px)}
+#viewOptions {display:flex;align-items:stretch;width:100%;gap:7px;margin-top:11px}
+#entryOptions {min-width:0;width:0;flex:1;padding:7px 8px;border:1px solid #78e1be44;border-radius:9px;color:#99efd6;background-color:#65d5ba12;font-size:13px;font-weight:650}
+#entryOptions option {color:white;background:#16222b}
+#entryOptions:not([hidden])+#otherView {width:auto;min-width:71px}
+#otherView {width:100%;padding:8px 10px;justify-content:center;gap:7px;border:1px solid #78e1be44;background:#65d5ba12;border-radius:9px;color:#90ebcf;font-size:13px;font-weight:700}
+#otherView svg{width:18px;height:18px}
+#otherView:hover {background:#65d5ba29}
+#viewOptions:not([hidden])~.go {margin-top:8px}
+#selection h2 {font-size:19px}
+#selection .row>span {color:var(--accent)}
+#selectedDistance {color:var(--quiet);font-size:13px;margin-top:3px}
+#fitRoute {display:inline;color:var(--accent);font-size:13px;margin-left:10px}
+.go {margin-top:16px}
+.go button,.options button,.dataActions button,#stopRoute {background:#ffffff10;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700}
+.go button:hover,.options button:hover,.dataActions button:hover {background:#ffffff19}
+button.primary {background:var(--accent);color:#19232c}
+button.primary:hover {background:#ffda8b;color:#19232c}
+#stopRoute {position:absolute;right:var(--edge);top:var(--edge);background:#172029}
+.mapTools {position:absolute;right:var(--edge);top:50%;display:grid;transform:translateY(-50%);border-radius:14px;overflow:hidden}
+.mapTools button {font-size:23px;width:44px;height:45px}
+.mapTools button+button {border-top:1px solid var(--line)}
+.mapTools button:hover {background:#ffffff18}
+#aerialToggle[aria-pressed=true]{color:var(--accent)}
+#aerialToggle svg{width:21px;height:21px;vertical-align:middle}
+#scale {position:absolute;right:var(--edge);bottom:34px;text-align:center;font-size:11px;border:solid currentColor;border-width:0 1px 2px;padding:0 3px 3px;white-space:nowrap;text-shadow:0 1px 5px #000}
+.mapCredit {position:absolute;right:var(--edge);bottom:9px;font-size:11px;text-shadow:0 1px 5px #000}
+
+/* Menús */
+.overlay,#loading {display:grid;place-items:center;background:rgba(9,15,21,.58);backdrop-filter:blur(6px);padding:16px}
+.panel {padding:30px;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
+.panel header {margin-bottom:24px}
+.miniBrand {width:40px;height:32px}
+.columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.options {display:grid;gap:9px;align-content:start}
+.options button {justify-content:start;padding:13px 14px;min-height:48px}
+.options kbd {margin-left:auto}
+.stats,.credits,details p {font-size:13px;color:var(--quiet);line-height:1.45;margin-top:10px}
+.prefs {display:flex;flex-direction:column;gap:9px;font-size:14px}
+.prefs h3 {margin:4px 0 7px}
+.prefs label,.paint {min-height:33px;padding:3px 0;font-weight:600}
+.prefs input,.prefs select,.prefs label {cursor:pointer}
+.prefs select {padding:7px 9px;border-radius:8px;background:#283740;max-width:55%}
+.prefs input[type=range] {max-width:50%;min-width:85px}
+.prefs input[type=checkbox] {width:20px;height:20px}
+.prefs b {color:var(--accent);font-size:14px}
+#finishes {gap:8px}
+#finishes button {width:23px;height:23px;border:2px solid #ffffff45;border-radius:50%}
+#finishes button.active {outline:2px solid #ffffffeb;outline-offset:2px}
+details {border-top:1px solid var(--line);margin-top:25px;padding-top:19px;font-size:13px}
+summary {font-size:16px;font-weight:700;cursor:pointer}
+.keys {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:17px 0}
+.keys kbd {margin-right:5px}
+.data {width:min(610px,100%)}
+.dataActions {justify-content:start;flex-wrap:wrap;margin:20px 0}
+.dataText {padding:16px;background:#ffffff09;border-radius:12px}
+.dataText h2 {font-size:18px}
+.data p {font-size:14px;line-height:1.55;color:#c1cdd3;margin:10px 0}
+.data .dataText p {margin-bottom:0}
+.credits {padding-top:15px;border-top:1px solid var(--line)}
+#loading {z-index:9;background:#0d1920;align-content:center;gap:22px}
+#loading .brand {position:static}
+#loading .brand strong {font-size:37px}
+#loading .brand svg {width:58px;height:48px}
+.bar {height:3px;width:230px;border-radius:10px;background:#ffffff21;overflow:hidden}
+#progress {display:block;height:100%;width:7%;background:var(--accent);transition:width .34s}
+#loadingNote {font-weight:500;letter-spacing:.02em;font-size:13px;color:#bfced7;max-width:65vw;text-align:center}
+
+@media(max-width:1230px) {
+  #locality {align-items:start;gap:12px;flex-direction:column-reverse}
+  .placeText {padding:0 0 2px}
+  .placeText strong {max-width:265px}
+  #selection {left:calc(50% + 141px);max-width:calc(100% - 375px)}
+  .go button {font-size:13px;padding:12px 9px}
+}
+@media(max-width:920px) {
+  :root {--radar:135px;--meter:145px}
+  #tips {font-size:12px;gap:11px;padding:9px 10px}
+  #tips button:first-child {display:none}
+  .places {width:288px}
+  #selection {left:calc(50% + 134px);max-width:calc(100% - 326px)}
+  .go {gap:7px}
+  .go button span {display:none}
+  .columns {gap:21px}
+}
+@media(max-width:750px) {
+  :root {--edge:14px;--bottom:20px;--radar:120px;--meter:137px}
+  #tips {display:none}
+  .brand {gap:7px}
+  .brand svg {width:33px;height:30px}
+  .brand strong {font-size:20px}
+  .utilities {gap:4px}
+  .utilities button {width:34px;height:34px;border-radius:8px}
+  .utilities time {font-size:13px;padding:0 9px;height:34px;gap:4px}
+  #screen {display:none}
+  #navigation {top:62px;max-width:85%}
+  #toast {top:25%;min-width:225px}
+  .places {width:calc(100% - 28px);top:14px;bottom:auto;left:14px;padding:13px;gap:10px;max-height:47%}
+  .places header h2 {font-size:21px}
+  .places header button,.close {width:30px;height:30px}
+  .place {padding:9px}
+  .search {height:38px}
+  .mapStatus {padding-top:9px}
+  #map.chosen #matches,#map.chosen .placeHeading,#map.chosen .mapStatus,#map.chosen #seeCar {display:none}
+  #selection {left:14px;max-width:none;width:calc(100% - 28px);transform:none;padding:14px}
+  #map.chosen #scale {display:none}
+  #stopRoute {top:auto;bottom:53px;left:var(--edge);right:auto}
+  #map.chosen #stopRoute{bottom:196px}
+  .go {gap:6px}
+  .go button {flex:1;font-size:13px;white-space:nowrap;padding:12px 6px;gap:6px}
+  .panel {padding:20px}
+  .columns,.keys {grid-template-columns:1fr}
+  .placeText strong {font-size:14px;max-width:195px}
+  .prefs input[type=range]{width:45%}
+  #footStatus {font-size:13px}
+}
+@media(pointer:coarse),(max-width:600px) {
+  :root {--radar:108px;--meter:115px}
+  #hud .brand,#tips {display:none}
+  #touch {display:block;touch-action:none}
+  #locality {top:var(--edge);left:var(--edge);bottom:auto;flex-direction:column}
+  .placeText {margin-left:3px}
+  #meter,#footStatus {bottom:144px}
+  #gear {font-size:11px;padding:2px 5px;min-width:21px}
+  #joystick {
+    position:absolute;left:calc(var(--edge) + 16px);bottom:calc(var(--bottom) + 15px);
+    display:grid;place-items:center;width:118px;height:118px;pointer-events:auto;
+    border-radius:50%;background:#14212b66;border:2px solid #ffffff65;touch-action:none
+  }
+  #joystick div {height:48px;width:48px;border-radius:50%;background:#f9f8edbd;box-shadow:0 3px 9px #0004}
+  #touch button {background:#15232c99;border-radius:50%;width:47px;height:47px;border:1px solid #ffffff75;touch-action:none}
+  #touch button:active,#touch button.held {background:var(--accent);color:#111b23}
+  #touch .actions,#touch .pedals {display:flex;align-items:center;gap:10px;position:absolute;bottom:var(--bottom);right:var(--edge)}
+  #touch .actions {bottom:calc(var(--bottom) + 76px)}
+  #touch .pedals button {width:62px;height:62px}
+  #touch .pedals svg {width:33px;height:33px}
+  #brakeTouch {font-size:11px;font-weight:bold}
+  body.walking .pedals {visibility:hidden}
+  body.walking #touch .actions {bottom:calc(var(--bottom) + 22px)}
+  #navigation {top:75px;left:auto;right:var(--edge);max-width:51%;transform:none;padding:8px;font-size:11px}
+  #navigation b {font-size:13px}
+  #available {top:auto;bottom:34%}
+}
+@media(max-height:550px) {
+  :root {--radar:92px;--meter:104px;--edge:13px;--bottom:14px}
+  .placeHeading,.placeText .zone {display:none}
+  .placeText strong {font-size:13px}
+  #joystick {height:97px;width:97px}
+  .keys {grid-template-columns:1fr 1fr}
+  .columns {grid-template-columns:1fr 1fr}
+  .panel {max-height:calc(100vh - 26px)}
+  #meter {bottom:142px}
+}
+
+/* Keep both the rear view mirror and in-car navigation screen unobstructed. */
+body.cockpit #meter {
+  width:fit-content;height:fit-content;display:flex;align-items:center;gap:12px;
+  right:var(--edge);top:calc(var(--edge) + 52px);bottom:auto;padding:7px 10px 7px 14px;
+  border-radius:11px;background:#0b141ed6;filter:none;
+}
+body.cockpit #dial {display:none}
+body.scooting #meter {border:1px solid #afffef54}
+body.scooting #gear {background:#80f0d7;font-size:10px;letter-spacing:.065em}
+body.cockpit .readout {display:flex;align-items:baseline;gap:5px;position:static}
+body.cockpit #speed {font-size:25px}
+body.cockpit .readout small {font-size:10px}
+body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px;padding:2px 6px}
+@media (pointer:coarse),(max-width:750px){
+  body.cockpit #meter {top:auto;bottom:158px}
+}
+@media(max-height:550px) and (min-width:580px){
+  #navigation {top:14px;left:45%;right:auto;transform:translateX(-50%);max-width:39%}
+  body.cockpit #meter {top:68px;bottom:auto}
+}
+
+#mapTabs {display:flex;flex:none;padding:3px;border-radius:11px;background:#ffffff0b}
+#mapTabs button {flex:1;padding:8px 0;border-radius:8px;font-size:13px;font-weight:650;color:#bec8ce}
+#mapTabs button:hover {color:white}
+#mapTabs button[aria-pressed=true]{color:#ffdc8c;background:#ffffff17}
+@media(max-width:750px){
+  #mapTabs button {font-size:12px;padding:6px 0}
+  #map.chosen #mapTabs {display:none}
+  .search input {font-size:16px}
+  .mapTools {top:68%}
+  #map.chosen .mapTools {top:43%}
+  #seeCar {padding-block:5px}
+  #map.chosen #stopRoute {top:126px;left:14px;bottom:auto;padding:9px}
+  #selection {bottom:29px}
+  #selection h2 {font-size:17px}
+  #selectedDistance {font-size:12px}
+  #fitRoute {font-size:12px}
+}
+@media(max-height:550px){
+  #mapTabs button {padding:5px 0}
+  .mapStatus {padding-top:7px}
+}
+@media(max-height:550px) and (min-width:581px){
+  .places {max-height:calc(100% - 26px);width:270px;bottom:13px;gap:8px;padding:12px}
+  #selection {width:max-content;left:auto;right:12px;max-width:calc(100% - 310px);transform:none}
+  .go {flex-wrap:wrap}
+  .mapTools {top:50%}
+  #map.chosen .mapTools,#map.chosen #scale {display:none}
+  #map #stopRoute {right:12px;left:auto;top:14px;bottom:auto}
+}
+@media(max-height:550px) and (max-width:750px){
+  #map.chosen .places {bottom:auto}
+}
+@media(max-width:580px) and (max-height:630px){
+  .places {max-height:54%;gap:7px;padding:10px 12px}
+  .placeHeading,#scale {display:none}
+  .place {padding-block:7px}
+  #map:not(.chosen) .mapTools {top:auto;bottom:35px;transform:none}
+  #map.chosen .mapTools {top:45%}
+  .mapTools button {height:37px;width:38px}
+  #map:not(.chosen) #stopRoute {bottom:35px}
+}
+@media(max-width:400px), (min-width:581px) and (max-width:665px) and (max-height:550px){
+  .go button span {display:none}
+  .go button {font-size:12px}
+}
+@media(max-height:450px) and (max-width:580px){
+  .places {max-height:64%}
+  .places header h2,.places header>span,#seeCar {display:none}
+  .places header {position:absolute;top:12px;right:12px}
+  .search {margin-right:42px}
+  #map.chosen .mapTools {display:none}
+  #map.chosen #stopRoute {top:86px}
+}
+
+#mapTabs button[data-tab="new"] {flex:1.26}
+#mapTabs button[data-tab="tours"] {flex:.82}
+.tourRow div {display:grid;gap:4px;min-width:0}
+.tourRow small {margin-left:0;white-space:normal;line-height:1.35}
+.tourRow.found small {color:#6edecb}
+#tourStops {max-width:435px;font-size:13px;font-weight:600;line-height:1.54;color:#dddeda;margin:10px 0 0}
+#selection:has(#tourStops:not([hidden])) .go {margin-top:11px}
+@media(max-width:750px){
+  #tourStops {font-size:12px;line-height:1.39}
+}
+@media(max-height:500px){
+  #tourStops {line-height:1.24;font-size:11px;margin-top:4px}
+  #selection:has(#tourStops:not([hidden])) .go {margin-top:6px}
+}
+#onBoard {
+ position:absolute;display:flex;align-items:center;gap:12px;left:50%;top:var(--edge);transform:translateX(-50%);
+ padding:9px 14px 9px 10px;border-radius:13px;max-width:36vw;text-align:left;line-height:1.28
+}
+#onBoard>span {display:grid;min-width:0;gap:3px}
+#onBoard b {
+ display:grid;place-items:center;flex:none;background:#d9343b;padding:6px 9px;font-weight:790;color:white;
+ font-size:17px;border-radius:7px;letter-spacing:-.03em
+}
+#onBoard em {font-style:normal;font-size:13px;white-space:nowrap;color:var(--accent)}
+#onBoard strong,#onBoard small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#onBoard strong {font-size:14px}
+#onBoard small {font-size:12px;color:#dbe4ed;font-weight:550}
+#onBoard.requested small,#doorHint.requested {color:#ffd986}
+#doorHint.requested {border-color:#ffcd6a;box-shadow:0 0 0 2px #ffc44d2b}
+body.passenger #tips {font-size:12px;padding:8px 13px;gap:14px}
+body.passenger #tips>span {display:flex;gap:6px;align-items:center}
+@media (max-width:970px){
+ #onBoard {max-width:34vw;padding:8px 10px;gap:7px}
+ #onBoard strong {font-size:13px}
+ #onBoard small {font-size:11px}
+ body.passenger #tips {display:none}
+}
+@media (pointer:coarse),(max-width:750px){
+ #onBoard {top:76px;left:auto;right:var(--edge);max-width:56vw;transform:none;padding:7px}
+ #onBoard em {display:none}
+ #onBoard b {font-size:14px;padding:6px}
+ #doorHint {bottom:calc(var(--bottom) + 145px);font-size:13px;padding:9px 13px;max-width:91vw}
+ #doorHint span {min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+}
+@media (max-height:550px){
+ #onBoard {top:var(--edge);right:auto;left:43%;transform:translateX(-50%);max-width:36vw}
+ #doorHint {bottom:38px;max-width:36vw;font-size:12px;padding:8px 11px}
+}
+@media (max-height:550px) and (max-width:580px){
+ #onBoard {top:65px;right:var(--edge);left:auto;max-width:62vw;transform:none}
+ #doorHint {bottom:calc(var(--bottom) + 132px);max-width:80vw}
+}
+@media (pointer:coarse),(max-width:750px){
+ body.passenger #footStatus,body:has(#doorHint:not([hidden])) #footStatus {display:none}
+}
+@media (max-width:440px){
+ #doorHint {bottom:calc(var(--bottom) + 171px)}
+}
+#map.booking #planRoute {background:#ffe5a7}
+#map.booking #planRoute:disabled {background:#f4e3bf4f;color:#ffdca5;cursor:default}
+#map.booking #mapTabs {grid-template-columns:repeat(3,1fr)}
+#map.booking #mapTabs button {flex-grow:1}
+
+#platformControls {display:flex;gap:7px;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(15%,90px) + 56px);pointer-events:auto}
+#platformControls button,#lineAssist {gap:8px;white-space:nowrap;font-size:13px;font-weight:700;padding:8px 14px;border-radius:12px}
+#lineAssist {position:absolute;top:calc(var(--edge) + 52px);right:var(--edge);pointer-events:auto}
+#lineAssist:not(.free) kbd {background:#84e8c1;color:#102637}
+#driveBus kbd {background:#94dbff;color:#102637}
+#otherLine:hover {color:var(--accent)}
+@media (pointer:coarse),(max-width:750px){
+ #platformControls {bottom:calc(var(--bottom) + 193px)}
+ #platformControls button,#lineAssist {font-size:12px;padding:8px 10px}
+}
+@media (max-height:550px){
+ #platformControls {bottom:83px}
+ #lineAssist {top:60px}
+}
+@media (max-height:550px) and (max-width:580px){
+ #platformControls {bottom:calc(var(--bottom) + 176px)}
+}
+@media (max-width:440px){
+ #platformControls {bottom:calc(var(--bottom) + 217px)}
+ #lineAssist {top:129px}
+ #platformControls button {font-size:11px;padding:8px 8px;gap:5px}
+}
+
+.stopRow svg {color:#81dceb}
+.frontRow svg {color:#6be4bd;flex-shrink:0}
+.frontRow span,#selectedName {overflow-wrap:anywhere}
+#selectedDistance {overflow-wrap:anywhere}
+#servicePlan {display:flex;gap:8px;align-items:center;margin-top:12px;width:365px;max-width:100%}
+#servicePlan select {font-size:13px;font-weight:650;width:0;flex:1;padding:9px 10px;color:#a6f2fd;background:#61e0fb14;border:1px solid #6be4fa4d}
+#servicePlan option {color:white;background:#192733}
+#wholeLine {color:#95e6f4;font-size:13px;font-weight:700;white-space:nowrap;padding:9px}
+#wholeLine:hover {text-decoration:underline}
+#servicePlan:not([hidden])~.go {margin-top:9px}
+@media (max-width:750px){
+  #servicePlan {margin-top:7px}
+  #servicePlan select,#wholeLine {font-size:12px;padding:7px}
+  #selection:has(#servicePlan:not([hidden])) h2 {font-size:16px}
+}
+@media (max-height:550px){
+  #servicePlan {margin-top:5px;width:310px}
+  #servicePlan select,#wholeLine {padding:5px}
+}
+
+/* Vehicle viewer. The car is rendered in the same canvas as the city. */
+#garage {position:absolute;inset:0;z-index:5;pointer-events:none;color:#fff;background:linear-gradient(180deg,#071019bd,transparent 23%,transparent 61%,#071019ca 100%)}
+#garageSpin {position:absolute;inset:0;touch-action:none;cursor:grab;pointer-events:auto}
+#garageSpin:active {cursor:grabbing}
+#garage header {position:absolute;top:var(--edge);left:var(--edge);right:var(--edge);height:44px;display:flex;align-items:center;gap:12px;filter:drop-shadow(0 2px 6px #0005)}
+#garage h1 {font-size:clamp(23px,2.2vw,35px);margin:0;letter-spacing:-.04em}
+#garage .miniBrand {width:44px;height:40px}
+.garageTools {display:flex;margin-left:auto;align-items:center;gap:7px}
+#garage button,#garage select {pointer-events:auto}
+.garageTools button,.garageSelect button {width:42px;height:42px;border-radius:12px;background:#0b141ee6;box-shadow:inset 0 0 0 1px #ffffff18}
+.garageTools button:last-child {margin-left:10px}
+.garageTools button[aria-pressed=true] {background:var(--accent);color:#18202a}
+.garageTools button:disabled {opacity:.5}
+#garageView {width:auto;padding:0 15px;gap:8px;font-weight:650;font-size:14px}
+#garageControls {position:absolute;left:50%;transform:translateX(-50%);bottom:var(--edge);display:flex;justify-content:space-between;align-items:center;width:min(885px,100% - var(--edge)*2);padding:17px 19px;gap:18px;border:1px solid #ffffff20;background:#0a131ffa;box-shadow:0 18px 45px #040b1680;border-radius:20px;pointer-events:auto}
+#garageInfo {position:absolute;bottom:calc(107px + var(--edge));left:50%;transform:translateX(-50%);background:rgba(7,15,28,.76);border-radius:24px;padding:7px 16px;font-size:12px;font-weight:600;white-space:nowrap;letter-spacing:.01em}
+.garageSelect {display:flex;align-items:center;gap:11px}
+.garageSelect button {border-radius:50%;background:#ffffff12;flex:none}
+.garageSelect button:hover,.garageTools button:hover {background:#334152;color:#fff}
+.garageSelect label {position:relative;display:flex;align-items:center}
+.garageSelect label span {position:absolute;right:0;pointer-events:none;display:flex}
+#garage small {display:block;letter-spacing:.11em;font-size:10px;text-transform:uppercase;font-weight:750;color:#c3ccd5}
+#garageOrder {color:var(--accent)!important}
+#garageModels {width:225px;appearance:none;padding:2px 19px 0 0;border:none;border-radius:0;background:transparent;color:#fff;font-size:clamp(18px,1.66vw,22px);font-weight:770;letter-spacing:-.02em;cursor:pointer}
+#garageModels option {font-size:15px;color:#121d2c;background:white}
+#garagePaint {display:flex;align-items:center;gap:10px;margin-top:8px}
+#garagePaint button {border-radius:50%;width:26px;height:26px;box-shadow:inset 0 0 0 1px #ffffff33}
+#garagePaint button[aria-pressed=true] {outline:2px solid white;outline-offset:3px}
+#garageApply {padding:0 20px;gap:9px;height:47px;font-size:15px;border-radius:13px;font-weight:750;white-space:nowrap}
+@media (max-width:855px),(max-height:510px) {
+  #garageControls {padding:11px;gap:10px;bottom:10px;border-radius:15px}
+  .garageSelect {gap:8px}
+  .garageSelect button,.garageTools button {width:36px;height:36px}
+  #garageModels {width:188px;font-size:18px}
+  #garageApply {padding:0 13px;font-size:14px;height:40px}
+  #garagePaint {gap:8px}
+  #garagePaint button {width:21px;height:21px}
+  #garage header {gap:7px;top:12px;left:14px;right:14px}
+  #garage .miniBrand {width:31px;height:31px}
+  .garageTools button:last-child {margin-left:0}
+  #garageInfo {bottom:90px}
+}
+@media (max-width:686px) {
+  #garageControls {display:grid;grid-template-columns:1fr auto;width:min(415px,100% - 24px);gap:13px;padding:16px}
+  .garageSelect {grid-column:span 2;justify-content:space-between;width:100%}
+  #garageModels {width:208px;font-size:19px}
+  #garageView {width:37px;padding:0}
+  #garageInside {display:none}
+  #garageInfo {bottom:157px}
+  #garagePaint {margin-top:5px}
+  #garagePaint button {width:23px;height:23px}
+  #garageApply {padding:0 11px}
+}
+@media (max-width:375px) {
+  #garage .miniBrand,#garageApply span {display:none}
+  #garagePaint button {width:20px;height:20px}
+  .garageTools {gap:4px}
+  #garageControls {padding:11px}
+  #garageModels {width:179px;font-size:17px}
+}
+@media (max-height:515px) and (orientation:landscape) {
+  #garageInfo {display:none}
+  #garageControls {width:min(812px,100% - 24px);padding:8px 12px;bottom:6px;display:flex}
+  .garageSelect {width:auto;gap:6px}
+  .garageSelect button,#garageApply {height:34px}
+  #garageModels {font-size:16px;width:169px}
+  #garageColour,#garageApply span {display:none}
+  #garagePaint {gap:7px;margin:0}
+  #garagePaint button {width:18px;height:18px}
+  #garage header {top:5px}
+}
+@media (max-height:515px) and (max-width:560px) and (orientation:landscape) {
+  #garagePaint {display:grid;grid-template-columns:repeat(3,18px)}
+  .garageSelect button {width:28px;height:28px}
+  #garageModels {width:141px;font-size:14px}
+  #garage small {font-size:8px}
+}
+
+#sonar {
+  position:absolute;display:flex;align-items:center;gap:8px;bottom:calc(100% + 6px);width:max-content;
+  right:0;color:white;pointer-events:none;padding:7px 10px;border-radius:11px;
+  font:700 12px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+#sonar b {background:#fff8e6;color:#111c25;border-radius:4px;padding:3px 4px;font-size:11px}
+#sonar div {display:flex;gap:2px;align-items:center;height:17px}
+#sonar i {display:block;width:8px;height:13px;border-radius:2px;transform:translateY(2px)}
+#sonar i:first-child,#sonar i:last-child {transform:translateY(-1px) rotate(18deg)}
+#sonar i:first-child {transform:translateY(-1px) rotate(-18deg)}
+#sonar span {min-width:34px;text-align:right}
+@media (max-width:680px),(max-height:520px) {
+  #sonar {gap:6px;padding:5px 8px;font-size:11px}
+  #sonar i {width:6px;height:10px}
+}
+@media (min-width:751px) and (pointer:fine),(max-height:550px) and (min-width:580px) {
+  body.cockpit #sonar {top:calc(100% + 6px);bottom:auto}
+}
+
+#riderLight {width:35px;height:33px;pointer-events:auto;background:#ffffff14;color:#b8c2c8;border-radius:8px;margin:-4px -4px -4px 0}
+#riderLight[aria-pressed=true] {background:#9df2e6;color:#102637}
+#riderLight svg {width:24px;height:24px}
+@media(min-width:751px) and (pointer:fine) {
+  body.cockpit #lineAssist {top:calc(var(--edge) + 103px)}
+}
+@media(max-height:550px) and (min-width:580px) {
+  body.cockpit #lineAssist {top:118px}
+}
+
+/* Capa de encuadre. La instantánea siempre se obtiene del lienzo 3D. */
+#airMap {height:36px;width:36px;flex-shrink:0;border-radius:50%;background:#ffffff14;color:var(--accent)}
+#airMap:hover {background:#ffffff27}
+#selection:has(#tourStops:not([hidden])) #airMap,#map.booking #airMap {display:none}
+#air {position:absolute;inset:0;z-index:5;pointer-events:none}
+#airDrag {position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab}
+#airDrag:active {cursor:grabbing}
+#air button,#air select {pointer-events:auto}
+#air .glass {background:rgba(9,18,29,.89);border-radius:16px;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #ffffff1f}
+#air header {position:absolute;left:var(--edge);right:var(--edge);top:var(--edge);gap:10px;height:50px}
+.airSelect {display:flex;align-items:center;padding:0 13px;color:var(--accent);height:100%;gap:9px;min-width:0;margin-right:auto}
+#airPlaces {border:0;background:transparent;height:100%;font-size:clamp(14px,1.3vw,17px);font-weight:680;max-width:min(370px,33vw);color:white;min-width:0;text-overflow:ellipsis}
+#airPlaces option {background:#142030;font-size:15px}
+.airTools,.airJump {display:flex;align-items:center;padding:5px;flex:none;gap:3px}
+#air button {height:40px;width:42px;border-radius:11px;gap:7px;touch-action:none;color:var(--paper)}
+#air button:is(:hover,.press) {background:#ffffff19;color:var(--accent)}
+#air button[aria-pressed=true],#air #airShot {background:var(--accent);color:#161e27}
+#air #airHour {font-size:14px;font-weight:650;width:88px}
+#air #airExit {width:50px;height:50px;border-radius:16px;flex-shrink:0}
+#air #airExit:hover {background:#3c4148}
+#air #airShot:hover {background:#ffde8a}
+#air #airShow {position:absolute;right:var(--edge);top:var(--edge);border-radius:50%;background:#0b152088;color:white;opacity:.5}
+#airAim {position:absolute;top:50%;left:50%;height:13px;width:13px;transform:translate(-50%,-50%);border:1.75px solid #fff9;border-radius:100%;box-shadow:0 1px 5px #0006}
+#airLevel {position:absolute;display:flex;align-items:center;gap:7px;left:var(--edge);top:calc(var(--edge) + 60px);padding:10px 15px;font-size:13px}
+#airLevel i {height:15px;border-right:1px solid #ffffff42;margin:0 5px}
+#airCompass {transform-origin:center;color:var(--accent)}
+#airCompass svg {width:16px;height:16px}
+#airLower {position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom);display:flex;flex-direction:column;align-items:center;gap:12px}
+#air .airJump {gap:0}
+#air .airJump button {font-size:14px;width:auto;padding:0 16px;font-weight:640;white-space:nowrap}
+#air .airJump button+button {box-shadow:inset 1px 0 #ffffff2e}
+#air .airJump [data-icon] {color:var(--accent)}
+#airHelp {font-size:12px;line-height:1.42;text-align:center;min-width:414px;font-weight:560;text-shadow:0 1px 4px #000,0 1px 3px #000,0 0 5px #000a}
+#airLift {position:absolute;display:flex;flex-direction:column;bottom:var(--bottom);right:var(--edge);padding:4px}
+#airLift button {height:45px}
+#airJoystick {position:absolute;left:var(--edge);bottom:var(--bottom);display:none;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;width:108px;height:108px;border-radius:50%;background:#0a132864;box-shadow:inset 0 0 0 1px #ffffff4d}
+#airJoystick div {width:43px;height:43px;border-radius:50%;background:#ffffffcc;box-shadow:0 4px 10px #0004}
+#airMessage {position:absolute;bottom:calc(var(--bottom) + 103px);max-width:85vw;left:50%;transform:translateX(-50%);padding:11px 16px;font-size:14px;text-align:center;font-weight:650}
+#airCredit {position:absolute;bottom:3px;left:var(--edge);text-shadow:0 1px 4px #000,0 0 3px #000;font-size:10px}
+#airCredit a {color:white;text-decoration:none;pointer-events:auto}
+@media (pointer:coarse),(max-width:800px){
+  #airHelp {display:none}
+  #airJoystick {display:flex}
+}
+@media (max-width:855px){
+  #airPlaces {max-width:36vw}
+  #air header {height:44px;gap:6px}
+  #air #airExit {height:44px;width:44px}
+  #air .airTools {gap:0;padding:3px}
+  #air .airTools button {width:37px;height:38px}
+  #air #airHour {width:75px}
+  #airLevel {top:calc(var(--edge) + 53px);padding:9px 13px}
+}
+@media (max-width:650px){
+  #air header {align-items:stretch}
+  .airSelect {width:calc(100% - 51px)}
+  #airPlaces {max-width:100%;width:100%}
+  #air .airTools {position:absolute;top:53px;left:0;right:0;max-width:340px;justify-content:space-between}
+  #airLevel {top:calc(var(--edge) + 105px)}
+  #air .airJump button {padding:0 10px;font-size:13px}
+  #air .airJump {padding:4px}
+  #airMessage {bottom:calc(var(--bottom) + 125px);max-width:78vw}
+  #airJoystick {width:91px;height:91px}
+  #air #airLift button {width:34px}
+}
+@media (max-width:466px){
+  #airLower {bottom:calc(var(--bottom) + 108px)}
+  #airMessage {bottom:calc(var(--bottom) + 165px);width:max-content}
+}
+@media (max-height:470px){
+  #air {--edge:10px;--bottom:18px}
+  #air header {height:40px}
+  #air #airExit {height:40px;width:40px}
+  #air .airTools button {height:35px}
+  #airLevel {font-size:12px;padding:7px 10px}
+  #airJoystick {width:81px;height:81px}
+  #airHelp {display:none}
+  #air .airJump button {height:33px;padding:0 11px;font-size:13px}
+  #air #airLift button {height:35px}
+  #airMessage {bottom:calc(var(--bottom) + 62px)}
+}
+@media (max-height:470px) and (max-width:650px){
+  #air .airTools {top:46px;max-width:280px}
+  #airLevel {top:55px;left:unset;right:var(--edge)}
+  #airLower {bottom:var(--bottom)}
+}
+@media (max-height:470px) and (max-width:435px){
+  #airLevel {display:none}
+  #airLower {bottom:calc(var(--bottom) + 86px)}
+  #airMessage {bottom:calc(var(--bottom) + 138px)}
+}
+
+#runPanel {
+  position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);pointer-events:auto;
+  border-radius:14px;display:grid;gap:7px;min-width:247px;padding:10px 15px;
+  line-height:1.13;font-variant-numeric:tabular-nums;--lap:#ffd37a
+}
+#runPanel.finished {--lap:#84e8c1}
+#runPanel span {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#runPanel b {font-weight:770;font-size:21px;letter-spacing:-.02em;color:var(--lap)}
+#runPanel strong {font-weight:710;font-size:13px}
+#runPanel small {font-size:12px;font-weight:610}
+#runAction {color:var(--lap)}
+#runLine {height:4px;background:#ededed44;border-radius:4px;overflow:hidden}
+#runLine i {width:100%;height:100%;transform-origin:left center;background:var(--lap)}
+@media(max-width:824px){
+  #runPanel {min-width:210px;gap:6px;padding:9px 12px}
+  #runPanel b {font-size:18px}
+  #runPanel small {font-size:11px}
+}
+@media(max-width:664px){
+  #runPanel {top:calc(var(--edge) + 52px);left:auto;right:var(--edge);transform:none;min-width:0;width:min(60vw,216px)}
+}
+@media(max-height:520px) and (min-width:581px){
+  #runPanel {top:var(--edge);right:auto;left:45%;width:205px;transform:translateX(-50%);min-width:0;gap:4px;padding:7px 10px}
+}
+@media(max-width:363px){
+  #runPanel {padding:8px;gap:4px}
+  #runPanel strong {font-size:12px}
+  #runPanel small {font-size:10px}
+}
+
+/* Subtitles stay above the controls while the name tag follows the
+   speaker in 3D. A repeat is a button so it also works on touch devices. */
+#friendPin {
+  position:absolute;transform:translate(-50%,-100%);background:#101820e6;
+  color:#ffda8b;font-weight:720;font-size:13px;border-radius:20px;
+  padding:6px 12px;box-shadow:0 2px 9px #0004;white-space:nowrap
+}
+#friendPin.met {color:#81e7c2}
+#friendPin:after {
+  content:"";position:absolute;left:calc(50% - 5px);bottom:-5px;
+  border:5px solid transparent;border-top:6px solid #101820e6;border-bottom:none
+}
+#friendTalk {
+  --frame:clamp(12px,1.14vw,17px);
+  display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;
+  position:absolute;left:50%;bottom:calc(var(--bottom) + 35px);transform:translateX(-50%);
+  min-width:245px;width:max-content;max-width:min(86vw,670px);padding:11px 16px;
+  border-radius:14px;background:#08151fec;gap:4px 18px;text-align:left;
+  z-index:5;box-shadow:0 8px 20px #0005,inset 0 0 0 1px #fffaec24
+}
+#friendTalk.speaking {animation:notify .23s ease-out;padding:var(--frame) calc(var(--frame) + 6px)}
+#friendTalk .speechName {display:flex;align-items:center;gap:8px;font-size:14px;font-weight:760;color:#ffd273}
+#friendTalk .speechName span {display:flex}
+#friendTalk .speechName b {font-weight:770}
+#friendTalk kbd {grid-column:2;grid-row:1/3;align-self:center}
+#friendCount {font-weight:620;font-size:11px;color:#a8c0ce}
+#words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal}
+#friendTalk.speaking #words {font-size:clamp(17px,1.52vw,25px)}
+#friendTalk:hover .speechName b {text-decoration:underline}
+body:has(#friendTalk:not([hidden])) :is(#tips,#footStatus,#toast){display:none}
+body:has(#friendTalk.speaking) #locality .placeText{display:none}
+@media (max-width:950px) {
+  #friendTalk {bottom:calc(var(--bottom) + 21px);max-width:55vw}
+}
+@media (pointer:coarse),(max-width:760px) {
+  #friendTalk kbd {display:none}
+  #friendTalk {grid-template-columns:1fr;bottom:max(28vh,199px);max-width:min(91vw,440px)}
+  #friendTalk.speaking {gap:4px}
+  #friendTalk.speaking #words {font-size:17px}
+}
+@media (max-height:529px) {
+  #friendTalk,#friendTalk.speaking {bottom:18px;max-width:50vw;padding:9px 16px;gap:4px 8px;min-width:176px}
+  #friendTalk .speechName {font-size:12px}
+  #friendTalk.speaking #words {font-size:15px}
+  #friendTalk kbd {display:none}
+}
+@media (max-width:490px) and (max-height:645px) {
+  #friendTalk,#friendTalk.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
+}
+</style>
+<link rel="preload" as="fetch" href="recursos/ciudad-7b0651a235bd6c.bin" crossorigin="anonymous">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="brand" viewBox="0 0 60 48">
+      <path fill="currentColor" d="M7 25a23 23 0 0 1 46 0H35l-5-13-5 13zm-5 3h22l-2 4H0zm34 0h22l-2 4H38zM6 35h14l-2 4H4zm34 0h14l-2 4H42zM9 42h7l-2 4H7zm35 0h7l-2 4h-3z"/>
+      <path fill="currentColor" d="M30 22l1 5h-2zm-1 8h2l1 6h-4zm-1.6 9h5.2l1 7h-7.2z"/>
+    </symbol>
+    <symbol id="i-flight" viewBox="0 0 24 24"><path d="M7 16h10l4-7H3zM6 9V6m12 3V6M2 5h8m4 0h8M8 16l-2 4m10-4 2 4"/><circle cx="12" cy="12.5" r="1.85"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.9A9.1 9.1 0 0 1 8.1 4 9.15 9.15 0 1 0 20 15.9Z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm14 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 13v8h16v-8M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0ZM9 21v-6h6v6"/></symbol>
+    <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 19v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-14a3 3 0 0 1 0 6m2 2c3 .3 4 2.7 4 5v1"/></symbol>
+    <symbol id="i-portal" viewBox="0 0 24 24"><path d="M3 21h18M6 21V3h12v18M14 13h1"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="i-fort" viewBox="0 0 24 24"><path d="M3 21V4h3v3h3V4h2v6h3V4h2v3h3V4h2v17H3zm7 0v-5a2.1 2.1 0 0 1 4.2 0v5"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="m3 21 5-18m8 0 5 18M12 3v3m0 4v4m0 4v3"/></symbol>
+    <symbol id="i-plaza" viewBox="0 0 24 24"><path d="M2 9h20L12 3zm2 11h16M6 9v8m6-8v8m6-8v8"/></symbol>
+    <symbol id="i-pier" viewBox="0 0 24 24"><path d="M3 17q2 3 4 0t5 0 5 0 4 0M3 7l18 1m-15 0v6m12-6v6M4 7l3-4h10l3 4"/></symbol>
+    <symbol id="i-church" viewBox="0 0 24 24"><path d="M12 2v6m-2-4h4m-7 9 5-5 5 5v8H7zm0 2-4 2v4h4m10-6 4 2v4h-4m-6 0v-4h2v4"/></symbol>
+    <symbol id="i-beach" viewBox="0 0 24 24"><path d="M10 19 14 7m-9-2q12-8 17 6zM2 20q3-3 6 0t6 0 6 0"/></symbol>
+    <symbol id="i-palm" viewBox="0 0 24 24"><path d="M9 21q4-5 3-13M3 10q3-6 9-2-2-5-6-5m6 5q0-6 6-6m-6 6q6-4 10 2m-10-2q6 0 5 6M5 21h10"/></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14m-8-8v8m-3 7-3 3m11-3 3 3M9 14v.1m6-.1v.1"/></symbol>
+    <symbol id="i-stadium" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="10" ry="4"/><path d="m2 8 2 9q8 6 16 0l2-9m-15 4 1 6m9-6-1 6"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 10V3h14v18H5v-6m-3-3h12m-4-4 4 4-4 4M19 3l-3 2v14l3 2"/></symbol>
+    <symbol id="i-beam" viewBox="0 0 24 24"><path d="M12 5Q22 5 22 12T12 19Q8 12 12 5ZM2 10l5-2M2 14l5-2M2 18l5-2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0M12 2v1"/></symbol>
+    <symbol id="i-scooter" viewBox="0 0 24 24"><circle cx="4.7" cy="17.8" r="2.7"/><circle cx="19.3" cy="17.8" r="2.7"/><path d="M5 18h8.5l4.8-7 1.1 6.8M18.3 11 17 4h-5"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 13h16M4 7h16M8 16h.8M16 16h-.8M7 19l-1 2m11-2 1 2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 18v-6l2-2 2-5h10l2 5 2 2v6zm2 0v2m14-2v2M5 10h14M6 14h2m8 0h2"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 12l2-3 4-1 3 4 3 1m-6-5-2 6 4 2 1 5m-6-6-1 3-4 3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M4 12l7-7m0 14-7-7"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></symbol>
+  </svg>
+
+  <main id="game">
+    <canvas id="scene" aria-label="Almería en 3D"></canvas>
+    <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
+    <div id="hud">
+      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
+      <div class="utilities">
+        <time><span id="dayIcon" data-icon="sun"></span><span id="clock">17:10</span></time>
+        <button id="audio" data-icon="sound" title="Sonido (N)" aria-label="Sonido"></button>
+        <button id="screen" data-icon="full" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <button id="pauseBtn" data-icon="pause" title="Pausa (Esc)" aria-label="Pausa"></button>
+      </div>
+      <button id="navigation" hidden title="Ver ruta"></button>
+      <button id="runPanel" class="glass" hidden title="Salir de la vuelta o repetir al terminar (U)" data-action="assist">
+        <span><b id="runTime">0:00,00</b><strong id="runMeters"></strong></span>
+        <span id="runLine" aria-hidden="true"><i></i></span>
+        <span><small id="runLabel"></small><small id="runAction"></small></span>
+      </button>
+      <button id="onBoard" class="glass" hidden title="Ver el trayecto en el mapa" data-action="map">
+        <b id="serviceBadge">L3</b>
+        <span><small id="serviceName">Próxima parada</small><strong id="nextStop"></strong></span>
+        <em id="stopDistance"></em>
+      </button>
+      <div id="locality">
+        <button id="radar" aria-label="Abrir mapa (M)" title="Mapa (M)"><canvas id="mini"></canvas></button>
+        <div class="placeText"><span class="zone" id="district"></span><strong id="street"></strong></div>
+      </div>
+      <div id="tips"></div>
+      <span id="friendPin" hidden></span>
+      <button id="friendTalk" class="glass" hidden data-action="talk">
+        <span class="speechName"><span data-icon="friends"></span><b id="speaker"></b><small id="friendCount"></small></span>
+        <span id="words" aria-live="polite"></span>
+        <kbd>B</kbd>
+      </button>
+      <div id="platformControls">
+        <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
+        <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+      </div>
+      <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
+      <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
+      <div id="meter">
+        <div id="sonar" class="glass" hidden aria-label="Sensores de marcha atrás">
+          <b>R</b><div><i></i><i></i><i></i><i></i><i></i></div><span></span>
+        </div>
+        <canvas id="dial"></canvas>
+        <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
+        <span id="gear">N</span>
+        <button data-icon="beam" data-action="lights" id="riderLight" aria-label="Luz del patinete" title="Luz del patinete (L)" hidden></button>
+        <span id="turnLeft" aria-label="Intermitente izquierdo" hidden>⬅</span>
+        <span id="turnRight" aria-label="Intermitente derecho" hidden>➡</span>
+      </div>
+      <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
+      <div id="credit"></div>
+      <div id="touch">
+        <div class="stick" id="joystick"><div></div></div>
+        <div class="actions">
+          <button data-icon="scooter" id="scooterTouch" data-action="scooter" aria-label="Usar el patinete"></button>
+          <button data-icon="bell" id="bellTouch" data-action="horn" aria-label="Timbre o claxon" hidden></button>
+          <button data-icon="camera" data-action="view" aria-label="Cambiar cámara"></button>
+          <button data-icon="walk" data-action="enter" id="enterTouch" aria-label="Subir o bajar"></button>
+          <button data-hold="Space" id="brakeTouch">Freno</button>
+        </div>
+        <div class="pedals"><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <button id="available" hidden>Calles reales listas · Activar</button>
+
+    <section id="map" aria-label="Mapa de la ciudad" hidden>
+      <canvas id="atlas"></canvas>
+      <aside class="glass places">
+        <header><span data-icon="map"></span><h2>Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
+        <label class="search"><span data-icon="find"></span><input id="search" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
+        <div id="mapTabs" role="group" aria-label="Lista del mapa">
+          <button data-tab="places" aria-pressed="true">Lugares</button>
+          <button data-tab="roads" aria-pressed="false">Calles</button>
+          <button data-tab="new" aria-pressed="false" title="Vías que todavía no has visitado, por proximidad">Por visitar</button>
+          <button data-tab="tours" aria-pressed="false">Rutas</button>
+        </div>
+        <div class="placeHeading"><h3 id="matchesTitle">Lugares de interés</h3>
+          <select id="placeOrder" aria-label="Ordenar o filtrar lugares">
+            <option value="all">Todos los lugares</option>
+            <option value="friends">Amigos</option>
+            <option value="near">Por cercanía</option>
+            <option value="pending">Sin descubrir</option>
+            <option value="alpha">De la A a la Z</option>
+            <option value="east">Carrefour y Estadio</option>
+            <option value="transport">Transporte</option>
+            <option value="platforms">Paradas de Surbus</option>
+            <option value="scooters">Patinetes</option>
+            <option value="shops">Comercios y servicios</option>
+            <option value="doors">Portales</option>
+            <option value="trip" hidden>Próximas paradas</option>
+            <option value="nueva">Nueva Andalucía y Regiones</option>
+            <option value="molinos">El Diezmo y Los Molinos</option>
+            <option value="sports">Deporte</option>
+            <option value="heritage">Cultura y patrimonio</option>
+            <option value="parks">Parques y costa</option>
+          </select><span id="placesCount"></span></div>
+        <div id="matches"></div>
+        <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
+        <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
+      </aside>
+      <div id="selection" class="glass" hidden>
+        <div class="row"><span data-icon="pin"></span><div class="grow"><h2 id="selectedName"></h2><p><span id="selectedDistance"></span> <button id="fitRoute">Ver ruta</button></p></div><button id="airMap" aria-label="Ver desde el aire" title="Ver desde el aire (O)" data-icon="flight"></button><button id="clearPick" data-icon="close" aria-label="Quitar selección"></button></div>
+        <div id="viewOptions" hidden>
+          <select id="entryOptions" aria-label="Otros accesos y viajes" hidden></select>
+          <button id="otherView"><span data-icon="door"></span><span></span></button>
+        </div>
+        <div id="servicePlan" hidden>
+          <select id="serviceLine" aria-label="Línea y sentido"></select>
+          <button id="wholeLine">Ver línea</button>
+        </div>
+        <p id="tourStops" hidden></p>
+        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar"><span data-icon="car"></span>Ir en coche</button><button id="goFoot"><span data-icon="walk"></span>Ir a pie</button></div>
+      </div>
+      <button class="glass" id="stopRoute" hidden>Quitar GPS</button>
+      <div class="mapTools glass">
+        <button id="plus" aria-label="Ampliar">+</button><button id="minus" aria-label="Alejar">−</button>
+        <button id="locate" data-icon="locate" title="Centrar" aria-label="Centrar"></button>
+        <button id="aerialToggle" data-icon="layers" title="Alternar vista aérea" aria-label="Alternar vista aérea" aria-pressed="false" hidden></button>
+      </div>
+      <div id="scale"></div>
+      <div class="mapCredit"><span id="mapCredit"></span><span id="aerialCredit" hidden> · <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">PNOA MA</a> · <a href="https://www.scne.es/" target="_blank" rel="noopener noreferrer">CC BY 4.0 scne.es</a></span></div>
+    </section>
+
+    <section id="air" aria-label="Cámara aérea" hidden>
+      <div id="airDrag"></div>
+      <div id="airControls">
+        <header>
+          <div class="airSelect glass">
+            <span data-icon="flight"></span>
+            <select id="airPlaces" aria-label="Cámara aérea · Elegir lugar"></select>
+          </div>
+          <div class="airTools glass">
+            <button id="airReset" title="Centrar cámara (Inicio)" aria-label="Centrar cámara" data-icon="locate"></button>
+            <button id="airTop" title="Vista desde arriba (V)" aria-label="Vista desde arriba" aria-pressed="false" data-icon="layers"></button>
+            <button id="airOrbit" title="Órbita automática (Espacio)" aria-label="Órbita automática" aria-pressed="false" data-icon="orbit"></button>
+            <button id="airHour" title="Cambiar hora (T)" aria-label="Cambiar hora"><span data-icon="sun"></span><span id="airClock"></span></button>
+            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="clear"></button>
+            <button id="airShot" title="Guardar foto sin controles (K)" aria-label="Guardar foto" data-icon="photo"></button>
+          </div>
+          <button id="airExit" class="glass" data-action="resume" title="Volver al juego (Esc)" aria-label="Volver al juego" data-icon="close"></button>
+        </header>
+        <div id="airAim" aria-hidden="true"></div>
+        <div id="airLevel" class="glass">
+          <span id="airCompass" data-icon="nav"></span><b id="airCardinal"></b>
+          <i></i><span id="airHeight"></span>
+        </div>
+        <div id="airJoystick"><div></div></div>
+        <div id="airLift" class="glass">
+          <button data-rise="1" title="Subir (R)" aria-label="Subir" data-icon="up"></button>
+          <button data-rise="-1" title="Bajar (F)" aria-label="Bajar" data-icon="down"></button>
+        </div>
+        <div id="airLower">
+          <div class="airJump glass">
+            <button id="airFoot"><span data-icon="walk"></span>Ir a pie</button>
+            <button id="airCar"><span data-icon="car"></span>Ir en coche</button>
+          </div>
+          <div id="airHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</div>
+        </div>
+        <div id="airMessage" class="glass" role="status" hidden></div>
+        <div id="airCredit"></div>
+      </div>
+      <button id="airShow" title="Mostrar controles (H)" aria-label="Mostrar controles" data-icon="flight" hidden></button>
+    </section>
+
+    <section id="garage" aria-label="Garaje" hidden>
+      <div id="garageSpin" aria-hidden="true"></div>
+      <header>
+        <svg class="miniBrand"><use href="#brand"/></svg><h1>Garaje</h1>
+        <div class="garageTools">
+          <button id="garageShot" data-icon="photo" aria-label="Guardar foto" title="Guardar foto (K)"></button>
+          <button id="garageLamp" data-icon="sun" aria-label="Luces" title="Luces (L)"></button>
+          <button id="garageDoor" title="Abrir la puerta (F)" aria-label="Puerta" data-icon="door"></button>
+          <button id="garageView" title="Cambiar vista (V)"><span data-icon="camera"></span><span id="garageInside">Interior</span></button>
+          <button data-icon="close" data-action="resume" aria-label="Cerrar sin guardar" title="Cerrar sin guardar (Esc)"></button>
+        </div>
+      </header>
+      <div id="garageControls">
+        <div class="garageSelect">
+          <button id="garagePrev" aria-label="Modelo anterior" data-icon="left"></button>
+          <div>
+            <small id="garageOrder"></small>
+            <label><select id="garageModels" aria-label="Modelo de coche"></select><span data-icon="down"></span></label>
+          </div>
+          <button id="garageNext" aria-label="Modelo siguiente" data-icon="right"></button>
+        </div>
+        <div class="garageCoat"><small id="garageColour"></small><div id="garagePaint"></div></div>
+        <button id="garageApply" class="primary"><span data-icon="check"></span>Elegir coche</button>
+      </div>
+      <div id="garageInfo" aria-live="polite"></div>
+    </section>
+    <section id="pause" class="overlay" aria-labelledby="pauseHeading" hidden>
+      <div class="panel glass">
+        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <div class="columns">
+          <div class="options">
+            <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
+            <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
+            <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
+            <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>
+            <button data-action="reset"><span data-icon="car"></span>Recuperar coche<kbd>R</kbd></button>
+            <button data-action="photo"><span data-icon="photo"></span>Guardar foto<kbd>K</kbd></button>
+            <button data-action="data"><span data-icon="road"></span><span id="mapButton">Cartografía</span></button>
+            <div class="stats" id="stats"></div>
+          </div>
+          <div class="prefs">
+            <h3>Ajustes</h3>
+            <label>Gráficos<select id="quality"><option value="auto">Automático</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <label>Hora <b id="hourText"></b><input type="range" min="0" max="23.95" step="0.05" id="hour"></label>
+            <label>Ciclo de día y noche<input type="checkbox" id="cycle"></label>
+            <label>Tráfico y peatones<input type="checkbox" id="traffic" checked></label>
+            <label>Sonido<input type="checkbox" id="sound" checked></label>
+            <label>Avisos de parada<input type="checkbox" id="busVoice" checked></label>
+            <label>Aviso de marcha atrás<input type="checkbox" id="parkTones" checked></label>
+            <label>Voz del GPS<input type="checkbox" id="gpsVoice" checked></label>
+            <div class="paint"><span>Pintura</span><div id="finishes" class="row"></div></div>
+          </div>
+        </div>
+        <details id="controls" open>
+          <summary>Controles</summary>
+          <div class="keys">
+            <span><kbd>WASD</kbd> Conducir o caminar</span><span><kbd>F</kbd> Subir, bajar o entrar</span><span><kbd>V</kbd> Cámara</span><span><kbd>I</kbd> Abrir garaje</span>
+            <span><kbd>Espacio</kbd> Freno de mano o salto</span><span><kbd>Mayús</kbd> Correr</span><span><kbd>B</kbd> Timbre o claxon</span>
+            <span><kbd>Z</kbd> Intermitente izq.</span><span><kbd>X</kbd> Intermitente der.</span><span><kbd>J</kbd> Emergencia</span>
+            <span><kbd>G</kbd> Patinete eléctrico</span><span><kbd>R</kbd> Recuperar coche</span><span><kbd>L</kbd> Faros del coche</span>
+            <span><kbd>O</kbd> Cámara aérea</span><span><kbd>K</kbd> Guardar foto</span><span><kbd>T</kbd> Cambiar hora</span>
+            <span><kbd>Ratón</kbd> Arrastrar para mirar</span><span><kbd>Q</kbd> Mirar atrás</span><span><kbd>H</kbd> Ocultar interfaz</span>
+          </div>
+          <p>En <b>Mapa → Todos los lugares → Amigos</b>, elige a quién visitar. Acércate para leer la frase. Pulsa <b>B</b> o toca el texto para repetirla.</p>
+          <p>En una parada, pulsa <b>B</b> para elegir la línea y <b>F</b> para subir al Surbus. En marcha, <b>F</b> pide parada. Con <b>M</b> puedes elegir dónde bajar. En una parada de taxis, usa <b>F</b> para elegir el destino. Mantén <b>Espacio</b> para viajar a velocidad ×6.</p>
+          <p>En una parada, pulsa <b>Y</b> para conducir el Surbus de la línea elegida. <b>W</b> cierra puertas y acelera. <b>Y</b> abre al detenerte. <b>U</b> cambia la asistencia de dirección. Si giras con <b>A</b> o <b>D</b>, pasas al control manual.</p>
+          <p>Con <b>Y</b> junto a la fila de taxis te pones al volante. Pulsa <b>Y</b> con el taxi detenido para recoger o dejar pasajeros.</p>
+          <p>También puedes usar las flechas o un mando. En pantalla táctil, arrastra para girar la cámara y usa la palanca para moverte.</p>
+        </details>
+      </div>
+    </section>
+    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
+      <div class="panel glass data">
+        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
+        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
+        <div class="dataActions">
+          <button id="getData" class="primary">Descargar calles reales</button>
+          <button id="importData">Importar archivo</button><input id="fileData" type="file" accept=".pbf,.json,.osm,.xml,.gz,.hgt" hidden>
+          <button id="getHeights">Descargar relieve</button>
+          <button id="getAerial">Descargar vista aérea</button>
+          <button id="exportData" hidden>Guardar mapa</button>
+          <button id="exportGame" hidden>Guardar juego con mapa</button>
+          <button id="restoreData" hidden>Volver al mapa incluido</button>
+          <button id="localData" hidden>Usar plano aproximado</button>
+        </div>
+        <p>El callejero de OpenStreetMap incluye calles, caminos y edificios desde San Telmo hasta Costacabana. Puedes actualizarlo o importar otra versión. Los cambios se guardan en este navegador si hay espacio. El plano aproximado es una alternativa más ligera.</p>
+        <p id="packNote" hidden>«Guardar juego con mapa» crea un HTML que puedes abrir en otro equipo sin conexión. Incluye la cartografía activa y todas las texturas.</p>
+        <p>La vista aérea añade la <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">ortofoto del IGN</a> al mapa. Con el plano aproximado habrá diferencias de trazado. PNOA MA · <a href="https://www.scne.es/" target="_blank" rel="noopener">CC BY 4.0 scne.es</a>.</p>
+        <p>También puedes descargar el <a href="https://download.openstreetmap.fr/extracts/europe/spain/andalucia/almeria-latest.osm.pbf" target="_blank" rel="noopener noreferrer">archivo PBF de Almería</a> de OpenStreetMap France y arrastrarlo al juego. Se admiten PBF, OSM, JSON y GZ.</p>
+        <p>Como alternativa al MDT05 puedes usar el <a href="https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz" rel="noopener noreferrer" target="_blank">mosaico N36W003</a>. Las pendientes, fachadas, alturas sin datos y monumentos son aproximados. Puede haber calles, sentidos o accesos sin representar.</p>
+        <p id="housingSource" hidden>Los edificios de las zonas con huecos se han modelado con ayuda de los datos abiertos de edificios de la <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank" rel="noopener">Dirección General del Catastro</a>. Los modelos son una interpretación para el juego y carecen de valor catastral.</p>
+        <p id="mdtCredit" hidden>Obra derivada de <a href="https://pnoa.ign.es/pnoa-lidar/modelo-digital-del-terreno" target="_blank" rel="noopener">MDT05</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <a href="https://www.scne.es/" target="_blank" rel="noopener">scne.es</a> · IGN. Malla local de 5 m suavizada y ajustada a calles y recintos.</p>
+        <p id="terrainCredit" hidden>Relieve del entorno · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> · SRTM y GMTED2010 de USGS · ETOPO1 de NOAA</p>
+        <div class="credits">Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><span id="extraCredit"></span></div>
+      </div>
+    </section>
+    <div id="loading">
+      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
+      <div class="bar"><span id="progress"></span></div>
+      <div id="loadingNote">Preparando la ciudad…</div>
+      <noscript>Activa JavaScript para jugar.</noscript>
+    </div>
+  </main>
+  <script src="recursos/datos-9dc8d1ec62b300.js"></script>
+<script id="game-code" src="recursos/juego-47ccf9cd196f5f.js"></script>
+<script type="text/plain" id="license-face">
+Modified face topology · MediaPipe · Copyright The MediaPipe Authors
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+===========================================================================
+For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
+===========================================================================
+/*
+ * The authors of this software are Rob Pike and Ken Thompson.
+ *              Copyright (c) 2002 by Lucent Technologies.
+ * Permission to use, copy, modify, and distribute this software for any
+ * purpose without fee is hereby granted, provided that this entire notice
+ * is included in all copies of any software which is or includes a copy
+ * or modification of this software and in all copies of the supporting
+ * documentation for such software.
+ * THIS SOFTWARE IS BEING PROVIDED "AS IS", WITHOUT ANY EXPRESS OR IMPLIED
+ * WARRANTY.  IN PARTICULAR, NEITHER THE AUTHORS NOR LUCENT TECHNOLOGIES MAKE ANY
+ * REPRESENTATION OR WARRANTY OF ANY KIND CONCERNING THE MERCHANTABILITY
+ * OF THIS SOFTWARE OR ITS FITNESS FOR ANY PARTICULAR PURPOSE.
+ */
+
+</script>
+</body>
+</html>
