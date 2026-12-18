@@ -1,3 +1,4 @@
+import { base64Bytes } from './pack.js'
 import { unproject } from './geo.js'
 import { clamp, mix } from './math.js'
 
@@ -10,26 +11,69 @@ const X=-13100,Z=-13200,STEP=50,W=586,H=364
 // The portable map keeps one string. Only the live simulation needs Int16s.
 const GX=-3630,GZ=-4950,GW=2289,GH=1657,GS=5
 const grids=new WeakMap()
-function localGrid(mdt){
-  if(!mdt || mdt.source!=='MDT05' || typeof mdt.deltas!=='string')return null
-  if(grids.has(mdt))return grids.get(mdt)
-  if(mdt.deltas.length<4*GW*GH/3 || mdt.deltas.length>4*GW*GH)return null
-  let bytes
-  try {bytes=atob(mdt.deltas)}catch{return null}
+// The portable grid stores changes along each row. In the web package
+// also subtract the previous row's change, which is often identical.
+// Both predictors operate on integer decimetres and are reversible.
+function readGrid(bytes,web){
   const grid=new Int16Array(GW*GH)
+  const above=web?new Int16Array(GW):null
   let pos=0
   for(let i=0;i<grid.length;i++){
-    let d=bytes.charCodeAt(pos++)-127
+    const col=i%GW
+    let d=(web?bytes[pos++]:bytes.charCodeAt(pos++))-127
     if(d===128){
-      d=(bytes.charCodeAt(pos++) | bytes.charCodeAt(pos++)<<8)<<16>>16
+      if(pos+2>bytes.length)return null
+      const lo=web?bytes[pos++]:bytes.charCodeAt(pos++)
+      const hi=web?bytes[pos++]:bytes.charCodeAt(pos++)
+      d=(lo|hi<<8)<<16>>16
     }
-    const value=(i%GW?grid[i-1]:i?grid[i-GW]:0)+d
+    if(web){
+      d+=above[col]
+      above[col]=d
+    }
+    const value=(col?grid[i-1]:i?grid[i-GW]:0)+d
     if(!(value>=-500 && value<=9990))return null
     grid[i]=value
   }
-  if(pos!==bytes.length)return null
-  grids.set(mdt,grid)
+  return pos===bytes.length?grid:null
+}
+function gridBytes(grid,web){
+  const bytes=new Uint8Array(3*grid.length)
+  const above=web?new Int16Array(GW):null
+  let pos=0
+  for(let i=0;i<grid.length;i++){
+    const col=i%GW
+    const delta=grid[i]-(col?grid[i-1]:i?grid[i-GW]:0)
+    const d=web?delta-above[col]:delta
+    if(web)above[col]=delta
+    if(Math.abs(d)<=127)bytes[pos++]=d+127
+    else{bytes[pos++]=255;bytes[pos++]=d;bytes[pos++]=d>>8}
+  }
+  return bytes.subarray(0,pos)
+}
+function localGrid(mdt){
+  if(!mdt || mdt.source!=='MDT05')return null
+  if(grids.has(mdt))return grids.get(mdt)
+  if(typeof mdt.deltas!=='string' || mdt.deltas.length<4*GW*GH/3 || mdt.deltas.length>4*GW*GH)return null
+  let bytes
+  try {bytes=atob(mdt.deltas)}catch{return null}
+  const grid=readGrid(bytes,false)
+  if(grid)grids.set(mdt,grid)
   return grid
+}
+export function webGrid(mdt){
+  const grid=localGrid(mdt)
+  if(!grid)throw Error('Relieve MDT05 no válido para la web.')
+  return gridBytes(grid,true)
+}
+export function useWebGrid(mdt,bytes){
+  const grid=mdt?.source==='MDT05' && mdt.deltas===null && bytes?.length>=GW*GH &&
+    bytes.length<=3*GW*GH && readGrid(bytes,true)
+  if(!grid)throw Error('Relieve del paquete web incompleto.')
+  grids.set(mdt,grid)
+  // Recreate the portable encoding only on an explicit export or save.
+  Object.defineProperty(mdt,'deltas',{enumerable:true,configurable:true,
+    get(){return base64Bytes(gridBytes(grid,false))}})
 }
 export function validHeights(heights) {
   return heights && Array.isArray(heights.values) && heights.values.length===W*H &&

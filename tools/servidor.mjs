@@ -41,7 +41,7 @@ export function archive(entries){
   return Buffer.concat([...payload,...index,end])
 }
 
-export function webFiles(template,js,files,city,{light={},aerial=null}={}){
+export function webFiles(template,js,files,city,{light={},aerial=null,relief=null}={}){
   if(!city?.length)throw new Error('Falta el mapa de Almería para el servidor.')
   const entries=new Map()
   const asset=(name,ext,body)=>{
@@ -60,15 +60,19 @@ export function webFiles(template,js,files,city,{light={},aerial=null}={}){
   for(const [name,bytes] of Object.entries(light))small[name]=asset('movil-'+name,'webp',bytes)
   const ortho=aerial?asset('vista','bin',aerial):null
   const map=asset('ciudad','bin',city)
+  const grid=relief?asset('relieve','bin',relief):null
   const manifest=asset('datos','js',[
     'globalThis.ALMERIA_FILES='+JSON.stringify(resources)+';',
     'globalThis.ALMERIA_LIGHT='+JSON.stringify(small)+';',
     'globalThis.ALMERIA_AERIAL_URL='+JSON.stringify(ortho)+';',
+    'globalThis.ALMERIA_RELIEF_URL='+JSON.stringify(grid)+';',
     'globalThis.ALMERIA_MAP_URL='+JSON.stringify(map)+';',
     'globalThis.ALMERIA_TEMPLATE='+JSON.stringify(template)+';'
   ].join('\n'))
   const code=asset('juego','js',js)
-  const html=template.replace('</head>','<link rel="preload" as="fetch" href="'+map+'" crossorigin="anonymous">\n</head>').replace('<!--game-scripts-->',()=>[
+  const preload=[map,grid].filter(Boolean).map(path=>
+    '<link rel="preload" as="fetch" href="'+path+'" crossorigin="anonymous">').join('\n')
+  const html=template.replace('</head>',preload+'\n</head>').replace('<!--game-scripts-->',()=>[
     '<script src="'+manifest+'"></script>',
     '<script id="game-code" src="'+code+'"></script>'
   ].join('\n'))

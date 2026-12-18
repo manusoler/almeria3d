@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile, rename, rm, mkdtemp } from 'node:fs/promises'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { join } from 'node:path'
+import { webGrid } from '../src/elevation.js'
 import { webFiles } from './servidor.mjs'
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -25,9 +26,14 @@ export function forWeb(city){
       if(xy.length===row.points.length*2)row.points=xy
     }
   }
-  map.web=1
+  let relief=null
+  if(map.heights?.mdt){
+    relief=gzipSync(webGrid(map.heights.mdt),{level:9})
+    map.heights.mdt.deltas=null
+  }
+  map.web=relief?2:1
   const pack=value=>gzipSync(JSON.stringify(value),{level:9})
-  return {city:pack(map),aerial:aerial?pack(aerial):null}
+  return {city:pack(map),aerial:aerial?pack(aerial):null,relief}
 }
 
 async function makeImages(root,files){
@@ -73,9 +79,9 @@ async function makeImages(root,files){
 
 export async function makeWeb(root,template,code,files,data){
   if(!data)throw Error('Falta el mapa para publicar la web.')
-  const {city,aerial}=forWeb(data)
+  const {city,aerial,relief}=forWeb(data)
   const {normal,light}=await makeImages(root,files)
-  return webFiles(template,code,normal,city,{light,aerial})
+  return webFiles(template,code,normal,city,{light,aerial,relief})
 }
 
 // Build from an allow-list in an empty staging directory. No source code,

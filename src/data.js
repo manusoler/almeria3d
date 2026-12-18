@@ -2,7 +2,7 @@ import { tradeNames } from './locales.js'
 import { readXML } from './osm-xml.js'
 import { fetchOSM, HIGHWAY, isCity, readOSM, version } from './geo.js'
 import { fetchProvince, readPBF } from './pbf.js'
-import { validHeights } from './elevation.js'
+import { validHeights, useWebGrid } from './elevation.js'
 import { validAerial } from './aerial.js'
 
 export const settingsKey='almeria.ajustes.v2'
@@ -74,7 +74,7 @@ export async function downloadCity({signal,fetcher=fetch,progress,parser,urbanTi
   return fetchProvince(signal,fetcher,progress,parser)
 }
 
-async function unzip(bytes){
+async function unzip(bytes,binary=false){
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const reader=stream.getReader(), chunks=[]
   let total=0
@@ -82,15 +82,17 @@ async function unzip(bytes){
     const {value,done}=await reader.read()
     if(done)break
     total+=value.byteLength
-    if(total>165*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
+    if(total>(binary?12:165)*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
     chunks.push(value)
   }
-  return new Blob(chunks).text()
+  const blob=new Blob(chunks)
+  return binary?new Uint8Array(await blob.arrayBuffer()):blob.text()
 }
 // Only the self-hosted build uses flat centimetre deltas. Restore the
 // very same coordinates before the normal geometry and bounds checks.
-function expandWeb(data){
-  if(data.web!==1)return
+function expandWeb(data,grid){
+  if(data.web===2)useWebGrid(data.heights?.mdt,grid)
+  else if(data.web!==1)return
   for(const rows of [data.roads,data.buildings,data.areas]){
     for(const row of rows){
       const xy=row.points
@@ -117,7 +119,7 @@ export async function readData(bytes,options={}) {
     if (text.trimStart()[0]==='<') map=readXML(text)
     else {
       const data=JSON.parse(text)
-      if(options.web)expandWeb(data)
+      if(options.web)expandWeb(data,options.grid)
       map=data.elements?readOSM(data):data
     }
   }
@@ -168,12 +170,21 @@ export async function webAerial(){
   return tiles
 }
 
+export async function readWebData(city,relief){
+  const grid=relief?await unzip(relief,true):null
+  return readData(city,{web:true,grid})
+}
 export async function embedded(){
   if(!globalThis.ALMERIA_MAP){
     if(globalThis.ALMERIA_MAP_URL){
-      const response=await fetch(globalThis.ALMERIA_MAP_URL)
-      if(!response.ok)throw new Error('Falta el mapa del paquete web. Sube la carpeta recursos completa.')
-      return readData(await response.arrayBuffer(),{web:true})
+      const get=async (url,part)=>{
+        const response=await fetch(url)
+        if(!response.ok)throw new Error('Falta el '+part+' del paquete web. Sube la carpeta recursos completa.')
+        return response.arrayBuffer()
+      }
+      const [city,relief]=await Promise.all([get(globalThis.ALMERIA_MAP_URL,'mapa'),
+        globalThis.ALMERIA_RELIEF_URL && get(globalThis.ALMERIA_RELIEF_URL,'relieve')])
+      return readWebData(city,relief)
     }
     if(globalThis.ALMERIA_FILES || location.protocol==='file:')return null
     const response=await fetch('assets/almeria.json.gz')

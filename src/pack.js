@@ -10,7 +10,7 @@ export function assemble(template,assets,code,data=''){
     '<script id="game-code">'+code.replaceAll(/<\/script/gi,'<\\/script')+'</script>'
   ].join('\n'))
 }
-function base64Bytes(buf){
+export function base64Bytes(buf){
   let base64=''
   // Every block except the last must have a length divisible by three.
   for(let i=0;i<buf.length;i+=24576)base64+=btoa(String.fromCharCode(...buf.subarray(i,i+24576)))

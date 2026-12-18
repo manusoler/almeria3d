@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateRawSync,crc32,gunzipSync,gzipSync } from 'node:zlib'
 import { forWeb } from '../tools/web.mjs'
-import { readData } from '../src/data.js'
+import { readWebData } from '../src/data.js'
 import { archive,webFiles } from '../tools/servidor.mjs'
 import { readFile } from 'node:fs/promises'
 
@@ -50,7 +50,12 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
     }
     if(config.includes('ALMERIA_LIGHT=')){
       const resource=prefix=>files.get([...files.keys()].find(name=>name.startsWith('recursos/'+prefix+'-')))
-      const map=await readData(resource('ciudad'),{web:true})
+      const map=await readWebData(resource('ciudad'),resource('relieve'))
+      if(resource('relieve')){
+        assert.ok(html.includes('href="recursos/relieve-'))
+        await assert.rejects(readWebData(resource('ciudad'),null),/Relieve/)
+        await assert.rejects(readWebData(resource('ciudad'),gzipSync('truncado')),/Relieve/)
+      }
       const original=JSON.parse(gunzipSync(await readFile(new URL('../assets/almeria.json.gz',import.meta.url))))
       if(original.aerial)map.aerial=JSON.parse(gunzipSync(resource('vista')))
       assert.ok(JSON.stringify(map)===JSON.stringify(original),'El plano completo es idéntico al de la versión portátil')
