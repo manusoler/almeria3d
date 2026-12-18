@@ -32,7 +32,12 @@ html=assemble(template,files,js,data?.toString('base64'))
 await writeFile(root+'Almeria.html',html)
 console.log('Almeria.html · '+(Buffer.byteLength(html)/1048576).toFixed(1)+' MiB · '+(data?'Mapa incluido':'Descarga del mapa al abrir'))
 
-if(process.argv.includes('--servidor')){
-  const {serverPackage}=await import('./servidor.mjs')
-  await serverPackage(root,template,js,files,data,html)
+if(process.argv.includes('--servidor') || process.argv.includes('--web')){
+  const {makeWeb,writeWeb}=await import('./web.mjs')
+  const entries=await makeWeb(root,template,js,files,data)
+  await writeWeb(root,entries)
+  if(process.argv.includes('--servidor')){
+    const {serverPackage}=await import('./servidor.mjs')
+    await serverPackage(root,entries,html)
+  }
 }

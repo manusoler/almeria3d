@@ -87,6 +87,27 @@ async function unzip(bytes){
   }
   return new Blob(chunks).text()
 }
+// Only the self-hosted build uses flat centimetre deltas. Restore the
+// very same coordinates before the normal geometry and bounds checks.
+function expandWeb(data){
+  if(data.web!==1)return
+  for(const rows of [data.roads,data.buildings,data.areas]){
+    for(const row of rows){
+      const xy=row.points
+      if(typeof xy?.[0]!=='number')continue
+      if(xy.length%2 || xy.length>=80000)throw Error('Geometría web incompleta.')
+      const pts=new Array(xy.length/2)
+      let x=0,z=0
+      for(let j=0;j<xy.length;j+=2){
+        x+=xy[j];z+=xy[j+1]
+        if(!Number.isSafeInteger(x)||!Number.isSafeInteger(z))throw Error('Coordenadas web incorrectas.')
+        pts[j/2]=[x*.01,z*.01]
+      }
+      row.points=pts
+    }
+  }
+  delete data.web
+}
 export async function readData(bytes,options={}) {
   const view=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)
   let map
@@ -96,6 +117,7 @@ export async function readData(bytes,options={}) {
     if (text.trimStart()[0]==='<') map=readXML(text)
     else {
       const data=JSON.parse(text)
+      if(options.web)expandWeb(data)
       map=data.elements?readOSM(data):data
     }
   }
@@ -138,12 +160,20 @@ function validGeometry(map) {
     [map.rail,map.coast].every(a=>list(a) && a.every(lines)) &&
     [map.trees,map.crossings].every(a=>list(a) && a.every(coords))
 }
+export async function webAerial(){
+  const response=await fetch(globalThis.ALMERIA_AERIAL_URL)
+  if(!response.ok)throw new Error('Falta la ortofoto del paquete web.')
+  const tiles=JSON.parse(await unzip(await response.arrayBuffer()))
+  if(!validAerial(tiles))throw new Error('Ortofoto del paquete web incompleta.')
+  return tiles
+}
+
 export async function embedded(){
   if(!globalThis.ALMERIA_MAP){
     if(globalThis.ALMERIA_MAP_URL){
       const response=await fetch(globalThis.ALMERIA_MAP_URL)
       if(!response.ok)throw new Error('Falta el mapa del paquete web. Sube la carpeta recursos completa.')
-      return readData(await response.arrayBuffer())
+      return readData(await response.arrayBuffer(),{web:true})
     }
     if(globalThis.ALMERIA_FILES || location.protocol==='file:')return null
     const response=await fetch('assets/almeria.json.gz')

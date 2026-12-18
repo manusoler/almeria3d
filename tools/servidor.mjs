@@ -41,7 +41,7 @@ export function archive(entries){
   return Buffer.concat([...payload,...index,end])
 }
 
-export function webFiles(template,js,files,city){
+export function webFiles(template,js,files,city,{light={},aerial=null}={}){
   if(!city?.length)throw new Error('Falta el mapa de Almería para el servidor.')
   const entries=new Map()
   const asset=(name,ext,body)=>{
@@ -53,17 +53,22 @@ export function webFiles(template,js,files,city){
   }
   const resources={}
   for(const [name,uri] of Object.entries(files)){
-    const bytes=Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
+    const bytes=Buffer.isBuffer(uri)?uri:Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
     resources[name]=asset(name,name==='avisos'?'bin':'webp',bytes)
   }
+  const small={}
+  for(const [name,bytes] of Object.entries(light))small[name]=asset('movil-'+name,'webp',bytes)
+  const ortho=aerial?asset('vista','bin',aerial):null
   const map=asset('ciudad','bin',city)
   const manifest=asset('datos','js',[
     'globalThis.ALMERIA_FILES='+JSON.stringify(resources)+';',
+    'globalThis.ALMERIA_LIGHT='+JSON.stringify(small)+';',
+    'globalThis.ALMERIA_AERIAL_URL='+JSON.stringify(ortho)+';',
     'globalThis.ALMERIA_MAP_URL='+JSON.stringify(map)+';',
     'globalThis.ALMERIA_TEMPLATE='+JSON.stringify(template)+';'
   ].join('\n'))
   const code=asset('juego','js',js)
-  const html=template.replace('<!--game-scripts-->',()=>[
+  const html=template.replace('</head>','<link rel="preload" as="fetch" href="'+map+'" crossorigin="anonymous">\n</head>').replace('<!--game-scripts-->',()=>[
     '<script src="'+manifest+'"></script>',
     '<script id="game-code" src="'+code+'"></script>'
   ].join('\n'))
@@ -71,8 +76,8 @@ export function webFiles(template,js,files,city){
   return entries
 }
 
-export async function serverPackage(root,template,js,files,city,portable){
-  const zip=archive(webFiles(template,js,files,city))
+export async function serverPackage(root,entries,portable){
+  const zip=archive(entries)
   await mkdir(root+'para-subir',{recursive:true})
   const outputs=[['Almeria-servidor.zip',zip],['para-subir/index.html',portable]]
   for(const [path,data] of outputs){

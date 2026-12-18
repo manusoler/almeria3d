@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node tools/server.mjs",
     "build": "node tools/build.mjs",
+    "web": "node tools/build.mjs --web",
     "servidor": "node tools/build.mjs --servidor",
     "mapa": "node tools/mapa.mjs",
     "jugar": "node tools/jugar.mjs",
@@ -14,6 +15,7 @@
     "test": "node --test --experimental-test-isolation=none tests/*.test.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6"
   }
 }

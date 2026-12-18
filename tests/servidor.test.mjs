@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inflateRawSync,crc32 } from 'node:zlib'
+import { inflateRawSync,crc32,gunzipSync,gzipSync } from 'node:zlib'
+import { forWeb } from '../tools/web.mjs'
+import { readData } from '../src/data.js'
 import { archive,webFiles } from '../tools/servidor.mjs'
 import { readFile } from 'node:fs/promises'
 
@@ -46,6 +48,15 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
       assert.match(f,/^recursos\/[a-z0-9_-]+\.(?:webp|bin)$/)
       assert.ok(config.includes('"'+f+'"'))
     }
+    if(config.includes('ALMERIA_LIGHT=')){
+      const resource=prefix=>files.get([...files.keys()].find(name=>name.startsWith('recursos/'+prefix+'-')))
+      const map=await readData(resource('ciudad'),{web:true})
+      const original=JSON.parse(gunzipSync(await readFile(new URL('../assets/almeria.json.gz',import.meta.url))))
+      if(original.aerial)map.aerial=JSON.parse(gunzipSync(resource('vista')))
+      assert.ok(JSON.stringify(map)===JSON.stringify(original),'El plano completo es idéntico al de la versión portátil')
+      assert.equal([...files.keys()].filter(k=>k.startsWith('recursos/movil-')).length,34)
+      assert.ok(html.includes('rel="preload" as="fetch"'))
+    }
     assert.ok(html.includes('noindex'))
     assert.ok(!html.includes('src/main.js'))
     assert.ok(!html.includes('codex-clipboard-'))
@@ -62,4 +73,16 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
   assert.throws(()=>archive(new Map([['../README.md',Buffer.from('X')]])))
   assert.throws(()=>archive(new Map([['.cache/geo/orden.bin',Buffer.from('X')]])))
   assert.throws(()=>webFiles('','',{},null))
+})
+
+test('El mapa ligero conserva la precisión y deja las ortofotos para cuando se necesiten',()=>{
+  const data={buildings:[{points:[[11.25,-2.5],[11.5,-2.5],[11.5,-1.5]]}],
+    areas:[],roads:[{points:[[.12345677,1],[1,1]]}],aerial:['imagen']}
+  const {city,aerial}=forWeb(gzipSync(JSON.stringify(data)))
+  const map=JSON.parse(gunzipSync(city))
+  assert.equal(map.web,1)
+  assert.equal(map.aerial,undefined)
+  assert.deepEqual(map.buildings[0].points,[1125,-250,25,0,0,100])
+  assert.deepEqual(map.roads[0].points,data.roads[0].points)
+  assert.deepEqual(JSON.parse(gunzipSync(aerial)),data.aerial)
 })

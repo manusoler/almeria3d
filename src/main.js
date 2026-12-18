@@ -16,7 +16,7 @@ import { catalogue } from './body-spec.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
-import { settingsKey, prefKey, readSetting, saveSetting, savedCity, storeCity, downloadCity, embedded, saveDownload } from './data.js'
+import { settingsKey, prefKey, readSetting, saveSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
 import { parseCity } from './parse.js'
 import { savedTerrain,storeTerrain } from './data.js'
 import { decodeHeights,fetchHeights } from './elevation.js'
@@ -54,7 +54,7 @@ function rememberMap(map){
   })
 }
 let heights=null
-let aerialTiles=null,aerialImages=null
+let aerialTiles=null,aerialImages=null,tilesRequest=null
 let dashboardTime=-1
 function loading(percent,message){
   byId('loading').hidden=false
@@ -152,6 +152,7 @@ function chooseCity(data) {
   if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:()=>{changed=true;show('')}})
   else big.update(atlas,sim)
   hud.bind(sim,atlas)
+  if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan))openWebView(plan,false)
   if(!plan.aerial && data.aerial) {
     decodeAerial(data.aerial).then(images=>{
       if(atlas!==plan)return
@@ -184,6 +185,7 @@ function show(name,place=null) {
   }
   if(name==='air'){
     air.open(sim,place)
+    if(!atlas.aerial && webView(atlas))openWebView(atlas,false)
     dirty=true
   }
   if(name==='garage'){
@@ -336,7 +338,7 @@ function dataPanel() {
   byId('getHeights').hidden=!!map.heights
   byId('getHeights').disabled=!!controller
   byId('getAerial').disabled=!!controller
-  write(byId('getAerial'),atlas.aerial?(atlas.showAerial?'Ver callejero':'Ver vista aérea'):'Descargar vista aérea')
+  write(byId('getAerial'),atlas.aerial?(atlas.showAerial?'Ver callejero':'Ver vista aérea'):webView(atlas)?'Ver vista aérea':'Descargar vista aérea')
   byId('mdtCredit').hidden=!map.heights?.mdt
   byId('terrainCredit').hidden=!map.heights
   byId('localData').hidden=byId('exportData').hidden=local
@@ -441,13 +443,51 @@ async function requestHeights(file){
     if(ctl===controller){controller=null;dataPanel()}
   }
 }
+// The four IGN images are not needed for walking and driving. Fetch
+// them once on demand. A saved copy always includes the original tiles.
+function webView(plan){
+  return !!globalThis.ALMERIA_AERIAL_URL && plan.city.map===originalMap
+}
+async function withAerial(map){
+  if(map===originalMap && globalThis.ALMERIA_AERIAL_URL && !map.aerial){
+    tilesRequest??=webAerial().catch(error=>{tilesRequest=null;throw error})
+    map.aerial=await tilesRequest
+  }
+  return map
+}
+async function openWebView(plan,toggle){
+  byId('aerialToggle').disabled=byId('getAerial').disabled=true
+  try{
+    plan.loadingOrtho??=withAerial(plan.city.map).then(map=>decodeAerial(map.aerial))
+    const images=await plan.loadingOrtho
+    if(plan!==atlas)return
+    if(!plan.aerial){
+      aerialTiles=plan.city.map.aerial
+      plan.aerial=aerialImages=images
+      plan.showAerial=!!prefs.aerial
+    }
+    if(toggle)toggleAerial()
+    else aerialUI()
+  }catch{
+    plan.loadingOrtho=null
+    if(plan===atlas){
+      const msg='No se ha podido abrir la vista aérea. Puedes volver a intentarlo.'
+      if(panel==='dataPage'){mapNotice=msg;dataPanel()}
+      else if(panel==='air')air.note(msg)
+      else hud.note(msg)
+    }
+  }finally{
+    byId('aerialToggle').disabled=false
+    byId('getAerial').disabled=!!controller
+  }
+}
 function aerialUI(){
   if(atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
     world.horizon.setMosaic(atlas.aerial)
     dirty=true
   }
   const active=!!(atlas.aerial && atlas.showAerial)
-  byId('aerialToggle').hidden=!atlas.aerial
+  byId('aerialToggle').hidden=!atlas.aerial && !webView(atlas)
   byId('aerialToggle').setAttribute('aria-pressed',String(active))
   byId('aerialCredit').hidden=!active
   if(panel==='map')big.redraw()
@@ -462,6 +502,7 @@ function toggleAerial() {
 async function requestAerial(){
   if(controller)return
   if(atlas.aerial)return toggleAerial()
+  if(webView(atlas))return openWebView(atlas,true)
   const plan=atlas,ctl=controller=new AbortController()
   const timer=setTimeout(()=>ctl.abort('timeout'),120000)
   mapNotice='Descargando la vista aérea de Almería…'
@@ -492,7 +533,7 @@ function setupData(){
   byId('getData').onclick=()=>requestCity()
   byId('getHeights').onclick=()=>requestHeights(null)
   byId('getAerial').onclick=requestAerial
-  byId('aerialToggle').onclick=toggleAerial
+  byId('aerialToggle').onclick=requestAerial
   byId('available').onclick=()=>activate(pending)
   byId('restoreData').onclick=()=>{controller?.abort();activate(originalMap)}
   byId('localData').onclick=()=>{controller?.abort();activate(fallbackMap())}
@@ -530,9 +571,11 @@ function setupData(){
     show('dataPage')
     openFile(e.dataTransfer.files[0])
   })
-  byId('exportData').onclick=()=>{
-    const blob=new Blob([JSON.stringify(sim.city.map)],{type:'application/json'})
-    saveDownload(blob,'almeria-osm.json')
+  byId('exportData').onclick=async()=>{
+    try{
+      const data=await withAerial(sim.city.map)
+      saveDownload(new Blob([JSON.stringify(data)],{type:'application/json'}),'almeria-osm.json')
+    }catch{mapNotice='No se ha podido descargar la vista aérea del mapa.';dataPanel()}
   }
   byId('exportGame').onclick=async()=>{
     const btn=byId('exportGame')
@@ -540,7 +583,7 @@ function setupData(){
     write(btn,'Preparando archivo…')
     try {
       await step()
-      const html=await portableGame(sim.city.map)
+      const html=await portableGame(await withAerial(sim.city.map))
       saveDownload(html,'Almeria-con-mapa.html')
       mapNotice='Se ha preparado la copia del juego con el mapa activo.'
     }catch(error){
@@ -652,7 +695,7 @@ async function start(){
   const bundled=embedded().catch(err=>{console.warn(err);return {loadError:err}})
   const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
     prefs.quality==='auto' && (autoQ===0 || navigator.deviceMemory<=4))
-  const surfaces=await loadSurfaces(name=>globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp',
+  const surfaces=await loadSurfaces(name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp',
     light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n))
   loading(33,'Iluminando la ciudad…')
   canvas=byId('scene')
