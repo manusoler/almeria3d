@@ -11,6 +11,7 @@ import { loadSurfaces, Renderer } from './render.js'
 import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
+import { FramePacer, inMotion } from './ritmo.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
 import { Garage } from './garage.js'
@@ -26,16 +27,18 @@ import { tip } from './search.js'
 
 const options=new URLSearchParams(location.search)
 const entry=galleryEntry(options)
-const prefs={quality:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,color:0,found:[],...readSetting(settingsKey,{})}
+const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
 if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
+if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
 if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
 if(!Array.isArray(prefs.found))prefs.found=[]
 const save=()=>saveSetting(settingsKey,prefs)
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
-const input=new Input({act:action,look:(x,y)=>sim?.look(x,y),unlock:()=>sound.unlock(),
+const pace=new FramePacer()
+const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter)})
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
@@ -78,15 +81,16 @@ function resize(){
   }
   renderer.resize(width,height)
   dirty=true
+  hud.nextMini=0
   if (panel==='map')big.redraw()
 }
 function adaptive(dt) {
-  if (prefs.quality!=='auto' || dt<=0 || world.pending>0) return
+  if (prefs.quality!=='auto' || dt<=0 || pace.idle || world.pending>0) return
   elapsed+=dt;frames++
   if (elapsed<2) return
   const fps=frames/elapsed
   frames=elapsed=0
-  if (fps<(software?15:28)) slow++
+  if (fps<Math.min(software?15:28,pace.limit*.8)) slow++
   else slow=0
   if (slow<2) return
   slow=0
@@ -212,6 +216,7 @@ function show(name,place=null) {
   if(name==='dataPage')dataPanel()
   if(!name){hud.update(0,true);dirty=true}
   lastTime=0
+  pace.reset()
 }
 
 async function fullscreen(){
@@ -228,6 +233,7 @@ function setSound(enable){
 }
 function action(name){
   if(!sim || busy) return
+  pace.wake()
   if(panel==='air'){
     const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
     if(button){byId('air'+button).click();return}
@@ -314,6 +320,13 @@ function settings(){
     scale=1;frames=slow=elapsed=0
     applyQuality();save()
   }
+  byId('pacing').value=prefs.pacing
+  byId('pacing').onchange=e=>{
+    prefs.pacing=e.target.value
+    pace.reset()
+    frames=slow=elapsed=0
+    save()
+  }
   const swatches=byId('finishes')
   for(const [i,[name,rgb]] of finishes.entries()){
     const btn=document.createElement('button')
@@ -330,7 +343,7 @@ function settings(){
   window.addEventListener('resize',resize)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && !panel)show('pause')
-    lastTime=0
+    pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
     if(!panel && sim && Math.abs(sim.player.speed)>.5)show('pause')
@@ -613,7 +626,7 @@ function setupData(){
 function draw(dt,budget,preview=null) {
   const camera=preview||sim.viewpoint(dt,renderer.width/renderer.height)
   const items=world.visible(camera,budget)
-  if(sim.drive && camera.inside && (dirty || Math.abs(dashboardTime-sim.time)>.084)){
+  if(sim.drive && camera.inside && (dirty || Math.abs(dashboardTime-sim.time)>(Math.abs(sim.car.speed)>.05?.084:.5))){
     renderer.setNavigation(atlas.dashboard(sim))
     dashboardTime=sim.time
   }
@@ -671,9 +684,15 @@ function drawAir(dt,pad){
 function frame(now) {
   try {
     if(!busy && !document.hidden) {
+      const keys=input.sample()
+      if(!panel && !pace.due(now,prefs.pacing,world.pending || inMotion(sim,keys))){
+        requestAnimationFrame(frame)
+        return
+      }
+      // Use all elapsed time since the last simulation step, including
+      // display refreshes skipped by the limiter.
       const dt=lastTime?Math.max(.001,(now-lastTime)/1000):1/60
       lastTime=now
-      const keys=input.sample()
       if(!panel) {
         if(keys.forward || keys.right || keys.turn)changed=true
         const elapsed=Math.min(dt,.1)

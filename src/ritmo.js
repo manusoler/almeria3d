@@ -1,0 +1,33 @@
+// Deadlines follow the display clock. Keeping the fractional error avoids
+// cutting e.g. a 30 fps target to 24 fps on a 144 Hz screen.
+export class FramePacer {
+  constructor(){this.reset()}
+  reset(){
+    this.next=0
+    this.limit=0
+    this.lastAction=null
+    this.idle=false
+  }
+  wake(){this.lastAction=null}
+  due(now,mode,active){
+    if(active || this.lastAction===null)this.lastAction=now
+    const age=now-this.lastAction
+    const idle=age>=6000 && (mode==='auto'||mode==='eco')
+    const limit=mode==='free'?Infinity:mode==='eco'?(idle?15:30):
+      idle?(age>=60000?15:30):60
+    const change=limit!==this.limit
+    this.idle=idle
+    this.limit=limit
+    if(!change && now+.65<this.next)return false
+    const period=1000/limit
+    if(change || now-this.next>=period)this.next=now
+    this.next+=period
+    return true
+  }
+}
+
+export function inMotion(sim,keys){
+  return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||
+    keys.brake || keys.back || Math.abs(sim.player.speed)>.05 || sim.transfer ||
+    sim.passenger || sim.ride || sim.training && !sim.training.finish || sim.friends.message)
+}

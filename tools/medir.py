@@ -9,6 +9,32 @@ INIT = """
 {
   const log = window.muestra = {etapas:[], tareas:[], fotogramas:[]}
   const elapsed = () => Math.round(performance.now())
+  // Count completed game renders, including on screens where several
+  // requestAnimationFrame callbacks go by between two draws.
+  let previous=0
+  function presented(){
+    const now=performance.now()
+    if(!log.listo || now-log.listo>8000)return
+    if(previous)log.fotogramas.push(now-previous)
+    previous=now
+  }
+  const software = CanvasRenderingContext2D.prototype, copy=software.putImageData
+  software.putImageData = function(...args){
+    copy.apply(this,args)
+    if(this.canvas.id==='planB')presented()
+  }
+  if(window.WebGL2RenderingContext){
+    const gpu=WebGL2RenderingContext.prototype, bind=gpu.bindFramebuffer, draw=gpu.drawArrays
+    let screen=true
+    gpu.bindFramebuffer=function(target,buffer){
+      bind.call(this,target,buffer)
+      if(this.canvas.id==='scene' && target!==this.READ_FRAMEBUFFER)screen=!buffer
+    }
+    gpu.drawArrays=function(...args){
+      draw.apply(this,args)
+      if(this.canvas.id==='scene' && screen)presented()
+    }
+  }
   const observer = new MutationObserver(() => {
     const loader = document.getElementById('loading')
     if(!loader) return
@@ -18,14 +44,6 @@ INIT = """
       observer.disconnect()
       log.listo = elapsed()
       log.software = !document.getElementById('planB').hidden
-      let previous=performance.now()
-      const frame=()=>{
-        const now=performance.now()
-        log.fotogramas.push(now-previous)
-        previous=now
-        if(now-log.listo < 8000)requestAnimationFrame(frame)
-      }
-      requestAnimationFrame(frame)
     }
   })
   observer.observe(document,{subtree:true, childList:true, attributes:true, attributeFilter:['hidden']})
@@ -40,7 +58,7 @@ REPORT = """
   const log=window.muestra
   const files=performance.getEntriesByType('resource').concat(performance.getEntriesByType('navigation'))
     .filter(r=>r.name.startsWith('http') && r.startTime<log.listo)
-  const frames=log.fotogramas.slice(1).sort((a,b)=>a-b)
+  const frames=log.fotogramas.sort((a,b)=>a-b)
   return {
     ms:log.listo,
     bytes:files.reduce((t,r)=>t+r.transferSize,0),

@@ -81,6 +81,7 @@ export class Hud {
     this.last=''
     this.elapsed=0
     this.miniWait=0
+    this.nextMini=0
     this.slow=0
     this.dialWait=0
     this.silent=false
@@ -183,7 +184,16 @@ export class Hud {
     this.elapsed=speed>.185?this.elapsed+dt:0
     this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
     if (this.miniWait<=0 || force) {
-      this.atlas.mini(byId('mini'),sim)
+      // Waiting at the kerb doesn't change the street plan. Check the
+      // camera and navigation often so movement is reflected straight away.
+      const yaw=sim.camera.yaw
+      if(force || sim.time>=this.nextMini || speed>.05 || this.miniGoal!==sim.goal ||
+         this.miniRoute!==sim.route || Math.abs(yaw-this.miniYaw)>.001 || sim.room!==this.miniRoom){
+        this.atlas.mini(byId('mini'),sim)
+        this.miniGoal=sim.goal;this.miniRoute=sim.route;this.miniRoom=sim.room
+        this.miniYaw=yaw
+        this.nextMini=sim.time+.75
+      }
       this.miniWait=1/25
     }
     const display=passenger?'passenger':walking?'walk':scooter?'scooter':sim.view===2?'cockpit':'drive'
