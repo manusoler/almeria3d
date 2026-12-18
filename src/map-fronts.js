@@ -1,0 +1,103 @@
+import { clamp, distance } from './math.js'
+import { tradeNames } from './locales.js'
+import { parkingPoints } from './patinetes.js'
+import { facadeLabel } from './portales.js'
+import { terms } from './search.js'
+
+const directories=new WeakMap(),stations=new WeakMap()
+function cycleBays(city){
+  if(!stations.has(city))stations.set(city,parkingPoints(city).map(t=>({
+    ...t,search:terms(t.name+' aparcabicis patinete').join(' '),
+    description:t.count===1?'1 patinete':t.count+' patinetes'
+  })))
+  return stations.get(city)
+}
+export function directory(city){
+  if(directories.has(city))return directories.get(city)
+  const list=(city.frontage||[]).map(t=>{
+    const door=t.kind==='door',name=facadeLabel(t),what=tradeNames[t.kind]
+    const address=t.street+(t.number?', '+t.number:'')
+    const description=door?'Portal':address||what
+    const search=terms(what+' '+name+' '+address+' '+(t.aliases||'')).join(' ')
+    return {name,p:t.wall,description,premise:t,search,door,face:t.face}
+  })
+  directories.set(city,list)
+  return list
+}
+export function localMatches(city,term,here,mode){
+  const entries=[]
+  if(mode==='scooters' || !mode && term.some(t=>t.startsWith('patinet')||t.startsWith('aparcabici'))){
+    const choices=cycleBays(city).filter(t=>term.every(q=>t.search.includes(q)))
+    choices.sort((a,b)=>distance(a.p,here)-distance(b.p,here))
+    if(mode)return choices
+    for(const item of choices)entries.push({item,priority:0,d:distance(here,item.p)})
+  }
+  const numeric=term.some(t=>/^\d+$/.test(t))
+  for(const item of directory(city)){
+    if(mode==='shops' && item.door || mode==='doors' && !item.door)continue
+    if(term.length && !term.every(t=>/^\d+$/.test(t)?item.search.split(' ').includes(t):item.search.includes(t)))continue
+    const priority=!term.length||numeric?0:item.door?2:0
+    entries.push({item,priority,d:distance(here,item.p)})
+  }
+  entries.sort((a,b)=>a.priority-b.priority||a.d-b.d)
+  return entries.map(t=>t.item)
+}
+
+// Choose a spot with an unobstructed view of the sign on the same side
+// of the street, including under a continuous arcade. If the pavement
+// is narrow, walk a few metres along it and look back at the doorway.
+export function shopAccess(city,item){
+  if(!item?.premise || item.access)return item
+  const t=item.premise,{wall:[x,z],dx,dz}=t
+  const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
+  const ideal=clamp(2.917+(t.r-t.l)*.233,3.682,5.48)
+  let score=Infinity,best
+  for(const d of [ideal,ideal+.908,ideal-.912,2.733,1.773,1.227,.889,.626]){
+    for(const k of [1,-1,.49,-.49,0,1.81,-1.81,2.626,-2.626]){
+      const u=k*2.345,p=point(u,d)
+      const off=city.net.surface(...p,.091,true)
+      const cost=.784*Math.abs(d-ideal)+.653*Math.abs(Math.abs(u)-2.15)+(off?7.46+Math.min(3,-off.delta)*1.13:0)
+      if(cost>=score || city.collision(...p,d<1?.414:.536))continue
+      const len=Math.hypot(u,d)
+      let clear=true
+      for(let j=.614;j<len;j+=.417)if(city.collision(...point(u*j/len,d*j/len),.256)){clear=false;break}
+      if(!clear)continue
+      const back=point(u*(1+3.06/len),d*(1+3.06/len))
+      const weight=cost+(city.buildingAt(...back,.211)?.835:0)
+      if(weight>=score)continue
+      best=p;score=weight
+    }
+    if(score<.279)break
+  }
+  if(!best){
+    const p=city.safeSpawn(...t.face,false)
+    if(!p)return item
+    best=[p.x,p.z]
+  }
+  const car=city.net.nearest(...best,{drive:true,radius:120,filter:e=>e.road.name===t.street && !e.road.private}) ||
+    city.net.nearest(...best,{drive:true,radius:120,filter:e=>!e.road.private})
+  item.access=best
+  if(car)item.carAccess=[car.x,car.z]
+  item.pitch=t.kind==='door'?.018:-.032
+  return item
+}
+export function addressEntry(city,query,here){
+  if(!query?.trim())return
+  const term=terms(query.slice(0,120))
+  if(term.length)return shopAccess(city,localMatches(city,term,here)[0])
+}
+
+export function localMarkers(city,xy,hits,w,h,scale,mode,selected){
+  if(!mode || scale<.325)return
+  const doors=mode==='doors'
+  for(const item of mode==='scooters'?cycleBays(city):directory(city)){
+    if(doors!==!!item.door)continue
+    const [u,v]=xy(item.p)
+    if(u<0 || v<0 || u>w || v>h)continue
+    if(hits.some(s=>(u-s.u)**2+(v-s.v)**2<127))continue
+    const name=doors?item.premise.number:item.dock!=null?item.description:item.name
+    const text=scale>.68 || selected===item?
+      name.length>23?name.slice(0,21).trim()+'…':name:null
+    hits.push({item,u,v,text})
+  }
+}

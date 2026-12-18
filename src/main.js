@@ -1,0 +1,739 @@
+import { addressEntry } from './map-fronts.js'
+import { galleryEntry } from './arrivals.js'
+import { fallbackMap, places } from './almeria.js'
+import { City } from './city.js'
+import { Simulation, asDistance } from './simulation.js'
+import { Traffic, TrafficView } from './traffic.js'
+import { People } from './people.js'
+import { PlayerCar, finishes } from './car.js'
+import { World } from './world.js'
+import { loadSurfaces, Renderer } from './render.js'
+import { SoftwareRenderer } from './software.js'
+import { Atlas, BigMap } from './map.js'
+import { Hud, byId, formatTime, write } from './hud.js'
+import { Input } from './input.js'
+import { catalogue } from './body-spec.js'
+import { Garage } from './garage.js'
+import { AirPanel } from './vuelo.js'
+import { Sound } from './audio.js'
+import { settingsKey, prefKey, readSetting, saveSetting, savedCity, storeCity, downloadCity, embedded, saveDownload } from './data.js'
+import { parseCity } from './parse.js'
+import { savedTerrain,storeTerrain } from './data.js'
+import { decodeHeights,fetchHeights } from './elevation.js'
+import { fetchAerial,decodeAerial } from './aerial.js'
+import { portableGame } from './pack.js'
+import { tip } from './search.js'
+
+const options=new URLSearchParams(location.search)
+const entry=galleryEntry(options)
+const prefs={quality:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,color:0,found:[],...readSetting(settingsKey,{})}
+if(!finishes[prefs.color])prefs.color=0
+if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
+if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
+if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
+if(!Array.isArray(prefs.found))prefs.found=[]
+const save=()=>saveSetting(settingsKey,prefs)
+const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
+const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
+const input=new Input({act:action,look:(x,y)=>sim?.look(x,y),unlock:()=>sound.unlock(),
+  active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter)})
+const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
+let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
+let lastTime=0,autoQ=autoLevel(),slow=0,frames=0,elapsed=0,scale=1
+let pending=null,controller=null,mapNotice='',changed=false
+let originalMap=null,activeKey=prefKey
+function rememberMap(map){
+  const key=activeKey
+  saveSetting(key,'real')
+  if(map===originalMap)return
+  storeCity(map).then(ok=>{
+    if(sim.city.map!==map)return
+    if(ok)saveSetting(key,'custom')
+    else mapNotice='Mapa activo en esta sesión. Usa «Guardar mapa» si quieres conservarlo.'
+  })
+}
+let heights=null
+let aerialTiles=null,aerialImages=null
+let dashboardTime=-1
+function loading(percent,message){
+  byId('loading').hidden=false
+  byId('progress').style.width=percent+'%'
+  write(byId('loadingNote'),message)
+}
+
+function applyQuality(){
+  const q=prefs.quality==='auto'?autoQ:Number(prefs.quality)
+  if(renderer.quality!==q)renderer.setQuality(q)
+  if(sim)sim.traffic.quality=software?0:q
+  resize()
+}
+function resize(){
+  if(!renderer)return
+  const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
+  const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*scale
+  const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
+  if(canvas.width!==width || canvas.height!==height) {
+    canvas.width=width;canvas.height=height
+  }
+  renderer.resize(width,height)
+  dirty=true
+  if (panel==='map')big.redraw()
+}
+function adaptive(dt) {
+  if (prefs.quality!=='auto' || dt<=0 || world.pending>0) return
+  elapsed+=dt;frames++
+  if (elapsed<2) return
+  const fps=frames/elapsed
+  frames=elapsed=0
+  if (fps<(software?15:28)) slow++
+  else slow=0
+  if (slow<2) return
+  slow=0
+  if (autoQ>0) autoQ--
+  else if(scale>.69) scale*=.85
+  else return
+  applyQuality()
+}
+
+function chooseCity(data) {
+  if(data.heights)heights=data.heights
+  if(heights && !data.heights)data={...data,heights}
+  const city=new City(data), next=new World(city,renderer),traffic=new Traffic(city)
+  const streetKey='almeria.vias.'+data.source
+  traffic.enabled=prefs.traffic;traffic.quality=software?0:renderer.quality
+  const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
+    sound.effect(name,value)
+    if(name==='meet'){
+      prefs.met=[...game.friends.met];save()
+    }
+    if(name==='street')saveSetting(streetKey,[...game.visited])
+    if(name==='discover'){
+      prefs.found=[...game.found];save()
+      if(!game.goal && !game.room && !game.passenger && !game.boarding && !game.training) {
+        const info=game.drive || (value.id===9 && game.location.name===value.name)?value.name:tip(value,game.player)
+        if(info!==value.name)hud.note(info,3800)
+        else hud.note(value.name+' · '+game.found.size+' de '+places.length,1900)
+      }
+    }
+  }})
+  const friends=game.friends
+  if(Array.isArray(prefs.met))for(const id of prefs.met)if(friends.list.some(e=>e.friend===id))friends.met.add(id)
+  game.parkTones=prefs.parkTones
+  game.hour=sim?.hour??prefs.hour
+  game.cycle=prefs.cycle
+  game.found=new Set(prefs.found.filter(i=>places[i]))
+  const visited=readSetting(streetKey,[])
+  if(Array.isArray(visited))game.visited=new Set(visited.filter(name=>city.net.names.has(name)))
+  game.car.color=prefs.color
+  game.car.garage=prefs.garage
+  if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted))game.resumeFrom(sim)
+  else if(friends.lookup(options.get('amigo')))game.visit(friends.lookup(options.get('amigo')),options.has('coche'))
+  else if(entry){
+    game.visit(entry,options.has('coche'))
+    if(game.drive && options.get('vista')==='Conductor'){
+      game.view=2
+      game.resetCamera()
+      game.hour=20.33
+    }else if(game.drive && options.get('vista')==='Calzada')game.resetCamera()
+  }
+  else if(options.has('buscar')){
+    const dest=friends.lookup(options.get('buscar'))||addressEntry(city,options.get('buscar'),[game.player.x,game.player.z])
+    if(dest)game.visit(dest,options.has('coche'))
+  }
+  const plan=new Atlas(city)
+  if(aerialImages && (!data.aerial || data.aerial===aerialTiles)) {
+    data.aerial=aerialTiles
+    plan.aerial=aerialImages
+    plan.showAerial=atlas?.showAerial
+  }
+  world?.dispose()
+  sim=game;world=next;atlas=plan
+  if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:()=>{changed=true;show('')}})
+  else big.update(atlas,sim)
+  hud.bind(sim,atlas)
+  if(!plan.aerial && data.aerial) {
+    decodeAerial(data.aerial).then(images=>{
+      if(atlas!==plan)return
+      aerialTiles=data.aerial;aerialImages=plan.aerial=images
+      plan.showAerial=!!prefs.aerial
+      aerialUI()
+    }).catch(()=>{
+      if(atlas===plan)mapNotice='La ortofoto guardada no se puede abrir. Puedes volver a descargarla.'
+    })
+  }
+  aerialUI()
+  dirty=true
+}
+
+function show(name,place=null) {
+  if(!sim || busy) return
+  if(name==='dataPage' && name!==panel)previousPanel=panel
+  document.activeElement?.blur()
+  if(panel==='air')air.close()
+  for(const key of ['pause','map','dataPage','garage','air'])byId(key).hidden=name!==key
+  panel=name
+  document.body.classList.toggle('panelOpen',!!panel)
+  input.clear()
+  sound.togglePause(!!panel)
+  if(name) byId('toast').hidden=true
+  if(name==='pause') {
+    byId('hour').value=sim.hour
+    write(byId('hourText'),formatTime(sim.hour))
+    write(byId('stats'),sim.found.size+' de '+places.length+' lugares · '+sim.visited.size+' de '+sim.city.net.streets.length+' vías con nombre · '+asDistance(sim.distanceDriven)+' en coche · '+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
+  }
+  if(name==='air'){
+    air.open(sim,place)
+    dirty=true
+  }
+  if(name==='garage'){
+    garage.open(sim)
+    renderer.setNavigation(atlas.dashboard(sim))
+  }
+  if(name==='map')big.open()
+  else if(name!=='dataPage')sim.taxiRank=null
+  if(name==='dataPage')dataPanel()
+  if(!name){hud.update(0,true);dirty=true}
+  lastTime=0
+}
+
+async function fullscreen(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  }catch{hud.note('Pantalla completa no disponible en este navegador')}
+}
+function setSound(enable){
+  prefs.sound=enable;save()
+  sound.mute(!enable)
+  hud.audio(enable)
+  byId('sound').checked=enable
+}
+function action(name){
+  if(!sim || busy) return
+  if(panel==='air'){
+    const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
+    if(button){byId('air'+button).click();return}
+  }
+  switch(name){
+    case 'resume':show('');break
+    case 'back':show(previousPanel);break
+    case 'pause':show(panel==='dataPage'?previousPanel:panel?'':'pause');break
+    case 'map':show(panel==='map'?'':'map');break
+    case 'info':show('pause');break
+    case 'data':show('dataPage');break
+    case 'garage':show('garage');break
+    case 'air':
+      if(panel==='air')show('')
+      else if(panel!=='dataPage')show('air',panel==='map'&&!sim.taxiRank?big.selected:null)
+      break
+    case 'sound':setSound(!sound.enabled);break
+    case 'fullscreen':fullscreen();break
+    case 'reset':show('');sim.recover();changed=true;break
+    case 'photo':takingPhoto=dirty=true;break
+    default:
+      if(panel)return
+      if(name==='enter'){
+        if(sim.interact()==='taxi')show('map')
+        changed=true;hud.update(0,true)
+      }
+      if(name==='assist'){sim.switchAssist();changed=true;hud.update(0,true)}
+      if(name==='service'){sim.serviceAction();changed=true;hud.update(0,true)}
+      if(name==='scooter'){sim.toggleScooter();changed=true;hud.update(0,true)}
+      if(name==='leftSignal')sim.indicate(-1)
+      if(name==='rightSignal')sim.indicate(1)
+      if(name==='hazards')sim.indicate(0)
+      if(name==='jump')sim.jump()
+      if(name==='view')sim.changeCamera()
+      if(name==='talk')sim.friends.greet(sim,true)
+      if(name==='horn'){
+        if(!sim.drive && !sim.scooter && sim.friends.greet(sim,true))break
+        if(sim.scooter)sim.traffic?.riders.bell(sim.player,sim.car)
+        if(sim.drive||sim.scooter)sound.effect(sim.scooter?'bell':'horn')
+        else if(sim.switchLine()){changed=true;hud.update(0,true)}
+      }
+      if(name==='lights'){
+        const vehicle=sim.scooter||sim.car
+        vehicle.lights=!vehicle.lights
+        hud.note(sim.scooter?(vehicle.lights?'Luz del patinete encendida':'Luz del patinete apagada'):(vehicle.lights?'Faros encendidos':'Faros apagados'))
+        hud.update(0,true)
+      }
+      if(name==='hud')hud.toggle()
+      if(name==='time') {
+        sim.hour=[7.55,13.4,17+10/60,19.65,22.25].find(h=>h>sim.hour+.05)??7.55
+        prefs.hour=sim.hour;save()
+        hud.note(formatTime(sim.hour),1200)
+      }
+  }
+}
+
+function settings(){
+  hud.audio(prefs.sound)
+  for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones']){
+    const el=byId(key)
+    el.checked=prefs[key]
+    el.onchange=()=>{
+      prefs[key]=el.checked
+      if(key==='sound')setSound(el.checked)
+      else if(key==='cycle')sim.cycle=el.checked
+      else if(key==='busVoice'||key==='gpsVoice')sound.voice[key]=el.checked
+      else if(key==='parkTones')sim.parkTones=el.checked
+      else {
+        if(sim.passenger)sim.recover()
+        sim.traffic.enabled=el.checked;sim.traffic.reset(sim.player)
+      }
+      save();dirty=true
+    }
+  }
+  byId('hour').oninput=e=>{
+    prefs.hour=sim.hour=Number(e.target.value)
+    write(byId('hourText'),formatTime(sim.hour))
+    save();dirty=true
+  }
+  byId('quality').value=prefs.quality
+  byId('quality').onchange=e=>{
+    prefs.quality=e.target.value
+    autoQ=software?1:autoLevel()
+    scale=1;frames=slow=elapsed=0
+    applyQuality();save()
+  }
+  const swatches=byId('finishes')
+  for(const [i,[name,rgb]] of finishes.entries()){
+    const btn=document.createElement('button')
+    btn.title=name;btn.setAttribute('aria-label',name)
+    btn.style.backgroundColor='#'+rgb.toString(16).padStart(6,'0')
+    btn.classList.toggle('active',prefs.color===i)
+    btn.onclick=()=>{
+      prefs.color=sim.car.color=i
+      for(const b of swatches.children)b.classList.toggle('active',b===btn)
+      save();dirty=true
+    }
+    swatches.append(btn)
+  }
+  window.addEventListener('resize',resize)
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden && !panel)show('pause')
+    lastTime=0
+  })
+  window.addEventListener('blur',()=>{
+    if(!panel && sim && Math.abs(sim.player.speed)>.5)show('pause')
+  })
+}
+
+const countText=n=>n.toLocaleString('es-ES')
+function dataPanel() {
+  const {map,net}=sim.city, local=map.source==='local'
+  write(byId('dataTitle'),local?'Plano aproximado de Almería':'OpenStreetMap'+(map.date?' · '+map.date:''))
+  write(byId('dataStatus'),mapNotice || countText(net.streets.length)+' nombres de vía · '+
+    countText(net.edges.length)+' tramos · '+countText(sim.city.buildings.length)+' edificios'+
+    (local?' generados. Descarga la cartografía para consultar más calles.':'.'))
+  const get=byId('getData')
+  write(get,controller?(controller.file?'Cancelar lectura':'Cancelar descarga'):pending?'Activar calles guardadas':local?'Descargar calles reales':'Actualizar mapa')
+  byId('importData').disabled=!!controller?.file
+  byId('localData').disabled=!!controller
+  byId('restoreData').disabled=!!controller
+  byId('restoreData').hidden=!originalMap || map===originalMap || local && pending===originalMap
+  byId('getHeights').hidden=!!map.heights
+  byId('getHeights').disabled=!!controller
+  byId('getAerial').disabled=!!controller
+  write(byId('getAerial'),atlas.aerial?(atlas.showAerial?'Ver callejero':'Ver vista aérea'):'Descargar vista aérea')
+  byId('mdtCredit').hidden=!map.heights?.mdt
+  byId('terrainCredit').hidden=!map.heights
+  byId('localData').hidden=byId('exportData').hidden=local
+  byId('exportGame').hidden=byId('packNote').hidden=local || !globalThis.CompressionStream
+  byId('available').hidden=!pending || !local
+  if(local){
+    const loading=controller?.streets
+    const message=pending?'Callejero listo':loading?'Descargando calles…':'Plano aproximado'
+    write(byId('source'),message)
+    write(byId('credit').querySelector('button'),pending?'Plano aproximado · Cartografía':loading?
+      'Plano aproximado · Descargando calles…':'Plano aproximado · Cartografía')
+  }
+}
+function reading(value,file){
+  let brief
+  if(file){
+    const mb=(file.bytes/1048576).toFixed(1).replace('.',',')+' MB'
+    brief=file.done?'Leyendo calles…':mb
+    mapNotice=file.done?'Leyendo el archivo de '+file.source+' · '+mb:
+      'Descargando calles de '+file.source+' · '+mb+'. Puedes volver al juego mientras termina.'
+  }else if(value<0){
+    brief='OSM France…'
+    mapNotice='Intentando la descarga alternativa de OpenStreetMap France (unos 28 MB)…'
+  }else{
+    brief=Math.round(100*value)+' %'
+    mapNotice='Extrayendo la zona urbana de Almería… '+brief
+  }
+  write(byId('dataStatus'),mapNotice)
+  if(controller?.streets && sim.city.map.source==='local'){
+    write(byId('credit').querySelector('button'),'Plano aproximado · '+brief)
+    write(byId('source'),'Calles · '+brief)
+  }
+}
+async function activate(data){
+  if(!data || busy)return
+  busy=true
+  input.clear();sound.togglePause(true)
+  loading(41,'Trazando las calles de Almería…')
+  await step();await step()
+  try {
+    const prior=sim.city.map
+    chooseCity(data)
+    pending=data.source==='local'?(prior.source!=='local'?prior:pending):null
+    if(data.source==='local')saveSetting(activeKey,prior===originalMap?'local':'local-custom')
+    else rememberMap(sim.city.map)
+    mapNotice=''
+    busy=false;show('');dataPanel()
+    draw(.016,180)
+    hud.note(data.source==='local'?'Plano aproximado':'OpenStreetMap · '+countText(sim.city.net.streets.length)+' nombres de vía')
+  }catch(error){
+    console.error(error)
+    mapNotice='No se ha podido abrir este mapa. Prueba otro archivo de la ciudad.'
+    busy=false;show('dataPage')
+  }finally{byId('loading').hidden=true;lastTime=0}
+}
+async function requestCity(automatic=false){
+  if(controller){controller.abort();return}
+  if(pending)return activate(pending)
+  const ctl=controller=new AbortController()
+  ctl.streets=true
+  const timer=setTimeout(()=>ctl.abort('timeout'),210000)
+  mapNotice='Descargando la zona urbana de OpenStreetMap… Puedes volver al juego mientras termina.'
+  dataPanel()
+  try{
+    const data=await downloadCity({signal:ctl.signal,progress:reading,parser:parseCity})
+    if(ctl.signal.aborted || ctl!==controller)return
+    if(panel==='dataPage' || (!changed && !panel))await activate(data)
+    else {
+      pending=data
+      mapNotice='La cartografía ya está disponible. Actívala para cambiar de plano.'
+      storeCity(data)
+    }
+  }catch(err){
+    if(ctl!==controller)return
+    mapNotice=ctl.signal.aborted && ctl.signal.reason!=='timeout'?'Descarga cancelada.':
+      'No se ha podido completar la descarga. Prueba el enlace al archivo PBF de abajo y pulsa «Importar archivo».'
+    if(automatic && !panel && !sim.room && sim.city.map.source==='local' && !changed)
+      hud.note('Plano aproximado · M para ver la cartografía',3200)
+  }finally{
+    clearTimeout(timer)
+    if(ctl===controller){controller=null;dataPanel()}
+  }
+}
+async function requestHeights(file){
+  if(controller)return
+  const ctl=controller=new AbortController()
+  ctl.file=!!file
+  const timer=setTimeout(()=>ctl.abort(),60000)
+  mapNotice='Preparando las alturas de la sierra y la vega…'
+  dataPanel()
+  try{
+    const terrain=file?await decodeHeights(await file.arrayBuffer()):await fetchHeights(ctl.signal)
+    if(ctl.signal.aborted || ctl!==controller)return
+    await storeTerrain(terrain)
+    if(ctl.signal.aborted || ctl!==controller)return
+    await activate({...sim.city.map,heights:terrain})
+    hud.note('Relieve de Mapzen activado')
+  }catch(e){
+    if(ctl===controller)mapNotice='Se mantiene el relieve aproximado. También se puede importar N36W003.hgt.gz.'
+  }finally{
+    clearTimeout(timer)
+    if(ctl===controller){controller=null;dataPanel()}
+  }
+}
+function aerialUI(){
+  if(atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
+    world.horizon.setMosaic(atlas.aerial)
+    dirty=true
+  }
+  const active=!!(atlas.aerial && atlas.showAerial)
+  byId('aerialToggle').hidden=!atlas.aerial
+  byId('aerialToggle').setAttribute('aria-pressed',String(active))
+  byId('aerialCredit').hidden=!active
+  if(panel==='map')big.redraw()
+  if(panel==='dataPage')dataPanel()
+}
+function toggleAerial() {
+  if(!atlas.aerial)return
+  prefs.aerial=atlas.showAerial=!atlas.showAerial
+  save();aerialUI()
+  if(panel==='dataPage')show('map')
+}
+async function requestAerial(){
+  if(controller)return
+  if(atlas.aerial)return toggleAerial()
+  const plan=atlas,ctl=controller=new AbortController()
+  const timer=setTimeout(()=>ctl.abort('timeout'),120000)
+  mapNotice='Descargando la vista aérea de Almería…'
+  dataPanel()
+  try{
+    const tiles=await fetchAerial(ctl.signal,fetch,n=>{
+      if(ctl===controller){mapNotice='Vista aérea del IGN · '+n+' de 4 imágenes';dataPanel()}
+    })
+    if(ctl.signal.aborted || ctl!==controller || atlas!==plan)return
+    const images=await decodeAerial(tiles)
+    if(ctl.signal.aborted || ctl!==controller || atlas!==plan)return
+    aerialTiles=plan.city.map.aerial=tiles
+    aerialImages=plan.aerial=images
+    if(plan.city.map.source!=='local')rememberMap(plan.city.map)
+    mapNotice=''
+    toggleAerial()
+    if(!panel)hud.note('Vista aérea disponible en el mapa')
+  }catch{
+    if(ctl===controller)mapNotice=ctl.signal.reason==='timeout' || !ctl.signal.aborted
+      ? 'El IGN no ha enviado la ortofoto completa. El callejero sigue disponible.'
+      : 'Descarga cancelada.'
+  }finally{
+    clearTimeout(timer)
+    if(ctl===controller){controller=null;dataPanel()}
+  }
+}
+function setupData(){
+  byId('getData').onclick=()=>requestCity()
+  byId('getHeights').onclick=()=>requestHeights(null)
+  byId('getAerial').onclick=requestAerial
+  byId('aerialToggle').onclick=toggleAerial
+  byId('available').onclick=()=>activate(pending)
+  byId('restoreData').onclick=()=>{controller?.abort();activate(originalMap)}
+  byId('localData').onclick=()=>{controller?.abort();activate(fallbackMap())}
+  byId('importData').onclick=()=>byId('fileData').click()
+  const openFile=async f=>{
+    if(!f || busy)return
+    controller?.abort()
+    controller=null
+    let ctl
+    try {
+      if(f.size>165*1048576)throw new Error('El archivo supera los 165 MB.')
+      if(/\.hgt(\.gz)?$/i.test(f.name)){
+        if(!/N36W003/i.test(f.name))throw new Error('Usa el mosaico N36W003.')
+        return await requestHeights(f)
+      }
+      ctl=controller=new AbortController()
+      ctl.file=ctl.streets=true
+      mapNotice='Leyendo la cartografía…';dataPanel()
+      const map=await parseCity(f,{progress:reading,signal:ctl.signal})
+      if(ctl.signal.aborted || ctl!==controller)return
+      await activate(map)
+    } catch(err){
+      if(!ctl || ctl===controller)
+        mapNotice=ctl?.signal.aborted?'Lectura cancelada.':'No se ha podido importar. '+(err instanceof SyntaxError?'Comprueba el formato del archivo.':err.message)
+    } finally {
+      if(ctl===controller)controller=null
+      if(!controller)dataPanel()
+    }
+  }
+  byId('fileData').onchange=e=>{openFile(e.target.files?.[0]);e.target.value=''}
+  window.addEventListener('dragover',e=>e.preventDefault())
+  window.addEventListener('drop',e=>{
+    e.preventDefault()
+    if(busy || !e.dataTransfer.files.length)return
+    show('dataPage')
+    openFile(e.dataTransfer.files[0])
+  })
+  byId('exportData').onclick=()=>{
+    const blob=new Blob([JSON.stringify(sim.city.map)],{type:'application/json'})
+    saveDownload(blob,'almeria-osm.json')
+  }
+  byId('exportGame').onclick=async()=>{
+    const btn=byId('exportGame')
+    btn.disabled=true
+    write(btn,'Preparando archivo…')
+    try {
+      await step()
+      const html=await portableGame(sim.city.map)
+      saveDownload(html,'Almeria-con-mapa.html')
+      mapNotice='Se ha preparado la copia del juego con el mapa activo.'
+    }catch(error){
+      mapNotice='No se ha podido crear el HTML. Puedes usar «Guardar mapa» e importarlo de nuevo.'
+    }finally{
+      btn.disabled=false;write(btn,'Guardar juego con mapa');dataPanel()
+    }
+  }
+  dataPanel()
+}
+
+function draw(dt,budget,preview=null) {
+  const camera=preview||sim.viewpoint(dt,renderer.width/renderer.height)
+  const items=world.visible(camera,budget)
+  if(sim.drive && camera.inside && (dirty || Math.abs(dashboardTime-sim.time)>.084)){
+    renderer.setNavigation(atlas.dashboard(sim))
+    dashboardTime=sim.time
+  }
+  if(!sim.room || preview)car.draw(items,sim.car,sim.drive&&camera.inside,sim.drive&&camera.hideActor,sim.transfer)
+  const context=preview?air.context():null
+  if(!preview || context.near)people.drawPlayer(items,sim,camera)
+  trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
+  if(!preview)hud.encounter(camera)
+  renderer.render(items,camera,sim.car,sim.time,preview?camera.hour:sim.hour)
+  dirty=false
+  if(takingPhoto){
+    takingPhoto=false
+    const name='Almería-'+formatTime(sim.hour).replace(':','-')+'.jpg'
+    canvas.toBlob(blob=>{
+      if(blob)saveDownload(blob,name)
+      else hud.note('No se pudo guardar la foto')
+    },'image/jpeg',.965)
+  }
+}
+function drawAir(dt,pad){
+  const view=air.frame(dt,pad,renderer.width/renderer.height)
+  const same=air.last && ['hour','fov','yaw'].every(k=>air.last[k]===view[k]) &&
+    view.eye.every((v,i)=>Math.abs(v-air.last.eye[i])<.001) &&
+    view.target.every((v,i)=>Math.abs(v-air.last.target[i])<.001)
+  if(!air.shutter){
+    if(!same || dirty || world.pending){
+      draw(dt,dt<.023?7:4,view)
+      air.last=view
+    }
+    return
+  }
+  // Take a fresh shot using the current framing, including on machines
+  // where the live preview has reduced its pixel budget to keep moving.
+  air.shutter=false
+  const factor=Math.max(1,Math.min(3840/Math.max(canvas.width,canvas.height),
+    Math.sqrt((software?1440000:3686400)/(canvas.width*canvas.height))))
+  if(factor>1.01){
+    canvas.width=Math.round(canvas.width*factor)
+    canvas.height=Math.round(canvas.height*factor)
+    renderer.resize(canvas.width,canvas.height)
+  }
+  const name='Almería · '+(air.selected?.name||'Vista aérea').replace(/[/\\:*?"<>|]/g,'-')+' · '+formatTime(view.hour).replace(':','-')+'.jpg'
+  try{
+    draw(dt,Infinity,view)
+    canvas.toBlob(blob=>{
+      if(blob)saveDownload(blob,name)
+      if(panel==='air')air.note(blob?'Foto guardada':'No se pudo guardar la foto')
+    },'image/jpeg',.965)
+  }finally{
+    if(factor>1.01)resize()
+    dirty=true
+  }
+}
+
+function frame(now) {
+  try {
+    if(!busy && !document.hidden) {
+      const dt=lastTime?Math.max(.001,(now-lastTime)/1000):1/60
+      lastTime=now
+      const keys=input.sample()
+      if(!panel) {
+        if(keys.forward || keys.right || keys.turn)changed=true
+        const elapsed=Math.min(dt,.1)
+        sim.update(elapsed,keys)
+        sound.update(sim,keys)
+        hud.update(elapsed)
+        adaptive(dt)
+        draw(elapsed,dt<.023?5:3)
+      } else if(panel==='air'){
+        drawAir(Math.min(dt,.1),keys)
+      } else if(panel==='garage'){
+        garage.draw(Math.min(dt,.1),dirty)
+        dirty=false
+      } else if (takingPhoto || (panel==='pause' && (dirty || world.pending))) draw(.016,10)
+    }
+    requestAnimationFrame(frame)
+  }catch(err){fail(err)}
+}
+function fail(err){
+  busy=true
+  console.error(err)
+  sound.togglePause(true)
+  loading(1,'No se ha podido iniciar la escena. '+String(err?.message||err).slice(0,250))
+  const btn=document.createElement('button')
+  btn.textContent='Probar 3D por software'
+  btn.onclick=()=>{const url=new URL(location.href);url.searchParams.set('cpu','1');location.href=url.href}
+  byId('loading').append(btn)
+}
+
+async function start(){
+  loading(13,'Preparando el Mediterráneo…')
+  const offline=options.has('offline')
+  const cache=Promise.race([Promise.all([savedCity(),savedTerrain()]),new Promise(resolve=>setTimeout(()=>resolve([null,null]),1800))])
+  const bundled=embedded().catch(err=>{console.warn(err);return {loadError:err}})
+  const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
+    prefs.quality==='auto' && (autoQ===0 || navigator.deviceMemory<=4))
+  const surfaces=await loadSurfaces(name=>globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp',
+    light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n))
+  loading(33,'Iluminando la ciudad…')
+  canvas=byId('scene')
+  if(!options.has('cpu')){
+    try{
+      const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+      // Running all shadow and reflection passes in software can take
+      // seconds per frame under SwiftShader. Prefer our CPU rasterizer on
+      // such systems, with an explicit WebGL option for comparison.
+      const debug=gl?.getExtension('WEBGL_debug_renderer_info')
+      const slowGPU=debug && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+      if(gl && (!slowGPU || options.has('webgl'))) {
+        renderer=new Renderer(gl,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality))
+        resize()
+        canvas.addEventListener('webglcontextlost',e=>{
+          e.preventDefault();fail(new Error('Se ha perdido la conexión con la tarjeta gráfica.'))
+        })
+        canvas.addEventListener('webglcontextrestored',()=>location.reload())
+      }
+    }catch(error){console.warn(error);renderer=null}
+  }
+  if(!renderer) {
+    software=true;autoQ=1
+    canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
+    renderer=new SoftwareRenderer(canvas,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality))
+    resize()
+  }
+  car=new PlayerCar(renderer);people=new People(renderer);trafficView=new TrafficView(renderer,people)
+  const [stored,relief]=await cache
+  heights=relief
+  // Keep the map a player explicitly chose for this copy. A second HTML
+  // exported with a different map must still start with its own data.
+  originalMap=await bundled
+  if(originalMap?.loadError){
+    if(globalThis.ALMERIA_MAP_URL)throw originalMap.loadError
+    originalMap=null
+  }
+  if(originalMap)activeKey=[prefKey,location.pathname,originalMap.date,originalMap.roads.length,
+    originalMap.buildings.length,originalMap.stops?.length,globalThis.ALMERIA_MAP?.length||0].join('.')
+  const preference=options.has('real')?'real':readSetting(activeKey,'')
+  const local=options.has('local') || preference==='local' || preference==='local-custom'
+  const custom=preference==='custom' || preference==='local-custom'
+  const data=custom && stored || originalMap || stored
+  if(local)pending=data
+  loading(51,'Trazando las calles…')
+  await step()
+  try {chooseCity(!local && data?data:fallbackMap())}
+  catch(err){
+    if(!data || local)throw err
+    console.warn(err);chooseCity(fallbackMap())
+  }
+  garage=new Garage(renderer,car,({style,color})=>{
+    prefs.garage=sim.car.garage=style
+    prefs.color=sim.car.color=color
+    for(const [i,button] of [...byId('finishes').children].entries())button.classList.toggle('active',i===color)
+    const name=catalogue.find(v=>v.id===style).name
+    save();dirty=changed=true
+    show('')
+    hud.note((sim.car.work?'Coche personal · ':'')+name+' · '+finishes[color][0],2400)
+  },name=>canvas.toBlob(blob=>{
+    if(blob)saveDownload(blob,'Almería · '+name+'.jpg')
+    byId('garageInfo').textContent=blob?'Foto guardada':'No se pudo guardar la foto'
+  },'image/jpeg',.965))
+  air=new AirPanel(()=>{changed=true;show('')})
+  byId('airMap').onclick=()=>action('air')
+  settings();setupData()
+  loading(81,entry?'Llegando a '+entry.name+'…':options.has('buscar')?'Localizando la dirección…':'Llegando a Carrefour…')
+  await step()
+  draw(.1,140)
+  loading(100,'Almería')
+  await step()
+  byId('loading').hidden=true;busy=false
+  requestAnimationFrame(frame)
+  if(options.has('garaje')){
+    show('garage')
+    const style=options.get('garaje'),color=options.get('color')
+    if(color && finishes[+color])garage.state.color=+color
+    if(style && catalogue.some(v=>v.id===+style))garage.select(+style)
+    else garage.update()
+  }else if(options.has('vuelo'))show('air',entry)
+  if(!offline && !local && !data && navigator.onLine!==false)requestCity(true)
+}
+
+start().catch(fail)

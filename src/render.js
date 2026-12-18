@@ -1,0 +1,536 @@
+import { clamp, cross, diff, dot, identity, look, mix, mul, ortho, perspective, smooth, unit } from './math.js'
+import { STRIDE, textures } from './mesh.js'
+import { backing, backupView } from './reverse.js'
+import { mirrorViews } from './mirrors.js'
+import { glyphs } from './lettering.js'
+import { StreetLights } from './lights.js'
+import { meshVertex, depthFragment, sceneFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
+
+// Each face of the reflection texture is one viewport in a 3 × 2 atlas.
+const faces=[
+  [[1,0,0],[0,0,1]],[[-1,0,0],[0,0,-1]],
+  [[0,0,1],[-1,0,0]],[[0,0,-1],[1,0,0]],
+  [[0,1,0],[1,0,0]],[[0,-1,0],[1,0,0]]
+]
+// A 90° cube face only sees a box if it reaches at least as far forward
+// as the nearest point of that box on each perpendicular axis.
+export function inReflection(box,eye,dir){
+  if(!box)return true
+  const axis=dir[0]?0:dir[1]?1:2
+  const depth=dir[axis]*(box[axis]-eye[axis])+box[axis+3]
+  if(depth<.24)return false
+  for(let i=0;i<3;i++)if(i!==axis && Math.abs(box[i]-eye[i])-box[i+3]>depth)return false
+  return true
+}
+function viewAxes(forward,right,up) {
+  const [x,y,z]=[right,up,forward.map(a=>-a)]
+  return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,
+    0,0,0,1])
+}
+
+export const presets=[
+  {name:'Fluido',far:370,near:100,shadow:1024,pixels:850000},
+  {name:'Equilibrado',far:545,near:146,shadow:1536,pixels:1650000},
+  {name:'Alto',far:720,near:194,shadow:2048,pixels:3000000},
+  {name:'Ultra',far:940,near:238,shadow:3072,pixels:5300000}
+]
+export function lighting(hour,room=null) {
+  if(room){
+    const c=room.cos,s=room.sin,dim=room.id===15
+    return {night:0,warm:0,
+      sun:unit([c*.34-s*.21,1,c*.21+s*.34]),
+      ambient:dim?[.355,.295,.25]:room.id===3?[.54,.477,.4]:[.784,.821,.865],
+      direct:dim?[.29,.21,.17]:room.id===3?[.461,.449,.36]:[.258,.261,.246],
+      haze:dim?[.19,.13,.11]:[.63,.651,.646]}
+  }
+  const hourAngle=(hour-7)*Math.PI/13
+  const elevation=Math.sin(hourAngle)
+  const night=1-smooth(-.2,.1,elevation)
+  const warm=(1-smooth(.03,.6,elevation))*(1-night)
+  const sun=unit([Math.cos(hourAngle),Math.max(.15,elevation*.93),.45+.25*elevation])
+  const color=(day,evening,dark)=>day.map((v,i)=>mix(mix(v,evening[i],warm),dark[i],night))
+  return {night,warm,sun,
+    ambient:color([.37,.426,.504],[.34,.31,.324],[.046,.068,.126]),
+    direct:color([.98,.901,.748],[1.24,.648,.255],[.06,.105,.17]),
+    haze:color([.755,.851,.914],[1.,.693,.439],[.102,.157,.239])}
+}
+
+function compile(gl,vs,fs) {
+  const p=gl.createProgram()
+  for (const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(p,shader)
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p))
+  const locations=new Map()
+  const at=name=>{
+    if (!locations.has(name)) locations.set(name,gl.getUniformLocation(p,name))
+    return locations.get(name)
+  }
+  return {
+    use:()=>gl.useProgram(p),
+    int:(name,x)=>gl.uniform1i(at(name),x),
+    float:(name,x)=>gl.uniform1f(at(name),x),
+    vec2:(name,x,y)=>gl.uniform2f(at(name),x,y),
+    vec3:(name,v)=>gl.uniform3f(at(name),v[0],v[1],v[2]),
+    vec4:(name,x,y,z,w)=>gl.uniform4f(at(name),x,y,z,w),
+    mat:(name,v)=>gl.uniformMatrix4fv(at(name),false,v)
+  }
+}
+
+export function makeDecals() {
+  const c=document.createElement('canvas')
+  c.width=1024;c.height=1024
+  const g=c.getContext('2d')
+  const rect=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)}
+  const text=(s,x,y,font,color)=>{g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillStyle=color;g.fillText(s,x,y)}
+  rect(0,0,512,112,'#eaeaec')
+  rect(0,0,59,112,'#063581')
+  text('E',29,80,'bold 38px sans-serif','white')
+  for(let i=0;i<12;i++) rect(27+17*Math.sin(i*Math.PI/6),27+17*Math.cos(i*Math.PI/6),4,4,'#fbeb5a')
+  text('0401 ALM',281,62,'bold 87px sans-serif','#0d1720')
+  rect(520,0,504,112,'#30343a')
+  text('C O S T A',772,56,'bold italic 62px sans-serif','#dbdedf')
+  const circle=(x,y,r,fill)=>{g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  for (let i=0;i<3;i++) {
+    const x=128+i*256
+    circle(x,256,125,'#ede7d9');circle(x,256,119,'#d32b28')
+    if (i===2) rect(x-79,233,158,46,'white')
+    else {
+      circle(x,256,91,'white')
+      text(i===0?'30':'50',x,264,'bold 114px sans-serif','#171e20')
+    }
+  }
+  rect(768,128,256,256,'white');rect(779,139,234,234,'#0e5ca1')
+  text('P',896,269,'bold 201px sans-serif','white')
+  glyphs(g)
+  // Shopfront sign on the otherwise unused end of the last row of the atlas.
+  g.clearRect(280,759,744,125)
+  const blue='#07428c'
+  g.save()
+  g.translate(360,822)
+  g.beginPath()
+  g.moveTo(-12,-54);g.lineTo(-67,0);g.lineTo(-12,54)
+  g.bezierCurveTo(-31,27,-31,-27,-12,-54);g.fillStyle='#dd2335';g.fill()
+  g.beginPath();g.moveTo(-4,-53)
+  g.bezierCurveTo(22,-72,55,-11,68,0)
+  g.bezierCurveTo(55,11,22,72,-4,53)
+  g.bezierCurveTo(6,47,10,37,8,21)
+  g.bezierCurveTo(27,30,36,9,24,0)
+  g.bezierCurveTo(36,-9,27,-30,8,-21)
+  g.bezierCurveTo(10,-37,6,-47,-4,-53);g.fillStyle=blue;g.fill()
+  g.restore()
+  g.fillStyle=blue;g.font='bold 119px Georgia, serif'
+  g.textAlign='center';g.textBaseline='middle'
+  g.fillText('Carrefour',720,830,563)
+  rect(0,896,1024,128,'#f5f2e8')
+  text('A L M E R Í A',512,965,'bold 100px sans-serif','#315778')
+  return c
+}
+
+export async function loadSurfaces(asset,size=1024,progress=()=>{}) {
+  async function load(name) {
+    const img=new Image()
+    img.src=asset(name)
+    try{await img.decode()}catch(err){
+      if(globalThis.ALMERIA_MAP_URL)throw new Error('Falta la imagen de '+name+'. Sube la carpeta recursos completa.')
+      throw err
+    }
+    return img
+  }
+  // Keep the number of decoded originals alive at once small. The final
+  // layers are already 136 MiB at full resolution before GPU upload.
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=size
+  const g=canvas.getContext('2d',{willReadFrequently:true})
+  const layers=new Array(textures.length)
+  let next=0,done=0
+  async function fill(){
+    while(next<textures.length){
+      const i=next++
+      const img=await load(textures[i])
+      g.clearRect(0,0,size,size)
+      g.drawImage(img,0,0,size,size)
+      layers[i]=g.getImageData(0,0,size,size).data
+      progress(++done,textures.length)
+    }
+  }
+  await Promise.all(Array.from({length:size<1024?4:7},fill))
+  canvas.width=canvas.height=1
+  return {size,layers,sky:await load('cielo'),decal:makeDecals()}
+}
+
+export class Renderer {
+  constructor(gl,surfaces,quality) {
+    this.gl=gl
+    this.scene=compile(gl,meshVertex,sceneFragment)
+    this.depth=compile(gl,meshVertex,depthFragment)
+    this.sky=compile(gl,fullscreen,skyFragment)
+    this.finish=compile(gl,fullscreen,finishFragment)
+    this.capture=compile(gl,meshVertex,captureFragment)
+    this.supportProbe=true
+    this.eye=identity()
+    this.id=identity()
+    this.empty=gl.createVertexArray()
+    this.drawCalls=0
+    this.triangles=0
+    this.atlas=gl.createTexture()
+    const {size,layers}=surfaces
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,layers.length)
+    for (let i=0;i<layers.length;i++) {
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,layers[i])
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    const imageTexture=(image,wrap)=>{
+      const texture=gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D,texture)
+      if (image.bytes) gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,image.width,image.height,0,gl.RGBA,gl.UNSIGNED_BYTE,image.bytes)
+      else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+      if (!wrap) gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      return texture
+    }
+    this.setOrtho=image=>{
+      if(this.ortho)gl.deleteTexture(this.ortho)
+      this.ortho=image?imageTexture(image,false):null
+    }
+    this.skyTexture=imageTexture(surfaces.sky,true)
+    this.decal=imageTexture(surfaces.decal,false)
+    this.shadows=gl.createFramebuffer()
+    this.buffer=gl.createFramebuffer()
+    this.probeTarget=gl.createFramebuffer()
+    this.mirrorTarget=gl.createFramebuffer()
+    this.backupTarget=gl.createFramebuffer()
+    this.width=this.height=0
+    this.setQuality(quality)
+    this.lights=new StreetLights(this)
+  }
+  texture(w,h,depth=false,compare=false) {
+    const g=this.gl,t=g.createTexture(),target=g.TEXTURE_2D
+    g.bindTexture(target,t)
+    g.texStorage2D(target,1,depth?g.DEPTH_COMPONENT24:g.RGBA8,w,h)
+    g.texParameteri(target,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
+    g.texParameteri(target,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
+    for (const p of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER]) g.texParameteri(target,p,depth&&!compare?g.NEAREST:g.LINEAR)
+    if (compare) {
+      g.texParameteri(target,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE)
+      g.texParameteri(target,g.TEXTURE_COMPARE_FUNC,g.LEQUAL)
+    }
+    return t
+  }
+  setQuality(index) {
+    const gl=this.gl
+    this.quality=index; this.profile=presets[index]
+    const n=this.profile.shadow
+    if (this.shadow) gl.deleteTexture(this.shadow)
+    this.shadow=this.texture(n,n,true,true)
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
+    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+    this.checkBuffer()
+    this.faceSize=[48,112,176,256][index]
+    this.mirrorWidth=[240,336,448,608][index]
+    this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
+    const colorTarget=(fb,w,h,old)=>{
+      if(old){gl.deleteTexture(old.rgb);gl.deleteTexture(old.depth)}
+      const rgb=this.texture(w,h),depth=this.texture(w,h,true)
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rgb,0)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+      this.checkBuffer()
+      return {rgb,depth}
+    }
+    this.probe=colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
+    this.reverseBuffer=colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
+    this.rear=colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
+    this.lastProbe=null
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  }
+  checkBuffer() {
+    const gl=this.gl
+    const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
+    if (status!==gl.FRAMEBUFFER_COMPLETE) throw new Error('Búfer de imagen incompleto. Código '+status)
+  }
+  resize(w,h) {
+    if (this.width===w && this.height===h) return
+    this.width=w;this.height=h
+    const g=this.gl
+    if (this.rgb) {g.deleteTexture(this.rgb);g.deleteTexture(this.zbuffer)}
+    this.rgb=this.texture(w,h)
+    this.zbuffer=this.texture(w,h,true)
+    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.rgb,0)
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.zbuffer,0)
+    this.checkBuffer()
+    g.bindFramebuffer(g.FRAMEBUFFER,null)
+  }
+  upload(mesh,dynamic=false) {
+    const g=this.gl
+    const vao=g.createVertexArray(), vb=g.createBuffer(), ib=g.createBuffer()
+    const gpu={vao,vb,ib,count:0,bytes:0}
+    g.bindVertexArray(vao)
+    g.bindBuffer(g.ARRAY_BUFFER,vb)
+    g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib)
+    for (const [i,n,type,norm,offset] of [[0,3,g.FLOAT,false,0],[1,4,g.BYTE,false,12],[2,4,g.UNSIGNED_BYTE,true,16],[3,2,g.FLOAT,false,20]]) {
+      g.enableVertexAttribArray(i)
+      g.vertexAttribPointer(i,n,type,norm,STRIDE,offset)
+    }
+    this.update(gpu,mesh,dynamic)
+    g.bindVertexArray(null)
+    return gpu
+  }
+  update(gpu,mesh,dynamic=true) {
+    const g=this.gl, {vertices,indices}=mesh.data()
+    const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
+    g.bindVertexArray(gpu.vao)
+    g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
+    g.bufferData(g.ARRAY_BUFFER,vertices,target)
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
+    gpu.count=indices.length;gpu.bytes=vertices.byteLength+indices.byteLength
+  }
+  free(gpu) {
+    if (!gpu) return
+    const g=this.gl
+    g.deleteBuffer(gpu.vb); g.deleteBuffer(gpu.ib); g.deleteVertexArray(gpu.vao)
+  }
+  bindTexture(unit,t,layered=false) {
+    const g=this.gl
+    g.activeTexture(g.TEXTURE0+unit)
+    g.bindTexture(layered?g.TEXTURE_2D_ARRAY:g.TEXTURE_2D,t)
+  }
+  setNavigation(image){
+    const g=this.gl
+    if(!this.dash)this.dash=g.createTexture()
+    this.bindTexture(6,this.dash)
+    if(image.bytes)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,image.width,image.height,0,g.RGBA,g.UNSIGNED_BYTE,image.bytes)
+    else g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image)
+    g.generateMipmap(g.TEXTURE_2D)
+  }
+  environment(program,time,light) {
+    program.vec3('uAmbient',light.ambient)
+    program.vec3('uDirect',light.direct)
+    program.vec3('uSun',light.sun)
+    program.vec3('uHaze',light.haze)
+    program.vec4('uTime',time,light.warm,light.night,0)
+    program.int('uSky',1)
+  }
+  draw(items,program,shadow=false) {
+    const g=this.gl
+    let mat=null, tint=null, transparent=false, far=0
+    for (const obj of items) {
+      const mesh=obj.mesh
+      if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
+      if (!shadow && !!obj.blend!==transparent) {
+        transparent=!transparent
+        if (transparent) {
+          g.enable(g.BLEND)
+          g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA)
+        } else g.disable(g.BLEND)
+        g.depthMask(!transparent)
+      }
+      const m=obj.model||this.id
+      if (mat!==m) {program.mat('uModel',m);mat=m}
+      if (!shadow && far!==(obj.far||this.profile.far)) {far=obj.far||this.profile.far;program.float('uFar',far)}
+      if (!shadow && tint!==obj.tint) {
+        tint=obj.tint
+        if (tint) program.vec4('uTint',tint[0],tint[1],tint[2],tint[3]||0)
+        else program.vec4('uTint',1,1,1,0)
+      }
+      g.bindVertexArray(mesh.vao)
+      g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_INT,0)
+      this.drawCalls++; this.triangles+=mesh.count/3
+    }
+    if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
+  }
+  captureSurroundings(items,camera,car,time,hour,light) {
+    const g=this.gl
+    const inside=camera.inside && !camera.passenger && items.some(o=>o.ownCar && !o.hidden && !o.blend)
+    this.backup=inside && backing(car)?backupView(car):null
+    const near=Math.hypot(car.x-camera.eye[0],car.z-camera.eye[2])<36
+    const probe=near && this.neighborhood && this.quality>0 && (!inside || this.quality>=2)
+    this.probeSize=probe?this.faceSize:0
+    if(!inside && !probe)return
+    const old=this.lastProbe
+    const refresh=probe && (!old || Math.abs(old.hour-hour)>.075 || time<old.time ||
+      Math.hypot(old.x-car.x,old.z-car.z)>(this.quality===1?1.09:.38) || time-old.time>.35)
+    if(!refresh&&!inside)return
+    const nearby=camera.studio||this.neighborhood?.(car.x,car.z)||[]
+    const objects=nearby.concat(items.filter(o=>{
+      if (!o.model || o.blend || o.hidden || o.ownCar || o.parked)return false
+      const dx=o.model[12]-car.x,dz=o.model[14]-car.z
+      return dx*dx+dz*dz<(o.vehicle?(inside?135:68)**2:(inside?22:13)**2)
+    }))
+    const shader=this.capture
+    g.enable(g.DEPTH_TEST)
+    g.depthFunc(g.LEQUAL)
+    shader.use()
+    this.environment(shader,time,light)
+    shader.int('uTexture',0)
+    shader.int('uDecal',2)
+    if(refresh){
+      this.lastProbe={x:car.x,z:car.z,hour,time}
+      const size=this.faceSize
+      g.bindFramebuffer(g.FRAMEBUFFER,this.probeTarget)
+      g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+      const eye=[car.x,car.y+1.23,car.z]
+      shader.vec3('uEye',eye)
+      const projection=perspective(Math.PI/2,1,.25,211)
+      for(let i=0;i<faces.length;i++){
+        const [dir,right]=faces[i],up=cross(right,dir)
+        const matrix=mul(projection,viewAxes(dir,right,up))
+        g.viewport((i%3)*size,Math.floor(i/3)*size,size,size)
+        shader.mat('uMatrix',matrix)
+        this.draw(objects.filter(o=>inReflection(o.box,eye,dir)),shader)
+      }
+    }
+    if(inside){
+      g.bindFramebuffer(g.FRAMEBUFFER,this.mirrorTarget)
+      g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+      const views=mirrorViews(car,camera,this.width/this.height)
+      if(this.backup)views.push(this.backup)
+      for(const view of views){
+        const {side,eye,dir,fov}=view
+        const reverse=view===this.backup
+        const h=reverse?this.mirrorWidth/2:this.mirrorHeight,w=side?this.mirrorWidth/2:this.mirrorWidth
+        if(reverse){
+          g.bindFramebuffer(g.FRAMEBUFFER,this.backupTarget)
+          g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+        }
+        const aspect=w/h
+        const right=unit(cross(dir,[0,1,0])),up=cross(right,dir)
+        const matrix=mul(perspective(fov,aspect,.11,230),viewAxes(dir,right,up))
+        g.viewport(side<0?w:0,side?h:0,w,h)
+        shader.use()
+        shader.vec3('uEye',eye)
+        shader.mat('uMatrix',matrix)
+        this.draw(objects,shader)
+        g.bindVertexArray(this.empty)
+        this.sky.use()
+        this.environment(this.sky,time,light)
+        this.sky.vec3('uForward',dir)
+        this.sky.vec3('uRight',right.map(v=>v*Math.tan(fov*.5)*aspect))
+        this.sky.vec3('uUp',up.map(v=>v*Math.tan(fov*.5)))
+        g.drawArrays(g.TRIANGLES,0,3)
+      }
+    }
+  }
+  render(items,camera,car,time,hour) {
+    const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
+    this.drawCalls=this.triangles=0
+    const {eye,target,fov}=camera
+    const forward=unit(diff(target,eye)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward))
+    // At 400 m a fixed 11 cm near plane loses the depth difference
+    // between a pitch and the markings drawn just above it.
+    const near=camera.aerial?clamp((camera.altitude-26)*.096,.11,19.5):.11
+    const matrix=mul(perspective(fov,w/h,near,14000),viewAxes(forward,right,up))
+    const tan=Math.tan(fov*.5)
+    const dir=light.sun, size=this.profile.shadow
+    const radius=camera.aerial?Math.min(149,Math.max(46,camera.radius*.61)):camera.studio?10:camera.room?Math.min(42,camera.room.d*1.1):this.quality>1?68:50
+    const center=target.map((v,i)=>Math.round((v+forward[i]*(camera.aerial || i===1?0:radius*.43))*4)/4)
+    const from=center.map((v,i)=>v+dir[i]*185)
+    const shadowMatrix=mul(ortho(radius,radius,10,384),look(from,center))
+    this.bindTexture(0,this.atlas,true)
+    this.bindTexture(1,this.skyTexture)
+    this.bindTexture(2,this.decal)
+    this.bindTexture(3,null)
+    this.bindTexture(4,null)
+    this.bindTexture(5,null)
+    if(!camera.room)this.captureSurroundings(items,camera,car,time,hour,light)
+    g.bindFramebuffer(g.FRAMEBUFFER,this.shadows)
+    g.viewport(0,0,size,size)
+    g.enable(g.DEPTH_TEST)
+    g.depthFunc(g.LEQUAL)
+    g.clear(g.DEPTH_BUFFER_BIT)
+    g.enable(g.POLYGON_OFFSET_FILL)
+    g.polygonOffset(1.35,2.1)
+    this.depth.use()
+    this.depth.mat('uMatrix',shadowMatrix)
+    this.depth.vec4('uTime',time,light.warm,light.night,0)
+    this.depth.int('uTexture',0)
+    this.draw(items,this.depth,true)
+    g.disable(g.POLYGON_OFFSET_FILL)
+
+    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
+    g.viewport(0,0,w,h)
+    this.bindTexture(3,this.shadow)
+    this.bindTexture(4,this.probe.rgb)
+    this.bindTexture(5,this.rear.rgb)
+    this.bindTexture(7,this.ortho||this.decal)
+    this.bindTexture(6,this.backup?this.reverseBuffer.rgb:this.dash||this.decal)
+    g.clear(g.DEPTH_BUFFER_BIT)
+    this.scene.use()
+    this.environment(this.scene,time,light)
+    this.scene.int('uTexture',0)
+    this.scene.int('uDecal',2)
+    this.scene.int('uShadow',3)
+    this.scene.int('uProbe',4)
+    this.scene.int('uMirror',5)
+    this.scene.int('uDashboard',6)
+    this.scene.int('uOrtho',7)
+    this.scene.int('uShowMap',this.backup?2:this.dash?1:0)
+    if(this.backup)this.scene.vec4('uGuide',...this.backup.guide)
+    this.scene.float('uProbeSize',camera.room?0:this.probeSize)
+    this.scene.int('uRoom',camera.room?.id||(this.hall?.carPark?-1:this.hall?.skylight?37:0))
+    this.scene.float('uShadowSize',size)
+    this.scene.float('uFar',this.profile.far)
+    const inner=this.profile.far
+    this.scene.vec4('uNearTiles',target[0],target[2],inner*.94,camera.aerial?Math.min(inner+56,302):0)
+    this.scene.mat('uMatrix',matrix)
+    this.scene.mat('uLight',shadowMatrix)
+    this.scene.vec3('uEye',eye)
+    this.scene.vec4('uCar',car.x,car.z,Math.sin(car.yaw),-Math.cos(car.yaw))
+    const lamp=camera.rider
+    this.scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?1:-1):0)
+    if(lamp)this.scene.vec3('uRiderAxis',[lamp.dx,lamp.pitch,lamp.dz])
+    this.scene.vec4('uEffects',car.y,car.lights?1:0,Math.tan(car.pitch||0),backing(car)||car.speed<-.12?-1:car.brake?1:0)
+    const hall=this.hall
+    if(hall){
+      this.scene.vec4('uHall',hall.x,hall.z,hall.w,hall.d)
+      this.scene.vec4('uInterior',hall.cos,hall.sin,hall.y,hall.h)
+    }else this.scene.vec4('uHall',0,0,0,0)
+    const transparent=items.filter(it=>it.blend)
+    const glow=this.lights.prepare(this.scene,items,camera,car,light.night,right,up,time)
+    if(glow)transparent.push(glow)
+    const opaque=items.filter(it=>!it.blend)
+    this.draw(opaque,this.scene)
+    if(camera.room?.polished){
+      const reflect=new Float32Array(this.id)
+      reflect[5]=-1
+      reflect[13]=2*camera.room.y
+      this.draw(opaque.filter(o=>!o.hidden).map(o=>({...o,model:o.model?mul(reflect,o.model):reflect})),this.scene)
+    }
+    g.bindVertexArray(this.empty)
+    this.sky.use()
+    this.environment(this.sky,time,light)
+    this.sky.vec3('uForward',forward)
+    this.sky.vec3('uRight',right.map(v=>v*tan*w/h))
+    this.sky.vec3('uUp',up.map(v=>v*tan))
+    g.drawArrays(g.TRIANGLES,0,3)
+    this.scene.use()
+    this.draw(transparent,this.scene)
+    g.disable(g.DEPTH_TEST)
+
+    g.bindFramebuffer(g.FRAMEBUFFER,null)
+    g.bindVertexArray(this.empty)
+    this.bindTexture(0,this.rgb)
+    this.bindTexture(1,this.zbuffer)
+    this.finish.use()
+    this.finish.int('uScene',0)
+    this.finish.int('uDepth',1)
+    this.finish.vec2('uPixel',1/w,1/h)
+    const depth=dot(forward,dir)
+    this.finish.vec4('uSunScreen',.5+.5*dot(right,dir)/(depth*tan*w/h),.5+.5*dot(up,dir)/(depth*tan),depth,camera.room?0:1-light.night)
+    this.finish.float('uNight',light.night)
+    this.finish.float('uQuality',this.quality)
+    g.drawArrays(g.TRIANGLES,0,3)
+  }
+}

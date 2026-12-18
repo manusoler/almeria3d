@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#122129">
+  <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Almería · A tu aire</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23131d23'/%3E%3Cpath d='M9 33a23 23 0 0146 0zm2 6h42l-4 6H15zm8 11h26l-6 5H25z' fill='%23ffcb56'/%3E%3C/svg%3E">
+  <script id="local-launch">if(location.protocol==='file:')location.replace('Almeria.html'+location.search+location.hash)</script>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="brand" viewBox="0 0 60 48">
+      <path fill="currentColor" d="M7 25a23 23 0 0 1 46 0H35l-5-13-5 13zm-5 3h22l-2 4H0zm34 0h22l-2 4H38zM6 35h14l-2 4H4zm34 0h14l-2 4H42zM9 42h7l-2 4H7zm35 0h7l-2 4h-3z"/>
+      <path fill="currentColor" d="M30 22l1 5h-2zm-1 8h2l1 6h-4zm-1.6 9h5.2l1 7h-7.2z"/>
+    </symbol>
+    <symbol id="i-flight" viewBox="0 0 24 24"><path d="M7 16h10l4-7H3zM6 9V6m12 3V6M2 5h8m4 0h8M8 16l-2 4m10-4 2 4"/><circle cx="12" cy="12.5" r="1.85"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.9A9.1 9.1 0 0 1 8.1 4 9.15 9.15 0 1 0 20 15.9Z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm14 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 13v8h16v-8M2 9l2-6h16l2 6a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0ZM9 21v-6h6v6"/></symbol>
+    <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 19v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-14a3 3 0 0 1 0 6m2 2c3 .3 4 2.7 4 5v1"/></symbol>
+    <symbol id="i-portal" viewBox="0 0 24 24"><path d="M3 21h18M6 21V3h12v18M14 13h1"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+    <symbol id="i-fort" viewBox="0 0 24 24"><path d="M3 21V4h3v3h3V4h2v6h3V4h2v3h3V4h2v17H3zm7 0v-5a2.1 2.1 0 0 1 4.2 0v5"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path d="m3 21 5-18m8 0 5 18M12 3v3m0 4v4m0 4v3"/></symbol>
+    <symbol id="i-plaza" viewBox="0 0 24 24"><path d="M2 9h20L12 3zm2 11h16M6 9v8m6-8v8m6-8v8"/></symbol>
+    <symbol id="i-pier" viewBox="0 0 24 24"><path d="M3 17q2 3 4 0t5 0 5 0 4 0M3 7l18 1m-15 0v6m12-6v6M4 7l3-4h10l3 4"/></symbol>
+    <symbol id="i-church" viewBox="0 0 24 24"><path d="M12 2v6m-2-4h4m-7 9 5-5 5 5v8H7zm0 2-4 2v4h4m10-6 4 2v4h-4m-6 0v-4h2v4"/></symbol>
+    <symbol id="i-beach" viewBox="0 0 24 24"><path d="M10 19 14 7m-9-2q12-8 17 6zM2 20q3-3 6 0t6 0 6 0"/></symbol>
+    <symbol id="i-palm" viewBox="0 0 24 24"><path d="M9 21q4-5 3-13M3 10q3-6 9-2-2-5-6-5m6 5q0-6 6-6m-6 6q6-4 10 2m-10-2q6 0 5 6M5 21h10"/></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 11h14m-8-8v8m-3 7-3 3m11-3 3 3M9 14v.1m6-.1v.1"/></symbol>
+    <symbol id="i-stadium" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="10" ry="4"/><path d="m2 8 2 9q8 6 16 0l2-9m-15 4 1 6m9-6-1 6"/></symbol>
+    <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 10V3h14v18H5v-6m-3-3h12m-4-4 4 4-4 4M19 3l-3 2v14l3 2"/></symbol>
+    <symbol id="i-beam" viewBox="0 0 24 24"><path d="M12 5Q22 5 22 12T12 19Q8 12 12 5ZM2 10l5-2M2 14l5-2M2 18l5-2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0M12 2v1"/></symbol>
+    <symbol id="i-scooter" viewBox="0 0 24 24"><circle cx="4.7" cy="17.8" r="2.7"/><circle cx="19.3" cy="17.8" r="2.7"/><path d="M5 18h8.5l4.8-7 1.1 6.8M18.3 11 17 4h-5"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 13h16M4 7h16M8 16h.8M16 16h-.8M7 19l-1 2m11-2 1 2"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M3 18v-6l2-2 2-5h10l2 5 2 2v6zm2 0v2m14-2v2M5 10h14M6 14h2m8 0h2"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 12l2-3 4-1 3 4 3 1m-6-5-2 6 4 2 1 5m-6-6-1 3-4 3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M4 12l7-7m0 14-7-7"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 14 7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 10 7 7 7-7"/></symbol>
+  </svg>
+
+  <main id="game">
+    <canvas id="scene" aria-label="Almería en 3D"></canvas>
+    <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
+    <div id="hud">
+      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
+      <div class="utilities">
+        <time><span id="dayIcon" data-icon="sun"></span><span id="clock">17:10</span></time>
+        <button id="audio" data-icon="sound" title="Sonido (N)" aria-label="Sonido"></button>
+        <button id="screen" data-icon="full" title="Pantalla completa" aria-label="Pantalla completa"></button>
+        <button id="pauseBtn" data-icon="pause" title="Pausa (Esc)" aria-label="Pausa"></button>
+      </div>
+      <button id="navigation" hidden title="Ver ruta"></button>
+      <button id="runPanel" class="glass" hidden title="Salir de la vuelta o repetir al terminar (U)" data-action="assist">
+        <span><b id="runTime">0:00,00</b><strong id="runMeters"></strong></span>
+        <span id="runLine" aria-hidden="true"><i></i></span>
+        <span><small id="runLabel"></small><small id="runAction"></small></span>
+      </button>
+      <button id="onBoard" class="glass" hidden title="Ver el trayecto en el mapa" data-action="map">
+        <b id="serviceBadge">L3</b>
+        <span><small id="serviceName">Próxima parada</small><strong id="nextStop"></strong></span>
+        <em id="stopDistance"></em>
+      </button>
+      <div id="locality">
+        <button id="radar" aria-label="Abrir mapa (M)" title="Mapa (M)"><canvas id="mini"></canvas></button>
+        <div class="placeText"><span class="zone" id="district"></span><strong id="street"></strong></div>
+      </div>
+      <div id="tips"></div>
+      <span id="friendPin" hidden></span>
+      <button id="friendTalk" class="glass" hidden data-action="talk">
+        <span class="speechName"><span data-icon="friends"></span><b id="speaker"></b><small id="friendCount"></small></span>
+        <span id="words" aria-live="polite"></span>
+        <kbd>B</kbd>
+      </button>
+      <div id="platformControls">
+        <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
+        <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+      </div>
+      <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
+      <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
+      <div id="meter">
+        <div id="sonar" class="glass" hidden aria-label="Sensores de marcha atrás">
+          <b>R</b><div><i></i><i></i><i></i><i></i><i></i></div><span></span>
+        </div>
+        <canvas id="dial"></canvas>
+        <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
+        <span id="gear">N</span>
+        <button data-icon="beam" data-action="lights" id="riderLight" aria-label="Luz del patinete" title="Luz del patinete (L)" hidden></button>
+        <span id="turnLeft" aria-label="Intermitente izquierdo" hidden>⬅</span>
+        <span id="turnRight" aria-label="Intermitente derecho" hidden>➡</span>
+      </div>
+      <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
+      <div id="credit"></div>
+      <div id="touch">
+        <div class="stick" id="joystick"><div></div></div>
+        <div class="actions">
+          <button data-icon="scooter" id="scooterTouch" data-action="scooter" aria-label="Usar el patinete"></button>
+          <button data-icon="bell" id="bellTouch" data-action="horn" aria-label="Timbre o claxon" hidden></button>
+          <button data-icon="camera" data-action="view" aria-label="Cambiar cámara"></button>
+          <button data-icon="walk" data-action="enter" id="enterTouch" aria-label="Subir o bajar"></button>
+          <button data-hold="Space" id="brakeTouch">Freno</button>
+        </div>
+        <div class="pedals"><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
+      </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <button id="available" hidden>Calles reales listas · Activar</button>
+
+    <section id="map" aria-label="Mapa de la ciudad" hidden>
+      <canvas id="atlas"></canvas>
+      <aside class="glass places">
+        <header><span data-icon="map"></span><h2>Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
+        <label class="search"><span data-icon="find"></span><input id="search" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
+        <div id="mapTabs" role="group" aria-label="Lista del mapa">
+          <button data-tab="places" aria-pressed="true">Lugares</button>
+          <button data-tab="roads" aria-pressed="false">Calles</button>
+          <button data-tab="new" aria-pressed="false" title="Vías que todavía no has visitado, por proximidad">Por visitar</button>
+          <button data-tab="tours" aria-pressed="false">Rutas</button>
+        </div>
+        <div class="placeHeading"><h3 id="matchesTitle">Lugares de interés</h3>
+          <select id="placeOrder" aria-label="Ordenar o filtrar lugares">
+            <option value="all">Todos los lugares</option>
+            <option value="friends">Amigos</option>
+            <option value="near">Por cercanía</option>
+            <option value="pending">Sin descubrir</option>
+            <option value="alpha">De la A a la Z</option>
+            <option value="east">Carrefour y Estadio</option>
+            <option value="transport">Transporte</option>
+            <option value="platforms">Paradas de Surbus</option>
+            <option value="scooters">Patinetes</option>
+            <option value="shops">Comercios y servicios</option>
+            <option value="doors">Portales</option>
+            <option value="trip" hidden>Próximas paradas</option>
+            <option value="nueva">Nueva Andalucía y Regiones</option>
+            <option value="molinos">El Diezmo y Los Molinos</option>
+            <option value="sports">Deporte</option>
+            <option value="heritage">Cultura y patrimonio</option>
+            <option value="parks">Parques y costa</option>
+          </select><span id="placesCount"></span></div>
+        <div id="matches"></div>
+        <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
+        <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
+      </aside>
+      <div id="selection" class="glass" hidden>
+        <div class="row"><span data-icon="pin"></span><div class="grow"><h2 id="selectedName"></h2><p><span id="selectedDistance"></span> <button id="fitRoute">Ver ruta</button></p></div><button id="airMap" aria-label="Ver desde el aire" title="Ver desde el aire (O)" data-icon="flight"></button><button id="clearPick" data-icon="close" aria-label="Quitar selección"></button></div>
+        <div id="viewOptions" hidden>
+          <select id="entryOptions" aria-label="Otros accesos y viajes" hidden></select>
+          <button id="otherView"><span data-icon="door"></span><span></span></button>
+        </div>
+        <div id="servicePlan" hidden>
+          <select id="serviceLine" aria-label="Línea y sentido"></select>
+          <button id="wholeLine">Ver línea</button>
+        </div>
+        <p id="tourStops" hidden></p>
+        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar"><span data-icon="car"></span>Ir en coche</button><button id="goFoot"><span data-icon="walk"></span>Ir a pie</button></div>
+      </div>
+      <button class="glass" id="stopRoute" hidden>Quitar GPS</button>
+      <div class="mapTools glass">
+        <button id="plus" aria-label="Ampliar">+</button><button id="minus" aria-label="Alejar">−</button>
+        <button id="locate" data-icon="locate" title="Centrar" aria-label="Centrar"></button>
+        <button id="aerialToggle" data-icon="layers" title="Alternar vista aérea" aria-label="Alternar vista aérea" aria-pressed="false" hidden></button>
+      </div>
+      <div id="scale"></div>
+      <div class="mapCredit"><span id="mapCredit"></span><span id="aerialCredit" hidden> · <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">PNOA MA</a> · <a href="https://www.scne.es/" target="_blank" rel="noopener noreferrer">CC BY 4.0 scne.es</a></span></div>
+    </section>
+
+    <section id="air" aria-label="Cámara aérea" hidden>
+      <div id="airDrag"></div>
+      <div id="airControls">
+        <header>
+          <div class="airSelect glass">
+            <span data-icon="flight"></span>
+            <select id="airPlaces" aria-label="Cámara aérea · Elegir lugar"></select>
+          </div>
+          <div class="airTools glass">
+            <button id="airReset" title="Centrar cámara (Inicio)" aria-label="Centrar cámara" data-icon="locate"></button>
+            <button id="airTop" title="Vista desde arriba (V)" aria-label="Vista desde arriba" aria-pressed="false" data-icon="layers"></button>
+            <button id="airOrbit" title="Órbita automática (Espacio)" aria-label="Órbita automática" aria-pressed="false" data-icon="orbit"></button>
+            <button id="airHour" title="Cambiar hora (T)" aria-label="Cambiar hora"><span data-icon="sun"></span><span id="airClock"></span></button>
+            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="clear"></button>
+            <button id="airShot" title="Guardar foto sin controles (K)" aria-label="Guardar foto" data-icon="photo"></button>
+          </div>
+          <button id="airExit" class="glass" data-action="resume" title="Volver al juego (Esc)" aria-label="Volver al juego" data-icon="close"></button>
+        </header>
+        <div id="airAim" aria-hidden="true"></div>
+        <div id="airLevel" class="glass">
+          <span id="airCompass" data-icon="nav"></span><b id="airCardinal"></b>
+          <i></i><span id="airHeight"></span>
+        </div>
+        <div id="airJoystick"><div></div></div>
+        <div id="airLift" class="glass">
+          <button data-rise="1" title="Subir (R)" aria-label="Subir" data-icon="up"></button>
+          <button data-rise="-1" title="Bajar (F)" aria-label="Bajar" data-icon="down"></button>
+        </div>
+        <div id="airLower">
+          <div class="airJump glass">
+            <button id="airFoot"><span data-icon="walk"></span>Ir a pie</button>
+            <button id="airCar"><span data-icon="car"></span>Ir en coche</button>
+          </div>
+          <div id="airHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</div>
+        </div>
+        <div id="airMessage" class="glass" role="status" hidden></div>
+        <div id="airCredit"></div>
+      </div>
+      <button id="airShow" title="Mostrar controles (H)" aria-label="Mostrar controles" data-icon="flight" hidden></button>
+    </section>
+
+    <section id="garage" aria-label="Garaje" hidden>
+      <div id="garageSpin" aria-hidden="true"></div>
+      <header>
+        <svg class="miniBrand"><use href="#brand"/></svg><h1>Garaje</h1>
+        <div class="garageTools">
+          <button id="garageShot" data-icon="photo" aria-label="Guardar foto" title="Guardar foto (K)"></button>
+          <button id="garageLamp" data-icon="sun" aria-label="Luces" title="Luces (L)"></button>
+          <button id="garageDoor" title="Abrir la puerta (F)" aria-label="Puerta" data-icon="door"></button>
+          <button id="garageView" title="Cambiar vista (V)"><span data-icon="camera"></span><span id="garageInside">Interior</span></button>
+          <button data-icon="close" data-action="resume" aria-label="Cerrar sin guardar" title="Cerrar sin guardar (Esc)"></button>
+        </div>
+      </header>
+      <div id="garageControls">
+        <div class="garageSelect">
+          <button id="garagePrev" aria-label="Modelo anterior" data-icon="left"></button>
+          <div>
+            <small id="garageOrder"></small>
+            <label><select id="garageModels" aria-label="Modelo de coche"></select><span data-icon="down"></span></label>
+          </div>
+          <button id="garageNext" aria-label="Modelo siguiente" data-icon="right"></button>
+        </div>
+        <div class="garageCoat"><small id="garageColour"></small><div id="garagePaint"></div></div>
+        <button id="garageApply" class="primary"><span data-icon="check"></span>Elegir coche</button>
+      </div>
+      <div id="garageInfo" aria-live="polite"></div>
+    </section>
+    <section id="pause" class="overlay" aria-labelledby="pauseHeading" hidden>
+      <div class="panel glass">
+        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <div class="columns">
+          <div class="options">
+            <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
+            <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
+            <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
+            <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>
+            <button data-action="reset"><span data-icon="car"></span>Recuperar coche<kbd>R</kbd></button>
+            <button data-action="photo"><span data-icon="photo"></span>Guardar foto<kbd>K</kbd></button>
+            <button data-action="data"><span data-icon="road"></span><span id="mapButton">Cartografía</span></button>
+            <div class="stats" id="stats"></div>
+          </div>
+          <div class="prefs">
+            <h3>Ajustes</h3>
+            <label>Gráficos<select id="quality"><option value="auto">Automático</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <label>Hora <b id="hourText"></b><input type="range" min="0" max="23.95" step="0.05" id="hour"></label>
+            <label>Ciclo de día y noche<input type="checkbox" id="cycle"></label>
+            <label>Tráfico y peatones<input type="checkbox" id="traffic" checked></label>
+            <label>Sonido<input type="checkbox" id="sound" checked></label>
+            <label>Avisos de parada<input type="checkbox" id="busVoice" checked></label>
+            <label>Aviso de marcha atrás<input type="checkbox" id="parkTones" checked></label>
+            <label>Voz del GPS<input type="checkbox" id="gpsVoice" checked></label>
+            <div class="paint"><span>Pintura</span><div id="finishes" class="row"></div></div>
+          </div>
+        </div>
+        <details id="controls" open>
+          <summary>Controles</summary>
+          <div class="keys">
+            <span><kbd>WASD</kbd> Conducir o caminar</span><span><kbd>F</kbd> Subir, bajar o entrar</span><span><kbd>V</kbd> Cámara</span><span><kbd>I</kbd> Abrir garaje</span>
+            <span><kbd>Espacio</kbd> Freno de mano o salto</span><span><kbd>Mayús</kbd> Correr</span><span><kbd>B</kbd> Timbre o claxon</span>
+            <span><kbd>Z</kbd> Intermitente izq.</span><span><kbd>X</kbd> Intermitente der.</span><span><kbd>J</kbd> Emergencia</span>
+            <span><kbd>G</kbd> Patinete eléctrico</span><span><kbd>R</kbd> Recuperar coche</span><span><kbd>L</kbd> Faros del coche</span>
+            <span><kbd>O</kbd> Cámara aérea</span><span><kbd>K</kbd> Guardar foto</span><span><kbd>T</kbd> Cambiar hora</span>
+            <span><kbd>Ratón</kbd> Arrastrar para mirar</span><span><kbd>Q</kbd> Mirar atrás</span><span><kbd>H</kbd> Ocultar interfaz</span>
+          </div>
+          <p>En <b>Mapa → Todos los lugares → Amigos</b>, elige a quién visitar. Acércate para leer la frase. Pulsa <b>B</b> o toca el texto para repetirla.</p>
+          <p>En una parada, pulsa <b>B</b> para elegir la línea y <b>F</b> para subir al Surbus. En marcha, <b>F</b> pide parada. Con <b>M</b> puedes elegir dónde bajar. En una parada de taxis, usa <b>F</b> para elegir el destino. Mantén <b>Espacio</b> para viajar a velocidad ×6.</p>
+          <p>En una parada, pulsa <b>Y</b> para conducir el Surbus de la línea elegida. <b>W</b> cierra puertas y acelera. <b>Y</b> abre al detenerte. <b>U</b> cambia la asistencia de dirección. Si giras con <b>A</b> o <b>D</b>, pasas al control manual.</p>
+          <p>Con <b>Y</b> junto a la fila de taxis te pones al volante. Pulsa <b>Y</b> con el taxi detenido para recoger o dejar pasajeros.</p>
+          <p>También puedes usar las flechas o un mando. En pantalla táctil, arrastra para girar la cámara y usa la palanca para moverte.</p>
+        </details>
+      </div>
+    </section>
+    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
+      <div class="panel glass data">
+        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
+        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
+        <div class="dataActions">
+          <button id="getData" class="primary">Descargar calles reales</button>
+          <button id="importData">Importar archivo</button><input id="fileData" type="file" accept=".pbf,.json,.osm,.xml,.gz,.hgt" hidden>
+          <button id="getHeights">Descargar relieve</button>
+          <button id="getAerial">Descargar vista aérea</button>
+          <button id="exportData" hidden>Guardar mapa</button>
+          <button id="exportGame" hidden>Guardar juego con mapa</button>
+          <button id="restoreData" hidden>Volver al mapa incluido</button>
+          <button id="localData" hidden>Usar plano aproximado</button>
+        </div>
+        <p>El callejero de OpenStreetMap incluye calles, caminos y edificios desde San Telmo hasta Costacabana. Puedes actualizarlo o importar otra versión. Los cambios se guardan en este navegador si hay espacio. El plano aproximado es una alternativa más ligera.</p>
+        <p id="packNote" hidden>«Guardar juego con mapa» crea un HTML que puedes abrir en otro equipo sin conexión. Incluye la cartografía activa y todas las texturas.</p>
+        <p>La vista aérea añade la <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">ortofoto del IGN</a> al mapa. Con el plano aproximado habrá diferencias de trazado. PNOA MA · <a href="https://www.scne.es/" target="_blank" rel="noopener">CC BY 4.0 scne.es</a>.</p>
+        <p>También puedes descargar el <a href="https://download.openstreetmap.fr/extracts/europe/spain/andalucia/almeria-latest.osm.pbf" target="_blank" rel="noopener noreferrer">archivo PBF de Almería</a> de OpenStreetMap France y arrastrarlo al juego. Se admiten PBF, OSM, JSON y GZ.</p>
+        <p>Como alternativa al MDT05 puedes usar el <a href="https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz" rel="noopener noreferrer" target="_blank">mosaico N36W003</a>. Las pendientes, fachadas, alturas sin datos y monumentos son aproximados. Puede haber calles, sentidos o accesos sin representar.</p>
+        <p id="housingSource" hidden>Los edificios de las zonas con huecos se han modelado con ayuda de los datos abiertos de edificios de la <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank" rel="noopener">Dirección General del Catastro</a>. Los modelos son una interpretación para el juego y carecen de valor catastral.</p>
+        <p id="mdtCredit" hidden>Obra derivada de <a href="https://pnoa.ign.es/pnoa-lidar/modelo-digital-del-terreno" target="_blank" rel="noopener">MDT05</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <a href="https://www.scne.es/" target="_blank" rel="noopener">scne.es</a> · IGN. Malla local de 5 m suavizada y ajustada a calles y recintos.</p>
+        <p id="terrainCredit" hidden>Relieve del entorno · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> · SRTM y GMTED2010 de USGS · ETOPO1 de NOAA</p>
+        <div class="credits">Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><span id="extraCredit"></span></div>
+      </div>
+    </section>
+    <div id="loading">
+      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
+      <div class="bar"><span id="progress"></span></div>
+      <div id="loadingNote">Preparando la ciudad…</div>
+      <noscript>Activa JavaScript para jugar.</noscript>
+    </div>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

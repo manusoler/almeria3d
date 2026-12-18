@@ -1,0 +1,236 @@
+import { random, smooth } from './math.js'
+import { coastZ } from './almeria.js'
+
+import { personal } from './body-spec.js'
+import { Announcements } from './announcements.js'
+
+// Procedural effects, plus on-demand Spanish announcements. AudioContext
+// is created after the first key or pointer gesture.
+export class Sound {
+  constructor(enabled=true,settings={}){
+    this.enabled=enabled
+    this.paused=false
+    this.voice=new Announcements(settings)
+  }
+  unlock() {
+    if(!this.enabled || !window.AudioContext) return
+    if(this.ctx) {if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
+    try {this.start()}
+    catch {
+      this.ctx?.close?.().catch(()=>{})
+      this.ctx=this.master=null
+    }
+  }
+  start(){
+    const ctx=this.ctx=new window.AudioContext()
+    const master=this.master=ctx.createGain(), compressor=ctx.createDynamicsCompressor()
+    master.gain.value=0
+    master.connect(compressor).connect(ctx.destination)
+    compressor.threshold.value=-16;compressor.ratio.value=5
+    const noise=this.noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
+    const data=noise.getChannelData(0),r=random(3819)
+    for(let i=0;i<data.length;i++) data[i]=r()*2-1
+    this.engine=ctx.createGain();this.engine.gain.value=0
+    const filter=this.motorFilter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=350
+    this.engine.connect(filter).connect(master)
+    this.notes=[.5,1,1.012,1.5,2,3.015,4].map((multiple,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain()
+      osc.type=i===1?'sawtooth':i===2?'triangle':'sine'
+      osc.frequency.value=42*multiple
+      gain.gain.value=[.52,.38,.27,.12,.24,.125,.061][i]
+      osc.connect(gain).connect(this.engine);osc.start()
+      return {osc,multiple}
+    })
+    this.electric=ctx.createGain();this.electric.gain.value=0
+    this.rotor=ctx.createOscillator()
+    this.rotor.type='sine'
+    this.rotor.connect(this.electric).connect(master);this.rotor.start()
+    this.wind=this.bed(360,'lowpass')
+    this.road=this.bed(1120,'bandpass')
+    this.skid=this.bed(1750,'bandpass')
+    this.surf=this.bed(630,'lowpass')
+    this.skid.filter.Q.value=3.31
+  }
+  bed(f,type) {
+    const node=this.ctx.createBufferSource(), gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter()
+    node.buffer=this.noise;node.loop=true
+    filter.type=type;filter.frequency.value=f
+    gain.gain.value=0
+    node.connect(filter).connect(gain).connect(this.master);node.start()
+    return {gain:gain.gain,filter}
+  }
+  mute(value) {
+    this.enabled=!value
+    if(this.enabled)this.unlock()
+    else this.voice.stop(true)
+    this.volume()
+  }
+  volume() {
+    if(this.master)this.master.gain.setTargetAtTime(this.enabled&&!this.paused?.58:0,this.ctx.currentTime,.052)
+  }
+  togglePause(pause){
+    this.paused=pause
+    if(pause)this.voice.stop(true)
+    this.volume()
+  }
+  hit(freq,level,duration,noise=false,type='sine',drop=1,delay=0){
+    if (!this.ctx || !this.enabled) return
+    const ctx=this.ctx,t=ctx.currentTime+delay,g=ctx.createGain()
+    const node=noise?ctx.createBufferSource():ctx.createOscillator()
+    if(noise) {
+      node.buffer=this.noise
+      const filter=ctx.createBiquadFilter()
+      filter.frequency.value=freq;filter.type='lowpass'
+      node.connect(filter).connect(g)
+    } else {
+      node.type=type; node.frequency.setValueAtTime(freq,t);node.frequency.exponentialRampToValueAtTime(freq*drop,t+duration)
+      node.connect(g)
+    }
+    g.gain.setValueAtTime(.0001,t)
+    g.gain.exponentialRampToValueAtTime(level,t+.011)
+    g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+    g.connect(this.master);node.start(t);node.stop(t+duration+.01)
+  }
+  effect(name,value=0) {
+    switch(name) {
+      case 'startRun':
+        this.hit(679,.093,.162)
+        this.hit(1318,.109,.33,false,'sine',1,.092)
+        break
+      case 'splitRun':
+        this.hit(1153,.052,.098)
+        break
+      case 'finishRun':
+        this.hit(840,.111,.193)
+        this.hit(1278,.092,.243,false,'sine',1,.134)
+        this.hit(1644,.05,.351,false,'sine',1,.252)
+        break
+      case 'proximity':
+        this.hit(value<.38?1190:943,.063,value<.31?.128:.084)
+        break
+      case 'washer':
+        this.hit(792,.081,.204)
+        this.hit(1704,.21,2.4,true,'sine',1,.281)
+        this.hit(468,.16,3.8,true,'sine',1,1.31)
+        break
+      case 'ticket':
+        this.hit(1245,.112,.14)
+        this.hit(1713,.076,.124,false,'sine',1,.098)
+        break
+      case 'request':
+        this.hit(932,.157,.63)
+        this.hit(699,.12,.65,false,'sine',1,.291)
+        break
+      case 'air':
+        this.hit(3160,.25,.577,true)
+        this.hit(311,.253,.3,true,'sine',1,.31)
+        break
+      case 'closing':
+        for(const t of [0,.23])this.hit(1577,.041,.19,false,'sine',1,t)
+        this.hit(1481,.236,.53,true,'sine',1,.41)
+        this.hit(128,.16,.17,false,'sine',.51,.772)
+        break
+      case 'click':
+        this.hit(value?921:641,.044,.069,false,'triangle',.49)
+        this.hit(2610,.061,.064,true)
+        break
+      case 'power':
+        this.hit(888,.116,.173);this.hit(1397,.092,.218,false,'sine',1,.065);break
+      case 'bell':
+        for(const t of [0,.121]){
+          this.hit(1271,.154,.72,false,'sine',.998,t)
+          this.hit(1892,.076,.429,false,'sine',.999,t)
+          this.hit(3423,.035,.231,false,'sine',1,t)
+        }
+        break
+      case 'horn':
+        this.hit(361,.21,.65,false,'sawtooth',.99);this.hit(455,.157,.63,false,'triangle'); break
+      case 'door':
+        this.hit(785,.51,.21,true);this.hit(168,.53,.27,false,'sine',.26,.034);break
+      case 'bump':
+        this.hit(115,.65,.38,false,'triangle',.29);this.hit(1293,.79,.42,true);break
+      case 'inside':
+        this.hit(664,.183,.48,true)
+        if(value===30)this.hit(922,.046,.16,false,'sine',1,.21)
+        break
+      case 'echo':
+        this.hit(464+value*53,.33,.2,true)
+        this.hit(173,.084,.144,false,'sine',.44)
+        this.hit(455,.157,.29,true,'sine',1,.084)
+        this.hit(303,.088,.48,true,'sine',1,.17)
+        break
+      case 'land':
+        this.hit(267,.32*value,.203,true)
+        this.hit(148,.216*value,.19,false,'sine',.36)
+        this.hit(707,.181*value,.171,true,'sine',.79,.042)
+        break
+      case 'grass':
+      case 'sand':
+        this.hit(431+value*27,.19,.162,true)
+        this.hit(name==='grass'?1582:1134,.132,.231,true,'sine',.43,.017)
+        break
+      case 'rubber':
+        this.hit(436+value*37,.22,.141,true)
+        this.hit(108,.114,.122,false,'sine',.53)
+        break
+      case 'deck':
+        this.hit(584,.29,.17,true)
+        this.hit(347,.117,.24,false,'triangle',.896)
+        break
+      case 'step':
+        this.hit(344+value*61,.324,.19,true);this.hit(161,.09,.147,false,'sine',.41);break
+      case 'arrived':
+        if(this.ctx && this.enabled && !this.paused)this.voice.arrive(this)
+        this.hit(698,.18,.39);this.hit(880,.173,.45,false,'sine',1,.15);this.hit(1046,.15,.46,false,'sine',1,.31);break
+      case 'meet':
+        this.hit(525,.142,.49,false,'sine',1)
+        this.hit(660,.116,.42,false,'sine',1,.097)
+        this.hit(787,.097,.526,false,'sine',1,.193)
+        break
+      case 'discover':this.hit(622,.079,.52);this.hit(831,.088,.67,false,'sine',1,.125);break
+    }
+  }
+  update(sim,input) {
+    if(!this.ctx || this.paused || !this.enabled) return
+    this.voice.update(this,sim)
+    const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.scooter?.speed??c.speed)
+    const set=(slot,value,k=.05)=>slot.setTargetAtTime(value,t,k)
+    set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
+    set(this.rotor.frequency,122+v*63.1,.035)
+    if(sim.passenger || sim.drive && c.bus){
+      const a=sim.passenger?.vehicle||{bus:true,line:c.line,articulated:c.articulated,speed:Math.abs(c.speed)}
+      const inside=sim.passenger?sim.passenger.view!==1:sim.view===2,k=inside?.84:1
+      const micro=a.bus && a.line===1,electric=a.bus && !a.articulated && !micro
+      set(this.master.gain,.58)
+      for(const bed of [this.skid.gain,this.surf.gain])set(bed,0)
+      const pitch=micro?27+Math.min(57,a.speed*4.6):34+Math.min(63,a.speed*3.3)
+      for(const {osc,multiple} of this.notes)set(osc.frequency,pitch*multiple)
+      set(this.motorFilter.frequency,micro?(inside?284:463):inside?183:314)
+      set(this.engine.gain,(electric?.029:.112+.003*a.speed)*k)
+      set(this.wind.gain,(.016+.0021*a.speed)*k)
+      set(this.road.gain,.009+.011*a.speed*k)
+      set(this.electric.gain,electric?smooth(.66,6,a.speed)*.024:0)
+      set(this.rotor.frequency,183+a.speed*43,.049)
+      return
+    }
+    if(sim.room){
+      set(this.master.gain,.58)
+      for(const bed of [this.engine.gain,this.skid.gain,this.surf.gain,this.road.gain])set(bed,0)
+      set(this.wind.gain,sim.room.id===30?.048:.014)
+      return
+    }
+    const driver=sim.drive
+    const throttle=driver?Math.abs(input.forward):0
+    const rpm=38+152*c.rev+Math.sin(sim.time*18)*.47
+    set(this.master.gain,.58)
+    for(const {osc,multiple} of this.notes)set(osc.frequency,rpm*multiple*(personal(c)?.pitch||1))
+    set(this.engine.gain,driver?.105+.16*throttle+.094*c.rev:.069/(1+sim.toCar*.35))
+    set(this.motorFilter.frequency,143+rpm*2+throttle*263)
+    set(this.wind.gain,.038+(sim.scooter?.149*v/6.95:.25*v/45))
+    const wash=sim.city?.tunnel
+    set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.scooter?.081*v/6.95:.003)
+    set(this.skid.gain,driver?smooth(1.43,5.22,c.slide+(input.brake?v*.22:0))*.27:0)
+    const beach=coastZ(sim.player.x)-sim.player.z
+    set(this.surf.gain,(1-smooth(5,192,Math.abs(beach)))*(.139+.087*Math.sin(sim.time*.597)),.25)
+  }
+}

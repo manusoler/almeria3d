@@ -1,0 +1,83 @@
+import { createHash } from 'node:crypto'
+import { mkdir, writeFile, rename } from 'node:fs/promises'
+import { deflateRawSync, crc32 } from 'node:zlib'
+
+// A deterministic, single-volume ZIP. File names are owned by the build,
+// never supplied by a map, a saved game or the contents of the project root.
+export function archive(entries){
+  const payload=[],index=[]
+  let position=0,indexBytes=0
+  for(const [name,bytes] of entries){
+    if(!/^(?:index\.html|recursos\/[a-z0-9_-]+\.(?:webp|bin|js))$/.test(name))
+      throw new Error('Ruta inesperada al generar el paquete web.')
+    const file=Buffer.from(name)
+    const compress=/\.(?:html|js)$/.test(name)
+    const body=compress?deflateRawSync(bytes,{level:9}):bytes
+    const local=Buffer.alloc(30)
+    local.writeUInt32LE(0x04034b50,0)
+    local.writeUInt16LE(20,4)
+    local.writeUInt16LE(compress?8:0,8)
+    local.writeUInt16LE(0x21,12)
+    local.writeUInt32LE(crc32(bytes),14)
+    local.writeUInt32LE(body.length,18)
+    local.writeUInt32LE(bytes.length,22)
+    local.writeUInt16LE(file.length,26)
+    payload.push(local,file,body)
+    const central=Buffer.alloc(46)
+    central.writeUInt32LE(0x02014b50,0)
+    central.writeUInt16LE(20,4)
+    local.copy(central,6,4)
+    central.writeUInt32LE(position,42)
+    index.push(central,file)
+    indexBytes+=central.length+file.length
+    position+=local.length+file.length+body.length
+  }
+  const end=Buffer.alloc(22)
+  end.writeUInt32LE(0x06054b50,0)
+  end.writeUInt16LE(entries.size,8)
+  end.writeUInt16LE(entries.size,10)
+  end.writeUInt32LE(indexBytes,12)
+  end.writeUInt32LE(position,16)
+  return Buffer.concat([...payload,...index,end])
+}
+
+export function webFiles(template,js,files,city){
+  if(!city?.length)throw new Error('Falta el mapa de Almería para el servidor.')
+  const entries=new Map()
+  const asset=(name,ext,body)=>{
+    const bytes=Buffer.from(body)
+    const hash=createHash('sha256').update(bytes).digest('hex').slice(0,14)
+    const path='recursos/'+name+'-'+hash+'.'+ext
+    entries.set(path,bytes)
+    return path
+  }
+  const resources={}
+  for(const [name,uri] of Object.entries(files)){
+    const bytes=Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
+    resources[name]=asset(name,name==='avisos'?'bin':'webp',bytes)
+  }
+  const map=asset('ciudad','bin',city)
+  const manifest=asset('datos','js',[
+    'globalThis.ALMERIA_FILES='+JSON.stringify(resources)+';',
+    'globalThis.ALMERIA_MAP_URL='+JSON.stringify(map)+';',
+    'globalThis.ALMERIA_TEMPLATE='+JSON.stringify(template)+';'
+  ].join('\n'))
+  const code=asset('juego','js',js)
+  const html=template.replace('<!--game-scripts-->',()=>[
+    '<script src="'+manifest+'"></script>',
+    '<script id="game-code" src="'+code+'"></script>'
+  ].join('\n'))
+  entries.set('index.html',Buffer.from(html))
+  return entries
+}
+
+export async function serverPackage(root,template,js,files,city,portable){
+  const zip=archive(webFiles(template,js,files,city))
+  await mkdir(root+'para-subir',{recursive:true})
+  const outputs=[['Almeria-servidor.zip',zip],['para-subir/index.html',portable]]
+  for(const [path,data] of outputs){
+    await writeFile(root+path+'.tmp',data)
+    await rename(root+path+'.tmp',root+path)
+    console.log(path+' · '+(Buffer.byteLength(data)/1048576).toFixed(1)+' MiB')
+  }
+}

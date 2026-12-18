@@ -1,0 +1,91 @@
+import { unproject } from './geo.js'
+import { clamp, mix } from './math.js'
+
+// The entire city and its visible hinterland fit in a single one-degree tile.
+// SRTM HGT is a north-to-south grid of signed big-endian metre samples.
+export const elevationURL='https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz'
+const X=-13100,Z=-13200,STEP=50,W=586,H=364
+// The WCS supplies bare ground, with trees and buildings removed. See
+// tools/mdt.py for the fixed, north-to-south 5 metre resampling grid.
+// The portable map keeps one string. Only the live simulation needs Int16s.
+const GX=-3630,GZ=-4950,GW=2289,GH=1657,GS=5
+const grids=new WeakMap()
+function localGrid(mdt){
+  if(!mdt || mdt.source!=='MDT05' || typeof mdt.deltas!=='string')return null
+  if(grids.has(mdt))return grids.get(mdt)
+  if(mdt.deltas.length<4*GW*GH/3 || mdt.deltas.length>4*GW*GH)return null
+  let bytes
+  try {bytes=atob(mdt.deltas)}catch{return null}
+  const grid=new Int16Array(GW*GH)
+  let pos=0
+  for(let i=0;i<grid.length;i++){
+    let d=bytes.charCodeAt(pos++)-127
+    if(d===128){
+      d=(bytes.charCodeAt(pos++) | bytes.charCodeAt(pos++)<<8)<<16>>16
+    }
+    const value=(i%GW?grid[i-1]:i?grid[i-GW]:0)+d
+    if(!(value>=-500 && value<=9990))return null
+    grid[i]=value
+  }
+  if(pos!==bytes.length)return null
+  grids.set(mdt,grid)
+  return grid
+}
+export function validHeights(heights) {
+  return heights && Array.isArray(heights.values) && heights.values.length===W*H &&
+    heights.values.every(h=>Number.isFinite(h)&&h>=-50 && h<4000) && (!heights.mdt || !!localGrid(heights.mdt))
+}
+export function localHeights(raw) {
+  const size=Math.sqrt(raw.byteLength/2)
+  if (size!==3601 && size!==1201)throw new Error('Se esperaba el mosaico N36W003 en formato HGT.')
+  const grid=new DataView(raw.buffer,raw.byteOffset,raw.byteLength)
+  const values=[]
+  const get=(x,y)=>clamp(grid.getInt16((x+y*size)*2,false),-50,3999)
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const [lat,lon]=unproject(X+i*STEP,Z+j*STEP)
+    const u=(lon+3)*(size-1),v=(37-lat)*(size-1),x=Math.floor(u),y=Math.floor(v)
+    const value=mix(mix(get(x,y),get(x+1,y),u-x),mix(get(x,y+1),get(x+1,y+1),u-x),v-y)
+    values.push(Math.round(value))
+  }
+  return {values,date:new Date().toISOString().slice(0,10)}
+}
+function coarseHeight(heights,x,z){
+  const u=clamp((x-X)/STEP,0,W-1.00001),v=clamp((z-Z)/STEP,0,H-1.00001)
+  const a=Math.floor(u),b=Math.floor(v),i=b*W+a
+  const p=heights.values
+  return mix(mix(p[i],p[i+1],u-a),mix(p[i+W],p[i+W+1],u-a),v-b)
+}
+export function heightAt(heights,x,z){
+  const grid=heights.mdt && (grids.get(heights.mdt)||localGrid(heights.mdt))
+  if(grid){
+    const u=(x-GX)/GS,v=(z-GZ)/GS
+    const edge=Math.min(u,v,GW-1-u,GH-1-v)
+    if(edge>0){
+      const a=Math.floor(u),b=Math.floor(v),i=b*GW+a
+      const h=.1*mix(mix(grid[i],grid[i+1],u-a),mix(grid[i+GW],grid[i+GW+1],u-a),v-b)
+      if(edge>=20)return h
+      const t=edge/20
+      return mix(coarseHeight(heights,x,z),h,t*t*(3-2*t))
+    }
+  }
+  return coarseHeight(heights,x,z)
+}
+export async function decodeHeights(input) {
+  const bytes=new Uint8Array(input)
+  if(bytes[0]!==31 || bytes[1]!==139)return localHeights(bytes)
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const reader=stream.getReader(),raw=new Uint8Array(3601*3601*2)
+  let pos=0
+  while(true){
+    const {value,done}=await reader.read()
+    if(done)break
+    if(value.byteLength+pos>raw.length){await reader.cancel();throw new Error('Mosaico de relieve no válido.')}
+    raw.set(value,pos);pos+=value.length
+  }
+  return localHeights(raw.subarray(0,pos))
+}
+export async function fetchHeights(signal,fetcher=fetch){
+  const response=await fetcher(elevationURL,{signal,referrerPolicy:'no-referrer',credentials:'omit'})
+  if(!response.ok)throw new Error('No se pudo leer el relieve.')
+  return decodeHeights(await response.arrayBuffer())
+}

@@ -1,0 +1,314 @@
+import { clamp, angle, heading, unit, diff, cross, dot } from './math.js'
+import { icon } from './map.js'
+import { asDistance, at } from './simulation.js'
+import { nextTurn } from './network.js'
+import { trialTime } from './cronometro.js'
+import { destination } from './almeria.js'
+
+export const byId=id=>document.getElementById(id)
+export function formatTime(t){
+  const n=Math.floor((t+1e-6)*60)%1440
+  return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+}
+export function write(el,text){
+  if(el.textContent!==String(text)) el.textContent=text
+}
+
+const htmlIcon=(el,id)=>{
+  if(el.dataset.icon!==id || !el.firstChild){el.innerHTML=icon(id);el.dataset.icon=id}
+}
+function navigationArrow(nav,turn,rotation){
+  const arrow=nav.firstElementChild
+  // The driving direction stays at six o'clock. Follow the circle
+  // counterclockwise and point the arrow at the selected exit.
+  if(turn?.exit){
+    const a=clamp(Math.round(turn.angle*8/Math.PI),-7,7)*Math.PI/8
+    if(arrow.dataset.angle!==String(a)){
+      const x=Math.sin(a),z=-Math.cos(a)
+      const xy=(u,v=0)=>[12+x*u-z*v,12+z*u+x*v].map(n=>n.toFixed(2)).join(' ')
+      const arc='M12 23V17.42 A5.42 5.42 0 '+(a<0?1:0)+' 0 '+xy(5.42)+' L'+xy(10.49)
+      const tip=' M'+xy(7.81,-2.62)+' L'+xy(10.49)+' L'+xy(7.81,2.62)
+      arrow.innerHTML='<circle cx="12" cy="12" r="5.42" opacity=".27"/><path d="'+arc+tip+'"/>'
+      arrow.dataset.angle=a
+      arrow.style.transform=''
+    }
+  }else{
+    if(arrow.dataset.angle){
+      arrow.innerHTML='<use href="#i-up"></use>'
+      delete arrow.dataset.angle
+    }
+    arrow.style.transform='rotate('+rotation+'rad)'
+  }
+}
+
+function dial(canvas,rpm){
+  const size=canvas.clientWidth
+  if(!size) return
+  const dpr=Math.min(2,window.devicePixelRatio || 1),g=canvas.getContext('2d')
+  if(canvas.width!==Math.round(size*dpr))canvas.width=canvas.height=Math.round(size*dpr)
+  const scale=canvas.width/200
+  g.setTransform(scale,0,0,scale,0,0)
+  g.clearRect(0,0,200,200)
+  const grad=g.createRadialGradient(100,100,6,100,100,99)
+  grad.addColorStop(0,'#09101a8c');grad.addColorStop(.8,'#0c1620bd');grad.addColorStop(1,'#0b152100')
+  g.fillStyle=grad;g.fillRect(0,0,200,200)
+  const start=Math.PI*.765,span=Math.PI*1.47
+  const arc=(r,from,to,c,w)=>{
+    g.beginPath();g.strokeStyle=c;g.lineWidth=w
+    g.arc(100,100,r,start+span*from,start+span*to);g.stroke()
+  }
+  g.lineCap='round'
+  arc(91,0,1,'#ffffff45',5.1)
+  arc(91,0,Math.max(.061,rpm),'#ffcb55',5.6)
+  arc(91,.9,1,'#ff815e',4)
+  g.lineCap='butt'
+  for(let i=0;i<=48;i++){
+    const a=start+span*i/48, length=i%6===0?10:4
+    g.strokeStyle=i>42?'#ff8b6a':i%6===0?'white':'#ffffffae'
+    g.lineWidth=i%6===0?2.45:1.41
+    g.beginPath()
+    for(const r of [82,82-length])g.lineTo(100+Math.cos(a)*r,100+Math.sin(a)*r)
+    g.stroke()
+  }
+}
+function controls(key,title,action){
+  return '<button data-hint="'+action+'"><kbd>'+key+'</kbd>'+title+'</button>'
+}
+
+export class Hud {
+  constructor(act) {
+    for(const el of document.querySelectorAll('[data-icon]'))htmlIcon(el,el.dataset.icon)
+    this.last=''
+    this.elapsed=0
+    this.miniWait=0
+    this.slow=0
+    this.dialWait=0
+    this.silent=false
+    this.timer=0
+    this.hidden=false
+    byId('tips').addEventListener('click',e=>{
+      const button=e.target.closest('button')
+      if (button)act(button.dataset.hint)
+    })
+    byId('radar').onclick=byId('navigation').onclick=()=>act('map')
+    byId('credit').onclick=e=>{if(e.target.nodeName==='BUTTON')act('data')}
+    byId('audio').onclick=()=>act('sound')
+    byId('pauseBtn').onclick=()=>act('pause')
+    byId('screen').onclick=()=>act('fullscreen')
+  }
+  audio(enabled){htmlIcon(byId('audio'),enabled?'sound':'mute')}
+  note(message,duration=2700) {
+    clearTimeout(this.timer)
+    const el=byId('toast')
+    write(el,message)
+    el.hidden=false
+    this.timer=setTimeout(()=>el.hidden=true,duration)
+  }
+  toggle() {
+    this.hidden=!this.hidden
+    document.body.classList.toggle('clean',this.hidden)
+    if(this.hidden) byId('toast').hidden=true
+  }
+  encounter(camera){
+    if(this.hidden)return
+    const f=this.sim.friends,who=f.contact,near=f.near,dialog=f.message
+    const balloon=byId('friendTalk'),mark=byId('friendPin')
+    const visible=!!(who || dialog)
+    if(balloon.hidden===visible)balloon.hidden=!visible
+    if(visible && (this.lastTalk!==dialog || this.lastFriend!==who)){
+      const a=dialog?.who||who
+      const {name,line,friend}=a.entry
+      write(byId('speaker'),name)
+      write(byId('words'),dialog?line:'Saludar otra vez')
+      byId('words').lang=dialog && friend==='antonio'?'fr':'es'
+      write(byId('friendCount'),(dialog?.first?'Nuevo · ':'')+f.met.size+' / '+f.list.length)
+      balloon.classList.toggle('speaking',!!dialog)
+      balloon.title='Volver a saludar a '+name+' (B a pie)'
+    }
+    this.lastTalk=dialog;this.lastFriend=who
+    let label=false
+    if(near && !visible){
+      const fw=unit(diff(camera.target,camera.eye)),right=unit(cross(fw,[0,1,0])),up=cross(right,fw)
+      const delta=diff([near.x,near.y+1.91,near.z],camera.eye)
+      const dist=dot(delta,fw)
+      const scale=dist*Math.tan(camera.fov*.5)
+      const u=.5+dot(delta,right)/scale*.5*innerHeight/innerWidth
+      const v=.5-dot(delta,up)/scale*.5
+      if(dist>.3 && u>.061 && u<.939 && v>.123 && v<.842){
+        const {name,friend}=near.entry
+        label=true
+        mark.style.left=(100*u)+'%'
+        mark.style.top=(100*v)+'%'
+        mark.classList.toggle('met',f.met.has(friend))
+        write(mark,name)
+      }
+    }
+    mark.hidden=!label
+  }
+  bind(sim,atlas) {
+    this.sim=sim;this.atlas=atlas
+    const map=sim.city.map
+    const attr='© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+    const extra=map.source==='tiles'?' · <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">© OpenMapTiles</a>':''
+    const mdt=map.heights?.mdt?' · <a href="https://www.scne.es/" target="_blank" rel="noopener" title="Obra derivada del IGN">PNOA · MDT05 CC BY 4.0 scne.es</a>':''
+    byId('credit').innerHTML=(map.source==='local'?'<button>Plano aproximado · Cartografía</button>':attr+extra)+mdt
+    byId('mapCredit').innerHTML=attr+extra+' · ODbL'
+    byId('housingSource').hidden=!sim.city.survey
+    byId('extraCredit').innerHTML=extra
+    write(byId('source'),map.source==='local'?'Plano aproximado':'OpenStreetMap')
+    write(byId('mapButton'),map.source==='local'?'Cartografía · Plano local':'Cartografía · OpenStreetMap')
+    this.last=''
+    this.elapsed=0
+    this.update(0,true)
+  }
+  update(dt,force=false) {
+    if(this.hidden&&!force) return
+    const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
+    const passenger=sim.passenger
+    const training=sim.training,panel=byId('runPanel')
+    if(panel.hidden===!!training)panel.hidden=!training
+    if(training){
+      const {meters,progress,finish,time,started,partial,split}=training
+      const touch=matchMedia('(pointer:coarse)').matches
+      write(byId('runTime'),trialTime(time))
+      write(byId('runMeters'),Math.floor(progress)+' / '+meters+' m')
+      const last=split && time-partial<3.12
+      const run=touch?'Palanca a fondo':'Mayús + W'
+      write(byId('runLabel'),finish?'Meta':last?split*100+' m · '+trialTime(partial):started?(meters===100?'Calle 4':'Calle 1'):run)
+      write(byId('runAction'),(touch?'':'U · ')+(finish?'Repetir':'Salir'))
+      panel.classList.toggle('finished',finish)
+      byId('runLine').firstElementChild.style.transform='scaleX('+progress/meters+')'
+    }
+    const speed=Math.abs(sim.player.speed)
+    this.elapsed=speed>.185?this.elapsed+dt:0
+    this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
+    if (this.miniWait<=0 || force) {
+      this.atlas.mini(byId('mini'),sim)
+      this.miniWait=1/25
+    }
+    const display=passenger?'passenger':walking?'walk':scooter?'scooter':sim.view===2?'cockpit':'drive'
+    if (display!==this.last || force){
+      this.last=display
+      document.body.classList.toggle('walking',walking)
+      document.body.classList.toggle('passenger',!!passenger)
+      document.body.classList.toggle('cockpit',display==='cockpit'||!!scooter)
+      document.body.classList.toggle('scooting',!!scooter)
+      byId('bellTouch').hidden=walking
+      byId('footStatus').hidden=!walking
+      byId('meter').hidden=walking
+      htmlIcon(byId('enterTouch'),walking?'car':'walk')
+      write(byId('brakeTouch'),passenger?'×6':walking?'Saltar':'Freno')
+      this.slow=0
+      this.dialWait=0
+    }
+    if(this.dialWait<=0&&!walking) {
+      this.dialWait=1/30
+      if(!scooter)dial(byId('dial'),car.rev)
+      write(byId('speed'),Math.round(speed*3.6))
+      write(byId('gear'),scooter?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
+    }
+    const sensor=sim.drive && !car.bus && car.sonar
+    const sonar=byId('sonar')
+    sonar.hidden=!sensor
+    if(sensor && sensor.ranges!==this.ranges){
+      this.ranges=sensor.ranges
+      const d=sensor.d
+      write(sonar.lastElementChild,d<.235?'ALTO':d<1.86?d.toFixed(1).replace('.',',')+' m':'Atrás')
+      for(let i=0;i<5;i++){
+        const a=sensor.ranges[i]
+        sonar.children[1].children[i].style.background=a<.433?'#ff634e':a<1.048?'#ffd253':a<1.86?'#63ecaf':'#95b3c352'
+      }
+    }
+    const flash=sim.drive && (sim.time*1.41)%1<=.52
+    const indicator=car.signal||car.indicated
+    byId('turnLeft').hidden=!flash || !(car.hazards || indicator<0)
+    byId('turnRight').hidden=!flash || !(car.hazards || indicator>0)
+    if (this.slow<=0 || force) {
+      this.slow=.15
+      const {area,name}=sim.location
+      write(byId('street'),name); write(byId('district'),area)
+      write(byId('clock'),formatTime(sim.hour))
+      htmlIcon(byId('dayIcon'),sim.hour>=7&&sim.hour<20?'sun':'moon')
+      const offer=sim.boarding
+      byId('onBoard').hidden=!passenger
+      if(passenger){
+        const {bus,wait,called,next,remaining}=passenger
+        const title=passenger.title.split(' · ')
+        write(byId('serviceBadge'),title[0])
+        write(byId('serviceName'),!bus?(called?'Deteniéndose':'Destino'):(passenger.alight && !called?'Bajar en '+passenger.alight.name:(called?'Parada solicitada':wait?'En parada':'Próxima parada')+' · '+title[1]))
+        write(byId('nextStop'),wait?passenger.stop.name:next?.name||'Fin de línea')
+        write(byId('stopDistance'),wait?'':asDistance(remaining))
+        byId('onBoard').classList.toggle('requested',!!called)
+        byId('doorHint').classList.toggle('requested',!!called)
+        write(byId('walkMode'),passenger.bus?'Surbus':'Taxi')
+        write(byId('walked'),Math.round(speed*3.6)+' km/h')
+      }else if(walking){
+        byId('doorHint').classList.remove('requested')
+        write(byId('walkMode'),sim.ride?'Noria':sim.walker.jump>0?'Saltando':speed>3.1?'Corriendo':'A pie')
+        write(byId('walked'),sim.ride?Math.ceil(sim.ride.until-sim.time)+' s':asDistance(sim.distanceWalked))
+      }
+      const doorway=sim.doorway,door=byId('doorHint')
+      const ride=sim.canRide || !!sim.ride
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck
+      byId('scooterTouch').hidden=!canUse
+      const pickup=canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
+      const light=byId('riderLight')
+      light.hidden=!scooter
+      if(scooter)light.setAttribute('aria-pressed',String(scooter.lights))
+      const line=byId('otherLine')
+      line.hidden=!(offer?.count>1 || offer?.taxi)
+      if(!line.hidden){
+        line.dataset.action=offer.taxi?'service':'horn'
+        write(line.firstElementChild,offer.taxi?'Y':'B')
+        write(line.lastElementChild,offer.taxi?'Conducir taxi':'Otra línea · '+(offer.index+1)+'/'+offer.count)
+      }
+      const driveBus=byId('driveBus'),assist=byId('lineAssist')
+      driveBus.hidden=!offer?.departure
+      if(!driveBus.hidden)write(driveBus.lastElementChild,'Conducir L'+offer.departure.line)
+      const inBus=sim.drive && car.bus
+      assist.hidden=scooter?!sim.onCycleTrack:!inBus || !car.work.path
+      if(!assist.hidden){
+        const on=scooter?!!scooter.lane:car.work.assist
+        write(assist.lastElementChild,scooter?(scooter.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
+        assist.classList.toggle('free',!on)
+        assist.setAttribute('aria-pressed',String(on))
+      }
+      const service=sim.serviceHint
+      door.dataset.action=service?'service':'enter'
+      write(door.firstElementChild,service?'Y':'F')
+      const exit=sim.room?.exitLabels?.[sim.exitDoor]
+      door.hidden=!exit && !doorway && !ride && !offer && !passenger && !service && !pickup
+      if(service){
+        write(door.lastElementChild,service)
+        door.classList.toggle('requested',!!car.work?.due || !!car.work?.waiting)
+      }else if(passenger)write(door.lastElementChild,!passenger.bus?(passenger.called?'Continuar':'Bajar del taxi'):passenger.wait?'Bajar aquí':passenger.called?'Cancelar aviso':'Pedir parada')
+      else if(offer)write(door.lastElementChild,offer.label)
+      else if(ride)write(door.lastElementChild,sim.ride?'Bajar de la noria':'Subir a la noria')
+      else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
+      else if(exit)write(door.lastElementChild,exit)
+      else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
+      if(walking)htmlIcon(byId('enterTouch'),passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':'walk')
+      const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
+      const hint=passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':controls('WASD',walking?'Caminar':'Conducir','info'))+
+        (walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?controls('R','Recuperar coche','reset'):controls('F',main,'enter'))+
+        (canUse?controls('G','Patinete','scooter'):scooter?controls('B','Timbre','horn'):'')+
+        controls('V','Cámara','view')+controls('M','Mapa','map')
+      if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint}
+      byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
+      const nav=byId('navigation')
+      nav.hidden=!sim.goal || !!sim.room || !!sim.ride || !!passenger
+      if(sim.goal && !sim.room && !sim.ride && !passenger){
+        const route=sim.route,turn=nextTurn(route)
+        const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
+        const rotation=turn?turn.angle:angle(heading(at(sim.player),point)-sim.camera.yaw)
+        if(!nav.firstChild)nav.innerHTML=icon('up',26)+'<div><div><b></b> <span></span></div><small></small></div>'
+        navigationArrow(nav,turn,rotation)
+        write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
+        write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')
+        const stop=inBus && car.work.signal?'Semáforo · ':inBus && sim.goal.busStop && car.requested?'Parada solicitada · ':sim.tour?(sim.tour.index+1)+'/'+sim.stopCount+' · ':sim.drive && car.work?.kind==='taxi' && car.work.customer?'Taxi · ':''
+        write(nav.querySelector('small'),stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):sim.goal.name+(turn?' · '+asDistance(sim.remaining):'')))
+      }
+    }
+  }
+}

@@ -1,0 +1,139 @@
+import { coachPeople } from './coach-people.js'
+import { taxiClient } from './taxista.js'
+import { ScooterView } from './scooter-mesh.js'
+import { bone, drawTransfer, joint } from './transfer.js'
+import { M, Mesh, tint } from './mesh.js'
+import { mul, point, pose } from './math.js'
+import { posture } from './marcha.js'
+
+import { buildLook, torso, thigh, shin as lowerLeg, sneaker, sleeve, forearm as lowerArm } from './ropa.js'
+import { createHands } from './manos.js'
+import { arms,greetingPosture } from './saludos.js'
+import { sculpt } from './rostros.js'
+import { lightRig } from './peatones.js'
+
+// Top, trousers, complexion, hair, footwear, head. The four friends
+// have independent silhouettes and materials, reserved for encounters.
+const outfits=[
+  [0x303036,0x293d53,0xc99477,0x312726,0x49332b,0],
+  [0x286171,0x2d303c,0xbd845e,0x31201b,0xeee7d7,1],
+  [0xeca65c,0xeee0ca,0xd59f83,0x69402c,0x493128,3],
+  [0xb44f40,0x353544,0x804d37,0x201c1a,0xeeeedd,4],
+  [0x49666c,0xa99c8b,0xc4896a,0x8c8275,0x303339,5],
+  [0xd9e0db,0x44698a,0xe6b28a,0x9b6946,0xf4f3df,6],
+  [0x38435c,0x1d2534,0xb27b61,0x201c1a,0xc7cbc6,7],
+  [0xebd2bf,0x4c5f6e,0xc08d72,0x39271b,0xf6eeeb,8],
+  [0xb68660,0x364358,0xbd8b72,0x382522,0xcac7c4,2],
+  [0x8e3545,0x2d3242,0xd79c7c,0x74675a,0x272429,9],
+  [0x9abedc,0x2c3749,0xc48d6b,0x291e1a,0x483027,10],
+  [0x1a2243,0x394b60,0xdca48b,0x352623,0xdae2e0,11],
+  [0x343338,0x303f54,0xc9977b,0x513728,0x1f2125,12],
+  [0x222124,0x474e59,0xdba48a,0x33231e,0xf7f4e7,13]
+]
+function buildRig(index,renderer) {
+  const look=buildLook(index,outfits[index])
+  const {skin,hair,portrait,shoulder}=look
+  const mesh=fn=>{const m=new Mesh();fn(m);return renderer.upload(m)}
+  const chest=mesh(m=>torso(m,look))
+  const head=sculpt(renderer,portrait,skin,hair)
+  const upper=mesh(m=>thigh(m,look))
+  const shin=mesh(m=>lowerLeg(m,look))
+  const foot=mesh(m=>sneaker(m,look))
+  const arm=mesh(m=>sleeve(m,look))
+  const forearmShape=m=>lowerArm(m,look)
+  const gripArm=mesh(m=>{
+    forearmShape(m)
+    m.ellipsoid(0,-.256,0,.026,.027,.031,skin,M.skin,12,6)
+  })
+  const grips=[-1,1].map(s=>mesh(m=>{
+    m.ellipsoid(.007*s,.027,.024,.044,.026,.044,skin,M.cloth,13,7)
+    for(let i=0;i<4;i++){
+      const x=(i-1.42)*.0196*s
+      const d=(i===3?.008:i===0?.003:0)
+      m.ellipsoid(x,.028,-.006+d,.011,.013,.028,skin,M.cloth,10,6)
+      m.tube([x,.028,-.016+d],[x,.003,-.029+d],.0104,.0096,skin,M.cloth,9)
+      m.ellipsoid(x,.005,-.028+d,.01,.014,.01,tint(skin,.949),M.cloth,8,6)
+      m.tube([x,-.002,-.027+d],[x,-.019,-.017+d],.0096,.0083,skin,M.cloth,8)
+    }
+    m.tube([-.012*s,.027,.046],[-.045*s,.007,.023],.018,.015,skin,M.cloth,10)
+    m.tube([-.045*s,.007,.023],[-.047*s,-.019,.011],.015,.013,skin,M.cloth,10)
+    m.ellipsoid(-.047*s,-.018,.007,.014,.011,.017,tint(skin,.939),M.cloth,10,6)
+  }))
+  const hands=createHands(mesh,look)
+  return {chest,head,upper,shin,foot,arm,gripArm,grips,hands,shoulder,look}
+}
+
+export class People {
+  constructor(renderer){
+    this.scooters=new ScooterView(renderer)
+    this.renderer=renderer
+    this.far=[]
+    this.rigs=outfits.map((_,i)=>buildRig(i,renderer))
+    const blob=new Mesh()
+    blob.floor(0,.039,0,1.22,1.38,0x211c14,M.shade)
+    this.shadow=renderer.upload(blob)
+  }
+  rigAt(p,style){
+    if(style===0 || style>=10 || !this.eye)return this.rigs[style]
+    const range=this.renderer.gl?18+4*this.renderer.quality:12+3*this.renderer.quality
+    if((p.x-this.eye[0])**2+(p.y-this.eye[1])**2+(p.z-this.eye[2])**2<range**2)return this.rigs[style]
+    return this.far[style]??=lightRig(this.rigs[style],this.renderer)
+  }
+  drawPlayer(items,sim,camera){
+    this.eye=camera.eye
+    const ground=(x,z)=>sim.groundY(x,z)
+    if(!sim.room)for(const a of sim.friends?.cast||[]){
+      const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
+      if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null)
+    }
+    if(sim.car.work?.kind==='taxi' && !sim.room)taxiClient(this,items,sim)
+    if(sim.car.bus && !sim.room){
+      coachPeople(this,items,sim,camera)
+      if(sim.drive)return
+    }
+    if(sim.passenger)this.draw(items,{...sim.walker,speed:0},0,sim.time,camera.inside,true)
+    else if(sim.scooter)this.drawScooter(items,sim.walker,sim.scooter,0,sim.time,camera.inside,camera.hideActor)
+    else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
+    else if((sim.transfer||sim.drive) && !camera.inside && !camera.hideActor)drawTransfer(items,sim,this.rigs[0],this.shadow)
+    else if(!sim.drive)this.draw(items,sim.walker,0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground)
+  }
+  drawScooter(items,p,s,style,time,inside=false,hidden=false){
+    this.scooters.draw(items,this.rigAt(p,style),this.shadow,p,s,style,time,inside,hidden)
+  }
+  draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null) {
+    const rig=this.rigAt(p,style)
+    const root=pose(p.x,p.y,p.z,p.yaw)
+    if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
+    const body=posture(p,time,ground,Number(seated))
+    const {jump}=body
+    const [twist,lean,dip,tilt]=greetingPosture(p)
+    const torso=mul(root,pose(body.sway,body.height,0,
+      body.twist+twist,body.pitch+lean,body.roll+tilt*.186))
+    const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
+    draw(rig.chest,torso)
+    const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
+      -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
+    if(rig.head.cap)draw(rig.head.cap,head)
+    draw(rig.head.animated(time,p.speech),head)
+    if (!hidden && !jump && !seated) items.push({mesh:this.shadow,model:root,blend:true})
+    for(const s of [-1,1]) {
+      const f=body.feet[s>0?1:0]
+      const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
+      const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
+      draw(rig.upper,mul(root,bone(f.hip,knee,[1,0,0])))
+      draw(rig.shin,mul(root,bone(knee,foot,[1,0,0])))
+      draw(rig.foot,mul(root,pose(...foot,f.yaw,f.pitch)))
+      if(p.pushing){
+        const shoulder=point(torso,[s*rig.shoulder,.433,0])
+        const wrist=point(root,[.212*s,1.027,-.391])
+        const [elbow,hand]=joint(shoulder,wrist,[s*.68,-1,.504],.29,.261)
+        const right=[root[0],root[1],root[2]]
+        draw(rig.arm,bone(shoulder,elbow,right))
+        draw(rig.gripArm,bone(elbow,hand,right))
+        draw(rig.grips[s>0?1:0],mul(root,pose(.212*s,1.007,-.44)))
+        continue
+      }
+      arms(draw,rig,torso,s,p,time,body)
+    }
+  }
+}

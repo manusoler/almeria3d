@@ -1,0 +1,156 @@
+import { personal } from './body-spec.js'
+import { angle, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
+
+const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
+const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k)
+const length=a=>Math.hypot(...a)
+
+function position(state,t){
+  state.t=t
+  state.door=state.limit*smooth(.018,.343,t)*(1-smooth(.717,.987,t))
+  return state
+}
+
+// One reversible action from seated (0) to standing (1). Gameplay switches
+// control immediately. The visual transition can be interrupted at any time.
+export function beginTransfer(sim,before,into){
+  if(sim.view===2 || sim.walker.jump>.04 || before.hideActor)return null
+  const {car,walker,city,transfer}=sim
+  const [u,v]=offset([0,0],walker.x-car.x,walker.z-car.z,-car.yaw)
+  const side=u<0?-1:1
+  if(Math.abs(u)<1.17 || Math.abs(v)>2.58 || Math.abs(u)>2.81)return null
+  let limit=0
+  for(let i=1;i<=12;i++){
+    const a=1.074*i/12
+    const blocked=[.39,.95,1.42,1.69].some(d=>{
+      const p=offset([car.x,car.z],side*(.91+d*Math.sin(a)),-.902+d*Math.cos(a),car.yaw)
+      return city.collision(...p,.136) || sim.traffic?.hitCar(...p,.82)
+    })
+    if(blocked)break
+    limit=a
+  }
+  if(limit<.59)return null
+  const t=transfer?.side===side?transfer.t:into?1:0
+  return position({into,side,limit,before,initial:t},t)
+}
+
+export function advanceTransfer(state,dt,active){
+  if(!state)return null
+  const t=state.t+(state.into?-1:1)*dt*(active?2.54:.764)
+  return t<=0 || t>=1?null:position(state,t)
+}
+
+export function transferView(sim,after){
+  const {before,side,t,initial,into}=sim.transfer
+  const blendT=smooth(0,1,into?(initial-t)/Math.max(initial,.01):(t-initial)/Math.max(1-initial,.01))
+  if(blendT===0)return before
+  if(blendT===1)return after
+  const lift=Math.sin(blendT*Math.PI)
+  let yaw=before.yaw+angle(after.yaw-before.yaw)*blendT
+  const {car,city}=sim
+  const sideAim=car.yaw-side*.857
+  const arc=angle(sideAim-yaw)
+  const across=smooth(1.41,2.1,Math.abs(arc))
+  yaw+=clamp(arc*.863,-1.34,1.34)*lift
+  const focus=blend(before.target,after.target,blendT)
+  const seat=offset([car.x,car.z],side*.91,.15,car.yaw)
+  const target=blend(focus,[seat[0],car.y+1.025,seat[1]],lift*.8)
+  const depth=cam=>len2(cam.eye[0]-cam.target[0],cam.eye[2]-cam.target[2])
+  const distance=mix(mix(depth(before),depth(after),blendT),4.39,lift)
+  const high=mix(mix(before.eye[1],after.eye[1],blendT),car.y+1.97+across*1.584,lift)
+  const eye=[target[0]-Math.sin(yaw)*distance,high,target[2]+Math.cos(yaw)*distance]
+  // Keep the new orbit on the near side of a wall or a tree in alleys.
+  for(let d=.69;d<distance+.19;d+=.215){
+    const p=blend(target,eye,d/distance),ground=city.land.height(p[0],p[2])
+    const obj=city.objectAt(p[0],p[2],.131)
+    if(ground+.18>p[1] || city.buildingAt(p[0],p[2],.14,p[1]-ground) ||
+      obj && (obj.height || (obj.type==='parked'?1.65:1.04))>p[1]-ground) {
+      const k=clamp((d-.246)/distance,0,1)
+      for(let j=0;j<3;j++)eye[j]=mix(target[j],eye[j],k)
+      break
+    }
+  }
+  return {...after,eye,target,yaw,fov:mix(before.fov,after.fov,blendT)}
+}
+
+export function joint(from,to,pole,upper,lower){
+  const delta=diff(to,from),d=clamp(length(delta),Math.abs(upper-lower)+.002,upper+lower-.0001)
+  const dir=unit(delta),along=(d*d+upper*upper-lower*lower)/(2*d)
+  const perpendicular=unit(cross(cross(dir,pole),dir))
+  const bend=add(add(from,dir,along),perpendicular,Math.sqrt(Math.max(0,upper*upper-along*along)))
+  return [bend,add(from,dir,d)]
+}
+export function bone(a,b,right){
+  const y=unit(diff(a,b)),z=unit(cross(right,y)),x=cross(y,z)
+  return new Float32Array([...x,0,...y,0,...z,0,...a,1])
+}
+function keys(t,frames){
+  for(let i=1;i<frames.length;i++){
+    const a=frames[i-1],b=frames[i]
+    if(t<=b[0]){
+      const f=clamp((t-a[0])/(b[0]-a[0]),0,1)
+      return blend(a.slice(1),b.slice(1),f*(.55+f*(1.35-.9*f)))
+    }
+  }
+  return frames.at(-1).slice(1)
+}
+
+// Solve the limbs in the car's frame. Plant the outside foot first, bring
+// the second one across the sill and use the door pull to support the turn.
+export function drawTransfer(items,sim,rig,shadow){
+  const {car,walker}=sim
+  const {side:s,t,door}=sim.transfer||{side:-1,t:0,door:0}
+  const seated=1-smooth(.012,.236,t)
+  const base=mul(pose(car.x,car.y,car.z,car.yaw,(car.pitch||0)*seated,(car.roll||0)*seated),
+    pose(0,.003,0,0,(car.dive||0)*seated,(car.lean||0)*seated))
+  const [x,z]=offset([0,0],walker.x-car.x,walker.z-car.z,-car.yaw)
+  const end=[x,walker.y-car.y,z]
+  const endYaw=angle(walker.yaw-car.yaw)
+  const step=smooth(.691,1,t)
+  const yaw=mix(s*1.168*smooth(.118,.37,t)*(1-smooth(.466,.851,t)),endYaw,step)
+  const h=keys(t,[[0,.393,.445,.205],[.268,.416,.447,.21],[.417,.705,.462,.232],[.546,1.044,.57,.352],
+    [.685,1.336,.761,.666],[.834,1.58,.911,1.058],[1,1.62,.967,1.086]])
+  const own=personal(car),taxi=car.work?.kind==='taxi' || !!own,lift=own?.lift||0
+  if(taxi){h[1]+=(.071+lift)*seated;h[2]-=.089*seated}
+  const hip=blend([s*h[0],h[1],h[2]],add(end,[0,1,0],.967),step)
+  const lean=-.055-.452*smooth(.151,.37,t)*(1-smooth(.535,.859,t))
+  const torso=pose(...hip,yaw,lean,s*.118*Math.sin(t*Math.PI))
+  const right=[Math.cos(yaw),0,Math.sin(yaw)],forward=[Math.sin(yaw),0,-Math.cos(yaw)]
+  const draw=(mesh,model)=>items.push({mesh,model:mul(base,model),cast:true})
+  draw(rig.chest,torso)
+  const head=mul(torso,pose(0,.614,-.019,s*.204*Math.sin(t*Math.PI)+seated*.517*(car.steer||0),-.146*Math.sin(t*Math.PI)))
+  draw(rig.head.animated(sim.time),head)
+  draw(rig.head.cap,head)
+  if(t>.48)items.push({mesh:shadow,model:mul(base,pose(hip[0],end[1],hip[2],yaw)),blend:true})
+  for(const k of [-1,1]){
+    const outside=k===s,tx=outside?.511:.28
+    const ankle=keys(t,outside?
+      [[0,tx,.317,-.441],[.206,tx,.336,-.421],[.331,.876,.47,.057],[.423,1.284,.335,.207],
+       [.526,1.474,.096,.47],[.69,1.474,.096,.47],[.858,1.682,.162,.784],[1,1.714,.087,1.086]]:
+      [[0,tx,.311,-.457],[.353,.464,.353,-.412],[.49,.79,.523,.104],[.583,1.023,.402,.431],
+       [.723,1.253,.175,.84],[.814,1.359,.086,1.031],[1,1.518,.087,1.086]])
+    ankle[0]*=s
+    ankle[1]+=end[1]*smooth(.27,.58,t)
+    const footTarget=blend(ankle,add(add(end,right,k*.094),[0,1,0],.087),step)
+    const a=add(hip,right,k*.094)
+    const [knee,foot]=joint(a,footTarget,add(forward,right,.252*k),.451,.445)
+    draw(rig.upper,bone(a,knee,right))
+    draw(rig.shin,bone(knee,foot,right))
+    draw(rig.foot,pose(...foot,yaw+.089*k,-.05))
+    const shoulder=point(torso,[rig.shoulder*k,.433,0])
+    const rest=point(torso,[k*(rig.shoulder+.062),-.19,.041])
+    const handle=[s*(.78+1.097*Math.sin(door)),.687,-.902+1.097*Math.cos(door)]
+    const steering=clamp(-car.steer*3.3,-1.23,1.23)
+    const wheel=taxi?pose(-.382,.862+lift,-.304,0,-.224,steering):pose(-.365,.833,-.195,0,-.224,steering)
+    const start=blend([s*tx,.851,-.12],point(wheel,[k*.162,.073,.017]),seated)
+    const gesture=outside?blend(start,handle,smooth(0,.19,t)):blend(start,[s*.86,.462,.471],smooth(.32,.517,t))
+    const handTarget=blend(gesture,rest,outside?smooth(.805,1,t):smooth(.547,.832,t))
+    const [elbow,hand]=joint(shoulder,handTarget,add(add([0,-1,0],forward,-.67),right,k*.55),.29,.307)
+    draw(rig.arm,bone(shoulder,elbow,right))
+    const lower=bone(elbow,hand,right)
+    draw(rig.gripArm,lower)
+    const wrist=point(lower,[0,-.261,0])
+    if(t<.126)draw(rig.grips[k>0?1:0],pose(wrist[0],wrist[1],wrist[2]-.039,0,.037,k*.324+steering))
+    else draw(rig.hands.loose[k>0?1:0],mul(lower,pose(0,-.261,0,k*.148)))
+  }
+}

@@ -1,0 +1,143 @@
+import { places } from './almeria.js'
+import { clamp, offset, pose } from './math.js'
+import { Mesh } from './mesh.js'
+
+// Interiors have their own collision space. They share the horizontal origin
+// and heading of the model on the street. On a smaller imported lot we still
+// keep the indoor aisles and stairs at human scale.
+class Interior {
+  constructor(id,site,y,settings) {
+    Object.assign(this,settings)
+    const [x,z,scale,a]=site
+    this.id=id
+    this.name=places[id].name
+    this.x=x;this.z=z;this.y=y;this.yaw=a+(this.rotate||0)
+    this.cos=Math.cos(this.yaw);this.sin=Math.sin(this.yaw)
+    // The entrance normally opens on the positive local z side.
+    this.approach=a+(this.front||0)
+    this.doors=settings.doors.map(([u,v,r=4,turn,entry])=>[...offset([x,z],u*scale,v*scale,a),
+      Math.max(2.4,r*scale),turn==null?this.approach:a+turn,entry])
+    this.deck=0
+    this.obstacles=[]
+    this.guests=[]
+  }
+  point(u,v){return [this.x+u*this.cos-v*this.sin,this.z+u*this.sin+v*this.cos]}
+  local(x,z){
+    const dx=x-this.x,dz=z-this.z
+    return [dx*this.cos+dz*this.sin,dz*this.cos-dx*this.sin]
+  }
+  block(u,v,w,d,h=this.h,angle=0){
+    this.obstacles.push({u,v,w:w/2,d:d/2,h,angle,cos:Math.cos(angle),sin:Math.sin(angle),storey:this.storey})
+  }
+  person(u,v,angle,style=1) {
+    const [x,z]=this.point(u,v)
+    this.guests.push({x,z,y:this.y+(this.level?.(u,v,this.storey||0)||0),yaw:this.yaw+angle,style,
+      phase:Math.abs(u+v*1.98),speed:0,gait:0})
+    this.block(u,v,.44,.44,1.81)
+    this.obstacles.at(-1).visitor=true
+  }
+  doorAt(x,z) {
+    return this.doors.find(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)
+  }
+  nearby(x,z) {return !!this.doorAt(x,z)}
+  // Don't let a held forward key make the visitor slide off the door.
+  approaching(dx,dz,x,z){
+    const a=this.doorAt(x,z)?.[3]??this.approach
+    return dx*Math.sin(a)-dz*Math.cos(a)>.90*Math.hypot(dx,dz)
+  }
+  floor(x,z) {return this.level?this.y+this.level(...this.local(x,z),this.deck):this.y}
+  blocked(x,z,r=.32,y=null,visitors=true) {
+    const [u,v]=this.local(x,z)
+    if(Math.abs(u)+r>this.w || Math.abs(v)+r>this.d)return true
+    if(y!=null && (y>this.y+(this.ceiling?.(u,v,this.deck)??this.h)-.24 || y<this.floor(x,z)+.2))return true
+    for(const b of this.obstacles){
+      if(!visitors && b.visitor)continue
+      if(b.storey!=null && (y==null?Math.abs(this.deck-b.storey)>1.73:y<this.y+b.storey || y>this.y+b.storey+b.h))continue
+      const ax=u-b.u,az=v-b.v
+      if(Math.abs(ax*b.cos+az*b.sin)<b.w+r && Math.abs(az*b.cos-ax*b.sin)<b.d+r &&
+        (y==null || b.storey!=null || y-b.h<this.floor(x,z)))return true
+    }
+    return false
+  }
+  advance(p,dx,dz,visitors=true,dt=0) {
+    if(this.conveyor && p.jump<.08){
+      const amount=this.conveyor(...this.local(p.x,p.z))*dt
+      dx-=this.sin*amount;dz+=this.cos*amount
+    }
+    const move=(a,b)=>{
+      if(this.blocked(p.x+a,p.z+b,.32,null,visitors))return false
+      if(this.stacked){
+        const h=this.floor(p.x+a,p.z+b)-this.y
+        if(Math.abs(this.deck-h)>.208)return false
+        this.deck=h
+      }
+      p.x+=a;p.z+=b
+      return true
+    }
+    if(!move(dx,dz)){
+      const u=dx*this.cos+dz*this.sin,v=dz*this.cos-dx*this.sin
+      move(u*this.cos,u*this.sin)
+      move(-v*this.sin,v*this.cos)
+    }
+  }
+  // Creating a detailed auditorium or a hypermarket would delay startup.
+  // Build its mesh and collision plan only when someone walks in.
+  ensure(){
+    if(!this.ready){
+      const m=this.mesh=new Mesh(32768)
+      const roof=this.roof=new Mesh(8192)
+      const frame=pose(this.x,this.y,this.z,this.yaw)
+      if(this.polished){
+        const tiles=this.tiles=new Mesh(64)
+        const glazing=this.glazing=new Mesh(2048)
+        m.at(frame,()=>roof.at(frame,()=>tiles.at(frame,()=>glazing.at(frame,()=>this.draw(m,this,roof,tiles,glazing)))))
+      }else m.at(frame,()=>roof.at(frame,()=>this.draw(m,this,roof)))
+      this.ready=true
+    }
+    return this
+  }
+  upload(renderer){
+    this.ensure()
+    if(!this.handle) {
+      this.handle=[{mesh:renderer.upload(this.mesh),cast:true}]
+      if(this.roof.count)this.handle.push({mesh:renderer.upload(this.roof),cast:false})
+      if(this.tiles?.count)this.handle.push({mesh:renderer.upload(this.tiles),blend:!!renderer.gl})
+      if(this.glazing?.count)this.handle.push({mesh:renderer.upload(this.glazing),blend:true})
+      this.mesh=this.roof=this.tiles=this.glazing=null
+    }
+    return this.handle.slice()
+  }
+  drawMap(g,size,sim){
+    const [u,v]=this.local(sim.player.x,sim.player.z)
+    const scale=size/clamp(this.w*1.18,26,56)
+    g.save()
+    g.fillStyle='#13222f';g.fillRect(0,0,size,size)
+    g.translate(size/2,size/2)
+    g.save()
+    g.rotate(this.yaw-sim.camera.yaw)
+    g.scale(scale,scale);g.translate(-u,-v)
+    g.fillStyle='#52616a';g.fillRect(-this.w,-this.d,this.w*2,this.d*2)
+    g.strokeStyle='#fcf5e5';g.lineWidth=.28
+    g.strokeRect(-this.w,-this.d,this.w*2,this.d*2)
+    for(const b of this.obstacles){
+      if(b.visitor && !sim.traffic?.enabled || b.storey!=null && Math.abs(this.deck-b.storey)>2.651)continue
+      g.save();g.translate(b.u,b.v);g.rotate(b.angle)
+      g.fillStyle=b.visitor?'#ffe9b6':'#22323f'
+      g.fillRect(-b.w,-b.d,b.w*2,b.d*2)
+      g.restore()
+    }
+    this.drawPlan?.(g,this.deck)
+    const [x,z,angle=0]=this.exit
+    g.translate(x,z);g.rotate(angle);g.fillStyle='#61efb3'
+    g.fillRect(-1.85,-.41,3.7,.82)
+    g.restore()
+    g.lineWidth=2;g.fillStyle='#ffcb56';g.strokeStyle='#1b2832'
+    g.beginPath();g.moveTo(0,-10);g.lineTo(7,8);g.lineTo(0,5);g.lineTo(-7,8);g.closePath();g.stroke();g.fill()
+    g.restore()
+  }
+}
+
+export function registerRoom(city,id,site,y,settings){
+  city.rooms??=new Map()
+  city.rooms.set(id,new Interior(id,site,y,settings))
+}

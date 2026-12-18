@@ -1,0 +1,220 @@
+import { TAU, area, cross, diff, dot, identity, mul, normal, point, pose, triangulate, unit } from './math.js'
+
+// Material numbers match the texture array and the branches of the scene shader.
+export const M = Object.freeze({
+  plain:0, road:1, tile:2, stone:3, levante:4, centro:5, zapillo:6, shops:7,
+  frond:8, tree:9, paint:10, glass:11, chrome:12, light:13, lamp:14, sea:15,
+  grass:16, sand:17, rock:18, stripe:19, cloth:20, rubber:21, shade:22, decal:23,
+  brake:24, head:25, bark:26, metal:27, plaster:28, red:29, green:30, trim:31,
+  water:32, window:33, dirt:34, cliff:35, body:36, lampGlow:37, trail:38, barrio:39, vega:40, portada:41, station:42,
+  mirror:43, purchena:44, farWall:45, farLand:46, amber:47, dashboard:48, surf:49, wetSand:50,
+  ashlar:51, brick:52, sol:53, hall:54, jet:55, marble:56, hyper:57, turf:58, seat:59, beacon:60, film:61, crop:62, iroko:63, lanes:64,
+  terrace:65, goods:66, painting:67, porcelain:68, bulbs:69, pool:70,
+  street:71, paving:72, tactile:73, cover:74, campra:75, buffBrick:76, cortes:78, balustrade:79,
+  autoGlass:80, blinkerL:81, blinkerR:82, signLED:83, backlit:84, fountain:85, lake:86, studio:87,reverse:88,retail:89,belt:90,mediaPanel:91,maritime:92,palm:93,scooterHead:94,briseSoleil:95,
+  services:96,grocers:97,workshops:98,showcase:99,shutter:100,
+  exposed:101,veranda:102,lime:103,rail:104,rooftop:105,photovoltaic:106,ortho:107,diamond:108,stadiumLED:109,siding:110,portrait:111,neighbor:112,friend:113,skin:114,hair:115,
+  jersey:116,denim:117,leather:118,scarf:119
+})
+export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','amigos','vestuario']
+export const STRIDE=28
+export const UP = [0,1,0]
+const FULL=[0,0,1,1]
+const colors=new Map()
+export function rgb(c) {
+  if (typeof c!=='number') return c
+  let values=colors.get(c)
+  if (!values) {
+    values=[(c>>16)&255,(c>>8)&255,c&255]
+    colors.set(c,values)
+  }
+  return values
+}
+export function tint(c,factor) {
+  const values=rgb(c)
+  return [values[0]*factor,values[1]*factor,values[2]*factor]
+}
+
+// Indexed geometry with packed normals and vertex colour. Small draw-call count on integrated GPUs.
+export class Mesh {
+  constructor(size=256) {
+    this.n=0; this.count=0
+    this.reserve(size)
+    this.indices=new Uint32Array(size*2)
+    this.transform=null
+  }
+  reserve(size) {
+    const data=new ArrayBuffer(size*STRIDE)
+    if (this.bytes) new Uint8Array(data).set(this.bytes)
+    this.bytes=new Uint8Array(data)
+    this.floats=new Float32Array(data)
+    this.capacity=size
+  }
+  clear() { this.n=this.count=0 }
+  data() {
+    return {vertices:this.bytes.subarray(0,this.n*STRIDE),indices:this.indices.subarray(0,this.count)}
+  }
+  at(matrix,fn) {
+    const prior=this.transform
+    this.transform=prior?mul(prior,matrix):matrix
+    fn(this)
+    this.transform=prior
+  }
+  vertex(p,n,c,mat=0,u=0,v=0,ao=1) {
+    const i=this.n++
+    if (i>=this.capacity) this.reserve(this.capacity*2)
+    let nx=n[0],ny=n[1],nz=n[2]
+    const m=this.transform
+    if (m) {
+      p=point(m,p)
+      nx=m[0]*n[0]+m[4]*n[1]+m[8]*n[2]
+      ny=m[1]*n[0]+m[5]*n[1]+m[9]*n[2]
+      nz=m[2]*n[0]+m[6]*n[1]+m[10]*n[2]
+    }
+    const a=this.floats,b=this.bytes,k=i*7,j=k*4
+    a[k]=p[0]; a[k+1]=p[1]; a[k+2]=p[2]
+    b[j+12]=Math.round(nx*127); b[j+13]=Math.round(ny*127); b[j+14]=Math.round(nz*127); b[j+15]=mat
+    const color=rgb(c)
+    b[j+16]=Math.min(255,color[0]*ao); b[j+17]=Math.min(255,color[1]*ao); b[j+18]=Math.min(255,color[2]*ao); b[j+19]=255
+    a[k+5]=u; a[k+6]=v
+    return i
+  }
+  index(a,b,c) {
+    if (this.count+3>this.indices.length) {
+      const more=new Uint32Array(this.indices.length*2)
+      more.set(this.indices)
+      this.indices=more
+    }
+    this.indices[this.count++]=a
+    this.indices[this.count++]=b
+    this.indices[this.count++]=c
+  }
+  tri(a,b,c,col,mat=0,n=null) {
+    n=n||normal(a,b,c)
+    const i=this.vertex(a,n,col,mat,0,1)
+    this.vertex(b,n,col,mat,1,1)
+    this.vertex(c,n,col,mat,.5,0)
+    this.index(i,i+1,i+2)
+  }
+  quad(a,b,c,d,col,mat=0,uv=FULL,n=null,ao=null) {
+    n=n||normal(a,b,d)
+    const i=this.vertex(a,n,col,mat,uv[0],uv[3],ao?.[0])
+    this.vertex(b,n,col,mat,uv[2],uv[3],ao?.[1])
+    this.vertex(c,n,col,mat,uv[2],uv[1],ao?.[2])
+    this.vertex(d,n,col,mat,uv[0],uv[1],ao?.[3])
+    this.index(i,i+1,i+2); this.index(i,i+2,i+3)
+  }
+  floor(x,y,z,w,d,c,mat=0,uv=FULL) {
+    const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2
+    this.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],c,mat,uv,UP)
+  }
+  polygon(pts,y,c,mat=0,scale=5,holes=null) {
+    if(holes?.length) {
+      // Fill the intervals between successive edge crossings. Splitting at
+      // every vertex height keeps concave roofs and disjoint courtyards open.
+      const levels=new Set(),edges=[]
+      for(const ring of [pts,...holes]){
+        for(let i=0;i<ring.length;i++){
+          const [x,z]=ring[i],[u,v]=ring[(i+1)%ring.length]
+          levels.add(z)
+          if(Math.abs(v-z)<.00001)continue
+          edges.push({x,z,lo:Math.min(z,v),hi:Math.max(z,v),k:(u-x)/(v-z)})
+        }
+      }
+      const cuts=[...levels].sort((a,b)=>a-b)
+      const vertex=(x,z)=>this.vertex([x,y,z],UP,c,mat,x/scale,z/scale)
+      for(let j=1;j<cuts.length;j++){
+        const z=cuts[j-1],v=cuts[j],mid=(z+v)*.5
+        const lines=[]
+        for(const e of edges){
+          if(mid<=e.lo || mid>=e.hi)continue
+          const a=e.x+(z-e.z)*e.k,b=e.x+(v-e.z)*e.k
+          lines.push({a,b,k:a+b})
+        }
+        lines.sort((a,b)=>a.k-b.k)
+        for(let k=1;k<lines.length;k+=2){
+          const l=lines[k-1],r=lines[k],i=this.n
+          if(r.k-l.k<.00001)continue
+          vertex(l.b,v);vertex(r.b,v);vertex(r.a,z);vertex(l.a,z)
+          if(r.b-l.b>.00001)this.index(i,i+1,i+2)
+          if(r.a-l.a>.00001)this.index(i,i+2,i+3)
+        }
+      }
+      return
+    }
+    const i=this.n
+    for (const [x,z] of pts) this.vertex([x,y,z],UP,c,mat,x/scale,z/scale)
+    const idx=triangulate(pts)
+    for (let j=0;j<idx.length;j+=3) this.index(i+idx[j],i+idx[j+1],i+idx[j+2])
+  }
+  box(x,y,z,w,h,d,c,mat=0,bottom=true) {
+    const l=x-w*.5,r=x+w*.5,b=y-h*.5,t=y+h*.5,f=z+d*.5,k=z-d*.5
+    this.quad([l,b,f],[r,b,f],[r,t,f],[l,t,f],c,mat,FULL,[0,0,1])
+    this.quad([r,b,k],[l,b,k],[l,t,k],[r,t,k],c,mat,FULL,[0,0,-1])
+    this.quad([r,b,f],[r,b,k],[r,t,k],[r,t,f],c,mat,FULL,[1,0,0])
+    this.quad([l,b,k],[l,b,f],[l,t,f],[l,t,k],c,mat,FULL,[-1,0,0])
+    this.floor(x,t,z,w,d,c,mat)
+    if (bottom) this.quad([l,b,k],[r,b,k],[r,b,f],[l,b,f],c,mat,FULL,[0,-1,0])
+  }
+  tube(a,b,r0,r1,col,mat=0,sides=8,caps=true,repeat=1) {
+    const dir=unit(diff(b,a)), u=unit(cross(dir,Math.abs(dir[1])<.9?UP:[1,0,0])), v=cross(dir,u)
+    const i=this.n
+    for (let j=0;j<=sides;j++) {
+      const ang=TAU*j/sides,c=Math.cos(ang),s=Math.sin(ang)
+      const n=[c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2]]
+      this.vertex([a[0]+r0*n[0],a[1]+r0*n[1],a[2]+r0*n[2]],n,col,mat,j/sides,repeat)
+      this.vertex([b[0]+r1*n[0],b[1]+r1*n[1],b[2]+r1*n[2]],n,col,mat,j/sides,0)
+      if (j) {
+        const k=i+j*2
+        this.index(k-2,k,k+1); this.index(k-2,k+1,k-1)
+      }
+    }
+    if (caps) {
+      for (let k=0;k<2;k++) {
+        const n=k?dir:dir.map(x=>-x),p=k?b:a,r=k?r1:r0
+        if (!r) continue
+        const base=this.n
+        for (let j=0;j<sides;j++) {
+          const ang=TAU*j/sides,c=Math.cos(ang),s=Math.sin(ang)
+          this.vertex([p[0]+r*(c*u[0]+s*v[0]),p[1]+r*(c*u[1]+s*v[1]),p[2]+r*(c*u[2]+s*v[2])],n,col,mat,.5+c*.5,.5+s*.5)
+          if (j>1) this.index(base,base+j-k,base+j-1+k)
+        }
+      }
+    }
+  }
+  post(x,y,z,h,r,c,mat=0,sides=8,r2=r) {
+    this.tube([x,y,z],[x,y+h,z],r,r2,c,mat,sides,true,h/(TAU*r))
+  }
+  ellipsoid(x,y,z,rx,ry,rz,c,mat=0,seg=10,stacks=6) {
+    const i=this.n
+    for (let j=0;j<=stacks;j++) {
+      const lat=Math.PI*(j/stacks-.5),r=Math.cos(lat),ny=Math.sin(lat)
+      for (let k=0;k<=seg;k++) {
+        const lon=TAU*k/seg,nx=Math.cos(lon)*r,nz=Math.sin(lon)*r
+        this.vertex([x+rx*nx,y+ry*ny,z+rz*nz],unit([nx/rx,ny/ry,nz/rz]),c,mat,k/seg,1-j/stacks)
+        if (j && k) {
+          const a=i+j*(seg+1)+k,b=a-seg-1
+          this.index(a-1,a,b); this.index(a-1,b,b-1)
+        }
+      }
+    }
+  }
+  // Body parts are lofted over elliptical cross-sections: [height, radius X, radius Z, dx, dz].
+  loft(rings,c,mat=0,sides=12) {
+    const base=this.n
+    for (let j=0;j<rings.length;j++) {
+      const [y,rx,rz,x=0,z=0]=rings[j]
+      const prev=rings[Math.max(0,j-1)],next=rings[Math.min(rings.length-1,j+1)]
+      const slope=(prev[1]+prev[2]-next[1]-next[2])/(2*(next[0]-prev[0])||1)
+      for (let i=0;i<=sides;i++) {
+        const cs=Math.cos(TAU*i/sides),sn=Math.sin(TAU*i/sides)
+        const n=unit([cs*rz/Math.max(.001,rx),slope,sn])
+        this.vertex([x+cs*rx,y,z+sn*rz],n,c,mat,i/sides,j/(rings.length-1))
+        if (j && i) {
+          const k=base+j*(sides+1)+i,l=k-sides-1
+          this.index(k-1,k,l);this.index(k-1,l,l-1)
+        }
+      }
+    }
+  }
+}

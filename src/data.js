@@ -1,0 +1,162 @@
+import { tradeNames } from './locales.js'
+import { readXML } from './osm-xml.js'
+import { fetchOSM, HIGHWAY, isCity, readOSM, version } from './geo.js'
+import { fetchProvince, readPBF } from './pbf.js'
+import { validHeights } from './elevation.js'
+import { validAerial } from './aerial.js'
+
+export const settingsKey='almeria.ajustes.v2'
+export const prefKey='almeria.plano.v2'
+export const cityKey='callejero-'+version
+export const readSetting=(k,defaultValue)=>{
+  try {return JSON.parse(localStorage.getItem(k))??defaultValue}catch{return defaultValue}
+}
+export const saveSetting=(k,v)=>{
+  try {localStorage.setItem(k,JSON.stringify(v))}catch{}
+}
+
+function storage(mode,fn) {
+  return new Promise((resolve,reject)=>{
+    const task=indexedDB.open('almeria',1)
+    task.onupgradeneeded=()=>task.result.createObjectStore('ciudad')
+    task.onerror=()=>reject(task.error)
+    task.onblocked=()=>reject(new Error('Almacenamiento ocupado'))
+    task.onsuccess=()=>{
+      const db=task.result
+      const tx=db.transaction('ciudad',mode)
+      const request=fn(tx.objectStore('ciudad'))
+      tx.oncomplete=()=>{db.close();resolve(request.result)}
+      tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+  })
+}
+export async function savedCity(){
+  try{
+    const map=await storage('readonly',s=>s.get(cityKey))
+    return isCity(map) && validGeometry(map)?map:null
+  }catch{return null}
+}
+export async function storeCity(data) {
+  try {
+    await storage('readwrite',s=>s.put(data,cityKey))
+    return true
+  }catch{return false}
+}
+export async function savedTerrain(){
+  try{
+    const data=await storage('readonly',s=>s.get('relieve-v1'))
+    return validHeights(data)?data:null
+  }catch{return null}
+}
+export async function storeTerrain(data) {
+  try{
+    await storage('readwrite',s=>s.put(data,'relieve-v1'))
+    return true
+  }catch{return false}
+}
+
+export async function downloadCity({signal,fetcher=fetch,progress,parser,urbanTimeout=108000}) {
+  // Leave time for the provincial extract if Overpass is stuck in a queue.
+  const first=new AbortController()
+  const timer=setTimeout(()=>first.abort(),urbanTimeout)
+  const cancel=()=>first.abort()
+  signal?.addEventListener('abort',cancel,{once:true})
+  try {
+    signal?.throwIfAborted()
+    return await fetchOSM(first.signal,fetcher,parser,progress)
+  } catch(error) {
+    if(signal?.aborted)throw error
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort',cancel)
+  }
+  progress?.(-1)
+  return fetchProvince(signal,fetcher,progress,parser)
+}
+
+async function unzip(bytes){
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const reader=stream.getReader(), chunks=[]
+  let total=0
+  while(true){
+    const {value,done}=await reader.read()
+    if(done)break
+    total+=value.byteLength
+    if(total>165*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
+    chunks.push(value)
+  }
+  return new Blob(chunks).text()
+}
+export async function readData(bytes,options={}) {
+  const view=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)
+  let map
+  if(view[0]===0 && view[1]===0)map=await readPBF(view,options)
+  else {
+    const text=view[0]===31 && view[1]===139 ? await unzip(view):new TextDecoder().decode(view)
+    if (text.trimStart()[0]==='<') map=readXML(text)
+    else {
+      const data=JSON.parse(text)
+      map=data.elements?readOSM(data):data
+    }
+  }
+  if (!isCity(map) || !['osm','tiles'].includes(map.source) || !validGeometry(map)) {
+    throw new Error('El archivo no contiene un plano compatible de Almería ciudad.')
+  }
+  return map
+}
+function validGeometry(map) {
+  const coords=p=>Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) &&
+    p[0]>=-5400 && p[0]<=9500 && p[1]>=-6400 && p[1]<=4800
+  const lines=ps=>Array.isArray(ps) && ps.length>=2 && ps.length<40000 && ps.every(coords)
+  const metres=(n,max)=>n==null || (Number.isFinite(n) && n>=0 && n<=max)
+  const name=s=>s==null || (typeof s==='string' && s.length<=150)
+  const known=new Set(['park','sand','plaza','pitch','rock','water','quay','parking','fields'])
+  const list=a=>Array.isArray(a) && a.length<=200000
+  const holes=h=>!h || (Array.isArray(h) && h.length<=256 &&
+    h.every(p=>lines(p) && p.length>=3 && p.length<=2200) && h.reduce((n,p)=>n+p.length,0)<=4096)
+  return ['osm','tiles'].includes(map.source) && name(map.date) && (!map.heights || validHeights(map.heights)) &&
+    (!map.aerial || validAerial(map.aerial)) &&
+    [map.roads,map.buildings,map.areas].every(a=>list(a) && a.every(l=>lines(l?.points))) &&
+    map.roads.every(r=>typeof r.name==='string' && name(r.name) && typeof r.hw==='string' && Object.hasOwn(HIGHWAY,r.hw) &&
+      Number.isFinite(r.width) && r.width>=.5 && r.width<=32 && Number.isInteger(r.lanes) && r.lanes>0 && r.lanes<=8 &&
+      (!r.cycle || (Array.isArray(r.cycle) && r.cycle.length===2 && r.cycle.every(k=>typeof k==='boolean'))) &&
+      (!r.kerbs || (Array.isArray(r.kerbs) && r.kerbs.length===2 && r.kerbs.every(k=>[-1,0,1].includes(k)))) &&
+      (r.roundabout==null || typeof r.roundabout==='boolean') && metres(r.limit,120) &&
+      [r.major,r.foot,r.oneway].every(v=>typeof v==='boolean')) &&
+    map.buildings.every(b=>b.points.length>=3 && b.points.length<=2200 && name(b.type) && name(b.name) &&
+      metres(b.height,150) && metres(b.minHeight,55) && metres(b.rise,18) &&
+      (b.roof==null || ['hipped','gabled','pyramidal'].includes(b.roof)) &&
+      (b.part==null || typeof b.part==='boolean') && holes(b.holes)) &&
+    map.areas.every(a=>a.points.length>=3 && known.has(a.kind)) &&
+    (!map.fronts || list(map.fronts) && map.fronts.length<=30000 && map.fronts.every(p=>coords(p) &&
+      typeof p[2]==='string' && Object.hasOwn(tradeNames,p[2]) && p.slice(3,6).length===3 &&
+      p.slice(3,6).every(t=>typeof t==='string' && name(t)) && metres(p[6],20000))) &&
+    (!map.racks || list(map.racks) && map.racks.every(p=>coords(p) && Number.isInteger(p[2]) && p[2]>=1 && p[2]<=48)) &&
+    (!map.taxis || list(map.taxis) && map.taxis.every(coords)) &&
+    (!map.stops || list(map.stops) && map.stops.every(p=>coords(p) && name(p[2]) && name(p[3]))) &&
+    (!map.river || list(map.river) && map.river.every(lines)) &&
+    [map.rail,map.coast].every(a=>list(a) && a.every(lines)) &&
+    [map.trees,map.crossings].every(a=>list(a) && a.every(coords))
+}
+export async function embedded(){
+  if(!globalThis.ALMERIA_MAP){
+    if(globalThis.ALMERIA_MAP_URL){
+      const response=await fetch(globalThis.ALMERIA_MAP_URL)
+      if(!response.ok)throw new Error('Falta el mapa del paquete web. Sube la carpeta recursos completa.')
+      return readData(await response.arrayBuffer())
+    }
+    if(globalThis.ALMERIA_FILES || location.protocol==='file:')return null
+    const response=await fetch('assets/almeria.json.gz')
+    return response.ok?readData(await response.arrayBuffer()):null
+  }
+  const raw=atob(globalThis.ALMERIA_MAP)
+  const buf=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i)
+  return readData(buf.buffer)
+}
+export function saveDownload(blob,filename) {
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download=filename
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}

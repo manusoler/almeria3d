@@ -1,0 +1,159 @@
+// One unit is one metre. X points east, Z south, positive yaw turns clockwise from north.
+export const TAU = Math.PI * 2
+export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
+export const mix = (a, b, t) => a + (b - a) * t
+export const damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt))
+export const angle = x => Math.atan2(Math.sin(x), Math.cos(x))
+export const turn = (a, b, k, dt) => a + angle(b - a) * (1 - Math.exp(-k * dt))
+export function smooth(a, b, x) {
+  const t = clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+}
+// Planar cubic path with a heading tangent to the curve.
+export function curvePose({A,B,C,D},t){
+  const v=1-t
+  const sample=i=>A[i]*v*v*v+3*C[i]*v*v*t+3*D[i]*v*t*t+B[i]*t*t*t
+  const tangent=i=>(C[i]-A[i])*v*v+2*(D[i]-C[i])*v*t+(B[i]-D[i])*t*t
+  return [sample(0),sample(1),Math.atan2(tangent(0),-tangent(1))]
+}
+export function random(seed) {
+  let n = seed | 0
+  return () => {
+    n = (n + 0x6d2b79f5) | 0
+    let x = Math.imul(n ^ (n >>> 15), 1 | n)
+    x ^= x + Math.imul(x ^ (x >>> 7), 61 | x)
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+export const seedAt = (x, z) => Math.imul(Math.round(x * 13), 73856093) ^ Math.imul(Math.round(z * 13), 19349663)
+export const pick = (r, list) => list[Math.floor(r() * list.length)]
+export const len2 = (x, z) => Math.sqrt(x * x + z * z)
+export const distance = (a, b) => len2(a[0] - b[0], a[1] - b[1])
+export const along = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+export const unit = a => {
+  const d = Math.hypot(...a) || 1
+  return a.map(x => x / d)
+}
+export const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+export const diff = (a, b) => a.map((v, i) => v - b[i])
+export const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+export const normal = (a, b, c) => unit(cross(diff(b, a), diff(c, a)))
+export const offset = (a, x, z, yaw) => [a[0] + x * Math.cos(yaw) - z * Math.sin(yaw), a[1] + x * Math.sin(yaw) + z * Math.cos(yaw)]
+export const heading = (a, b) => Math.atan2(b[0]-a[0], a[1]-b[1])
+export function nearest(x, z, a, b) {
+  const dx = b[0]-a[0], dz = b[1]-a[1]
+  const t = clamp(((x-a[0])*dx + (z-a[1])*dz) / (dx*dx + dz*dz || 1), 0, 1)
+  const px = a[0]+t*dx, pz = a[1]+t*dz
+  return {x:px, z:pz, t, d:len2(x-px, z-pz)}
+}
+export function intersection(a, b, c, d) {
+  const ax = b[0] - a[0], az = b[1] - a[1], bx = d[0] - c[0], bz = d[1] - c[1]
+  const det = ax*bz - az*bx
+  if (Math.abs(det) < 1e-8) return
+  const dx = c[0]-a[0], dz = c[1]-a[1]
+  const u = (dx*bz - dz*bx)/det
+  const v = (dx*az - dz*ax)/det
+  if (u >= -1e-6 && u <= 1.000001 && v >= -1e-6 && v <= 1.000001) return [u,v]
+}
+export function bounds(points) {
+  let x0=Infinity, x1=-Infinity, z0=Infinity, z1=-Infinity
+  for (const [x,z] of points) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x)
+    z0 = Math.min(z0, z); z1 = Math.max(z1, z)
+  }
+  return {x0,z0,x1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2}
+}
+export function inside(x, z, poly) {
+  let result = false
+  for (let i=0, j=poly.length-1; i<poly.length; j=i++) {
+    const a=poly[i], b=poly[j]
+    if ((a[1]>z)!==(b[1]>z) && (x < (b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])) result = !result
+  }
+  return result
+}
+export function area(p) {
+  let a = 0
+  for (let i=0, j=p.length-1; i<p.length; j=i++) a += p[j][0]*p[i][1] - p[i][0]*p[j][1]
+  return a/2
+}
+const orient = (a,b,c) => (b[0]-a[0])*(c[1]-a[1]) - (c[0]-a[0])*(b[1]-a[1])
+// Ear clipping on a single simple ring. Clip collinear vertices before testing the ear.
+export function triangulate(p) {
+  const idx = p.map((_,i)=>i), out = []
+  if (area(p) < 0) idx.reverse()
+  while (idx.length > 2) {
+    let found = false
+    for (let i=0; i<idx.length; i++) {
+      const a=idx[(i+idx.length-1)%idx.length], b=idx[i], c=idx[(i+1)%idx.length]
+      const cross = orient(p[a],p[b],p[c])
+      if (cross < -0.00001) continue
+      if (cross > 0.00001) {
+        if (idx.some(j => j!==a && j!==b && j!==c && orient(p[a],p[b],p[j])>=0 &&
+          orient(p[b],p[c],p[j])>=0 && orient(p[c],p[a],p[j])>=0)) continue
+        out.push(a,c,b)
+      }
+      idx.splice(i,1)
+      found = true
+      break
+    }
+    if (!found) break
+  }
+  return out
+}
+export class Grid {
+  constructor(size=48) {
+    this.size=size
+    this.cells=new Map()
+  }
+  key(x,z) { return Math.floor(x/this.size) + Math.floor(z/this.size)*65536 }
+  cell(x,z) { return this.cells.get(this.key(x,z)) || [] }
+  visit(x0,z0,x1,z1,fn) {
+    const s = this.size
+    for (let z=Math.floor(z0/s); z<=Math.floor(z1/s); ++z)
+      for (let x=Math.floor(x0/s); x<=Math.floor(x1/s); ++x) fn(x + z*65536)
+  }
+  insert(obj, box, pad=0) {
+    this.visit(box.x0-pad,box.z0-pad,box.x1+pad,box.z1+pad,key=>{
+      let list=this.cells.get(key)
+      if (!list) this.cells.set(key,list=[])
+      list.push(obj)
+    })
+  }
+  rect(x0,z0,x1,z1) {
+    const res = new Set()
+    this.visit(x0,z0,x1,z1,key=>{
+      const list=this.cells.get(key)
+      if (list) for (const obj of list) res.add(obj)
+    })
+    return res
+  }
+  near(x,z,r) { return this.rect(x-r,z-r,x+r,z+r) }
+}
+
+// Column-major transforms for WebGL.
+export const identity = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
+export function mul(a,b) {
+  const c = new Float32Array(16)
+  for (let i=0; i<16; i+=4) for (let j=0; j<4; j++)
+    c[i+j] = a[j]*b[i]+a[j+4]*b[i+1]+a[j+8]*b[i+2]+a[j+12]*b[i+3]
+  return c
+}
+export function pose(x,y,z,yaw=0,pitch=0,roll=0) {
+  const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),r=Math.cos(roll),t=Math.sin(roll)
+  return new Float32Array([c*r-s*q*t,p*t,s*r+c*q*t,0, -c*t-s*q*r,p*r,-s*t+c*q*r,0, -s*p,-q,c*p,0, x,y,z,1])
+}
+export function point(m,v) {
+  const x=v[0], y=v[1], z=v[2]
+  return [x*m[0]+y*m[4]+z*m[8]+m[12],x*m[1]+y*m[5]+z*m[9]+m[13],x*m[2]+y*m[6]+z*m[10]+m[14]]
+}
+export function look(eye,target) {
+  const z = unit(diff(eye,target)), x = unit(cross([0,1,0],z)), y = cross(z,x)
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1])
+}
+export function perspective(fov,aspect,n,f) {
+  const t = 1/Math.tan(fov/2)
+  return new Float32Array([t/aspect,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*n*f/(n-f),0])
+}
+export function ortho(w,h,n,f) {
+  return new Float32Array([1/w,0,0,0, 0,1/h,0,0, 0,0,-2/(f-n),0, 0,0,-(f+n)/(f-n),1])
+}

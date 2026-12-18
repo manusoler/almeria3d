@@ -1,0 +1,646 @@
+import { cadence } from './marcha.js'
+import { drawStrollers, Strollers } from './paseantes.js'
+import { giveWay,clearCrossing } from './crossing.js'
+import { avoidParked, lanePoint, alongCurb, checkLane } from './lane-space.js'
+import { taxiDriving, taxiMerge } from './taxi-ride.js'
+import { pathLevel } from './cycleways.js'
+import { clearCoach, makeRoom, vehicleGap, yieldToCoach } from './bus-traffic.js'
+import { design,isArticulated } from './bus-types.js'
+import { Riders } from './riders.js'
+import { fleet } from './fleet.js'
+import { athletes } from './cronometro.js'
+import { runningPosition } from './sports-plan.js'
+import { isPaseo } from './paseo.js'
+import { angle, clamp, curvePose, damp, distance, len2, mix, offset, pose, random, turn } from './math.js'
+import { M, Mesh } from './mesh.js'
+import { simpleVehicle, vehiclePaints } from './props.js'
+import { signalPhase, signalColor } from './network.js'
+import { Surbus, busCall, busHit, followHitch, trailerPose } from './surbus.js'
+
+// A cycle crossing is a narrow, moving target. Braking only when the rider
+// is directly in front of the bonnet can pin both vehicles in the crossing.
+// Project both headings and leave the full lane free while the rider passes.
+export function crossingLimit(a,p,scooter){
+  const u=Math.sin(a.yaw),v=-Math.cos(a.yaw)
+  const x=p.x-a.x,z=p.z-a.z
+  const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw)
+  const cross=u*dz-v*dx
+  const angle=Math.abs(cross)
+  if(angle<.37 || scooter.speed<.215)return Infinity
+  const d=(x*dz-z*dx)/cross,along=(x*v-z*u)/cross
+  const nose=a.bus?-design(a).start:2.369
+  if(d<nose-.32 || along< -1.087 || along>17.31)return Infinity
+  const riderETA=Math.max(0,along-.69)/Math.max(scooter.speed,.438)
+  if(riderETA>2.161 || riderETA>(d-nose+3.066)/Math.max(2.84,a.speed)+.82)return Infinity
+  const space=d-nose-1.968/angle
+  return Math.sqrt(Math.max(0,space)*11.83)
+}
+
+const motorway=e=>/^(?:motorway|trunk)(?:_link)?$/.test(e.road.hw)
+function nextLink(agent,walk,rng) {
+  if(agent.service?.next)return agent.service.next
+  if(agent.hire)return null
+  const end=agent.reverse?agent.e.from:agent.e.to
+  let best=-Infinity,choice=null
+  for(const e of end.edges){
+    if(walk && motorway(e))continue
+    if (e===agent.e || e.road.private) continue
+    const reverse=end===e.to
+    if (!walk && (e.road.foot || e.road.parking || isPaseo(e.road) || e.road.width<4.2 || e.road.hw==='track' || e.road.oneway && reverse)) continue
+    if(agent.bus && !e.road.major && e.road.width<7.8)continue
+    const yaw=e.yaw+(reverse?Math.PI:0)
+    const da=Math.abs(angle(yaw-agent.yaw))
+    const score=Math.cos(da)+rng()*(walk?2.3:1.04)+
+      (walk&&e.road.foot?.65:e.road.major?.26:0)+(e.road.name===agent.e.road.name?(agent.bus?3:.31):0)
+    if (score>best){best=score;choice={e,reverse}}
+  }
+  if(!choice && !agent.bus && (walk || !agent.e.road.oneway)) return {e:agent.e,reverse:!agent.reverse}
+  return choice
+}
+
+export function cornerFor(a,choice) {
+  const e=a.e,b=choice.e
+  const dist=Math.min(e.len*.44,b.len*.44,Math.max(4,e.road.width*.54,b.road.width*.54))
+  const d1=e.yaw+(a.reverse?Math.PI:0),d2=b.yaw+(choice.reverse?Math.PI:0)
+  const change=angle(d2-d1)
+  if(dist<1.6 || Math.abs(change)<.13 || Math.abs(change)>2.58)return null
+  let enter=dist,leave=dist
+  let A=lanePoint({...a,dist:e.len-enter},false)
+  let B=lanePoint({...choice,dist:leave,side:a.side},false)
+  // Wide avenues can meet a small roundabout only a few metres after
+  // a split in the map. Find the intersection of the actual lane lines.
+  // Ending a turn BEFORE that point makes a cubic fold back on itself.
+  const span=(q,p,yaw)=>((q[0]-p[0])*Math.cos(yaw)+(q[1]-p[1])*Math.sin(yaw))/Math.sin(change)
+  let r=distance(A,B)*.368,s=r
+  if(Math.abs(change)>.44 && Math.min(span(A,B,d2),span(B,A,d1))<.871){
+    enter=Math.min(e.len-.124,dist+Math.max(0,1.563-span(A,B,d2)))
+    leave=Math.min(b.len-.124,dist+Math.max(0,1.563-span(B,A,d1)))
+    A=lanePoint({...a,dist:e.len-enter},false)
+    B=lanePoint({...choice,dist:leave,side:a.side},false)
+    const p=span(A,B,d2),q=span(B,A,d1)
+    if(Math.min(p,q)<.207){
+      // A tiny connector leaves no tangent length. Ease the direction
+      // between the two road headings instead of turning about in place.
+      return {enter,leave,change,A,B,C:A,D:B,next:false,d1}
+    }
+    const factor=.667/(1+Math.tan(change*.25)**2)
+    r=p*factor;s=q*factor
+  }
+  const C=offset(A,0,-r,d1),D=offset(B,0,s,d2)
+  return {enter,leave,change,A,B,C,D,next:false}
+}
+function lanePose(a,walk) {
+  const bend=a.corner
+  if(bend){
+    const {enter,leave}=bend
+    const t=(enter+(bend.next?a.dist:a.dist-a.e.len))/(enter+leave)
+    if(t>=1)a.corner=null
+    if(t>=0 && t<1){
+      const p=curvePose(bend,t)
+      if(bend.d1!=null)p[2]=bend.d1+bend.change*t
+      return p
+    }
+  }
+  return [...lanePoint(a,walk),a.e.yaw+(a.reverse?Math.PI:0)]
+}
+
+export class Traffic {
+  constructor(city) {
+    this.city=city
+    this.cars=[]
+    this.peds=[]
+    this.riders=new Riders(this)
+    this.strollers=new Strollers(city)
+    this.enabled=true
+    this.quality=1
+    this.rng=random(405)
+    this.serial=0
+    this.cooldown=0
+  }
+  reset(player) {
+    this.cars.length=this.peds.length=0
+    this.riders.reset()
+    this.strollers.reset(player)
+    this.rng=random(91)
+    this.serial=0
+    this.populate(player,true)
+    this.cooldown=.64
+  }
+  // A passenger is still part of the street after the door closes. Pick
+  // a reachable side of a nearby street and walk on from the exact spot
+  // where the animation left them, independent of the departing vehicle.
+  walkOn(x,z,yaw,style,phase){
+    if(!this.enabled || this.city.collision(x,z,.237))return
+    let path,score=Infinity
+    for(const e of this.city.net.grid.cell(x,z)){
+      if(motorway(e) || e.road.private || e.road.hw==='cycleway')continue
+      const t=clamp((x-e.a[0])*e.dx+(z-e.a[1])*e.dz,0,e.len)
+      for(const reverse of [false,true])for(const side of [-1,1]){
+        const v={e,reverse,side,dist:reverse?e.len-t:t}
+        const [u,w]=lanePoint(v,true)
+        const gap=len2(u-x,w-z)
+        const cost=gap+(e.road.foot?0:.18)+(v.dist>e.len-.1?.67:0)
+          +.243*(1-Math.cos(e.yaw+(reverse?Math.PI:0)-yaw))
+        if(cost>=score || gap>13)continue
+        if(this.city.collision(u,w,.223) || this.city.collision((u+x)*.5,(w+z)*.5,.23))continue
+        path=v
+        score=cost
+      }
+    }
+    if(!path)return
+    const base=1.09+(style%4)*.107
+    const p={...path,id:this.serial++,x,z,yaw,style,phase,y:this.city.land.base(x,z)+(pathLevel(this.city.net,x,z)??.063),
+      gait:1,speed:base,base,age:0,stuck:0,alighted:true}
+    this.peds.push(p)
+    return p
+  }
+  // A direct visit to a transport stop starts during a call. As soon
+  // as the doors close, this is a regular vehicle on the line again.
+  arriveAt(ref,line,time,departure=null){
+    if(!this.enabled)return
+    const s=typeof ref==='object'?ref:this.city.transit.find(s=>s.ref===ref)
+    if(!s)return
+    const {reverse,e}=s
+    const route=departure?.link||s.departures?.find(d=>d.line===line)?.link||e.services?.find(l=>l.line===line && l.reverse===reverse)
+    const articulated=isArticulated(line)
+    let link=route||s,dist=(reverse?e.len-s.d:s.d)+design({line,articulated}).doors[0]
+    while(dist<0 && link.previous){
+      link=link.previous
+      dist+=link.e.len
+    }
+    const a={id:this.serial++,e:link.e,reverse:link.reverse,dist,side:1,base:8.51,speed:0,
+      yaw:link.e.yaw+(link.reverse?Math.PI:0),style:0,age:0,phase:0,stuck:0,gait:1,braking:true,
+      bus:true,line,articulated,service:route?link:null,outbound:link.outbound??(s.ref!==388 && line!==11),
+      door:1,hazards:true,invited:true,waitUntil:time+(route?12.6:6.653),lastStop:s}
+    const [x,z]=lanePoint(a,false)
+    if(this.city.collision(x,z,.932))return
+    a.x=x;a.z=z;a.y=this.city.land.base(x,z)+.019
+    if(articulated)followHitch(a,this.city)
+    this.cars=this.cars.filter(v=>len2(v.x-x,v.z-z)>(v.bus?31:17))
+    this.peds=this.peds.filter(p=>!busHit(a,p.x,p.z,.47))
+    this.riders.list=this.riders.list.filter(p=>!busHit(a,p.x,p.z,.47))
+    this.cars.push(a)
+    return a
+  }
+  populate(player,first=false) {
+    if(!this.enabled) return
+    const {x,z}=player,r=this.rng
+    const edges=[...this.city.net.grid.near(x,z,178)]
+    const nearby=edges.filter(e=>e.len>=9 && e.road.hw!=='track' && e.road.hw!=='steps' && e.road.hw!=='cycleway' && !e.road.private)
+    const main=nearby.filter(e=>!e.road.foot && !e.road.parking && !isPaseo(e.road) && (e.road.major || e.road.width>=6.3))
+    const closest=this.city.net.nearest(x,z,{drive:true,radius:20})
+    const paseo=nearby.filter(e=>isPaseo(e.road))
+    const same=closest?main.filter(e=>e.road.name && e.road.name===closest.e.road.name):[]
+    const busRoads=nearby.filter(e=>e.services?.length && e.road.width>=5.74)
+    const preferred=busRoads.filter(e=>e.road.name && e.road.name===closest?.e.road.name)
+    let busCount=this.cars.reduce((sum,c)=>sum+Number(!!c.bus),0)
+    for(const walk of [false,true]) {
+      const pool=walk?nearby.filter(e=>!motorway(e)):main
+      if(!pool.length) continue
+      const group=walk?this.peds:this.cars
+      const limit=walk?8+this.quality*6:7+this.quality*5
+      const tries=first?limit*7:21
+      for(let i=0;i<tries && group.length<limit;i++){
+        const serviceRun=!walk && busRoads.length && (busCount===0 || this.quality>=1 && busCount<2 && i%6===5)
+        const candidates=serviceRun?(i<9 && preferred.length && !busCount?preferred:busRoads):
+          walk?(paseo.length && i%3!==0?paseo:pool):i<13 && same.length?same:pool
+        const e=candidates[Math.floor(r()*candidates.length)]
+        const service=serviceRun?e.services[Math.floor(r()*e.services.length)]:null
+        const reverse=service?service.reverse:(walk || !e.road.oneway) && r()<.5
+        const speed=walk?.92+r()*.7:6.7+r()*5.82
+        const agent={id:this.serial++,e,reverse,dist:e.len*r(),yaw:e.yaw+(reverse?Math.PI:0),speed,base:speed,
+          side:r()<.5?-1:1,phase:r()*6.28,style:walk?1+Math.floor(r()*9):Math.floor(r()*12),
+          age:0,stuck:0,gait:1,braking:false}
+        const alongCoast=/Cabo de Gata|Nueva Almería|Universidad/.test(e.road.name)
+        const localLine=alongCoast?11:/Manuel Azaña|Estadio/.test(e.road.name)?30:
+          /Padre Méndez|Níjar/.test(e.road.name)?6:/Mediterráneo/.test(e.road.name)?3:0
+        if(service || (!walk && !this.city.services?.length && e.road.width>=6.3 && localLine &&
+          agent.dist>7 && e.len-agent.dist>7 && !busCount)){
+          agent.bus=true
+          agent.line=service?.line||localLine
+          agent.service=service
+          agent.side=1
+          agent.base=agent.speed=Math.min(9.6,speed)
+          agent.outbound=service?.outbound??(alongCoast?Math.sin(agent.yaw)>0:Math.cos(agent.yaw)>0)
+          agent.articulated=isArticulated(agent.line) && e.road.width>=6.68
+        }
+        const [u,v]=lanePoint(agent,walk)
+        const d=len2(x-u,z-v)
+        if (d<(first?(walk?9:24):80) || d>(walk?115:169)) continue
+        if (group.some(o=>len2(o.x-u,o.z-v)<(walk?4.8:o.bus && agent.bus?47:agent.articulated || o.articulated?18.22:13.5))) continue
+        if(walk && this.friends?.blocks(u,v,.341))continue
+        if(this.city.collision(u,v,walk?.29:agent.bus?1.22:.92)) continue
+        if(agent.bus){
+          const samples=agent.line===1?[-3.29,3.29]:agent.articulated?[-4.7,3.456,6.874,9.43,11.633]:[-5.21,4.981]
+          if(samples.some(d=>this.city.collision(...offset([u,v],0,d,agent.yaw),1.194)))continue
+          busCount++
+        }
+        agent.x=u;agent.z=v
+        agent.y=(walk?this.city.stepAt(u,v):null)??this.city.land.base(u,v)+(walk?pathLevel(this.city.net,u,v)??-.094:.015)
+        group.push(agent)
+      }
+    }
+    this.riders.populate(edges,player,first,this.quality)
+  }
+  hitCar(x,z,radius,busRadius=radius) {
+    if(!this.enabled) return false
+    return this.cars.some(a=>{
+      const dx=x-a.x,dz=z-a.z
+      if(a.bus)return dx*dx+dz*dz<289 && busHit(a,x,z,busRadius)
+      if(dx*dx+dz*dz>16)return false
+      const nx=Math.sin(a.yaw),nz=-Math.cos(a.yaw)
+      return Math.abs(dx*nx+dz*nz)<radius+1.26 && Math.abs(dx*nz-dz*nx)<radius
+    })
+  }
+  hitPerson(x,z,radius){
+    if(this.friends?.blocks(x,z,radius))return true
+    if(!this.enabled)return false
+    const r2=(radius+.285)**2
+    return this.strollers.hit(x,z,radius) || this.peds.some(p=>(p.x-x)**2+(p.z-z)**2<r2) ||
+      this.riders.list.some(p=>(p.x-x)**2+(p.z-z)**2<(radius+.373)**2)
+  }
+  updateAgent(a,dt,player,car,time,walk,scooter) {
+    const near=len2(a.x-player.x,a.z-player.z)
+    if (near>(walk?149:218)) return false
+    const {e,reverse}=a
+    const end=reverse?e.from:e.to
+    const toJunction=e.len-a.dist
+    const nx=Math.sin(a.yaw),nz=-Math.cos(a.yaw)
+    let target=a.base
+    a.age+=dt
+    if(!walk){
+      if(near<28 && makeRoom(this,car,a,dt))return true
+      if(a.slowPass>0){
+        a.slowPass-=dt
+        if(a.articulated)followHitch(a,this.city)
+        return true
+      }
+      checkLane(this.city,e,reverse,a.side>0)
+      if(!a.corner && !a.choice && toJunction<14){
+        a.choice=nextLink(a,false,this.rng)
+        if(a.choice){
+          checkLane(this.city,a.choice.e,a.choice.reverse,a.side>0)
+          a.corner=cornerFor(a,a.choice)
+        }
+      }
+      if(a.corner)target=Math.min(target,Math.max(3.2,8.35-2.14*Math.abs(a.corner.change)))
+      // In short two-way connectors the two lane centres can come
+      // closer than the width of a car. Both drivers keep right to pass.
+      const parked=player!==car && Math.abs(car.speed)<.13
+      const bypass=parked?avoidParked(this.city,a,car):0
+      let space=0
+      const opposite=car.bus && near<29?[...this.cars,car]:this.cars
+      for(const other of opposite)if(other!==a && Math.cos(other.yaw-a.yaw)<-.835){
+        const x=other.x-a.x,z=other.z-a.z
+        const ahead=nx*x+nz*z
+        if(ahead< -5 || ahead>13.6)continue
+        const side=nx*z-nz*x
+        if(side< -3.1 || side>(a.stuck>2?.92:.46))continue
+        const width=2.522+(a.bus?.245:0)+(other.bus?.245:0)
+        // When an oncoming car is already going around a parked vehicle,
+        // take up more of the available space on this side of the road.
+        const factor=other===car?.953:other.pass?.amount<0 && !bypass?.84:.5
+        const gain=(width+side+Math.max(0,a.edgeSpace||0)+Math.max(0,other.edgeSpace||0))*factor
+        space=Math.max(space,Math.min(a.stuck>1.3 || other.stuck>1.3?2.96:1.75,gain))
+        if(gain>.21)target=Math.min(target,4.52)
+      }
+      a.edgeSpace=damp(a.edgeSpace||0,bypass?bypass+space:space,bypass?1.944:space>0?4.8:1.955,dt)
+      if(bypass)target=Math.min(target,4.2)
+      if(a.stuck>2.66)a.cautious=time+2.35
+      // Car following and a shared light phase for opposing approaches.
+      const following=(o,buffer,halfWidth)=>{
+        if(a.bus){buffer+=a.line===1?1.948:a.articulated?3.235:3.721;halfWidth+=a.line===1?.061:.256}
+        if(o.bus){buffer+=o.line===1?1.957:o.articulated?2.894:3.722;halfWidth+=o.line===1?.076:.294}
+        const x=o.x-a.x,z=o.z-a.z
+        const d=nx*x+nz*z
+        const lateral=Math.abs(nx*z-nz*x)
+        if (d<=0 || d>22 || lateral>halfWidth) return
+        const parallel=Math.cos(a.yaw-o.yaw)
+        if(a.cautious>time){
+          // A stopped queue on a traffic circle needs room to turn. Reduce
+          // separation at walking pace and release side-by-side vehicles.
+          const motor=o.base>5 || o.bus || o===car
+          target=Math.min(target,2.77)
+          if(o===car && parked){
+            // Body half-widths plus a small margin. When the road changes
+            // heading the original passing offset alone may be too small.
+            const gap=(a.bus?2.31:2.045)+Math.abs(Math.sin(a.yaw-o.yaw))*.46
+            if(lateral>gap || d<2.8 && lateral>gap-.182)return
+          }
+          if(motor && o!==car){
+            if(lateral>2.03+(a.bus&&o.bus?.26:0) && d<2.47)return
+            if(d<1.46 && lateral>1.16 && a.carrying && !o.carrying)return
+            buffer-=.648
+          }
+          if(!motor && lateral>(a.bus?1.592:1.307))return
+        }
+        // If a vehicle has come to a halt beside the tail of a vehicle
+        // crossing the junction, allow the crossing vehicle to clear it.
+        if(o.e && o.base>5 && a.stuck>1.92 && o.stuck>1.84 && Math.abs(parallel)<.805){
+          const theirGap=-x*Math.sin(o.yaw)+z*Math.cos(o.yaw)
+          // If the two noses are exactly abreast, break the tie using
+          // a stable order instead of waiting for both drivers to move.
+          if(d<2.52 && (d+1.6<theirGap || theirGap>0 && Math.abs(d-theirGap)<=1.6 && a.id<o.id))return
+        }
+        const forward=Math.max(0,parallel*(o.speed||0))
+        target=Math.min(target,Math.max(0,(d-buffer)*1.12+forward*.42))
+      }
+      if(car.bus){
+        if(near<45 || player!==car)target=Math.min(target,yieldToCoach(a,car))
+      }else following(car,6.32,2.24)
+      if(player!==car && !this.onboard){
+        following(player,4.24,1.52)
+        if(scooter && near<29)target=Math.min(target,crossingLimit(a,player,scooter))
+      }
+      for(const other of this.cars) if(other!==a) {
+        following(other,5.45,1.93)
+        if(other.articulated)following({...trailerPose(other),speed:other.speed},6.91,2.184)
+        if(!end.signal && end.junction && toJunction<18 && (other.reverse?other.e.from:other.e.to)===end){
+          const across=Math.abs(e.dx*other.e.dx+e.dz*other.e.dz)<.72
+          const priority=other.e.road.roundabout!==e.road.roundabout?!!other.e.road.roundabout:
+            other.e.road.major!==e.road.major?other.e.road.major:other.id<a.id
+          if(across && priority && other.e.len-other.dist<14 && other.speed>1 && toJunction>end.radius+1.6){
+            target=Math.min(target,Math.max(0,toJunction-end.radius-3.1))
+          }
+        }
+      }
+      for(const p of this.peds){following(p,3.8,1.4);giveWay(a,p)}
+      for(const p of this.riders.list){following(p,4.22,1.48);giveWay(a,p)}
+      if (!e.road.major) target*=.7
+      const light=(phase,ahead)=>{
+        const state=signalColor(time,phase)
+        if(state==='green' || ahead< -1.6 || (state==='amber' && ahead<a.speed*a.speed/14))return
+        target=Math.min(target,Math.max(0,Math.min(1.7*ahead,Math.sqrt(Math.max(0,ahead*13.8)))))
+      }
+      const clearance=a.bus?-design(a).start-2.17:0
+      const sign=reverse?e.fromSign:e.toSign
+      if(e.road.limit)target=Math.min(target,e.road.limit/3.6)
+      if(sign==='stop' && a.gaveWay!==end){
+        const ahead=toJunction-end.radius-5.01-clearance
+        if(ahead<.37){
+          target=0
+          if(a.speed<.19){
+            a.pause=(a.pause||0)+dt
+            if(a.pause>.85){a.gaveWay=end;a.pause=0}
+          }
+        }else target=Math.min(target,Math.sqrt(ahead*9.44))
+      }else if(sign==='yield' && toJunction<14)target=Math.min(target,4.27)
+      if(end.signal)light(signalPhase(e,end),toJunction-end.radius-6.57-clearance)
+      for(const d of e.midSignals||[])light(e.id%16,(reverse?e.len-d:d)-a.dist-4.9-clearance)
+      if(a.bus)target=Math.min(target,busCall(a,time,dt))
+      if(a.hire)target=taxiDriving(a,time,target)
+      if(a.leavingAt){
+        if(a.leavingAt>time)target=0
+        else {a.hazards=false;a.leavingAt=0}
+      }
+      a.braking=a.speed>target+1 || target<.4
+    } else {
+      if(clearCoach(this,car,a,dt))return true
+      if(clearCrossing(this,a,dt))return true
+      if(scooter && near<4.8 && !(a.rang>0))this.riders.stepAside(a,player)
+      if(this.hitCar(a.x+nx,a.z+nz,1.52))target=0
+      // At a crossing both the pedestrian and the driver can yield.
+      // Let the walker finish crossing instead of waiting at the bumper.
+      for(const v of this.cars){
+        if(v.speed>1.7 || v.door>.31)continue
+        const dx=a.x-v.x,dz=a.z-v.z
+        if(Math.abs(dx)>10 || Math.abs(dz)>10)continue
+        const r=Math.cos(v.yaw),s=Math.sin(v.yaw)
+        const along=dx*s-dz*r,side=dx*r+dz*s
+        const gap=along-(v.bus?-design(v).start:2.25)
+        if(along< -1.87 || gap>2.65 || Math.abs(side)>(v.bus?2.06:1.78))continue
+        const lateral=nx*r+nz*s
+        const toward=Math.sign(Math.abs(side)<.16 || gap>.79 && Math.abs(lateral)>.73?lateral:side)||1
+        a.evadeX=r*toward+s*.362
+        a.evadeZ=s*toward-r*.362
+        a.evade=.47
+        a.clearing=true
+        break
+      }
+      const [rx,rz]=offset([0,0],1,0,car.yaw)
+      const lateral=(a.x-car.x)*rx+(a.z-car.z)*rz
+      const ahead=(a.x-car.x)*rz-(a.z-car.z)*rx
+      const range=3.45+Math.max(0,car.speed)*.86
+      if(Math.abs(lateral)<1.86 && ahead> -3.1 && ahead<range){
+        const dir=lateral<0?-1:1
+        a.evadeX=rx*dir;a.evadeZ=rz*dir;a.evade=.67
+      }else if(a.rang>0){
+        a.rang-=dt
+      }else if(player!==car && near<1.66){
+        a.evadeX=(a.x-player.x)/(near||1);a.evadeZ=(a.z-player.z)/(near||1);a.evade=.38
+      }
+      if(a.evade>0) {
+        a.evade-=dt
+        const x=a.x+a.evadeX*dt*2.7,z=a.z+a.evadeZ*dt*2.7
+        if(!this.city.collision(x,z,.25) && (!this.hitCar(x,z,.398) || a.clearing && this.hitCar(a.x,a.z,.437))){
+          if(a.evade<=0)a.clearing=false
+          a.x=x;a.z=z;a.yaw=turn(a.yaw,Math.atan2(a.evadeX,-a.evadeZ),9,dt)
+          a.phase+=dt*8.15;a.y=this.city.land.base(x,z)+.07;a.gait=1
+          return true
+        }
+      }
+      a.clearing=false
+      if(near<1.15 || len2(a.x-car.x,a.z-car.z)<2.6)target=0
+    }
+    a.speed+=clamp(target-a.speed,-dt*9,dt*3.47)
+    a.stuck=a.speed<.24?a.stuck+dt:0
+    if (a.stuck>13 && near>26) return false
+    a.dist+=a.speed*dt
+    for(let i=0;a.dist>=a.e.len && i<10;i++){
+      const choice=a.choice||nextLink(a,walk,this.rng)
+      if(!choice) return false
+      a.choice=null
+      if(a.corner)a.corner.next=true
+      a.dist-=a.e.len
+      if (a.e===choice.e && walk) a.side*=-1
+      a.e=choice.e; a.reverse=choice.reverse
+      if(a.hire)a.service=choice
+      else if(a.bus)a.service=choice.line?choice:null
+      a.pause=0;a.gaveWay=null
+    }
+    let [u,v,targetAngle]=lanePose(a,walk)
+    if(a.hire)[u,v,targetAngle]=taxiMerge(a,u,v,targetAngle)
+    if(Math.abs(a.edgeSpace)>.01){
+      const px=u+Math.cos(targetAngle)*a.edgeSpace,pz=v+Math.sin(targetAngle)*a.edgeSpace
+      if(!this.city.collision(px,pz,a.bus?1.194:.956)){u=px;v=pz}
+    }
+    const k=1-Math.exp(-dt*(walk?5.8:8.2))
+    const step=len2(u-a.x,v-a.z)
+    const smooth=walk && step>0?Math.min(k,2.2*dt/step):k
+    let x=mix(a.x,u,smooth),z=mix(a.z,v,smooth)
+    if(!walk && car.bus && near<29){
+      const heading=turn(a.yaw,targetAngle,7.8,dt)
+      let gap=vehicleGap(car,{...a,x,z,yaw:heading})
+      const current=vehicleGap(car,a)
+      // A bus close behind can prevent a lead vehicle from recentring
+      // itself. Accelerate along its present tangent until the rear can
+      // swing clear. This also keeps its itinerary and stop cursor live.
+      if(a.bus && gap<.27 && gap<current && a.speed>0 && Math.cos(a.yaw-car.yaw)>.81 &&
+        (a.x-car.x)*nx+(a.z-car.z)*nz>3.64){
+        const tx=a.x+nx*a.speed*dt,tz=a.z+nz*a.speed*dt
+        const direct=vehicleGap(car,{...a,x:tx,z:tz})
+        if(direct>current && !this.city.collision(tx,tz,a.bus?1.115:.864)){
+          x=tx;z=tz
+          targetAngle=a.yaw;gap=direct
+        }
+      }
+      if(gap<.268 && gap<current){
+        a.dist-=a.speed*dt
+        a.braking=true
+        a.speed=0
+        return true
+      }
+    }
+    if(walk && car.bus && busHit(car,x,z,.482) && !busHit(car,a.x,a.z,.475)){
+      a.speed=0
+      return true
+    }
+    if(walk && this.hitCar(x,z,.453) && !this.hitCar(a.x,a.z,.452)){
+      a.speed=0
+      a.gait=0
+      return true
+    }
+    if(walk && this.friends?.blocks(x,z,.338)){
+      a.reverse=!a.reverse;a.dist=a.e.len-a.dist
+      a.speed=0;a.gait=0
+      return true
+    }
+    if (this.city.collision(x,z,walk?.17:.61)) {
+      if (walk) {
+        a.side*=-1
+        const [rx,rz]=lanePoint(a,true)
+        if (len2(rx-a.x,rz-a.z)>3 || this.city.collision(rx,rz,.181)) {
+          a.side*=-1
+          a.reverse=!a.reverse;a.dist=a.e.len-a.dist
+        }
+      } else {
+        const adjusted=alongCurb(this.city,a,x,z)
+        if(!adjusted)return false
+        a.x=adjusted[0];a.z=adjusted[1]
+      }
+    } else {
+      a.x=x; a.z=z
+    }
+    const previous=a.yaw
+    a.yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt)
+    if(!walk){
+      const yawRate=angle(a.yaw-previous)/Math.max(.0001,dt)
+      a.steer=damp(a.steer||0,clamp(Math.atan2(yawRate*(a.bus?5.8:2.66),Math.max(1.7,a.speed)),-.57,.57),9.2,dt)
+      a.lean=damp(a.lean||0,clamp(yawRate*a.speed*.004,-.046,.046),8,dt)
+      a.dive=damp(a.dive||0,a.braking && a.speed>.5?-.018:0,7,dt)
+      a.odometer=(a.odometer||0)+dt*a.speed
+      const turnAngle=a.corner?.change||0
+      a.signal=Math.abs(turnAngle)>.33?Math.sign(turnAngle):0
+      if(a.hire){
+        if(a.odometer<a.hire.length)a.signal=-Math.sign(a.hire.width)
+        if(a.hire.remaining<18 || a.hire.exit)a.signal=1
+      }
+    }
+    a.gait=damp(a.gait,Math.min(1,a.speed),9,dt)
+    a.phase+=a.speed*dt*cadence(a.speed)
+    a.y=(walk?this.city.stepAt(a.x,a.z):null)??this.city.land.base(a.x,a.z)+(walk?pathLevel(this.city.net,a.x,a.z)??-.094:a.hire && a.odometer<5?.034-.0032*a.odometer:.018)
+    if(!walk){
+      const h=(dx,dz)=>this.city.land.base(a.x+dx,a.z+dz)
+      a.pitch=Math.atan2(h(nx,nz)-h(-nx,-nz),2)
+      a.roll=Math.atan2(h(-nz,nx)-h(nz,-nx),2)
+      if(a.articulated)followHitch(a,this.city)
+    }
+    return true
+  }
+  step(dt,player,car,time,scooter=null) {
+    if(!this.enabled) return
+    this.onboard=this.cars.some(a=>a.carrying)
+    this.cooldown-=dt
+    if(this.cooldown<=0){this.populate(player);this.cooldown=.71}
+    this.cars=this.cars.filter(a=>this.updateAgent(a,dt,player,car,time,false,scooter))
+    this.peds=this.peds.filter(a=>this.updateAgent(a,dt,player,car,time,true,scooter))
+    this.riders.step(dt,player,car,scooter)
+    this.strollers.step(dt,player)
+  }
+}
+
+export class TrafficView {
+  constructor(renderer,people){
+    this.people=people
+    this.fleet=fleet(renderer)
+    this.r=renderer
+    this.bodies=vehiclePaints.map((col,i)=>{
+      const m=new Mesh()
+      simpleVehicle(m,col,i,true)
+      return renderer.upload(m)
+    })
+    this.surbus=new Surbus(renderer)
+    const shadow=new Mesh()
+    shadow.floor(0,.032,0,3.8,6.93,0x131014,M.shade)
+    this.blob=renderer.upload(shadow)
+  }
+  draw(items,traffic,player,time,camera) {
+    this.people.eye=camera.eye
+    if(camera.room){
+      if(traffic.enabled)for(const v of camera.room.guests){
+        if(len2(player.x-v.x,player.z-v.z)>55)continue
+        const yaw=v.yaw+.266*Math.cos(time*.54+v.phase)
+        this.people.draw(items,{...v,yaw},v.style,time+v.phase)
+      }
+      return
+    }
+    if(!traffic.enabled) return
+    const yaw=camera.yaw,nx=camera.aerial?0:Math.sin(yaw),nz=camera.aerial?0:-Math.cos(yaw)
+    for (const a of traffic.cars) {
+      const dist=len2(player.x-a.x,player.z-a.z)
+      if (dist>185 || (!camera.inside && nx*(a.x-player.x)+nz*(a.z-player.z)<-20)) continue
+      const model=pose(a.x,a.y,a.z,a.yaw,a.pitch,a.roll)
+      if(a.bus){
+        // A chase camera can end up directly above the next bus in the
+        // queue. Keep that roof out of the foreground, including when
+        // the driver looks back. Mirrors and in-cab views remain intact.
+        if(!camera.inside && !camera.aerial && player.bus){
+          const clearance=player.articulated?12.23:design(player).end
+          const d=Math.hypot(player.x-camera.eye[0],player.z-camera.eye[2])
+          const near=clearance+.84
+          let inWay=false
+          for(let t=near;t<d+1.4;t+=1.17){
+            if(busHit(a,player.x-t*nx,player.z-t*nz,.566)){inWay=true;break}
+          }
+          if(inWay)continue
+        }
+        this.surbus.draw(items,a,model,dist)
+        continue
+      }
+      if(dist<24+this.r.quality*6.8)this.fleet.draw(items,a,model,vehiclePaints[a.style])
+      else {
+        const mesh=this.bodies[a.style]
+        items.push({mesh,model,vehicle:a,cast:dist<115,tint:[1,1,1,a.braking?1:0]})
+      }
+      items.push({mesh:this.blob,model,blend:true})
+    }
+    for(const a of traffic.riders.list){
+      if(len2(player.x-a.x,player.z-a.z)>69 || nx*(a.x-player.x)+nz*(a.z-player.z)<-11)continue
+      this.people.drawScooter(items,a,a,a.style,time)
+    }
+    for (const a of traffic.peds) {
+      if (len2(player.x-a.x,player.z-a.z)>84 || nx*(a.x-player.x)+nz*(a.z-player.z)<-14) continue
+      this.people.draw(items,a,a.style,time)
+    }
+    drawStrollers(this,items,traffic,player,time,nx,nz)
+    for(const track of [traffic.city.track,traffic.city.campra]){
+      if(!track || len2(track.x-player.x,track.z-player.z)>=195)continue
+      if(traffic.training?.track===track){
+        for(const a of athletes(traffic.training)){
+          if(len2(player.x-a.x,player.z-a.z)<98 && nx*(a.x-player.x)+nz*(a.z-player.z)>-9)this.people.draw(items,a,a.style,time)
+        }
+        continue
+      }
+      for(const [lane,speed,d,style] of [[2,4,311,2],[3,4,313,3],[6,5.6,236,4],[1,3.8,253,5],[5,4.4,87,7],[7,4.7,386,6],[4,4.7,383,1]]){
+        const p=runningPosition(track,d+speed*time,lane)
+        if(len2(player.x-p.x,player.z-p.z)>109 || nx*(p.x-player.x)+nz*(p.z-player.z)<-9)continue
+        this.people.draw(items,{...p,phase:(d+time*speed)*cadence(speed),gait:1,speed},style,time)
+      }
+    }
+    for(const v of traffic.city.vendors){
+      if(len2(player.x-v.x,player.z-v.z)>54 || nx*(v.x-player.x)+nz*(v.z-player.z)<-8)continue
+      const sway=Math.cos(v.phase*6+time*.64)*.258
+      this.people.draw(items,{...v,yaw:v.yaw+sway},v.style,time+v.phase)
+    }
+  }
+}

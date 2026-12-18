@@ -1,0 +1,19 @@
+{
+  "name": "almeria-a-tu-aire",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/server.mjs",
+    "build": "node tools/build.mjs",
+    "servidor": "node tools/build.mjs --servidor",
+    "mapa": "node tools/mapa.mjs",
+    "jugar": "node tools/jugar.mjs",
+    "trayectos": "node tools/trayectos.mjs",
+    "conduccion": "node tools/conduccion.mjs",
+    "test": "node --test --experimental-test-isolation=none tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

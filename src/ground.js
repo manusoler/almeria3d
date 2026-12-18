@@ -1,0 +1,390 @@
+import { clipKerbs } from './kerb.js'
+import { trackHeight } from './cycleways.js'
+import { isPaseo } from './paseo.js'
+import { clamp, distance, len2, mix, normal, random, TAU, unit } from './math.js'
+import { M, Mesh, UP, tint } from './mesh.js'
+import { SURFACE } from './terrain.js'
+import { sidewalk } from './city.js'
+import { cyclePaint, approach, covers } from './pavement.js'
+import { laneCount } from './network.js'
+import { coastZ } from './almeria.js'
+import { heightAt } from './elevation.js'
+
+const terrainStyles=[
+  [0xbdb9ae,M.tile,6], [0xb1a78e,M.sand,8], [0x95ac66,M.grass,8], [0xf8d9a1,M.sand,6],
+  [0xe8dfce,M.tile,4], [0x68abce,M.water,3], [0x699e6c,M.grass,6], [0xbd9879,M.rock,8], [0xc4bdb9,M.tile,7],
+  [0xecebf1,M.road,8.5], [0xa29e65,M.crop,7], [0xbda991,M.dirt,6]
+]
+export function terrainMesh(city,x0,z0,size,near,mesh) {
+  const land=city.land
+  // A coarse cell spanning a sunken court would leave a visible gap at
+  // the outer wall. Retain the three-metre grid for these tiles.
+  const basement=land.basements?.some(b=>Math.abs(x0+size*.5-b.x)<size*.5+b.w+b.d && Math.abs(z0+size*.5-b.z)<size*.5+b.w+b.d)
+  const steps=near && land.ascent && x0< -550 && x0+size> -620 && z0<3 && z0+size> -58
+  const pond=land.lagoon && x0<3061 && x0+size>2973 && z0<1554 && z0+size>1425
+  const n=steps?size:near || basement || pond?size/3:size/8, step=size/n
+  const heights=new Float32Array((n+1)*(n+1))
+  const centerType=land.type(x0+size*.5,z0+size*.5)
+  const outer=x0>3260 || x0<-1650 || z0<-2700
+  const allWater=centerType===SURFACE.sea && z0>coastZ(x0)+300 && x0>0
+  if (allWater) return
+  for (let j=0;j<=n;j++) for (let i=0;i<=n;i++) {
+    const x=x0+i*step,z=z0+j*step
+    heights[j*(n+1)+i]=land.height(x,z,true)-.135
+  }
+  for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
+    const x=x0+i*step,z=z0+j*step, k=j*(n+1)+i
+    const a=heights[k], b=heights[k+1], c=heights[k+n+2],d=heights[k+n+1]
+    if (Math.max(a,b,c,d)<-.8) continue
+    let type=land.type(x+step*.5,z+step*.5)
+    if (type===SURFACE.town && (outer || Math.max(Math.abs(a-b),Math.abs(a-d))>step*.145)) type=SURFACE.rock
+    let [col,m,s]=terrainStyles[type]||terrainStyles[0]
+    if(type===SURFACE.park && x>-580 && x<-413 && z>-250 && z<-109)col=0xb3a577
+    const norm=unit([a-b+d-c,2*step,a-d+b-c])
+    mesh.quad([x,d,z+step],[x+step,c,z+step],[x+step,b,z],[x,a,z],col,m,[x/s,z/s,(x+step)/s,(z+step)/s],norm)
+  }
+}
+
+function edgePoint(e,d,lateral,land,h) {
+  const bike=e.road.hw==='cycleway'?trackHeight(e,d/e.len)+.028:0
+  if(e.cutStart || e.cutEnd)d+=lateral*mix(e.cutStart||0,e.cutEnd||0,d/e.len)
+  const x=e.a[0]+e.dx*d-e.dz*lateral,z=e.a[1]+e.dz*d+e.dx*lateral
+  return [x,land.base(x,z)+h+bike,z]
+}
+
+// Join the outside of successive kerbs. At a bend in a narrow service
+// road the widened road surface in a taxi rank may reach well past the
+// ordinary pavement. Use both kerb widths and follow the ground here too.
+function kerbBend(city,mesh,node,e,q,tiles,stone,clip){
+  const u=e.from===node?1:-1,v=q.from===node?1:-1
+  const side=Math.sign((q.dx*e.dz-q.dz*e.dx)*u*v)
+  if(!side || q.road.parking || e.road.parking || isPaseo(q.road))return
+  const profile=(link,s)=>{
+    const w=link.road.width*.5,i=s===1?1:0
+    const bay=city.parking.get(link.id)?.find(b=>b.s===s && (node===link.from?b.start<.031:b.end>link.len-.031))
+    const r=w+(bay?(bay.taxi||bay.depth||2.29):0)
+    const outer=w+Math.max(sidewalk(link.road),link.pavement?.[i]||0,(link.walkEdge?.[i]||0)+.558,link.road.cycle?.[i]?4.1:0)
+    return {w,r,outer,a:Math.atan2(link.dx*s,-link.dz*s)}
+  }
+  const a=profile(e,side*u),b=profile(q,-side*v)
+  const angle=Math.atan2(Math.sin(b.a-a.a),Math.cos(b.a-a.a))
+  if(Math.abs(angle)>2.231)return
+  const n=Math.max(1,Math.ceil(Math.abs(angle)/.233))
+  const point=(k,r,y)=>{
+    const t=k/n,j=a.a+angle*t,d=mix(a[r],b[r],t)
+    const x=node.p[0]+Math.cos(j)*d,z=node.p[1]+Math.sin(j)*d
+    return [x,city.land.base(x,z)+y,z]
+  }
+  const slab=(i,r1,h1,r2,h2,col,mat)=>{
+    const p=point(i,r1,h1),q=point(i+1,r1,h1),r=point(i+1,r2,h2),s=point(i,r2,h2)
+    const uv=[0,0,Math.hypot(p[0]-q[0],p[2]-q[2])/3.2,(a.outer-a.r)/3.2],n=h1===h2?UP:null
+    if(mat!==M.road && clip?.(p,q,r,s,col,mat,uv,n))return
+    mesh.quad(p,q,r,s,col,mat,uv,n)
+  }
+  for(let i=0;i<n;i++){
+    if(a.w<a.r || b.w<b.r)slab(i,'w',.005,'r',.005,0xebe8e3,M.road)
+    slab(i,'r',0,'r',.103,0x988f84,M.plaster)
+    slab(i,'r',.091,'outer',.091,tiles?stone:0xf7eee7,tiles?M.paving:M.tile)
+  }
+}
+
+export function roadMesh(city,parts,detail,mesh) {
+  const {land}=city
+  const white=0xe7e6d9
+  for (const {e,start,end} of parts) {
+    const {road,len,from,to}=e, w=road.width*.5
+    if(city.survey && road.hw==='pedestrian' && road.name==='Paseo Marítimo Carmen de Burgos' && e.a[0]<2348)continue
+    const bays=city.parking.get(e.id)
+    const foot=road.foot, major=road.major
+    if (!detail && w<1.5) continue
+    const track=road.hw==='track' || road.hw==='path' || (foot && road.name==='Jardines de la Hoya')
+    const walkway=foot && !track, width=sidewalk(road)+w
+    const lanes=major?laneCount(road):road.oneway?1:2
+    const hasCycle=s=>road.cycle?.[s<0?0:1]
+    const extent=s=>Math.max(width,w+(e.pavement?.[s<0?0:1]||0),w+(e.walkEdge?.[s<0?0:1]||0)+.558,w+(hasCycle(s)?4.1:0))
+    const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1))):null
+    const tiles=e.a[0]>688&&e.a[1]<1664
+    const stone=/Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
+    const h=walkway?-.052:track?-.065:0
+    const surface=track?M.dirt:walkway?M.tile:road.parking?M.road:M.street
+    const color=track?0xc6aa8a:walkway?0xebe4da:0xf8f8ff
+    const p=(d,u,dy=0)=>edgePoint(e,d,u,land,dy)
+    const steep=(e.a[0]<0 && e.a[1]<200) || e.a[0]<-1820
+    const n=Math.max(1,Math.ceil((end-start)/(steep?2.45:detail?7:17)))
+    const terrace=d=>land.pads?.cells.has(land.pads.key(e.a[0]+e.dx*d,e.a[1]+e.dz*d))
+    const adapt=(detail && !!land.heights?.mdt)||steep||terrace(start)||terrace(end)||terrace((start+end)*.5)
+    const plane=(u0,u1,d0,d1,height,col,mat,scale,ao,uv=null,depth=0)=>{
+      const a=p(d0,u0,height),b=p(d0,u1,height),c=p(d1,u1,height),d=p(d1,u0,height)
+      // A street can skirt the level terrace of a school or a car park.
+      // Split only across curved profiles. Otherwise the straight chord of
+      // e.g. a sloping pedestrian spur can break through the carriageway.
+      if(adapt && depth<5 && (Math.abs(u1-u0)>1.21 || d1-d0>1.21)){
+        const u=(u0+u1)*.5,t=(d0+d1)*.5
+        const part=(x1,x2,i1,i2)=>Math.abs(.5*(x1[1]+x2[1])-p(i1,i2,height)[1])
+        const wide=Math.abs(u1-u0)>1.21?Math.max(part(a,b,d0,u),part(c,d,d1,u)):0
+        const long=d1-d0>1.21?Math.max(part(a,d,t,u0),part(b,c,t,u1)):0
+        const limit=detail?.012:.086
+        if(Math.max(wide,long)>limit || part(a,c,t,u)>limit){
+          const lateral=wide===long?Math.abs(u1-u0)>d1-d0:wide>long
+          const du=uv&&(uv[0]+uv[2])*.5,dv=uv&&(uv[1]+uv[3])*.5
+          if(lateral){
+            const f=ao&&(ao[0]+ao[1])*.5,g=ao&&(ao[2]+ao[3])*.5
+            plane(u0,u,d0,d1,height,col,mat,scale,ao&&[ao[0],f,g,ao[3]],uv&&[uv[0],uv[1],du,uv[3]],depth+1)
+            plane(u,u1,d0,d1,height,col,mat,scale,ao&&[f,ao[1],ao[2],g],uv&&[du,uv[1],uv[2],uv[3]],depth+1)
+          }else{
+            plane(u0,u1,d0,t,height,col,mat,scale,ao,uv&&[uv[0],dv,uv[2],uv[3]],depth+1)
+            plane(u0,u1,t,d1,height,col,mat,scale,ao,uv&&[uv[0],uv[1],uv[2],dv],depth+1)
+          }
+          return
+        }
+      }
+      const normalVec=normal(a,b,d)
+      if(!uv && mat===M.street)uv=[(u0+w)*lanes/(4*w),d1/8.5,(u1+w)*lanes/(4*w),d0/8.5]
+      if(!uv && mat===M.paving)uv=[u0/3.2,d1/3.2,u1/3.2,d0/3.2]
+      if(height>.084 && mat!==M.stripe && clip?.(a,b,c,d,col,mat,uv,normalVec,scale))return
+      if (!uv) {
+        const k=mesh.n
+        for (const [j,pt] of [a,b,c,d].entries()) mesh.vertex(pt,normalVec,col,mat,pt[0]/scale,pt[2]/scale,ao?.[j])
+        mesh.index(k,k+1,k+2);mesh.index(k,k+2,k+3)
+      } else mesh.quad(a,b,c,d,col,mat,uv,normalVec,ao)
+    }
+    const plot=(lo,hi,d0,d1,y,c,m=M.stripe)=>{
+      d0=Math.max(start,d0);d1=Math.min(end,d1)
+      if (d1>.001+d0) plane(lo,hi,d0,d1,y,c,m,4)
+    }
+    if(isPaseo(road)){
+      const span=city.map.source==='local'?12.03:road.foot?w:w+3.356
+      const inner=Math.min(2.17,span)
+      for(let i=0;i<n;i++){
+        const a=mix(start,end,i/n)-.022,b=mix(start,end,(i+1)/n)+.022
+        plane(-inner,inner,a,b,.012,0xf4eee3,M.tile,3.8)
+        if(span<=inner)continue
+        for(const s of [-1,1]){
+          const side=(u,v,h,c,mat=M.tile)=>plane(s>0?u:-v,s>0?v:-u,a,b,h,c,mat,3.8)
+          side(inner,inner+.261,.015,0xbaaa92,M.marble)
+          side(inner+.26,span,.012,0xfff9ec)
+          if(detail && span>8.6){
+            side(8.325,8.558,.026,0xd3c3a9,M.marble)
+            side(8.62,8.717,.024,0xc0ad95,M.marble)
+          }
+        }
+      }
+      continue
+    }
+    for (let i=0;i<n;i++) {
+      const d0=mix(start,end,i/n), d1=mix(start,end,(i+1)/n)
+      if (!foot && !road.parking) {
+        for (let s of [-1,1]) {
+          const u0=s===1?w:-extent(s), u1=s===1?extent(s):-w
+          plane(u0,u1,d0-.035,d1+.035,-.028,0xf5ebdf,M.tile,3.8)
+        }
+      }
+      if (!detail || foot || road.parking) plane(-w,w,d0-.015,d1+.015,h,color,surface,walkway?3.5:9)
+      else {
+        const shoulder=Math.min(.92,w*.3)
+        plane(-w,-w+shoulder,d0,d1,h,color,surface,8.5,[.62,1,1,.62])
+        plane(-w+shoulder,w-shoulder,d0,d1,h,color,surface,8.5)
+        plane(w-shoulder,w,d0,d1,h,color,surface,8.5,[1,.62,.62,1])
+        for (let s of [-1,1]) {
+          const lo=Math.max(d0,from.junction?from.radius+1:0)
+          const hi=Math.min(d1,len-(to.junction?to.radius+1:0))
+          if (hi-lo<.1) continue
+          const pave=(l,r,u)=>{
+            if(r-l<.001)return
+            const a=p(l,s*u,.004), b=p(r,s*u,.004)
+            const c=p(r,s*u,.103), d=p(l,s*u,.103)
+            const uv=[0,0,(r-l)/2,.1]
+            if(!clip?.(a,b,c,d,0x988f84,M.plaster,uv))mesh.quad(a,b,c,d,0x988f84,M.plaster,uv)
+            plane(s*u,s*(u+.21),l,r,.104,0xd7cec0,M.tile,3)
+            plane(s*(u+.2),s*extent(s),l,r,.091,tiles?stone:0xf7eee7,tiles?M.paving:M.tile,3.8)
+          }
+          let cursor=lo
+          if(bays)for(const bay of bays){
+            if (bay.s!==s || bay.start>=hi || bay.end<=lo)continue
+            const l=Math.max(bay.start,lo),r=Math.min(bay.end,hi),lip=w+(bay.taxi||bay.depth||2.29)
+            pave(cursor,l,w);pave(l,r,lip)
+            plane(s*w,s*lip,l,r,.005,bay.taxi?0xebe8e3:0xcdc6c1,M.road,8)
+            if(!bay.taxi && !bay.depth)for(const t of [bay.start,bay.end]){
+              if(t<lo || t>=hi)continue
+              plot(s*(w+.04),s*(lip-.18),t-.12,t+.12,.02,0xcacbc3)
+              mesh.quad(p(t,s*w,.01),p(t,s*lip,.01),p(t,s*lip,.105),p(t,s*w,.105),0xa19788)
+            }
+            cursor=r
+          }
+          pave(cursor,hi,w)
+        }
+      }
+    }
+    if(road.parking)continue
+    if(road.hw==='cycleway'){
+      cyclePaint(mesh,e,p,plane,start,end,0,w,-.028,detail)
+      for(const s of [-1,1]){
+        for(let i=0;i<n;i++){
+          const a=mix(start,end,i/n),b=mix(start,end,(i+1)/n)
+          mesh.quad(p(a,w*s,-.028),p(b,w*s,-.028),p(b,w*s,-.345),p(a,w*s,-.345),0x997e70,M.plaster)
+        }
+      }
+    }
+    if(!foot)for(const s of [-1,1])if(hasCycle(s))
+      cyclePaint(mesh,e,p,plane,start,end,s*(w+1.414),1.074,.108,detail)
+    // Rounded caps fill the exterior wedges at bends, T-junctions and roundabouts.
+    for (const [node,d] of [[from,0],[to,len]]) {
+      if (d<start || d>end)continue
+      const links=node.edges.filter(q=>q.road.foot===foot)
+      if(!foot && links.length===2 && !node.junction){
+        const q=links[0]===e?links[1]:links[0]
+        if(detail && e.id<q.id)kerbBend(city,mesh,node,e,q,tiles,stone,clip)
+        if(Math.abs(e.dx*q.dx+e.dz*q.dz)>.9997)continue
+      }
+      if(foot && (node.axis || (links.length===2 && Math.abs(links[0].dx*links[1].dx+links[0].dz*links[1].dz)>.9997)))continue
+      if (node.edges.length>1 && node.edges.some(q=>q!==e && q.road.foot===foot &&
+          (q.road.width>road.width || (q.road.width===road.width && q.id<e.id)))) continue
+      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,-.037,M.tile,0xf6ece2],[w+.03,h+.004,surface,color]]) {
+        const [cx,cz]=node.p, count=detail?16:9
+        const base=mesh.n
+        const scale=mat===M.tile?3.8:8.5
+        const vert=(x,z)=>mesh.vertex([x,land.base(x,z)+y,z],UP,col,mat===M.street?M.road:mat,x/scale,z/scale)
+        vert(cx,cz)
+        const rings=adapt && detail?Math.max(1,Math.ceil(r/1.61)):1
+        for(let l=1;l<=rings;l++)for (let i=0;i<=count;i++) {
+          const a=TAU*i/count
+          vert(cx+Math.cos(a)*r*l/rings,cz+Math.sin(a)*r*l/rings)
+          if(!i)continue
+          const k=mesh.n-1
+          if(l===1)mesh.index(base,k,k-1)
+          else{
+            mesh.index(k-count-2,k-count-1,k)
+            mesh.index(k-count-2,k,k-1)
+          }
+        }
+      }
+    }
+    const tactile=(d0,d1)=>{
+      if(foot || !detail || w<2.66)return
+      for(const s of [-1,1])if(!hasCycle(s))
+        plane(s*(w+.3),s*(w+1.31),d0,d1,.117,0xd78e6a,M.tactile,2.1,undefined,[0,0,14,42])
+    }
+    // OSM crossing nodes are often on a seam between two short ways. Draw
+    // the whole marking once, even when it extends beyond this tile's part.
+    if(detail && e.crossings)for(const d of e.crossings){
+      if(d<start || (d>=end && end<len))continue
+      tactile(d-1.6,d+1.6)
+      const count=Math.floor(2*w/.97)
+      for(let i=0;i<count;i++){
+        const u=(i+.5-count*.5)*.97
+        plane(u-.24,u+.24,d-1.6,d+1.6,.037,white,M.stripe,4)
+      }
+    }
+    if (foot || track || (!detail && !major) || w<2.8) continue
+    const z0=from.junction?from.radius+2:0
+    const z1=len-(to.junction?to.radius+2:0)
+    if (z1-z0<2) continue
+    const stripe=(center,d0,d1,width=.116,c=white)=>plot(center-width*.5,center+width*.5,d0,d1,h+.021,c)
+    const zebra=(d0,d1)=>{
+      if(d1>=start&&d0<end)tactile(Math.max(start,d0),Math.min(end,d1))
+      const count=Math.floor(2*w/.97)
+      for (let i=0;i<count;i++) stripe((i+.5-count*.5)*.97,d0,d1,.48,white)
+    }
+    let low=z0,high=z1
+    if (detail && z1-z0>14 && (major || road.width>7) && !city.map.crossings.length) {
+      if (from.junction && from.edges.some(q=>q!==e && q.road.width>=6)) {
+        zebra(z0+.28,z0+3.45)
+        if(!e.fromSign)plot(-w+.18,road.oneway?w-.18:0,z0+4.05,z0+4.37,h+.022,white)
+        low+=4.5
+      }
+      if (to.junction && to.edges.some(q=>q!==e && q.road.width>=6)) {
+        zebra(z1-3.45,z1-.28)
+        if(!e.toSign)plot(road.oneway?-w+.18:0,w-.18,z1-4.37,z1-4.05,h+.022,white)
+        high-=4.5
+      }
+    }
+    if(detail && e.fromSign && high-low>4.65){
+      approach(mesh,e,p,start,end,-1,low+.25,w,lanes,e.fromSign)
+      low+=4.5
+    }
+    if(detail && e.toSign && high-low>4.65){
+      approach(mesh,e,p,start,end,1,high-.25,w,lanes,e.toSign)
+      high-=4.5
+    }
+    if (major) {
+      for (let i=1;i<lanes;i++) {
+        const c=-w+road.width*i/lanes
+        if (!road.oneway && lanes>=3 && i===lanes*.5) {
+          for (let d=low;d<high;d+=6) {
+            stripe(c-.125,d,Math.min(d+6,high),.095)
+            stripe(c+.125,d,Math.min(d+6,high),.095)
+          }
+        } else {
+          for (let d=low+1;d<high;d+=7.6) stripe(c,d,Math.min(d+3.55,high),.127)
+        }
+      }
+      for (let s of [-1,1]) for (let d=low;d<high;d+=7) stripe(s*(w-.38),d,Math.min(d+7,high),.115)
+      if (detail && high-low>31 && lanes>=2) {
+        const arrow=(x,d,s)=>{
+          if (d<start || d>end) return
+          const v=(u,z)=>p(d+s*z,x+u,.026)
+          mesh.tri(v(-.53,1.7),v(.53,1.7),v(0,3.2),white,M.stripe,UP)
+          mesh.quad(v(-.105,-1),v(.105,-1),v(.105,1.9),v(-.105,1.9),white,M.stripe,undefined,UP)
+        }
+        if (to.junction) arrow(w-w/lanes,high-7,1)
+        if (from.junction && !road.oneway) arrow(-w+w/lanes,low+7,-1)
+      }
+    } else if (road.width>6.2 && !road.oneway) {
+      for (let d=low+1;d<high;d+=6.5) stripe(0,d,Math.min(d+2.35,high),.11)
+    }
+    if(detail)covers(mesh,e,p,start,end,w,low,high)
+  }
+}
+
+export function landscape(land) {
+  const m=new Mesh(8192), sea=new Mesh()
+  // Separate rings keep the mountain ridges behind the dense city even from the hilltop.
+  const rng=random(842)
+  const hill=(x,z)=>{
+    if(land?.heights)return heightAt(land.heights,x,z)-4
+    const west=clamp((-x-2200)/1000,0,1)
+    const north=clamp((-z-3100)/2400,0,1)
+    const n=Math.sin(.004*x+.002*z)*.17+Math.sin(.009*z+.006*x)*.09+Math.cos(.001*x-.0011*z)*.18+
+      Math.cos(.036*x-.029*z)*.044+Math.sin(.017*x+.013*z)*.057
+    const ridge=(241*west+655*north)*(1+n)
+    return (ridge+14*rng()-13)*clamp((3200-z)/1310,0,1)
+  }
+  const ridge=(x,z,dx,dz,w,h,nx,nz)=>{
+    const v=[]
+    for(let i=0;i<=nz;i++){
+      const row=[]
+      for(let j=0;j<=nx;j++){
+        const a=x+dx*j/nx+w*i/nz,b=z+dz*j/nx+h*i/nz
+        row.push([a,hill(a,b)*Math.min(1,i*.45)-16*(i===0),b])
+      }
+      v.push(row)
+    }
+    for(let i=1;i<=nz;i++) for(let j=1;j<=nx;j++){
+      const a=v[i-1][j-1],b=v[i-1][j],c=v[i][j],d=v[i][j-1]
+      const color=0x9f846e
+      for (const tri of [[a,b,d],[b,c,d]]) {
+        let n=normal(...tri)
+        if (n[1]<0) n=n.map(q=>-q)
+        const k=m.n
+        for (const pt of tri) m.vertex(pt,n,color,M.cliff,(pt[0]+pt[2])*.044,pt[1]*.031)
+        m.index(k,k+1,k+2)
+      }
+    }
+    // Close the sides at sea level. They are visible from oblique views along the beach.
+    for (const j of [0,nx])for(let i=1;i<=nz;i++){
+      const a=v[i-1][j],b=v[i][j]
+      m.quad([a[0],-80,a[2]],[b[0],-80,b[2]],b,a,0x806950,M.cliff)
+    }
+  }
+  if(land?.heights){
+    ridge(-3560,-12800,0,16900,-9100,0,187,86)
+    ridge(-4300,-4760,13400,0,0,-8040,143,79)
+    ridge(7520,-13000,0,17000,7600,0,187,74)
+  }else{
+    ridge(-2770,-6000,0,8190,-4200,1600,116,43)
+    ridge(-4100,-3690,14500,0,-1030,-5200,144,36)
+    ridge(7900,-5500,0,7460,3300,0,82,13)
+  }
+  sea.floor(1250,0,4100,24000,17300,0xffffff,M.sea)
+  return [m,sea]
+}

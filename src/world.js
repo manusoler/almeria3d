@@ -1,0 +1,299 @@
+import { azanaStreet } from './azana.js'
+import { addCycleParking, parkedRides } from './aparcabicis.js'
+import { stopEntrances } from './arrivals.js'
+import { addBays, addTaxiRanks, ParkedCars } from './parking.js'
+import { Fairground } from './feria.js'
+import { drawWasher } from './tunnel.js'
+import { drawGates } from './parking-gates.js'
+import { drawDucks } from './andarax.js'
+import { drawWheel } from './wheel.js'
+import { along, clamp, len2, offset, pose, TAU } from './math.js'
+import { extents, Occlusion } from './occlusion.js'
+import { Mesh, M } from './mesh.js'
+import { landscape, roadMesh, terrainMesh } from './ground.js'
+import { linkPortals } from './portales.js'
+import { drawBuilding } from './buildings.js'
+import { drawProp } from './props.js'
+import { clearEntrances } from './plots.js'
+import { addLandmarks } from './landmarks.js'
+import { Horizon } from './horizon.js'
+import { coastalMesh } from './coast.js'
+import { scrub, riverBanks } from './nature.js'
+import { indexRail, railMesh } from './rail.js'
+
+const SIZE=96
+const key=(x,z)=>x+z*65536
+
+export class World {
+  constructor(city,renderer) {
+    this.city=city
+    this.renderer=renderer
+    this.occlusion=new Occlusion(city.land)
+    this.tiles=new Map()
+    this.cache=new Map()
+    this.reflectionTiles=new Map()
+    this.frame=0
+    this.bytes=0
+    this.background=landscape(city.land).map(m=>({mesh:renderer.upload(m)}))
+    this.landmarks=[]
+    this.hands=[]
+    addLandmarks(this)
+    this.fair=new Fairground(this)
+    city.land.grades.finish(city.land)
+    renderer.beacons=city.beacons
+    city.restoreBuildings()
+    linkPortals(city)
+    if(city.survey)azanaStreet(this)
+    addTaxiRanks(city)
+    stopEntrances(city)
+    clearEntrances(city)
+    addBays(city)
+    addCycleParking(city)
+    this.cars=new ParkedCars(renderer,city)
+    this.horizon=new Horizon(city,renderer)
+    for (const e of city.net.edges) {
+      const n=Math.ceil(e.len/64)
+      for (let i=0;i<n;i++) {
+        const p=along(e.a,e.b,(i+.5)/n)
+        this.tile(...p).parts.push({e,start:i*e.len/n,end:(i+1)*e.len/n})
+      }
+    }
+    for (const b of city.buildings) this.tile(b.cx,b.cz).blocks.push(b)
+    for (const o of city.streetProps) this.tile(o.x,o.z).props.push(o)
+    for (const edge of city.land.shore.pieces)this.tile(edge.x,edge.z).coast.push(edge)
+    indexRail(this,city.map.rail)
+    this.solid=new Mesh(8192)
+    this.shade=new Mesh(256)
+    if(renderer.supportProbe){
+      renderer.neighborhood=(x,z)=>this.reflected(x,z)
+      renderer.lightSources=(x,z)=>this.lamps(x,z)
+      renderer.lastProbe=null
+    }
+  }
+  clock(x,y,z,depth,yaw,radius){
+    const [u,v]=offset([x,z],0,depth,yaw)
+    for(const minute of [true,false]){
+      const m=new Mesh(32)
+      m.tube([0,-radius*.107,0],[0,radius*(minute?.851:.598),0],radius*.057,radius*.031,0x1d2324,M.metal,6)
+      this.hands.push({mesh:this.renderer.upload(m),x:u,y,z:v,yaw,minute})
+    }
+  }
+  lamps(x,z){
+    if(this.cachedLights && len2(x-this.cachedLights.x,z-this.cachedLights.z)<23)return this.cachedLights.lamps
+    const lamps=[]
+    for (const p of this.city.features.near(x,z,178)){
+      if(p.type!=='lamp')continue
+      const tall=p.height>6,r=tall?1.61:0
+      const y=this.city.land.base(p.x,p.z)+p.height+(tall?.29:-.16)
+      lamps.push([p.x+Math.sin(p.yaw)*r,y,p.z-Math.cos(p.yaw)*r,tall?1.1:.76])
+    }
+    this.cachedLights={x,z,lamps}
+    return lamps
+  }
+  tile(x,z) {
+    const k=key(Math.floor(x/SIZE),Math.floor(z/SIZE))
+    let obj=this.tiles.get(k)
+    if (!obj) this.tiles.set(k,obj={parts:[],blocks:[],props:[],coast:[],rail:[]})
+    return obj
+  }
+  attachLandmark(x,z,solid,radius=120,distance=1650,light=.62,reflect=true,blend=false) {
+    if(!solid.count)return
+    // The alpha byte is otherwise unused on this opaque pass. It carries the
+    // architectural spotlight strength without adding another mesh attribute.
+    if(light)for(let i=19;i<solid.n*28;i+=28)solid.bytes[i]=Math.round(255*(1-light))
+    const box=extents(solid)
+    const entry={x,z,radius,distance,reflect,blend,box,mesh:this.renderer.upload(solid)}
+    this.landmarks.push(entry)
+    return entry
+  }
+  build(tx,tz,lod) {
+    const k=key(tx,tz)
+    const tile=this.tiles.get(k)
+    const m=this.solid, shadow=this.shade, detail=lod===2
+    const parked=[]
+    m.clear(); shadow.clear()
+    terrainMesh(this.city,tx*SIZE,tz*SIZE,SIZE,detail,m)
+    scrub(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
+    riverBanks(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
+    if (tile) {
+      if(tile.coast.length)coastalMesh(this.city,tile.coast,lod,m)
+      if(tile.rail.length)railMesh(this.city,tile.rail,lod,m)
+      roadMesh(this.city,tile.parts,detail,m)
+      for(const b of tile.blocks) drawBuilding(m,b,this.city,detail)
+      if (lod) for(const p of tile.props){
+        if(p.type==='parked')parked.push(this.cars.instance(p,shadow,detail))
+        else drawProp(m,shadow,this.city,p,detail)
+      }
+    }
+    const mesh=m.count?this.renderer.upload(m):null
+    const shade=shadow.count?this.renderer.upload(shadow):null
+    const bytes=(mesh?.bytes||0)+(shade?.bytes||0)
+    this.evict(k)
+    const block={mesh,box:mesh?extents(m):null,shade,parked,bytes,lod,used:this.frame}
+    this.bytes+=bytes
+    this.cache.set(k,block)
+    return block
+  }
+  evict(k) {
+    const block=this.cache.get(k)
+    if (!block) return
+    this.renderer.free(block.mesh)
+    this.renderer.free(block.shade)
+    this.bytes-=block.bytes
+    this.cache.delete(k)
+  }
+  dispose() {
+    for (const k of this.cache.keys()) this.evict(k)
+    for (const obj of this.background.concat(this.landmarks,this.hands)) this.renderer.free(obj.mesh)
+    this.fair.dispose()
+    this.cars.dispose()
+    if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
+    if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
+    if(this.boom)this.renderer.free(this.boom)
+    if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
+    if(this.wheel)for(const obj of [this.wheel.rim,...this.wheel.cars])this.renderer.free(obj.mesh)
+    for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)
+    this.reflectionTiles.clear()
+    this.local=null
+    if(this.city.rooms)for(const room of this.city.rooms.values())if(room.handle)
+      for(const obj of room.handle)this.renderer.free(obj.mesh)
+    this.horizon.clear()
+  }
+  // A separate low-detail neighbourhood also covers what is behind the car.
+  // Retain overlapping sectors for the paint reflections and rear-view mirror.
+  reflected(x,z){
+    if(this.local && len2(x-this.local.x,z-this.local.z)<12)return this.local.objects
+    const city=this.city,mesh=this.solid,shadow=this.shade
+    const cx=Math.floor(x/SIZE),cz=Math.floor(z/SIZE)
+    const objects=[]
+    for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
+      if(len2((i+.5)*SIZE-x,(j+.5)*SIZE-z)>164)continue
+      const k=key(i,j),saved=this.reflectionTiles.get(k)
+      if(saved){objects.push(saved);continue}
+      mesh.clear();shadow.clear()
+      terrainMesh(city,i*SIZE,j*SIZE,SIZE,false,mesh)
+      const tile=this.tiles.get(k)
+      if(tile){
+        roadMesh(city,tile.parts,false,mesh)
+        for(const b of tile.blocks)drawBuilding(mesh,b,city,false)
+        for(const p of tile.props)drawProp(mesh,shadow,city,p,false)
+      }
+      if(mesh.count) {
+        const obj={i,j,box:extents(mesh),mesh:this.renderer.upload(mesh)}
+        this.reflectionTiles.set(k,obj)
+        objects.push(obj)
+      }
+    }
+    for(const [k,obj] of this.reflectionTiles) {
+      if(Math.abs(obj.i-cx)>2 || Math.abs(obj.j-cz)>2){
+        this.renderer.free(obj.mesh)
+        this.reflectionTiles.delete(k)
+      }
+    }
+    for (const o of this.landmarks){
+      if(o.reflect && len2(o.x-x,o.z-z)<o.radius+55)objects.push(o)
+    }
+    this.local={x,z,objects}
+    return objects
+  }
+  visible(camera,ms=6) {
+    if(camera.room){
+      this.pending=0
+      this.renderer.hall=camera.room
+      return camera.room.upload(this.renderer)
+    }
+    const list=this.background.slice(), {eye,target,fov}=camera
+    this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
+    const {far,near}=this.renderer.profile
+    const dx=target[0]-eye[0], dz=target[2]-eye[2], d=len2(dx,dz)||1
+    const aspect=this.renderer.width/this.renderer.height
+    const tangent=Math.tan(fov/2)*aspect
+    let cutoff=Math.cos(Math.atan(tangent)+.14),range=far
+    const focusRadius=camera.aerial?Math.min(far+73,316):0
+    if(camera.aerial){
+      // At a steep down angle the bottom two corners of the frustum can
+      // actually be behind the eye. All four quadrants can be in view.
+      // Keep the ground under the aim point detailed even if the radius
+      // extends beyond the street-level streaming distance on a phone.
+      range=Math.max(far,d+focusRadius)
+      const dip=Math.atan2(eye[1]-target[1],d),h=Math.tan(fov/2)
+      const bottom=Math.cos(dip)-h*Math.sin(dip)
+      cutoff=bottom>0?Math.cos(Math.atan2(tangent,bottom)+.156):-1
+      const up=Math.sin(dip)-h*Math.cos(dip)
+      if(up>.233){
+        const width=Math.hypot(Math.cos(dip)+h*Math.sin(dip),tangent)
+        range=Math.min(range,Math.max(92,(camera.altitude+51)*width/up))
+      }
+    }
+    const start=performance.now()
+    const column=Math.floor(eye[0]/SIZE),row=Math.floor(eye[2]/SIZE)
+    this.occlusion.start(eye)
+    this.frame++
+    const count=Math.ceil(range/SIZE)+1
+    const requests=[]
+    for (let i=-count;i<=count;i++) for (let j=-count;j<=count;j++) {
+      const x=column+i,z=row+j
+      const u=(x+.5)*SIZE-eye[0],v=(z+.5)*SIZE-eye[2]
+      const dist=len2(u,v)
+      if (dist>range+73) continue
+      const fwd=(u*dx+v*dz)/d
+      const behind=fwd<dist*cutoff-113
+      if (behind && dist>160) continue
+      const k=key(x,z), old=this.cache.get(k)
+      // Hysteresis prevents rebuilding the same tile repeatedly at a detail boundary.
+      const fromAim=camera.aerial?len2(u-dx,v-dz):dist
+      if(camera.aerial && dist>far+73 && fromAim>focusRadius+73)continue
+      const scale=camera.aerial?Math.min(dist,fromAim)+camera.altitude*.54:dist
+      const middle=camera.aerial?Math.min(dist,fromAim):dist
+      const lod=scale<near+(old?.lod===2?40:0)?2:middle<near+142+(old?.lod===1?52:0)?1:0
+      requests.push({x,z,dist,lod,old,behind,priority:middle})
+    }
+    requests.sort((a,b)=>a.priority-b.priority)
+    let built=0
+    this.pending=0
+    for (const {x,z,dist,lod,old,behind} of requests) {
+      let block=old
+      if (!old || old.lod!==lod) {
+        if (built===0 || dist<112 || performance.now()-start<ms) {
+          block=this.build(x,z,lod)
+          built++
+        } else this.pending++
+      }
+      if (!block) continue
+      block.used=this.frame
+      if (block.mesh) {
+        list.push({mesh:block.mesh,box:block.box,far:camera.aerial?Math.max(far,camera.radius+365):undefined,cast:camera.aerial?len2(target[0]-(x+.5)*SIZE,target[2]-(z+.5)*SIZE)<233:dist<166,hidden:behind})
+        if(!behind && dist<160) {
+          const tile=this.tiles.get(key(x,z))
+          if(tile)this.occlusion.blockers(tile.blocks)
+        }
+      }
+      if (block.parked.length)this.cars.draw(list,block.parked,eye,dx/d,dz/d,cutoff,camera.aerial?target:null)
+      if (block.shade && !behind) list.push({mesh:block.shade,blend:true})
+    }
+    for(const obj of this.landmarks) {
+      const dist=len2(obj.x-eye[0],obj.z-eye[2])
+      const behind=((obj.x-eye[0])*dx+(obj.z-eye[2])*dz)/d<dist*cutoff-obj.radius*1.52
+      const cast=camera.aerial?len2(obj.x-target[0],obj.z-target[2])<obj.radius+162:dist<obj.radius+100
+      // The bowl of an open stadium remains visible through the roof
+      // when looking down from a hill, the Ferris wheel or a camera.
+      const reach=obj.overhead && eye[1]>obj.box[1]+obj.box[4]+2?obj.overhead:obj.distance
+      if (dist<reach && (cast || !behind)) list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
+    }
+    if(!camera.aerial || range>=far*.78)this.pending+=this.horizon.append(list,eye,dx/d,dz/d,cutoff,far,ms===Infinity?Infinity:Math.max(.67,ms*.15))
+    this.occlusion.filter(list)
+    this.fair.draw(list,camera,dx/d,dz/d,cutoff)
+    parkedRides(this,list,camera)
+    if(this.washer)drawWasher(this,list,camera)
+    if(this.boom)drawGates(this,list,camera)
+    if(this.ducks)drawDucks(this.ducks,list,camera)
+    if(this.wheel)drawWheel(this.wheel,list,camera)
+    for(const h of this.hands)if(len2(h.x-eye[0],h.z-eye[2])<228){
+      const theta=-(camera.hour??17+10/60)*TAU/(h.minute?1:12)
+      list.push({mesh:h.mesh,model:pose(h.x,h.y,h.z,h.yaw,0,theta),far:250})
+    }
+    const limit=this.renderer.quality===0?62:154
+    for (const [k,v] of this.cache) if (this.frame-v.used>240 || (this.bytes>limit*1048576 && v.used!==this.frame)) this.evict(k)
+    return list
+  }
+}

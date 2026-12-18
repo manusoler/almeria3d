@@ -1,0 +1,729 @@
+import { localMarkers, localMatches, shopAccess } from './map-fronts.js'
+import { lineTrace, requestLater, ridingLine } from './platforms.js'
+import { paintBusLine, upcoming, lineMatches, stopMarkers, busSymbol, setServiceMenu } from './map-transit.js'
+import { shore as lake,island,bridge } from './lago-plan.js'
+import { paintSports, venueAt } from './map-sports.js'
+import { otherViews } from './arrivals.js'
+import { markerAt, orderedPlaces, visiblePlaces } from './map-places.js'
+import { tours, stopName, itinerary, stopsFor } from './tours.js'
+import { clamp, distance, heading, len2, mix } from './math.js'
+import { EXTENT } from './geo.js'
+import { drawAerial } from './aerial.js'
+import { terms, landmarksFor, tip } from './search.js'
+import { cablePath, districts, places, quays, destination } from './almeria.js'
+import { asDistance, at } from './simulation.js'
+
+export const icon=(name,size=21)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-'+name+'"></use></svg>'
+const accent='#ffca55', main='#f2ebd6', sea='#23647a'
+const palette={park:'#3a6154',sand:'#aa966d',plaza:'#605e56',water:sea,pitch:'#477860',rock:'#454139',parking:'#43484d',fields:'#454c3e',river:'#695f4a'}
+
+function setup(canvas,w,h){
+  const scale=Math.min(2,window.devicePixelRatio || 1)
+  if (canvas.width!==Math.round(w*scale) || canvas.height!==Math.round(h*scale)) {
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
+  }
+  const g=canvas.getContext('2d')
+  g.setTransform(scale,0,0,scale,0,0)
+  g.clearRect(0,0,w,h)
+  return g
+}
+function line(g,points){
+  if (!points.length) return
+  g.moveTo(...points[0])
+  for(let i=1;i<points.length;i++)g.lineTo(...points[i])
+}
+function polygon(g,p,fill) {
+  g.fillStyle=fill;g.beginPath();line(g,p);g.closePath();g.fill()
+}
+function circle(g,x,y,r,c) {
+  g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
+}
+function arrow(g,x,y,angle,size) {
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(size,size)
+  g.shadowColor='#08171c';g.shadowBlur=6
+  g.beginPath();g.moveTo(0,-1.06);g.lineTo(.71,.81);g.lineTo(0,.52);g.lineTo(-.71,.81);g.closePath()
+  g.lineJoin='round';g.lineWidth=.2;g.strokeStyle='#111f24';g.stroke()
+  g.fillStyle=accent;g.fill()
+  g.restore()
+}
+function pin(g,x,y,selected){
+  g.save();g.translate(x,y);g.fillStyle=selected?accent:'#fc805c'
+  g.beginPath();g.moveTo(0,1);g.bezierCurveTo(0,1,-10,-10,-10,-16)
+  g.arc(0,-16,10,Math.PI,0);g.bezierCurveTo(10,-10,0,1,0,1);g.fill()
+  circle(g,0,-16,4,'#10232e');g.restore()
+}
+function label(g,s,x,y,font,color='#fff') {
+  g.font=font;g.textAlign='center';g.textBaseline='middle'
+  g.lineWidth=3.5;g.strokeStyle='#152228bd';g.lineJoin='round';g.strokeText(s,x,y)
+  g.fillStyle=color;g.fillText(s,x,y)
+}
+
+// The old quarter fits into a few pixels at city scale. Offset only the
+// labels that would hide the position arrow or another numbered stop.
+export function routeBadges(labels,xy,player,w,h){
+  const marks=[]
+  for(const {p,n} of labels){
+    const [x,y]=xy(p)
+    if(x<-35||y<-35||x>w+35||y>h+35)continue
+    let best=Infinity,chosen
+    for(const r of [0,32,49,66])for(let i=0;i<(r?16:1);i++){
+      const u=x+r*Math.cos(i*Math.PI/8),v=y+r*Math.sin(i*Math.PI/8)
+      let cost=r
+      if(Math.min(u,v,w-u,h-v)<15)cost+=250
+      if(len2(u-player[0],v-player[1])<31)cost+=300
+      if(u>w-72 && Math.abs(v-h*(w<=750?.43:.5))<109)cost+=175
+      for(const mark of marks)if(len2(mark.u-u,mark.v-v)<28)cost+=390
+      for(const other of labels)if(other.n!==n){
+        const q=xy(other.p)
+        const d=len2(q[0]-u,q[1]-v)
+        if(r && d<20)cost+=31
+      }
+      if(cost<best){best=cost;chosen={u,v,x,y,n}}
+      if(!cost)break
+    }
+    marks.push(chosen)
+  }
+  return marks
+}
+
+export class Atlas {
+  constructor(city) {
+    this.city=city
+    this.paths={main:new Path2D(),normal:new Path2D(),foot:new Path2D()}
+    this.shore=new Path2D()
+    line(this.shore,city.land.coast.points);this.shore.closePath()
+    this.areas=Object.create(null)
+    for(const a of city.map.areas){
+      if(a.kind==='pitch' && city.map.source==='local' && city.pitches.some(f=>f.track &&
+        a.points.every(([x,z])=>Math.abs(x-f.x)<78 && Math.abs(z-f.z)<106)))continue
+      const path=(this.areas[a.kind]??=new Path2D())
+      line(path,a.points);path.closePath()
+    }
+    for(const points of city.land.channel.outlines){
+      const path=(this.areas.river??=new Path2D())
+      line(path,points);path.closePath()
+    }
+    line(this.paths.foot,cablePath)
+    for (const e of city.net.edges) {
+      const path=this.paths[e.road.foot?'foot':e.road.major?'main':'normal']
+      path.moveTo(...e.a);path.lineTo(...e.b)
+    }
+    this.names=city.net.streets
+  }
+  paint(g,w,h,center,scale,yaw,sim,mini=false,selected=null,preview=null,visited=false,busLayer=false,localLayer=null) {
+    const [x,z]=center, css=Math.cos(yaw), sn=Math.sin(yaw)
+    const xy=p=>[(p[0]-x)*scale*css+(p[1]-z)*scale*sn+w*.5,(p[1]-z)*scale*css-(p[0]-x)*scale*sn+h*.5]
+    const range=Math.hypot(w,h)/scale*.5
+    g.fillStyle=mini?'#293440':'#242e36';g.fillRect(0,0,w,h)
+    g.save()
+    g.translate(w*.5,h*.5);g.scale(scale,scale);g.rotate(-yaw);g.translate(-x,-z)
+    g.fillStyle=sea;g.fill(this.shore)
+    if(this.city.land.coast.coarse)for(const p of quays)polygon(g,p,'#47535b')
+    for(const [kind,path] of Object.entries(this.areas)) {g.fillStyle=palette[kind]||'#585553';g.fill(path)}
+    if(this.city.land.lagoon && Math.abs(x-3016)<range+110 && Math.abs(z-1490)<range+110){
+      polygon(g,lake,sea)
+      polygon(g,island,palette.plaza)
+      g.save();g.translate(bridge.x,bridge.z);g.rotate(bridge.a)
+      g.fillStyle='#be966a';g.fillRect(-11,-1.62,22,3.24);g.restore()
+    }
+    if (!mini) {
+      g.strokeStyle='#c3f6ff0b'
+      g.lineWidth=1/scale
+      const step=scale>.39?100:500
+      g.beginPath()
+      for(let xx=Math.floor((x-range)/step)*step;xx<x+range;xx+=step){ g.moveTo(xx,z-range);g.lineTo(xx,z+range) }
+      for(let zz=Math.floor((z-range)/step)*step;zz<z+range;zz+=step){g.moveTo(x-range,zz);g.lineTo(x+range,zz)}
+      g.stroke()
+    }
+    const ortho=!mini && this.showAerial && this.aerial
+    if(ortho)drawAerial(g,this.aerial,x,z,range)
+    if (!ortho && (mini || scale>.38) && range<2500) {
+      g.fillStyle=mini?'#53606c':'#42515c'
+      g.beginPath()
+      for(const b of this.city.blocks.near(x,z,range)){
+        line(g,b.points); g.closePath()
+        if(b.holes)for(const ring of b.holes){line(g,ring);g.closePath()}
+      }
+      g.fill()
+    }
+    g.lineJoin='round';g.lineCap='round'
+    if(!ortho)paintSports(g,this.city,x,z,range,scale)
+    if (mini) {
+      const groups=[[],[],[]]
+      for(const e of this.city.net.grid.near(x,z,range))groups[e.road.foot?0:e.road.major?2:1].push(e)
+      for(let i=0;i<groups.length;i++){
+        g.beginPath()
+        for (const e of groups[i]) {g.moveTo(...e.a);g.lineTo(...e.b)}
+        g.lineWidth=[1.6,4.7,7.7][i]/scale;g.strokeStyle=['#a3b1b886','#c6cecb','#f1e8ce'][i]
+        g.stroke()
+      }
+    } else if(!ortho || this.city.map.source!=='local') {
+      if(ortho)g.globalAlpha=.31
+      for(const k of ['foot','normal','main']) {
+        if (k==='foot' && scale<.22)continue
+        g.lineWidth=k==='main'?Math.max(1.38/scale,8):k==='normal'?Math.max(.69/scale,4.15):Math.max(.55/scale,1.56)
+        g.strokeStyle=k==='main'?main:k==='foot'?'#667480':scale>.19?'#aab5bc':'#708189'
+        g.stroke(this.paths[k])
+      }
+      g.globalAlpha=1
+    }
+    const paintStreet=(entries,color,width)=>{
+      g.beginPath()
+      for (const name of entries){
+        const street=this.city.net.names.get(name)
+        if(!street)continue
+        for(const e of street.edges){g.moveTo(...e.a);g.lineTo(...e.b)}
+      }
+      g.strokeStyle=color;g.lineWidth=width/scale;g.stroke()
+    }
+    if(visited && !mini)paintStreet(sim.visited,'#40d7b7',4)
+    if(selected?.edges)paintStreet([selected.name],'#fff4bf',8.4)
+    const transit=selected?.departure||ridingLine(sim.passenger)
+    if(transit)paintBusLine(g,scale,transit,mini,sim.passenger?.alight)
+    const route=selected && !selected.reach?preview:sim.route
+    if (route) {
+      const legs=route.legs||[route]
+      g.beginPath()
+      for(const leg of legs){
+        if(!route.legs)g.moveTo(sim.player.x,sim.player.z)
+        else g.moveTo(...leg.points[0])
+        for(let i=Math.min(leg.cursor+1,leg.points.length-1);i<leg.points.length;i++)g.lineTo(...leg.points[i])
+      }
+      g.strokeStyle='#573f24';g.lineWidth=(mini?7:8)/scale;g.stroke()
+      g.strokeStyle=accent;g.lineWidth=(mini?4.7:5.1)/scale;g.stroke()
+    }
+    g.restore()
+    let hits
+    if (!mini) {
+      const boxes=[]
+      const player=xy(at(sim.player))
+      boxes.push([...player,33,33])
+      const end=selected||sim.goal
+      if(end)boxes.push([...xy(destination(end,sim.drive)),23,38])
+      if(route?.labels)for(const m of routeBadges(route.labels,xy,player,w,h))boxes.push([m.u,m.v,26,26])
+      const free=(x0,y0,ww,hh)=>{
+        if(boxes.some(([u,v,a,b])=>Math.abs(x0-u)<(a+ww)*.5+7 && Math.abs(y0-v)<(b+hh)*.5+4))return false
+        boxes.push([x0,y0,ww,hh]);return true
+      }
+      const marks=stopMarkers(sim,xy,w,h,scale,selected,busLayer)
+      const other=visiblePlaces(sim,xy,w,h,scale,selected)
+      hits=marks.concat(other.filter(q=>!marks.some(s=>len2(q.u-s.u,q.v-s.v)<17)))
+      if(localLayer==='friends'){
+        for(const item of sim.friends.list){
+          const [u,v]=xy(item.p)
+          if(u<0 || v<0 || u>w || v>h)continue
+          hits=hits.filter(q=>(q.u-u)**2+(q.v-v)**2>21**2)
+          hits.unshift({u,v,item,text:item.name})
+        }
+      }else localMarkers(this.city,xy,hits,w,h,scale,localLayer,selected)
+      for(const {item,u,v} of hits){
+        if(item.friend){
+          boxes.push([u,v,21,21])
+          circle(g,u,v,10,'#14212b')
+          const hue=sim.friends.met.has(item.friend)?'#78e5bc':accent
+          circle(g,u,v-2.6,2.52,hue)
+          g.fillStyle=hue;g.beginPath();g.arc(u,v+4,4.7,Math.PI,0);g.fill()
+          continue
+        }
+        if(item.premise || item.dock!=null){
+          boxes.push([u,v,10,10])
+          circle(g,u,v,5.1,'#15222d')
+          circle(g,u,v,3.4,item.dock!=null?'#ff8e69':item.door?'#c6c7f7':'#6be4bd')
+          continue
+        }
+        if(item.platform || item.reach){
+          boxes.push([u,v,19,19])
+          busSymbol(g,u,v,(item.reach && item.reach===sim.passenger?.alight) ||
+            item.platform && item.platform===selected?.platform)
+          continue
+        }
+        boxes.push([u,v,11,10])
+        circle(g,u,v,6.6,'#16262d')
+        circle(g,u,v,4.45,sim.found.has(item.id)?'#60dbc0':accent)
+      }
+      const names=new Set()
+      for(const hit of hits){
+        const {u,v,text}=hit
+        if(!text)continue
+        const font='bold 12px Arial'
+        g.font=font
+        const width=g.measureText(text).width+2
+        for(const [a,b] of [[u,v-20],[u,v+20],[u+width/2+15,v],[u-width/2-15,v]]){
+          if(a<width*.5+4 || a>w-width*.5-4 || b<9 || b>h-9)continue
+          if(!free(a,b,width,18))continue
+          label(g,text,a,b,font)
+          names.add(text.toUpperCase())
+          hit.box=[a,b,width,18]
+          break
+        }
+      }
+      if(scale<.7)for(const [name,X,Z] of districts){
+        const [u,v]=xy([X,Z])
+        if(u<0||v<0||u>w||v>h || names.has(name.toUpperCase()))continue
+        if(free(u,v,name.length*8,18)) label(g,name.toUpperCase(),u,v,'bold 12px Arial','#c8d8e6')
+      }
+      if (scale>.24) {
+        const font=scale>1.3?'bold 13px Arial':'bold 11px Arial'
+        for(const item of this.names){
+          if (item.len*scale<96 || names.has(item.name.toUpperCase())) continue
+          const [u,v]=xy(item.p)
+          if (u<0 || v<0 || u>w || v>h) continue
+          let a=Math.atan2(item.edge.dz,item.edge.dx)
+          if (Math.cos(a)<0) a+=Math.PI
+          const fw=item.name.length*6.3
+          if (!free(u,v,fw*Math.abs(Math.cos(a))+16,fw*Math.abs(Math.sin(a))+14))continue
+          g.save();g.translate(u,v);g.rotate(a)
+          label(g,item.name,0,0,font)
+          g.restore()
+        }
+      }
+    } else {
+      for (const p of places) {
+        const [u,v]=xy(p.p)
+        if (len2(u-w*.5,v-h*.5)>w*.45)continue
+        circle(g,u,v,4,'#19252e')
+        circle(g,u,v,2.7,sim.found.has(p.id)?'#67e1be':accent)
+      }
+    }
+    if(!sim.drive){
+      const [u,v]=xy(at(sim.car))
+      g.save();g.translate(u,v);g.rotate(sim.car.yaw-yaw)
+      g.strokeStyle='#142329';g.lineWidth=4
+      g.fillStyle='#fbfcfb';g.strokeRect(-4,-7,8,14);g.fillRect(-4,-7,8,14)
+      g.fillStyle='#536571';g.fillRect(-3,-4,6,6)
+      g.restore()
+    }
+    if(sim.goal && !selected) pin(g,...xy(destination(sim.goal,sim.drive)),false)
+    if(route?.labels){
+      const marks=routeBadges(route.labels,xy,xy(at(sim.player)),w,h)
+      for(const {u,v,x,y} of marks)if(u!==x || v!==y){
+        g.beginPath();g.moveTo(x,y);g.lineTo(u,v)
+        g.strokeStyle='#10232e';g.lineWidth=5;g.stroke()
+        g.strokeStyle=accent;g.lineWidth=2;g.stroke()
+      }
+      for(const {u,v,n} of marks){
+        circle(g,u,v,13,'#10232e')
+        circle(g,u,v,10.5,accent)
+        g.font='bold 13px Arial';g.textAlign='center';g.textBaseline='middle'
+        g.fillStyle='#192532';g.fillText(String(n),u,v+.5)
+      }
+    }else if(selected) pin(g,...xy(destination(selected,sim.drive)),true)
+    const [ax,ay]=xy(at(sim.player))
+    if(!mini) circle(g,ax,ay,23,'#ffc55449')
+    arrow(g,ax,ay,(sim.drive||sim.passenger||sim.scooter?sim.player.yaw:sim.camera.yaw)-yaw,mini?12.4:15.7)
+    if (mini) {
+      const x0=w/2-Math.sin(yaw)*(w/2-12),y0=h/2-Math.cos(yaw)*(h/2-12)
+      circle(g,x0,y0,9,'#101c22ed')
+      label(g,'N',x0,y0+.3,'bold 11px Arial')
+    }
+    return hits
+  }
+  mini(canvas,sim) {
+    const size=canvas.clientWidth
+    if(!size) return
+    if(sim.room)return sim.room.drawMap(setup(canvas,size,size),size,sim)
+    const scale=size/(sim.drive?311+Math.abs(sim.car.speed)*4.5:171)
+    this.paint(setup(canvas,size,size),size,size,at(sim.player),scale,sim.camera.yaw,sim,true)
+  }
+  dashboard(sim){
+    if(!this.display){
+      this.display=document.createElement('canvas')
+      this.display.width=this.display.height=256
+    }
+    const g=this.display.getContext('2d',{willReadFrequently:true})
+    g.setTransform(1,0,0,2,0,0)
+    const speed=Math.abs(sim.car.speed)
+    this.paint(g,256,128,at(sim.car),256/(250+speed*3.1),sim.car.yaw,sim,true)
+    g.fillStyle='#0c1525e6'
+    g.fillRect(0,104,256,24)
+    g.font='bold 14px sans-serif';g.textAlign='left';g.textBaseline='middle'
+    g.fillStyle='#fff'
+    g.fillText(sim.goal?.name||sim.location.name,7,116,169)
+    g.textAlign='right';g.fillStyle=accent
+    g.fillText(sim.goal?asDistance(sim.remaining):Math.round(speed*3.6)+' km/h',249,116)
+    return this.display
+  }
+}
+
+export class BigMap {
+  constructor(canvas,atlas,sim,handlers){
+    this.canvas=canvas; this.atlas=atlas;this.sim=sim;this.handlers=handlers
+    this.scale=.35; this.focus=at(sim.player); this.selected=null
+    this.input=document.getElementById('search')
+    this.list=document.getElementById('matches')
+    this.selection=document.getElementById('selection')
+    this.alt=document.getElementById('otherView')
+    this.options=document.getElementById('viewOptions')
+    this.entry=document.getElementById('entryOptions')
+    this.entry.onchange=()=>this.entry.blur()
+    this.alt.onclick=()=>{
+      const view=this.views?.[this.entry.selectedIndex]
+      if(view && this.sim.visit(view.place,false)){
+        this.handlers.close()
+        if(!this.sim.room && !this.sim.ride && !this.sim.passenger && !this.sim.training)this.sim.announce(view.place.name)
+      }
+    }
+    this.held=new Map()
+    this.tab='places'
+    this.order=document.getElementById('placeOrder')
+    document.getElementById('serviceLine').onchange=e=>{
+      const item=this.selected
+      if(item?.platform)this.select({...item,departure:item.platform.departures[+e.target.value]})
+      e.target.blur()
+    }
+    document.getElementById('wholeLine').onclick=()=>{
+      const route=lineTrace(this.selected?.departure)
+      if(route)this.overview(route)
+    }
+    this.order.onchange=()=>{this.select(null);this.results();this.order.blur()}
+    this.hits=[]
+    this.tabs=document.querySelectorAll('#mapTabs button')
+    for (const btn of this.tabs)btn.onclick=()=>{
+      this.tab=btn.dataset.tab
+      for(const b of this.tabs)b.setAttribute('aria-pressed',String(b===btn))
+      this.input.value=''
+      this.select(null);this.results()
+    }
+    this.input.addEventListener('input',()=>{if(this.selected)this.select(null);this.results()})
+    this.input.addEventListener('focus',()=>{if(this.selected && canvas.clientWidth<=750)this.select(null)})
+    this.input.addEventListener('keydown',e=>{
+      if(e.key==='Enter') this.list.querySelector('button')?.click()
+    })
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0019),e.offsetX,e.offsetY)
+    },{passive:false})
+    canvas.addEventListener('pointerdown',e=>{
+      canvas.setPointerCapture(e.pointerId)
+      this.held.set(e.pointerId,[e.offsetX,e.offsetY]);this.moved=this.held.size>1?10:0
+    })
+    canvas.addEventListener('pointermove',e=>{
+      const a=this.held.get(e.pointerId)
+      if(!a)return
+      const b=[e.offsetX,e.offsetY]
+      this.held.set(e.pointerId,b)
+      this.moved+=distance(a,b)
+      if(this.held.size===2) {
+        const other=[...this.held.values()].find(p=>p!==b)
+        this.zoom(distance(other,b)/Math.max(1,distance(other,a)),(other[0]+b[0])/2,(other[1]+b[1])/2)
+      } else {
+        this.focus=[this.focus[0]+(a[0]-b[0])/this.scale,this.focus[1]+(a[1]-b[1])/this.scale]
+        this.redraw()
+      }
+    })
+    canvas.addEventListener('pointerup',e=>{
+      this.held.delete(e.pointerId)
+      if(this.moved<6) this.pick(e.offsetX,e.offsetY)
+    })
+    canvas.addEventListener('pointercancel',e=>this.held.delete(e.pointerId))
+    document.getElementById('plus').onclick=()=>this.zoom(1.48)
+    document.getElementById('minus').onclick=()=>this.zoom(1/1.48)
+    document.getElementById('locate').onclick=()=>{this.focus=at(this.sim.player);this.scale=1.19;this.redraw()}
+    document.getElementById('planRoute').onclick=()=>{
+      if(this.selected?.reach){
+        if(requestLater(this.sim,this.selected.reach))handlers.close()
+        return
+      }
+      if(this.sim.taxiRank){
+        if(this.selected && this.sim.bookTaxi(this.selected))handlers.close()
+        return
+      }
+      if(this.choice)this.sim.startTour(this.choice.id,this.choice.index)
+      else if(this.selected && !(this.selected===this.sim.goal && this.sim.route?.cycleTrip))this.sim.target(this.selected)
+      handlers.close()
+    }
+    document.getElementById('stopRoute').onclick=()=>{this.sim.target(null);handlers.close()}
+    document.getElementById('clearPick').onclick=()=>this.select(null)
+    document.getElementById('goCar').onclick=()=>this.goto(true)
+    document.getElementById('goFoot').onclick=()=>this.goto(false)
+    document.getElementById('resetSearch').onclick=()=>{this.input.value='';this.input.focus();this.results()}
+    document.getElementById('seeCar').onclick=()=>this.select({name:'Mi coche',p:at(this.sim.car),icon:'car',parked:true},true)
+    document.getElementById('fitRoute').onclick=()=>this.overview()
+  }
+  update(atlas,sim) {this.atlas=atlas;this.sim=sim}
+  open(){
+    const booking=!!this.sim.taxiRank
+    const trip=ridingLine(this.sim.passenger)
+    this.order.querySelector('[value="friends"]').hidden=!this.sim.friends.list.length
+    this.order.querySelector('[value="scooters"]').hidden=!this.sim.city.docks?.length
+    for(const mode of ['shops','doors'])this.order.querySelector('[value="'+mode+'"]').hidden=!this.sim.city.frontage?.some(t=>(t.kind==='door')===(mode==='doors'))
+    this.order.querySelector('[value="platforms"]').hidden=!this.sim.city.services?.length
+    this.order.querySelector('[value="trip"]').hidden=!trip
+    if(!trip && this.order.value==='trip' || this.order.selectedOptions[0]?.hidden)this.order.value='all'
+    document.querySelector('#map header h2').textContent=booking?'Destino del taxi':trip?'Surbus · L'+trip.line:'Mapa'
+    document.getElementById('map').classList.toggle('booking',booking)
+    document.getElementById('planRoute').disabled=false
+    document.getElementById('planRoute').firstElementChild.innerHTML=icon(booking?'car':'nav')
+    document.querySelector('#mapTabs [data-tab="tours"]').hidden=booking
+    if(booking||trip){
+      this.tab='places'
+      for(const b of this.tabs)b.setAttribute('aria-pressed',String(b.dataset.tab===this.tab))
+      this.order.value=trip?'trip':'all'
+    }
+    this.input.value=''
+    this.focus=at(this.sim.player);this.scale=.46
+    this.held.clear()
+    this.results()
+    if(booking)this.select(this.sim.goal||places[30],true)
+    else if(trip){this.select(null);this.overview(lineTrace(trip))}
+    else if(this.sim.tour)this.selectTour(this.sim.tour)
+    else this.select(this.sim.goal,false)
+    document.getElementById('stopRoute').hidden=booking||!this.sim.goal||!!this.sim.passenger
+    document.getElementById('seeCar').hidden=this.sim.drive
+  }
+  get offset(){
+    const width=this.canvas.clientWidth
+    const h=this.canvas.clientHeight
+    if(h<=550 && width>580)return [width*.5+134,this.selected?Math.max(83,(h-155)*.5):h*.5]
+    return width>750?[width*.5+(width>1230?171:134),this.selected?(h-130)*.5:h*.5]:[width*.5-(this.choice?19:0),h*(this.selected?.46:h<630?.73:.68)]
+  }
+  toWorld(x,y){
+    return [this.focus[0]+(x-this.offset[0])/this.scale,this.focus[1]+(y-this.offset[1])/this.scale]
+  }
+  get localMode(){
+    const mode=this.order.value
+    return this.tab==='places' && (mode==='shops'||mode==='doors'||mode==='scooters'||mode==='friends')?mode:null
+  }
+  redraw(){
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
+    if(!w||!h) return
+    for(let i=0;i<2;i++)this.focus[i]=clamp(this.focus[i],EXTENT[i],EXTENT[i+2])
+    const g=setup(this.canvas,w,h)
+    this.hits=this.atlas.paint(g,w,h,this.toWorld(w*.5,h*.5),this.scale,0,this.sim,false,this.selected,this.preview,this.tab==='roads'||this.tab==='new',this.tab==='places' && this.order.value==='platforms',this.localMode)
+    const len=2**Math.floor(Math.log2(142/this.scale))
+    const units=len>=1000?1000:len>=500?500:len>=200?200:len>=100?100:len>=50?50:20
+    const el=document.getElementById('scale')
+    el.textContent=asDistance(units);el.style.width=(this.scale*units)+'px'
+  }
+  zoom(f,x=this.offset[0],y=this.offset[1]){
+    const p=this.toWorld(x,y)
+    this.scale=clamp(this.scale*f,.072,3.8)
+    const q=this.toWorld(x,y)
+    this.focus=[this.focus[0]+p[0]-q[0],this.focus[1]+p[1]-q[1]]
+    this.redraw()
+  }
+  results(){
+    const term=terms(this.input.value)
+    const match=s=>term.every(t=>s.includes(t))
+    const showTours=this.tab==='tours',roads=this.tab==='roads'||this.tab==='new',unseen=this.tab==='new'
+    this.list.onscroll=null
+    this.order.hidden=!!(showTours || roads || term.length)
+    document.getElementById('matchesTitle').hidden=!this.order.hidden
+    if(showTours && !term.length){
+      this.list.replaceChildren()
+      document.getElementById('matchesTitle').textContent='Recorridos con GPS'
+      document.getElementById('placesCount').textContent=tours.length
+      for(const {name,id} of tours){
+        const active=this.sim.tour?.id===id
+        const choice=active?this.sim.tour:{id,index:0}
+        const stops=stopsFor(choice,this.sim)
+        const button=document.createElement('button')
+        button.className='place tourRow'
+        button.innerHTML=icon('nav',19)+'<div><span></span><small></small></div>'
+        button.querySelector('span').textContent=name
+        button.querySelector('small').textContent=active?'En curso · '+(choice.index+1)+' de '+stops.length:
+          stops.length+' paradas · '+stopName(stops[0].id)+' a '+stopName(stops.at(-1).id)
+        button.classList.toggle('found',active)
+        button.onclick=()=>{this.selectTour(choice);this.input.blur()}
+        this.list.append(button)
+      }
+      this.list.scrollTop=0
+      return
+    }
+    const here=at(this.sim.player)
+    const platforms=this.tab==='places' && this.order.value==='platforms'
+    const trip=this.tab==='places' && this.order.value==='trip'
+    const locals=this.localMode
+    const friends=this.sim.friends
+    const candidates=locals==='friends'?friends.matches(term):locals?localMatches(this.sim.city,term,here,locals):trip?upcoming(this.sim.passenger).filter(p=>match(p.search)):
+      platforms?lineMatches(this.sim.city,term,here):roads?[]:term.length?landmarksFor(term).map(item=>this.sim.resolve(item)):orderedPlaces(this.order.value,this.sim)
+    if(!locals && !trip && !platforms && (roads || term.length)) {
+      if(!roads && term.length)candidates.push(...friends.matches(term))
+      if(!roads && term.some(t=>/^l\d+$|^(bus|surbus|parada)$/.test(t)))candidates.push(...lineMatches(this.sim.city,term,here))
+      const streets=this.atlas.names.filter(i=>match(i.search) && (!unseen || !this.sim.visited.has(i.name)))
+      if(unseen)streets.sort((a,b)=>distance(here,a.p)-distance(here,b.p))
+      else if(roads) {
+        const collator=new Intl.Collator('es',{sensitivity:'base',numeric:true})
+        streets.sort((a,b)=>collator.compare(a.name,b.name))
+      }
+      candidates.push(...streets)
+      if(!roads && term.length)candidates.push(...localMatches(this.sim.city,term,here))
+    }
+    this.list.replaceChildren()
+    const heading=document.getElementById('matchesTitle')
+    const count=document.getElementById('placesCount')
+    heading.textContent=locals?(locals==='shops'?'Comercios y servicios':locals==='scooters'?'Patinetes':'Portales'):trip?'Próximas paradas':platforms?'Paradas de Surbus':term.length?'Resultados':unseen?'Más cercanas':roads?'Vías visitadas':'Lugares de interés'
+    count.textContent=term.length?candidates.length:unseen?candidates.length+' pendientes':roads?this.sim.visited.size+' / '+this.atlas.names.length:this.sim.found.size+' / '+places.length
+    if(!this.order.hidden)count.textContent=locals||platforms||trip||this.order.value==='pending'?String(candidates.length):
+      candidates.filter(p=>this.sim.found.has(p.id)).length+' / '+candidates.length
+    if(locals==='friends'){
+      heading.textContent='Amigos'
+      count.textContent=friends.met.size+' / '+friends.list.length
+    }
+    if(!candidates.length) {
+      const line=document.createElement('p');line.className='empty'
+      line.textContent=unseen && !term.length?'Ya has visitado todas las vías con nombre de este plano.':'Sin resultados en este mapa. Prueba otro nombre o elige un punto en el plano.'
+      if(!this.order.hidden && this.order.value==='pending')line.textContent='¡Ya has descubierto todos los lugares de este plano!'
+      this.list.append(line)
+    }
+    const add=(item)=>{
+      const button=document.createElement('button')
+      button.type='button';button.className='place'
+      if(item.friend || item.premise || item.dock!=null){
+        const met=item.friend && friends.met.has(item.friend)
+        if(met)button.classList.add('found')
+        button.classList.add('tourRow','frontRow')
+        button.innerHTML=icon(item.friend?(met?'check':'friends'):item.dock!=null?'scooter':item.door?'portal':'store',19)+'<div><span></span><small></small></div>'
+        button.querySelector('span').textContent=item.name
+        button.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+item.description
+        button.onclick=()=>{this.select(item,true);this.input.blur()}
+        this.list.append(button)
+        return
+      }
+      if(item.platform || item.reach){
+        button.classList.add('tourRow','stopRow')
+        button.innerHTML=icon('bus',19)+'<div><span></span><small></small></div>'
+        button.querySelector('span').textContent=(item.reach?item.index+'. ':'')+item.name
+        const ride=item.reach && this.sim.passenger?.alight===item.reach
+        button.querySelector('small').textContent=item.platform?
+          asDistance(distance(here,item.p))+' · Nº '+item.platform.ref+' · '+item.lineNames.join('  ')+(item.platform.estimated?' · Aprox.':''):
+          ride?'Bajada programada':item.index===1?'Próxima parada':'Nº '+item.reach.ref
+        button.classList.toggle('found',!!ride)
+        button.onclick=()=>{this.select(item,true);this.input.blur()}
+        this.list.append(button)
+        return
+      }
+      const visited=item.icon?this.sim.found.has(item.id):this.sim.visited.has(item.name)
+      button.innerHTML=icon(visited?'check':item.icon||'road',19)+'<span></span><small></small>'
+      button.querySelector('span').textContent=item.name
+      button.querySelector('small').textContent=asDistance(distance(at(this.sim.player),destination(item,this.sim.drive)))
+      button.classList.toggle('found',!!visited)
+      button.onclick=()=>{this.select(item,true);this.input.blur()}
+      this.list.append(button)
+    }
+    let offset=0
+    const more=()=>{
+      const end=Math.min(candidates.length,offset+80)
+      for(;offset<end;offset++)add(candidates[offset])
+    }
+    more()
+    this.list.onscroll=()=>{
+      if(offset<candidates.length && this.list.scrollTop+this.list.clientHeight>this.list.scrollHeight-214)more()
+    }
+    this.list.scrollTop=0
+  }
+  pick(u,v){
+    let p=this.toWorld(u,v)
+    const known=markerAt(this.hits,u,v)
+    if(known) return this.select(known)
+    const active=this.scale>=.16 && !(this.atlas.showAerial && this.atlas.aerial)
+    const venue=active?venueAt(this.sim.city,...p):null
+    if(venue!=null)return this.select(places[venue])
+    const a=this.sim.city.net.nearest(...p,{radius:clamp(23/this.scale,8,85)})
+    if(a)p=[a.x,a.z]
+    const street=a?.e.road.name
+    this.select({name:street||'Punto del mapa',p,edges:street?this.sim.city.net.names.get(street)?.edges:null})
+  }
+  overview(line){
+    if(!line && (!this.preview || !this.selected))return
+    const pts=line?.points||[at(this.sim.player),...this.preview.points.slice(this.preview.cursor||0),destination(this.selected,this.sim.drive)]
+    const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1])
+    const minX=Math.min(...X),maxX=Math.max(...X),minZ=Math.min(...Z),maxZ=Math.max(...Z)
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
+    const availX=w-(w>750?485:110),availZ=h-(h<=550?243:w>750?264:401)-(this.choice?41:0)
+    this.focus=[(minX+maxX)/2,(minZ+maxZ)/2]
+    this.scale=clamp(Math.min(Math.max(148,availX)/(maxX-minX+60),Math.max(124,availZ)/(maxZ-minZ+60)),.044,1.4)
+    this.redraw()
+  }
+  selectTour(choice){
+    const tour=tours[choice.id],sim=this.sim
+    const plan=itinerary(choice,sim)
+    const active=choice.id===sim.tour?.id && choice.index===sim.tour.index
+    this.options.hidden=true
+    setServiceMenu(null)
+    document.getElementById('goCar').hidden=false
+    this.choice=choice
+    this.selected=plan.stops[choice.index]
+    this.selection.hidden=false
+    document.getElementById('map').classList.add('chosen')
+    this.preview=plan
+    const info=document.getElementById('tourStops')
+    info.hidden=false
+    info.textContent=plan.stops.slice(choice.index).map((p,i)=>(choice.index+i+1)+' '+stopName(p.id)).join('  ·  ')
+    document.getElementById('selectedName').textContent=tour.name
+    document.getElementById('selectedDistance').textContent=(plan.missing?'Ruta parcial':asDistance(plan.total)+(sim.drive?' en coche':sim.scooter?' en patinete':' a pie'))+
+      (active?' · Parada '+(choice.index+1)+' de ':' · ')+plan.stops.length+(active?'':' paradas')
+    document.getElementById('fitRoute').hidden=true
+    document.getElementById('planRoute').lastChild.textContent=active?'Continuar':'Iniciar GPS'
+    document.getElementById('goCar').lastChild.textContent='Ver en coche'
+    document.getElementById('goFoot').lastChild.textContent='Ver a pie'
+    document.getElementById('goFoot').hidden=false
+    this.overview()
+  }
+  select(item,center=false) {
+    this.choice=null
+    if(item?.premise)item=shopAccess(this.sim.city,item)
+    if(item?.platform && !item.departure)item={...item,departure:item.platform.departures[0]}
+    setServiceMenu(item)
+    document.getElementById('goCar').hidden=!!item?.reach
+    document.getElementById('tourStops').hidden=true
+    const booking=!!this.sim.taxiRank
+    const plan=document.getElementById('planRoute')
+    plan.lastChild.textContent=booking?'Ir en taxi':'Ruta GPS'
+    plan.disabled=false
+    document.getElementById('goFoot').lastChild.textContent=item?.id===76?'En patinete':'Ir a pie'
+    this.selected=item=this.sim.resolve(item)
+    this.views=booking || item?.reach?[]:otherViews(item,this.sim.city,this.sim.traffic)
+    this.options.hidden=!this.views.length
+    document.getElementById('airMap').hidden=!!item?.reach || booking
+    this.entry.replaceChildren(...this.views.map(({name},i)=>new Option(name,String(i))))
+    this.entry.hidden=this.views.length<2
+    if(this.views.length)this.alt.lastElementChild.textContent=this.entry.hidden?this.views[0].name:'Ir'
+    this.preview=null
+    this.selection.hidden=!item
+    document.getElementById('map').classList.toggle('chosen',!!item)
+    if(item) {
+      if(center) {
+        this.focus=destination(item,this.sim.drive).slice()
+        this.scale=Math.max(item.friend?3.14:item.premise||item.dock!=null?1.688:.82,this.scale)
+      }
+      document.getElementById('selectedName').textContent=item.name
+      if(item.reach){
+        const cancel=item.reach===this.sim.passenger?.alight
+        document.getElementById('fitRoute').hidden=true
+        document.getElementById('selectedDistance').textContent='L'+this.sim.passenger.vehicle.line+
+          ' · '+(item.index===1?'Próxima parada':'Dentro de '+item.index+' paradas')
+        document.getElementById('goFoot').hidden=true
+        plan.lastChild.textContent=cancel?'Cancelar bajada':'Bajar en esta parada'
+        this.redraw()
+        return
+      }
+      const guided=!booking && item===this.sim.goal && this.sim.route?.cycleTrip
+      const route=this.preview=guided?this.sim.route:this.sim.routeTo(item)
+      if(booking)plan.disabled=!route
+      if(guided)plan.lastChild.textContent='Continuar'
+      const desc=route?asDistance(guided?this.sim.remaining:route.total)+(booking?' en taxi':this.sim.drive?' en coche':this.sim.scooter?' en patinete':' a pie')+(route.approach?' · acceso cercano':''):booking?'Elige otro destino para el taxi':'Sin ruta continua'
+      document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.friend || item.premise && !item.door || item.dock!=null?' · '+item.description:'')
+      document.getElementById('fitRoute').hidden=!route
+      document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'
+      document.getElementById('goFoot').hidden=!!item.parked
+    }
+    this.redraw()
+  }
+  goto(drive){
+    if (!this.selected) return
+    if(this.selected.reach)return
+    if(this.selected.parked){
+      this.sim.returnToCar()
+      this.handlers.close()
+      return
+    }
+    if(this.sim.visit(this.selected,drive)) {
+      this.handlers.close()
+      if(this.choice){
+        const {id,index}=this.choice
+        this.sim.startTour(id,index)
+        this.sim.nextStop()
+      }else if(!this.sim.route?.cycleTrip)this.sim.announce(this.selected.platform?'Surbus · '+this.selected.name:drive?this.selected.name:tip(this.selected))
+    }
+  }
+}

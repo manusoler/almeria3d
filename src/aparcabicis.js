@@ -1,0 +1,131 @@
+import { clamp, distance, len2, offset, pose, random, seedAt } from './math.js'
+import { M, Mesh } from './mesh.js'
+import { pathLevel } from './cycleways.js'
+import { bicycle } from './bicycle.js'
+import { parkedScooter, scooterColors } from './scooter-mesh.js'
+import { letters } from './lettering.js'
+import { places } from './almeria.js'
+import { beachWalk } from './carmen-plan.js'
+
+const alloy=0xb3b4b1,pitch=.944
+const bicycleColors=[0x235975,0x555756,0xb73228,0x482f38,0xc45e19,0xe4ddca]
+const at=(city,x,z)=>city.land.base(x,z)+(pathLevel(city.net,x,z)??.025)
+
+export function dock(city,x,y,z,yaw,finish){
+  const stops=city.docks??=[]
+  const stop={x,y,z,yaw,finish,dock:stops.length}
+  stops.push(stop)
+  return stop
+}
+
+function allowed(city,p,yaw,anchors){
+  for(const d of [0,.781,-.781]){
+    const [x,z]=offset(p,.051,d,yaw)
+    if(city.net.surface(x,z,.557,true) || city.net.surface(x,z,.117) ||
+      city.collision(x,z,.48) || city.stepAt(x,z)!=null)return false
+  }
+  for(const q of anchors)if(Math.abs(q[0]-p[0])<4.2 && distance(q,p)<4.156)return false
+  for(const lane of city.promenades||[]){
+    const [u,v]=offset([0,0],p[0]-lane.x,p[1]-lane.z,-lane.yaw)
+    if(Math.abs(u)<lane.length*.5+lane.radius+1.6 && Math.abs(v)<lane.radius+1.56)return false
+  }
+  return true
+}
+function stand(city,x,z,capacity,anchors){
+  const net=city.net,rng=random(seedAt(x,z)+643)
+  const road=net.nearest(x,z,{drive:true,radius:14})||net.nearest(x,z,{radius:37})
+  if(!road || city.survey && beachWalk(x,z))return
+  const heading=Math.atan2(road.e.dz,road.e.dx)
+  const desired=clamp(Math.round(capacity/2),2,8)
+  const center=[x,z]
+  let best=null,score=0
+  for(const yaw of [heading,heading+Math.PI/2]){
+    for(const s of [0,.636,-.636,1.336,-1.336,2.081,-2.081,3.012,-3.012]){
+      const cost=Math.abs(s)*.631+(yaw===heading?0:1.04)
+      if(desired-cost<=score)continue
+      let run=[]
+      for(let j=0;j<desired+4;j++){
+        const d=(j-(desired+3)*.5)*pitch
+        const p=offset(center,d,s,yaw)
+        if(!allowed(city,p,yaw,anchors)){run=[];continue}
+        run.push(p)
+        if(run.length>desired)run.shift()
+        if(run.length<2)continue
+        const side=Math.abs(d-(run.length-1)*pitch*.5)
+        const rank=run.length-cost-side*.347
+        if(rank>score){
+          best={points:run.slice(),yaw}
+          score=rank
+        }
+      }
+    }
+  }
+  if(!best)return
+  const {points,yaw}=best
+  const j=Math.floor(rng()*points.length)
+  const sign=rng()<.5?1:-1
+  const row=city.bikeStands??=[]
+  const obj={points,yaw,docks:[],name:road.e.road.name}
+  row.push(obj)
+  for(let i=0;i<points.length;i++){
+    const [x,z]=points[i],type=i===j?2:rng()<.57?1:rng()<.314?2:0
+    const support=city.prop('bikeStand',x,z,yaw,.307,1.084,type)
+    support.y=at(city,x,z)
+    support.post=i===(sign<0?0:points.length-1)?sign:0
+    if(type===2){
+      const [u,v]=offset([x,z],.234,-.107,yaw)
+      obj.docks.push(dock(city,u,at(city,u,v),v,yaw+(rng()<.5?Math.PI:0)+.076,Math.floor(rng()*3)))
+    }
+    for(const d of [-.558,.558])city.prop('wall',...offset([x,z],.07,d,yaw),yaw,.226,.92)
+  }
+}
+
+export function addCycleParking(city){
+  if(!city.map.racks?.length)return
+  const anchors=places.map(p=>(city.entrances.get(p.id)||p).access||p.p)
+  for(const [x,z,n] of city.map.racks){
+    if(city.survey && len2(x-1753,z+161)<31)continue
+    stand(city,x,z,n,anchors)
+  }
+}
+
+export function drawStand(m,o){
+  const c=bicycleColors[Math.abs(o.seed)%bicycleColors.length]
+  for(const v of [-.481,.481]){
+    m.post(0,-.082,v,.901,.024,alloy,M.metal,7)
+    m.box(0,.011,v,.134,.043,.125,alloy,M.metal)
+    for(const u of [-.042,.042])m.post(u,.027,v,.018,.009,0x343432,M.metal,5)
+  }
+  m.tube([0,.813,-.481],[0,.813,.481],.025,.025,alloy,M.metal,8)
+  m.box(0,.659,0,.033,.247,.421,0x33526c,M.metal)
+  for(const s of [-1,1])letters(m,'P',[s*.024,.667,0],[0,-s],.24,.281,0xf5f2ee)
+  if(o.variant===1)m.at(pose(.142,-.013,0,o.seed%2===0?1.54:-1.515,0,-.033),()=>bicycle(m,c))
+  if(o.post){
+    const x=o.post*.26
+    m.post(x,-.158,-.458,2.413,.039,alloy,M.metal,8)
+    for(const yaw of [0,Math.PI])m.at(pose(x,2.151,-.458,yaw),()=>{
+      m.box(0,0,.049,.52,.684,.021,0xeeeef1,M.metal)
+      m.box(0,0,.061,.477,.645,.009,0x175297)
+      letters(m,'P',[0,.106,.074],[1,0],.334,.498,0xfffcf7)
+      letters(m,'BICI',[0,-.177,.074],[1,0],.369,.155,0xfffcf7)
+    })
+  }
+}
+
+// A lent scooter leaves its individual stand. Keep the rack in the
+// street tile and draw only the vehicles as reusable, movable meshes.
+export function parkedRides(world,items,camera){
+  const [x,,z]=camera.eye
+  const draw=p=>{
+    if((p.x-x)**2+(p.z-z)**2>79*79)return
+    const cache=world.dockMeshes??=[]
+    if(!cache[p.finish]){
+      const m=new Mesh()
+      parkedScooter(m,scooterColors[p.finish])
+      cache[p.finish]=world.renderer.upload(m)
+    }
+    items.push({mesh:cache[p.finish],model:pose(p.x,p.y,p.z,p.yaw,p.pitch||0),cast:true})
+  }
+  for(const p of world.city.docks||[])if(p.dock!==camera.emptyDock)draw(p)
+  if(camera.parkedRide)draw(camera.parkedRide)
+}

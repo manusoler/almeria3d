@@ -1,0 +1,101 @@
+import { clamp, len2 } from './math.js'
+const actions={KeyO:'air',KeyI:'garage',KeyU:'assist',KeyY:'service',KeyZ:'leftSignal',KeyX:'rightSignal',KeyJ:'hazards',Comma:'leftSignal',Period:'rightSignal',KeyG:'scooter',KeyF:'enter',KeyE:'enter',KeyV:'view',KeyC:'view',KeyR:'reset',KeyM:'map',
+  Escape:'pause',KeyP:'pause',KeyH:'hud',KeyN:'sound',KeyK:'photo',KeyB:'horn',KeyT:'time',KeyL:'lights',Space:'jump'}
+const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
+  'ShiftLeft','ShiftRight','KeyQ','Space',...Object.keys(actions)])
+const axis=(p,n)=>+(!!p)-+(!!n)
+const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
+export class Input {
+  constructor({act,look,unlock,active,drive}) {
+    this.keys=new Set()
+    this.stick=[0,0]
+    this.padState=[]
+    this.act=act;this.active=active;this.drive=drive
+    this.gesture=null
+    document.addEventListener('keydown',e=>{
+      if (e.ctrlKey || e.metaKey || e.altKey || !controls.has(e.code)) return
+      if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
+      if(e.code==='Space' && e.target.matches('button') && !active())return
+      if(!active() && !['Escape','KeyM','KeyP','KeyO'].includes(e.code))return
+      e.preventDefault()
+      if (e.repeat) return
+      if(e.isTrusted)unlock()
+      this.keys.add(e.code)
+      if(actions[e.code])act(actions[e.code])
+    })
+    document.addEventListener('keyup',e=>this.keys.delete(e.code))
+    document.addEventListener('pointerdown',e=>{if(e.isTrusted)unlock()},{passive:true})
+    for(const btn of document.querySelectorAll('[data-action]'))btn.onclick=()=>act(btn.dataset.action)
+    for(const scene of document.querySelectorAll('#scene,#planB')){
+      scene.addEventListener('pointerdown',e=>{
+        if(!active())return
+        this.gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+        scene.setPointerCapture(e.pointerId)
+      })
+      scene.addEventListener('pointermove',e=>{
+        const g=this.gesture
+        if(!active() || !g || g.id!==e.pointerId)return
+        const k=e.pointerType==='touch'?.006:.0041
+        look((e.clientX-g.x)*k,(e.clientY-g.y)*k)
+        g.x=e.clientX;g.y=e.clientY
+      })
+      const stop=e=>{if(this.gesture?.id===e.pointerId)this.gesture=null}
+      scene.addEventListener('pointerup',stop);scene.addEventListener('pointercancel',stop)
+      scene.addEventListener('contextmenu',e=>e.preventDefault())
+    }
+    for (const b of document.querySelectorAll('[data-hold]')) {
+      const k=b.dataset.hold
+      b.addEventListener('pointerdown',e=>{
+        e.preventDefault();b.setPointerCapture(e.pointerId);this.keys.add(k);b.classList.add('held')
+        if (k==='Space')act('jump')
+      })
+      const stop=()=>{this.keys.delete(k);b.classList.remove('held')}
+      b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop)
+    }
+    const joy=document.getElementById('joystick'),knob=joy.firstElementChild
+    const move=e=>{
+      if(e.pointerId!==this.joyId)return
+      const box=joy.getBoundingClientRect(),r=box.width*.36
+      const x=(e.clientX-box.x-box.width*.5)/r,z=(e.clientY-box.y-box.height*.5)/r
+      const d=Math.max(1,len2(x,z))
+      this.stick=[x/d,z/d]
+      knob.style.transform='translate('+x*r/d+'px,'+z*r/d+'px)'
+    }
+    joy.addEventListener('pointerdown',e=>{this.joyId=e.pointerId;joy.setPointerCapture(e.pointerId);move(e)})
+    joy.addEventListener('pointermove',move)
+    const stop=()=>{this.joyId=null;this.stick=[0,0];knob.style.transform=''}
+    joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);joy.addEventListener('lostpointercapture',stop)
+    this.stopJoystick=stop
+    window.addEventListener('blur',()=>this.clear())
+  }
+  clear(){
+    this.keys.clear();this.gesture=null;this.stopJoystick()
+    document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
+  }
+  sample(){
+    const down=k=>this.keys.has(k), drive=this.drive()
+    let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
+    let pad
+    try {pad=navigator.getGamepads?.()?.[0]}catch{}
+    if (pad) {
+      const press=i=>!!pad.buttons[i]?.pressed
+      x=dead(pad.axes[0]||0)
+      y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
+      rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
+      brake=press(1);sprint=press(4);back=press(5)
+      for (const [i,name] of [[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[4,'service'],[5,'assist'],[12,'scooter'],[13,'horn'],[8,'map'],[9,'pause']]) {
+        if(press(i) && !this.padState[i])this.act(name)
+        this.padState[i]=press(i)
+      }
+    }
+    const [sx,sy]=this.stick
+    const arrows=axis(down('ArrowRight'),down('ArrowLeft'))
+    return {
+      right:clamp(x+axis(down('KeyD'),down('KeyA'))+dead(sx)+(drive?arrows:0),-1,1),
+      forward:clamp(y+axis(down('KeyW')||down('ArrowUp'),down('KeyS')||down('ArrowDown'))-(drive?0:dead(sy)),-1,1),
+      turn:drive?0:arrows, lookX:rx, lookY:ry,
+      brake:brake||down('Space'), run:sprint||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
+      back:back||down('KeyQ')
+    }
+  }
+}

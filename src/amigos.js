@@ -1,0 +1,194 @@
+import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
+import { terms } from './search.js'
+
+// Coordinates are metres on the city grid. The approach is several steps
+// away so that travelling from the map never counts as finding a friend.
+const stops=[
+  ['paco','Paco','Av. de Santa Isabel con San Miguel Arcángel','Zoroastro...',10,
+    [828.617,-843.59],[825.976,-837.972],1.042],
+  ['antonio','Antonio','Plaza Villa Pepita · El Zapillo',"Arrive a l'heure tu est en retard.",11,
+    [883.149,1220.04],[885.258,1214.231],2.667],
+  ['pedro','Pedro','Calle Pérez Galdós, 22','Depor depor depor depor depor!!',12,
+    [1376.456,-250.947],[1372.01,-255.286],2.772],
+  ['lucas','Lucas','Puerta del IES Azcona · Padre Méndez','Josejo... lupas',13,
+    [1382.14,31.921],[1381.543,37.504],1.421]
+]
+const candidates=new WeakMap()
+
+function site(city,raw,access){
+  if(city.survey)return [raw,access]
+  // On the hand-drawn plan the original coordinates can be inside
+  // a simplified building. Find a safe pair of points in that block.
+  for(let i=0;i<340;i++){
+    const p=offset(raw,0,Math.sqrt(i)*1.356,i*2.39996)
+    if(city.collision(...p,.642) || city.net.surface(...p,.156,true))continue
+    for(let j=0;j<10;j++){
+      const aim=heading(raw,access)+j*2.39996
+      const clear=d=>!city.collision(...offset(p,0,-d,aim),.411)
+      if([.57,1,1.52,2.1,2.62,3.2,3.82,4.4,4.91,5.43,5.93].every(clear))
+        return [p,offset(p,0,-5.93,aim)]
+    }
+  }
+}
+
+function locations(city){
+  if(candidates.has(city))return candidates.get(city)
+  const list=[]
+  if(city.survey || city.map.source==='local'){
+    for(const [friend,name,description,line,style,raw,start,duration] of stops){
+      const pair=site(city,raw,start)
+      if(!pair)continue
+      const [p,access]=pair
+      const road=city.net.nearest(...p,{drive:true,radius:118,filter:e=>!e.road.private})
+      const search=terms('amigos grupo '+name+' '+description+(friend==='antonio'?' villapepita edificios paseo maritimo plaza elena pezzi':'')).join(' ')
+      list.push({friend,name,description,line,style,search,p,access,duration,face:p,
+        carAccess:road?[road.x,road.z]:p,icon:'friends',pitch:friend==='lucas'?-.052:.047})
+    }
+  }
+  candidates.set(city,list)
+  return list
+}
+
+function clearSight(city,p,q,d){
+  // Ignore kerbs and steps. Keep a door or another building between
+  // people from triggering the encounter from inside an adjacent street.
+  for(let i=.28;i<d-.25;i+=.29){
+    const t=i/d,x=mix(p.x,q.x,t),z=mix(p.z,q.z,t)
+    if(city.buildingAt(x,z,.079,1.42))return false
+    const o=city.objectAt(x,z,.071)
+    if(o && (o.height || (o.type==='parked'?1.66:0))>1.3)return false
+  }
+  return true
+}
+
+function friendActor(sim,entry){
+  const [x,z]=entry.p
+  const rest=heading(entry.p,entry.access)+(entry.style%2?.98:-1.22)
+  return {x,z,y:sim.groundY(x,z),yaw:rest,rest,phase:0,gait:0,speed:0,turn:0,
+    style:entry.style,speech:0,gesture:0,glance:0,nod:0,entry}
+}
+
+export class Friends{
+  constructor(sim){
+    this.city=sim.city
+    this.list=locations(sim.city)
+    this.cast=this.list.map(q=>friendActor(sim,q))
+    this.met=new Set()
+    this.reset()
+  }
+  reset(){
+    this.near=this.contact=this.message=null
+    this.zoom=0
+    this.still=0
+    this.override=false
+  }
+  lookup(name){
+    return this.list.find(q=>q.friend===name?.trim().toLowerCase())
+  }
+  matches(words){
+    return this.list.filter(q=>words.every(w=>q.search.includes(w)))
+  }
+  blocks(x,z,r=.32){
+    const d=r+.326
+    for(const a of this.cast){
+      if(Math.abs(x-a.x)<d && (x-a.x)**2+(z-a.z)**2<d*d)return true
+    }
+    return false
+  }
+  greet(sim,again=false){
+    const a=this.contact
+    if(!a || sim.room || sim.ride || sim.passenger || sim.training)return false
+    const {friend,line,duration}=a.entry
+    const first=!this.met.has(friend)
+    this.met.add(friend)
+    this.message={who:a,start:sim.time,first,duration,until:sim.time+Math.max(4.93,3.54+.088*line.length)}
+    if(again)this.override=false
+    sim.event(first?'meet':'greet',friend)
+    return true
+  }
+  update(sim,dt){
+    const p=sim.player
+    if(sim.room || sim.training || sim.passenger || sim.ride || p.onDeck){
+      sim.walker.gesture=0
+      this.reset()
+      return
+    }
+    let near=null
+    const idle=Math.abs(p.speed)<.35 && !sim.drive && !sim.scooter && !sim.transfer
+    for(const a of this.cast){
+      const dx=p.x-a.x,dz=p.z-a.z
+      if(Math.abs(dx)>24 || Math.abs(dz)>24)continue
+      const d=len2(dx,dz)
+      const sight=d<13.48 && Math.abs(a.y-p.y)<2 && clearSight(sim.city,a,p,d)
+      if(sight)near=a
+      const face=Math.atan2(dx,-dz)
+      // Glance first, follow with shoulders, turn on the feet if needed.
+      const k=sight?1-smooth(5.41,11.67,d):0
+      const desired=a.rest+angle(face-a.rest)*k
+      const before=a.yaw
+      a.yaw=turn(a.yaw,desired,3.29,dt)
+      a.turn=damp(a.turn,clamp(angle(a.yaw-before)/(dt||1),-4,4),9.2,dt)
+      a.glance=damp(a.glance,clamp(angle(face-a.yaw)*k,-.893,.893),8,dt)
+      a.nod=damp(a.nod,clamp(Math.atan2(p.y-a.y-(sim.drive?.41:0),Math.max(.45,d)),-.465,.452)*k,8.48,dt)
+      if(sight){
+        const slow=Math.abs(p.speed)<(sim.drive?3.9:7.67)
+        const r=sim.drive?5.66:3.47
+        if(d<=r && this.contact!==a && slow && !sim.transfer){
+          this.contact=a
+          this.greet(sim)
+        }
+        if(d>r+1.328 && this.contact===a)this.contact=null
+        a.distance=d
+      }
+      const now=this.message?.who===a?sim.time-this.message.start:100
+      const act=Math.max(0,now-.31),duration=a.entry.duration
+      const u=act/duration,pose=act/Math.max(duration,2.184)
+      a.speech=smooth(.063,.22,act)*(1-smooth(.97,1.123,u))
+      a.gesture=smooth(.011,.384,act)*(1-smooth(.84,1.195,pose))
+      a.elapsed=act
+    }
+    this.near=near
+    if(near!==this.contact){
+      this.contact=null
+      this.override=false
+      this.still=0
+    }
+    if(this.message && (sim.time>this.message.until || this.message.who!==near || near.distance>8.3))this.message=null
+    const a=this.contact
+    const t=this.message?sim.time-this.message.start:99
+    p.gesture=!sim.drive && !sim.scooter && !p.jump && a && a.distance>.95 && p.speed<2.66?smooth(.063,.418,t)*(1-smooth(.911,1.444,t)):0
+    p.elapsed=t
+    const looking=a && Math.abs(angle(sim.camera.yaw-heading([p.x,p.z],[a.x,a.z])))<.94
+    const pause=a && idle && !sim.lookBack && !p.jump && looking && sim.view===0 && !this.override
+    this.still=pause?this.still+dt:0
+    const zoom=this.still>.248 && this.message?.who===a
+    this.zoom=damp(this.zoom,zoom?1:0,zoom?4.7:8.4,dt)
+    if(!a || sim.drive || sim.scooter || sim.view!==0 || sim.lookBack)this.zoom=0
+  }
+  view(camera,aspect){
+    const t=this.zoom,a=this.contact
+    if(!a || t<.008)return camera
+    const ease=smooth(.008,.989,t)
+    const target=[a.x,a.y+1.36,a.z]
+    // Aim from just beyond the player's shoulder. A long zoom along
+    // the chase camera axis would put the player's head over the speaker.
+    const dist=Math.min(2.59,Math.max(1.278,a.distance+.373))
+    const dx=camera.eye[0]-a.x,dz=camera.eye[2]-a.z
+    const l=dx*Math.cos(a.yaw)+dz*Math.sin(a.yaw)
+    let eye
+    const width=Math.max(.589,.962*(1-smooth(1.2,3.54,a.distance)))
+    for(const scale of [1,-1,.591,-.591,.15]){
+      const [x,z]=offset([a.x,a.z],(l<0?-1:1)*width*scale,-dist,a.yaw)
+      if(!clearSight(this.city,a,{x,z},Math.hypot(x-a.x,z-a.z)+.22))continue
+      eye=[x,a.y+1.576,z]
+      break
+    }
+    const to=eye||camera.eye
+    const pos=camera.eye.map((v,i)=>mix(v,to[i],ease))
+    const len=Math.max(.31,Math.hypot(...to.map((v,k)=>v-target[k])))
+    const fov=clamp(2*Math.atan2(.705/Math.min(1,aspect*1.35),len),.208,1.278)
+    const focus=camera.target.map((v,i)=>mix(v,target[i],ease))
+    const yaw=heading([pos[0],pos[2]],[focus[0],focus[2]])
+    return {...camera,hideActor:camera.hideActor || (ease>.433 && a.distance<.944),eye:pos,target:focus,yaw,fov:mix(camera.fov,fov,ease),talking:true}
+  }
+}

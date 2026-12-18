@@ -1,0 +1,94 @@
+import { clamp, mix, mul, point, pose, smooth, unit, diff, cross } from './math.js'
+import { joint, bone } from './transfer.js'
+
+// Wrist targets in the chest's coordinate system, independent of how the
+// speaker is oriented on the pavement. The poles keep the elbows out.
+function gesture(p,s){
+  const k=p.gesture || 0
+  if(k<.001)return
+  const t=p.elapsed||0
+  if(p.style===10){
+    if(s>0)return {pos:[.242+.031*Math.sin(t*5),.542+.022*Math.sin(t*8.15),-.233],
+      pole:[.821,-.86,-.11],shape:'point',up:[.13,1,.122],weight:k}
+    return {pos:[-.342,.201,-.324],pole:[-.625,-1,.212],shape:'loose',weight:k*.72}
+  }
+  if(p.style===11){
+    const hurry=1-smooth(1.569,2.185,t)
+    if(s<0)return {pos:[-.248+.226*hurry,.224+.142*hurry,-.381],pole:[-.925,-.9,.384],
+      up:[hurry,-.566+.592*hurry,.097],shape:'loose',weight:k,watch:true}
+    const tap=.026*Math.sin((t-.531)*14.31)
+    return {pos:[.315-.211*hurry,.284+(.188+tap)*hurry,-.328],
+      pole:[.826,-.837,.225],shape:hurry>.5?'point':'open',
+      up:[-.791,-.608,-.318],weight:k*smooth(.063,.535,t)}
+  }
+  if(p.style===12){
+    // Five emphatic beats. The two arms alternate instead of moving as
+    // a mirror pair, with a small anticipation before each high point.
+    const u=clamp((t-.192)/2.478,0,1)
+    const v=Math.sin(u*Math.PI*5)*s
+    return {pos:[s*(.325+.068*v),.564+.195*v,-.236+.109*v],
+      pole:[s*.938,-.884,.198],shape:'fist',weight:k,
+      up:[-s*.172,.884,-.287]}
+  }
+  if(p.style===13 && s<0){
+    return {pos:[-.314,.52+.071*Math.sin(t*3.2),-.213],
+      pole:[-.873,-.95,.069],shape:'open',weight:k,up:[Math.sin(t*12.01)*.478,1,-.106]}
+  }
+  if(!p.entry && s<0)return {pos:[-.316,.546,-.222],pole:[-.858,-1,.224],
+    shape:'open',weight:k,up:[Math.sin(t*11.286)*.528,1,-.16]}
+}
+
+export function greetingPosture(p){
+  const k=p.gesture||0,t=p.elapsed||0
+  if(!k)return [0,0,0,0]
+  if(p.style===10)return [.054*k,.026*k,-.079*k*Math.sin(t*7.42),.075*k]
+  if(p.style===11){
+    const u=k*(1-smooth(1.57,2.025,t))
+    return [.118*u,-.086*u,-.554*u,-.043*k]
+  }
+  if(p.style===12){
+    const rhythm=Math.sin((t-.192)*Math.PI*5/2.478)*k
+    return [.137*rhythm,-.053*k,.011+.05*k,-.084*rhythm]
+  }
+  return [-.094*k,-.024*k,.101*Math.sin(t*6.842)*k,.103*k]
+}
+
+export function arms(draw,rig,torso,s,p,time,body){
+  const {run,gait,jump,sit,land,brace}=body,phase=body.phase+(s<0?Math.PI:0)
+  const k=s<0?0:1,detail=rig.look.detail
+  const sign=p.style??rig.look.index
+  const idle=Math.sin(1.73*time+.34*sign+s*.657)*(1-gait)
+  const swing=-Math.cos(phase-.091)
+  const push=smooth(.03,.54,jump)
+  const pitch=mix(-.159-.164*run+gait*(.476+.345*run)*swing+.042*idle+.402*jump-.397*land+.827*brace,.345,sit)
+  const bend=mix(.345+.143*gait+.869*run+.177*run*swing+.024*idle+.304*push+.212*land+.162*brace,1.08,sit)
+  const lift=.12+.072*run+.019*idle+.468*jump+.169*land+.225*brace
+  const shoulder=[rig.shoulder*s,.428+.006*Math.sin(phase+.122)*gait,.004]
+  const move=sit?null:gesture(p,s)
+  const normal=pose(...shoulder,-.115*s*(1-run),pitch,s*lift)
+  const fore=mul(normal,pose(0,-.29,0,-s*.134*run,bend))
+  let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
+  let wrist=mul(fore,pose(0,-.261,0,s*.14,-.095+.069*idle,-s*.043))
+  if(move){
+    const t=move.weight
+    const handle=point(fore,[0,-.261,0])
+    const target=handle.map((v,i)=>mix(v,move.pos[i],t))
+    const [elbow,hand]=joint(shoulder,target,move.pole,.29,.261)
+    upper=bone(shoulder,elbow,[1,0,0])
+    lower=bone(elbow,hand,[1,0,0])
+    const aim=unit(diff(hand,elbow))
+    const dir=unit(aim.map((v,i)=>mix(v,move.up?.[i]??v,t)))
+    const y=dir.map(v=>-v)
+    const across=move.watch||p.style===11?[0,1,.21]:[1-.89*t,0,s*t]
+    const z=unit(cross(across,y)),x=cross(y,z)
+    wrist=new Float32Array([...x,0,...y,0,...z,0,...hand,1])
+    if(t>.423)shape=move.shape
+  }
+  draw(rig.arm,mul(torso,upper))
+  draw(rig.gripArm,mul(torso,lower))
+  draw(rig.hands[shape][k],mul(torso,wrist))
+  if(detail && s<0 && rig.hands.wrist){
+    const wristOffset=rig.look.long?-.251:-.248
+    draw(rig.hands.wrist,mul(torso,mul(lower,pose(0,wristOffset,0,move?.watch?1.641:.57))))
+  }
+}

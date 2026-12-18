@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Almería · Elige dónde jugar</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--sun:#ffca58;--ink:#101c23;--rim:#30414a}
+body{margin:0;background:#101b22;color:#f5f6ef;font:16px/1.48 system-ui,sans-serif}
+header,main,footer{width:min(1368px,93%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:24px 0}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#brand{display:flex;gap:10px;align-items:center;font-size:clamp(16px,1.9vw,24px);font-weight:1000;font-style:italic;letter-spacing:-.03em}
+#brand svg{width:37px;color:var(--sun)}
+header a,section a{transition:background .15s}
+.btn{display:inline-block;font-size:14px;font-weight:760;border-radius:10px;padding:11px 20px;background:var(--sun);color:#182330}
+.btn:hover{background:#ffdf91}
+.watch{display:inline-flex;align-items:center;gap:7px;background:#283c48;border:1px solid #435964;color:#fff;padding:10px 15px;margin-top:8px}
+.watch:hover{border-color:var(--sun)}
+#film video{display:block;width:100%;aspect-ratio:16/9;max-height:73vh;background:#05090b}
+#film select{font:inherit;font-weight:600;background:#243642;border:1px solid #455965;border-radius:8px;padding:8px;min-width:0;flex:1}
+#film .btn{white-space:nowrap}
+#film .bar{flex-wrap:wrap}
+#film p{margin:8px 18px;font-size:14px;max-width:none}
+#film p a{font-weight:750;color:var(--sun)}
+#film .bar a:last-of-type{font-size:13px;font-weight:600;color:#d4dde3}
+@media(max-width:600px){#film .bar{gap:9px;padding:9px}#film select{flex-basis:100%}#film .btn{padding:9px 16px}#film .bar button{margin-left:auto}}
+#hero{position:relative;display:grid;grid-template-columns:37% 63%;align-items:center;background:#1a2933;border-radius:21px;overflow:hidden}
+#hero>div{padding:clamp(20px,3vw,49px)}
+#hero img,article img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+#hero img{height:100%;min-height:320px}
+sup,small{display:block;color:var(--sun);letter-spacing:.13em;text-transform:uppercase;font-size:11.5px;font-weight:780}
+h1{font-size:clamp(30px,3.8vw,52px);line-height:1.04;letter-spacing:-.045em;margin:12px 0}
+p{color:#c4cfd6;max-width:60ch;margin:15px 0 24px}
+kbd{font:700 .88em system-ui;color:#fff;display:inline-block;background:#152128;min-width:24px;text-align:center;border:1px solid #475967;border-radius:4px;padding:1px 5px}
+nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:13px 0;position:sticky;z-index:2;top:0;background:#101b22f7;border-bottom:1px solid var(--rim)}
+nav a,nav label{padding:8px 11px;font-size:14px;font-weight:650;display:inline-flex;align-items:center;gap:5px;border-radius:8px}
+nav a:hover{color:var(--sun);background:#263644}
+nav label{margin-left:auto;background:#243642;cursor:pointer}
+input{accent-color:var(--sun);width:18px;height:18px}
+section{margin:42px 0;scroll-margin-top:100px}
+h2{font-size:clamp(22px,2.4vw,36px);letter-spacing:-.04em;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+article{min-width:0;background:#1a2933;border-radius:14px;overflow:hidden;position:relative;box-shadow:inset 0 0 0 1px #ffffff0f}
+.zoom,article button{display:block;position:relative;border:none;margin:0;padding:0;width:100%;background:#21333e}
+.zoom::after{content:"↗";position:absolute;right:11px;top:11px;font-size:17px;width:29px;height:29px;background:#0d171ebe;border-radius:8px;text-align:center;font-weight:800;line-height:29px}
+.zoom:hover::after{color:var(--sun)}
+article a{display:flex;justify-content:space-between;align-items:center;font-weight:680;gap:8px;padding:15px 17px;font-size:16px;min-height:67px;line-height:1.23}
+article a:hover{background:#263c49}article a b{font-size:13px;color:var(--sun);white-space:nowrap}article:focus-within{box-shadow:inset 0 0 0 2px var(--sun)}
+dialog{background:var(--ink);border:0;border-radius:14px;max-width:94%;width:1180px;padding:0;box-shadow:0 18px 48px #0006}
+dialog::backdrop{background:#070d12eb}
+dialog img{max-height:76vh;width:100%;object-fit:contain;display:block}
+dialog div{display:flex;gap:15px;align-items:center;padding:11px 18px}
+dialog div strong{margin-right:auto;line-height:1.22}
+dialog button{background:#314350;border:0;border-radius:9px;min-width:36px;height:38px;line-height:1}
+footer{border-top:1px solid var(--rim);font-size:14px;padding:15px 0 32px}
+footer p{max-width:99ch}footer a{color:var(--sun)}
+@media(max-width:980px){#hero{grid-template-columns:46% 54%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}nav a{font-size:13px;padding:6px 9px}#hero img{object-position:center}}
+@media(max-width:680px){#hero{display:flex;flex-direction:column-reverse;align-items:stretch}#hero img{min-height:0}header{padding:14px 0}section{margin:26px 0}nav{gap:4px;position:static}nav label{margin:0}nav a{padding:5px 8px}article a{font-size:14px;padding:14px}.grid{gap:11px}dialog div{gap:7px;padding:9px}dialog strong{font-size:14px}dialog .btn,.btn{font-size:13px;padding:10px 12px}}
+@media(max-width:510px){.grid{grid-template-columns:1fr}#brand svg{width:27px}article a{min-height:54px;font-size:16px}article a b{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+<div id="brand"><svg viewBox="0 0 60 48" aria-hidden="true"><path fill="currentColor" d="M7 25a23 23 0 0 1 46 0H35l-5-13-5 13zm-5 3h22l-2 4H0zm34 0h22l-2 4H38zM6 35h14l-2 4H4zm34 0h14l-2 4H42zM9 42h7l-2 4H7zm35 0h7l-2 4h-3z"/></svg>ALMERÍA</div>
+<a class="btn" href="../Almeria.html">Jugar desde Carrefour ↗</a>
+</header>
+<main>
+<div id="hero">
+<div><small>Almería · A tu aire</small>
+<h1>Elige dónde empezar</h1>
+<p>Haz clic en una foto para ampliarla o pulsa «Jugar» para ir allí. En el juego, abre el mapa con <kbd>M</kbd>, sube al coche con <kbd>F</kbd>, usa el patinete con <kbd>G</kbd> y cambia de cámara con <kbd>V</kbd>.</p>
+<a class="btn" href="../Almeria.html?lugar=9">Ir al Estadio →</a>
+<button class="btn watch" id="watchMob"><span aria-hidden="true">▶</span> Vehículos · 1:39</button>
+<button class="btn watch" id="watch"><span aria-hidden="true">▶</span> Barrios · 1:25</button>
+</div>
+<button class="zoom" data-stop="30" aria-label="Ampliar Carrefour"><img src="capturas/gal30.jpg" alt="El personaje y su coche frente a Carrefour"></button>
+</div>
+<nav><label><input id="mode" type="checkbox"> Llegar en coche</label></nav>
+<div id="sections"></div>
+</main>
+<dialog id="viewer"><img alt=""><div><strong></strong><a class="btn">Jugar</a><button aria-label="Foto anterior">←</button><button aria-label="Foto siguiente">→</button><button aria-label="Cerrar">✕</button></div></dialog>
+<dialog id="film" aria-label="Recorrido por Almería"><video controls preload="none" playsinline poster="capturas/gal30.jpg" src="paseo.mp4">Puedes descargar el vídeo con el enlace inferior.</video><p hidden role="status">No se puede reproducir en este navegador. <a href="paseo.mp4">Abrir el vídeo</a> o usa «Descargar MP4». Puedes seguir eligiendo lugares en el menú.</p>
+<div class="bar"><select aria-label="Saltar a una parte del recorrido"></select><a class="btn" href="../Almeria.html">Jugar aquí →</a><a href="paseo.mp4" download>Descargar MP4</a><button type="button" aria-label="Cerrar vídeo">✕</button></div></dialog>
+<footer><p>Capturas del juego con distintas versiones del plano. El aspecto de las calles puede cambiar al actualizar los datos de OpenStreetMap. Las recreaciones se basan en <a href="referencias.md">referencias públicas</a>.</p></footer>
+<script>
+const groups=[
+ ['Carrefour y Las Trivium','Carrefour',[[30,'Carrefour Almería'],[30,'Interior del hipermercado','Interior30'],[42,'IES Bahía de Almería'],[43,'Calle Manuel Azaña'],[40,'Torres Trivium I'],[41,'Torres Trivium II'],[45,'Parque del Diezmo'],[58,'Parque del Generalife']]],
+ ['Los Juegos Mediterráneos','Estadio',[[9,'Estadio de los Juegos Mediterráneos'],[36,'Pista de atletismo del Anexo'],[37,'Palacio de los Juegos Mediterráneos'],[38,'Glorieta del Estadio'],[39,'Espacio ALMA']]],
+ ['Nueva Andalucía y Padre Méndez','Nueva Andalucía',[[46,'IES Azcona'],[47,'Avenida Padre Méndez'],[49,'Conservatorio Julián Arcas'],[48,'Plaza de Nueva Andalucía'],[44,'Rafael Florido'],[57,'Frontón Andarax']]],
+ ['De Regiones a la Bola Azul','Regiones',[[56,'Virgen de la Luz'],[50,'Plaza de San Isidro'],[55,'San Isidro Labrador'],[50,'Patio del mercado','Patio'],[51,'Pabellón Moisés Ruiz'],[51,'Pista de voleibol','Volley'],[52,'Bola Azul']]],
+ ['El Diezmo y Los Molinos','Los Molinos',[[59,'Castillo del Diezmo'],[54,'Molino de los Díaz'],[53,'Plaza de Fátima'],[53,'Antigua escuela','Escuela'],[60,'Puerta del Ingenio'],[61,'Constantino Cortés'],[61,'Campo de fútbol','Futbol'],[62,'Tenis de Los Molinos'],[62,'Pistas de tenis','Pista'],[18,'Casa del Cine']]],
+ ['La Goleta y el recinto ferial','La Goleta',[[63,'Portada de la Feria'],[63,'Iluminación de la portada','Feria'],[64,'Noria de la Feria'],[64,'Noria al anochecer','Noria'],[64,'Subir a la noria','Cabina'],[65,'Club Natación Almería'],[65,'Piscina cubierta','Piscina'],[66,'McDonald’s del Estadio']]],
+ ['Avenida del Mediterráneo','Mediterráneo',[[67,'Fuente del Rafael Florido'],[67,'Surtidores iluminados','Surtidores'],[68,'Cruce con Montserrat','Montserrat'],[68,'Glorieta de Sierra Alhamilla'],[69,'Lentisco y Alpujarras'],[69,'Aro de luz de Lentisco','Anillo']]],
+ ['Transporte urbano','Transporte',[[73,'Surbus L3 · Parque Carrefour'],[73,'L11 articulada · Parque Carrefour','Articulado'],[74,'L19 · Estadio Mediterráneo'],[74,'L30 hacia el centro','CentroBus'],[75,'Parada de taxis · La Intermodal'],[76,'Patinete en la avenida del Mediterráneo']]],
+ ['Ciudad Jardín y El Zapillo','Ciudad Jardín',[[70,'Estadio de la Juventud'],[70,'Recta del Emilio Campra','Campra'],[71,'Pabellón Antonio Rivera'],[71,'Pista de baloncesto','Rivera'],[72,'IES Maestro Padilla'],[72,'Patio del instituto','Instituto']]],
+ ['Del casco histórico a la costa','Centro y costa',[[3,'Plaza de la Catedral'],[3,'Nave de la Catedral','Interior3'],[7,'Plaza Vieja'],[15,'Auditorio Maestro Padilla'],[15,'Patio de butacas','Interior15'],[0,'Alcazaba'],[31,'Muro de la Vela'],[14,'Mercado Central'],[2,'Puerta de Purchena'],[1,'Cable Inglés'],[33,'Mirador del Cable Inglés'],[34,'Almadrabillas']]],
+ ['Al volante y a bordo','Al volante',[[75,'Taxi · Estación Intermodal','Taxista'],[30,'L3 · Salida de Carrefour','Conducir3'],[30,'L11 · Articulado','Conducir11'],[30,'L11 · Al volante','Cabina11'],[0,'L1 · Conducir el microbús','Conducir1'],[0,'L1 · A bordo en la Alcazaba','Surbus1'],[74,'L19 · Hacia la Universidad','Conducir19'],[74,'L30 · Avenida de Manuel Azaña','Conducir30']]],
+ ['Modelos del garaje','Garaje',[
+  [-1,'Coupé deportivo','Garaje0',0],
+  [10,'Compacto GT','Garaje1',3],
+  [3,'Compacto','Garaje2',1],
+  [2,'Urbano','Garaje3',4],
+  [6,'Urbano clásico','Garaje4',1],
+  [1,'Berlina clásica','Garaje5',5],
+  [5,'Berlina','Garaje6',2],
+  [11,'Familiar','Garaje7',3],
+  [0,'Todocamino','Garaje8',2],
+  [4,'Todocamino GT','Garaje9',4],
+  [8,'Monovolumen','Garaje10',5],
+  [7,'Furgoneta de reparto','Garaje11',2]
+ ]],
+ ["Mediterráneo y plaza de Barcelona","Comercios",[
+  [23,"Centro Comercial Mediterráneo"],
+  [23,"Alcampo y la gasolinera","Alcampo"],
+  [23,"Paseo de palmeras","PaseoComercial"],
+  [23,"Aparcamiento cubierto","Parking"],
+  [23,"Ascensores","Ascensor"],
+  [23,"Cintas mecánicas","Interior23"],
+  [23,"Galería comercial","Tiendas"],
+  [23,"Cafés en la primera planta","PlantaAlta"],
+  [23,"Taquillas de Kinépolis","Cines"],
+  [27,"Plaza de Barcelona"],
+  [27,"Antigua estación de autobuses","Langle"],
+  [27,"Reloj de la marquesina","Mercadona"]
+ ]],
+ ["El Juan Rojas y Torrecárdenas","Zona norte",[
+  [26,"Estadio Juan Rojas"],
+  [26,"Campo de rugby","Rugby"],
+  [26,"Grada de Preferencia","GradaRojas"],
+  [24,"Hospital de Torrecárdenas"],
+  [24,"Materno Infantil","Materno"],
+  [24,"Hospital General","General"],
+  [24,"Ambulancia del 061","Ambulancias"],
+  [24,"Urgencias de Pediatría","Pediatria"],
+  [24,"Helipuerto","Helipuerto"],
+  [25,"Centro Comercial Torrecárdenas"],
+  [25,"Plaza de las fuentes","CinePlaza"],
+  [25,"Entrada desde la plaza","PaseoCine"],
+  [25,"Escalera exterior","CineEscalera"],
+  [25,"Vista desde el descansillo","CineMirador"],
+  [25,"Galería comercial","CineTiendas"],
+  [25,"Puerta sur","CineSur"],
+  [25,"MediaMarkt","MediaMarkt"],
+  [25,"Leroy Merlin","LeroyMerlin"]
+ ]],
+ ["El paseo marítimo y el Auditorio","El Zapillo",[
+  [4,"Playa del Zapillo"],
+  [4,"Patinete hacia El Palmeral","PatineteMar"],
+  [4,"Patinete hacia San Miguel","PatineteOeste"],
+  [4,"Patinete de noche","PatineteLuz"],
+  [4,"Patinete junto al Auditorio","PatineteKraus"],
+  [4,"Pasarela a la arena","Arena"],
+  [4,"Vóley playa","Voley"],
+  [4,"Socorrismo del Palmeral","Salvamento"],
+  [4,"Socorrismo de San Miguel","SanMiguel"],
+  [4,"Torre de vigilancia","Vigilancia"],
+  [4,"Merendero El Palmeral","Chiringuito"],
+  [4,"El Sevillano","Sevillano"],
+  [4,"Ipanema","Ipanema"],
+  [4,"Tío Pepe","TioPepe"],
+  [4,"Paseo a la altura del Auditorio","PaseoPadilla"],
+  [4,"Atardecer en la playa","Atardecer"],
+  [12,"Fuentes de la avenida","GlorietaFamilias"],
+  [15,"Fuente de la Sirena","Sirena"],
+  [15,"La Sirena de noche","SirenaLuz"]
+ ]],
+ ["El campus de la Universidad de Almería","Universidad",[
+  [19,"Patio de los Naranjos"],
+  [19,"Edificio Central","CentralUAL"],
+  [19,"Plaza y escudo de la UAL","SolUAL"],
+  [19,"Biblioteca Nicolás Salmerón","Biblioteca"],
+  [19,"Vestíbulo de la biblioteca","VestibuloUAL"],
+  [19,"Patio central de la biblioteca","PatioUAL"],
+  [19,"Centro de Atención al Estudiante","Estudiante"],
+  [19,"Plaza del Estudiante","TerrazaUAL"],
+  [19,"Aulario III","Aulario"],
+  [19,"Facultad de Humanidades","LetrasUAL"],
+  [19,"Ciencias Jurídicas","Juridicas"],
+  [19,"Ciencias Económicas","Economicas"],
+  [19,"Gobierno y Paraninfo","Gobierno"],
+  [19,"Entrada del Paraninfo","Paraninfo"],
+  [19,"Ciencias de la Salud","SaludUAL"],
+  [19,"Aparcamiento con placas solares","SolarUAL"],
+  [19,"Llegada desde el mar","GlorietaUAL"],
+  [19,"Patinete hacia Almería","PatineteUAL"]
+ ]],
+ ["Manuel Azaña y el parque del Generalife","Manuel Azaña",[
+  [30,"Recogida de patinetes","Recogida"],
+  [30,"En patinete hacia el Estadio","PatineteEstadio"],
+  [43,"Cruce con la avenida del Mediterráneo","PatineteAzana"],
+  [43,"Aparcamiento en diagonal","Diagonal"],
+  [43,"Escaparates del 119","Escaparates"],
+  [43,"Terraza de la cafetería Hazaña","Terraza"],
+  [43,"Pasaje al parque del Generalife","Generalife"],
+  [58,"Fachada desde el parque","Soportales"],
+  [43,"Entrada a los garajes D y E","Garajes"],
+  [43,"Seguridad Social","Oficina"],
+  [43,"Telepizza","Telepizza"],
+  [43,"Calle Manuel Azaña 127","Portal127"],
+  [43,"Panadería del Rosal","Panaderia"],
+  [43,"Farmacia López Ordoño","Farmacia"],
+  [43,"En patinete al Rafael Florido","PatineteGeneralife"]
+ ]]
+]
+const el=s=>document.querySelector(s),viewer=el('dialog'),mode=el('#mode'),list=groups.flatMap(g=>g[2])
+const src=id=>'capturas/gal'+id+'.jpg'
+const garageImages=new Map(list.filter(v=>v[3]!=null).map(([id,,name,c])=>[name,'../Almeria.html?garaje='+id+'&color='+c]))
+const shops=new Map(Object.entries({"Telepizza":"Telepizza Manuel Azaña","Portal127":"Manuel Azaña 127"}))
+const href=(id,image=id)=>shops.has(image)?'../Almeria.html?buscar='+encodeURIComponent(shops.get(image))+(mode.checked?'&coche':''):
+  garageImages.get(image)||'../Almeria.html?lugar='+id+(mode.checked?'&coche':String(image)===String(id)?'':'&vista='+encodeURIComponent(image==='Interior'+id?'Interior':image))
+let current=0
+groups.forEach(([title,label,items],i)=>{
+  const link=document.createElement('a')
+  link.textContent=label;link.href='#grupo'+i
+  el('nav').insertBefore(link,el('nav label'))
+  const section=document.createElement('section')
+  section.id='grupo'+i
+  section.innerHTML='<h2>'+title+'</h2><div class="grid">'+items.map(([id,text,image=id])=>
+    '<article><button data-stop="'+image+'" class="zoom" aria-label="Ampliar '+text+'"><img loading="lazy" src="'+src(image)+'" alt="'+text+'"></button>'+
+    '<a href="'+href(id,image)+'" data-visit="'+id+'" data-image="'+image+'">'+text+'<b>Jugar →</b></a></article>').join('')+'</div>'
+  el('#sections').append(section)
+})
+function view(i){
+  current=(i+list.length)%list.length
+  const [id,text,image=id]=list[current]
+  el('dialog strong').textContent=text
+  el('dialog img').src=src(image);el('dialog img').alt=text
+  el('dialog a').href=href(id,image)
+  if(!viewer.open)viewer.showModal()
+}
+document.querySelectorAll('.zoom').forEach(button=>button.onclick=()=>view(list.findIndex(item=>String(item[2]??item[0])===button.dataset.stop)))
+function links(){
+  for(const a of document.querySelectorAll('[data-visit]'))a.href=href(a.dataset.visit,a.dataset.image)
+  el('#hero a').href=href(9)
+}
+mode.onchange=links
+addEventListener('pageshow',links)
+const [back,next,closePhoto]=viewer.querySelectorAll('button')
+back.onclick=()=>view(current-1);next.onclick=()=>view(current+1);closePhoto.onclick=()=>viewer.close()
+viewer.addEventListener('keydown',e=>{if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')back.click()})
+viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()})
+const film=el('#film'),video=el('#film video'),chapters=el('#film select'),jump=el('#film .btn')
+const barrios=[
+ [0,30,'Carrefour'],[5.96,43,'Manuel Azaña',true,'Calzada'],[10.16,42,'IES Bahía de Almería'],[14.48,40,'Torres Trivium'],[18.04,9,'Tribuna',true],
+ [22.32,9,'Estadio · El césped',false,'Cesped'],[28.28,36,'Pista de atletismo'],[32.92,37,'Palacio'],[35.44,37,'Palacio · Pista central',false,'Central'],
+ [38.28,46,'IES Azcona'],[41.24,49,'Conservatorio'],[44.2,50,'Plaza de San Isidro'],[47.48,51,'Moisés Ruiz'],[50.04,51,'Moisés Ruiz · Voleibol',false,'Volley'],
+ [52.96,52,'Bola Azul'],[55.88,53,'Plaza de Fátima'],[58.76,54,'Molino de los Díaz'],[61.72,15,'Auditorio'],[64.88,3,'Catedral'],[68.4,7,'Plaza Vieja'],
+ [72.24,31,'Alcazaba'],[75.92,33,'Cable Inglés'],[80.44,44,'Av. del Mediterráneo',true,'Conductor']
+]
+const movilidad=[
+ [0,30,'Carrefour'],[5.68,30,'Aparcamiento',true],[9.84,43,'Manuel Azaña',true,'Calzada'],[14.6,43,'Puesto de conducción',true,'Conductor'],
+ [18.92,77,'Gasolinera Carrefour',true],[22.76,77,'Lavado automático',true],[26.56,76,'Avenida del Mediterráneo'],[30.96,76,'Patinete · Carril bici'],
+ [34.68,76,'Patinete · Velocímetro'],[38.08,75,'Taxis de Almería'],[41.6,75,'Parada de taxis'],[44.72,75,'En taxi hacia Carrefour',false,'TaxiCarrefour'],
+ [48.76,75,'Taxi · Salida de la Intermodal',false,'TaxiCarrefour'],[53.28,73,'Surbus · Parque Carrefour'],[56.96,73,'L3 · A bordo',false,'Surbus3'],
+ [61.64,73,'L3 · Desde la ventanilla',false,'Surbus3'],[64.84,73,'L3 · Avenida del Mediterráneo',false,'Surbus3'],[69.56,73,'L3 · Parada solicitada',false,'Surbus3'],
+ [72.92,73,'L11 · Parque Carrefour',false,'Articulado'],[76.64,73,'L11 · Surbus articulado',false,'Surbus11'],[81.52,73,'L11 · Avenida del Mediterráneo',false,'Surbus11'],
+ [86.12,74,'L19 · Estadio Mediterráneo'],[90,9,'Tribuna'],[94.12,9,'El césped',false,'Cesped']
+]
+let stops=[]
+function setFilm(data){
+  stops=data
+  const path=stops===movilidad?'movilidad.mp4':'paseo.mp4'
+  video.src=path
+  film.querySelectorAll('a:not(.btn)').forEach(link=>link.href=path)
+  el('#film p').hidden=true
+  chapters.replaceChildren()
+  for(const [time,,name] of stops){
+    const mins=Math.floor(time/60),sec=String(Math.floor(time%60)).padStart(2,'0')
+    chapters.add(new Option(mins+':'+sec+'   ·   '+name,time))
+  }
+}
+function sync(time=video.currentTime){
+  let n=stops.length-1
+  while(n>0&&stops[n][0]>time+.002)n--
+  const [,id,,car,angle]=stops[n]
+  chapters.selectedIndex=n
+  jump.href='../Almeria.html?lugar='+id+(mode.checked||car?'&coche':'')+(angle?'&vista='+angle:'')
+}
+function playFilm(data,start){
+  if(data!==stops)setFilm(data)
+  if(start>=0)video.currentTime=start
+  film.showModal()
+  video.preload='auto'
+  if(video.ended)video.currentTime=0
+  if(!video.error){sync();video.play().catch(()=>{})}
+}
+el('#watchMob').onclick=()=>playFilm(movilidad)
+el('#watch').onclick=()=>playFilm(barrios)
+chapters.onchange=()=>{
+  const t=+chapters.value
+  sync(t)
+  if(!video.error)video.currentTime=t
+}
+video.ontimeupdate=()=>{if(stops.length&&!video.error)sync()}
+video.onerror=()=>{el('#film p').hidden=false}
+el('#film button').onclick=()=>film.close()
+film.addEventListener('close',()=>video.pause())
+film.addEventListener('click',e=>{if(e.target===film)film.close()})
+const params=new URLSearchParams(location.search)
+if(['movilidad','barrios'].includes(params.get('video')))playFilm(params.get('video')==='movilidad'?movilidad:barrios,+params.get('t')||0)
+</script>
+</body>
+</html>

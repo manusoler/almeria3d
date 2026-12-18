@@ -1,0 +1,25 @@
+# Dependencias y ficheros locales
+node_modules/
+.cache/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+fotos/
+*.osm.pbf
+*.hgt
+*.hgt.gz
+
+# Descargas y compilaciones locales
+/Almeria.html
+/Almeria-servidor.zip
+/Almeria-servidor.zip.tmp
+/para-subir/
+/dist/
+/docs/*.mp4

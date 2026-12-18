@@ -1,0 +1,78 @@
+import { M, UP } from './mesh.js'
+import { along, distance, mix } from './math.js'
+
+// Fill the actual outline of a paved or planted area, including islands.
+// Work in a site's local coordinates. Intersect each slab with the edges,
+// then sample terrain on a grid so the surface follows grades and curbs.
+export function paving(site,outline,paint,mat=M.tile,level=-.064,scale=4,gaps=[],meshSize=3.12){
+  const heights=new Set(),edges=[]
+  for(const path of [outline,...gaps]){
+    let [x,z]=path.at(-1)
+    for(const [u,v] of path){
+      heights.add(v)
+      if(Math.abs(v-z)>.0001){
+        const slope=(u-x)/(v-z)
+        edges.push({x,z,slope,low:Math.min(z,v),high:Math.max(z,v)})
+      }
+      x=u;z=v
+    }
+  }
+  const {m,on}=site
+  const rows=[...heights].sort((a,b)=>a-b)
+  const point=(x,z)=>m.vertex(on(x,z,level),UP,paint,mat,x/scale,z/scale)
+  for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i],mid=(a+b)*.5
+    const lines=edges.filter(e=>e.low<mid && e.high>mid)
+      .map(e=>[e.x+e.slope*(a-e.z),e.x+e.slope*(b-e.z)])
+      .sort((l,r)=>l[0]+l[1]-r[0]-r[1])
+    for(let j=1;j<lines.length;j+=2){
+      const [l0,l1]=lines[j-1],[r0,r1]=lines[j]
+      const dx=Math.max(r0-l0,r1-l1)
+      if(dx<.001)continue
+      const nx=Math.ceil(dx/meshSize),nz=Math.max(1,Math.ceil(Math.hypot(Math.max(Math.abs(r0-r1),Math.abs(l0-l1)),b-a)/meshSize))
+      for(let k=0;k<=nz;k++){
+        const t=k/nz,l=mix(l0,l1,t),r=mix(r0,r1,t),z=mix(a,b,t)
+        for(let q=0;q<=nx;q++){
+          const index=point(mix(l,r,q/nx),z)
+          if(k && q){
+            const prev=index-nx-1
+            if(r-l>.00001)m.index(index-1,index,prev)
+            if(k!==1 || r0-l0>.00001)m.index(index-1,prev,prev-1)
+          }
+        }
+      }
+    }
+  }
+}
+
+// A constant-width ribbon with bevel limits at sharp corners. Useful
+// for the dark strips in the pedestrian esplanade and the garden edging.
+export function ribbon(site,path,w,paint,mat=M.tile,level=-.035,closed=false,rise=0){
+  const {m,on}=site,n=path.length
+  const span=(p,q)=>{
+    const d=distance(p,q)
+    return [(p[1]-q[1])/d,(q[0]-p[0])/d]
+  }
+  const pts=path.map((p,i)=>{
+    const a=closed || i>0?span(path[(i+n-1)%n],p):span(p,path[1])
+    const b=closed || i<n-1?span(p,path[(i+1)%n]):a
+    const k=w*.5/Math.max(.38,1+a[0]*b[0]+a[1]*b[1])
+    const u=k*(a[0]+b[0]),v=k*(a[1]+b[1])
+    return [[p[0]+u,p[1]+v],[p[0]-u,p[1]-v]]
+  })
+  for(let i=1;i<(closed?n+1:n);i++){
+    const p=pts[i-1],q=pts[i%n]
+    const len=distance(path[i-1],path[i%n]),parts=Math.ceil(len/2.63)
+    let [a,b]=p.map(s=>on(...s,level+rise))
+    for(let k=1;k<=parts;k++){
+      const c=on(...along(p[0],q[0],k/parts),level+rise),d=on(...along(p[1],q[1],k/parts),level+rise)
+      m.quad(a,c,d,b,paint,mat,[0,0,len/parts/3,w/3],UP)
+      if(rise){
+        const low=t=>[t[0],t[1]-rise-.171,t[2]]
+        m.quad(low(a),low(c),c,a,paint,mat)
+        m.quad(low(d),low(b),b,d,paint,mat)
+      }
+      a=c;b=d
+    }
+  }
+}
