@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node tools/server.mjs",
     "build": "node tools/build.mjs",
+    "publicar": "npm run servidor && npm test && node tools/publicar.mjs",
     "web": "node tools/build.mjs --web",
     "servidor": "node tools/build.mjs --servidor",
     "mapa": "node tools/mapa.mjs",

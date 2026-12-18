@@ -16,7 +16,7 @@ El vídeo de 1 min 39 s tiene 24 capítulos. En la [galería interactiva](docs/g
 
 ## Subir el juego a tu web
 
-En [Cómo subirlo a tu servidor](SUBIR.md) se explican las dos opciones. La más sencilla es subir [para-subir/index.html](para-subir/index.html) a una carpeta nueva. Para que el navegador pueda reutilizar archivos, extrae [Almeria-servidor.zip](Almeria-servidor.zip) en la carpeta y conserva juntos `index.html` y `recursos`. Cada visitante juega una partida individual. Protege la carpeta desde el alojamiento si quieres que solo entre el grupo.
+Para servir `https://midominio/almeria/` desde Git consulta [Cómo subirlo a tu servidor](SUBIR.md) y copia [actualizar-almeria.sh](actualizar-almeria.sh) al directorio personal del servidor. `master` contiene el proyecto y `web` la versión lista para instalar. También puedes subir [para-subir/index.html](para-subir/index.html) a una carpeta nueva. Para que el navegador pueda reutilizar archivos, extrae [Almeria-servidor.zip](Almeria-servidor.zip) en la carpeta y conserva juntos `index.html` y `recursos`. Cada visitante juega una partida individual. Protege la carpeta desde el alojamiento si quieres que solo entre el grupo.
 
 ## El protagonista y los amigos
 
