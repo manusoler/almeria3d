@@ -75,10 +75,11 @@ function deck(world,e,start,end,signs){
   const [x,z]=along(e.a,e.b,(start+end)/(2*e.len))
   world.attachLandmark(x,z,m,d*.55+half+8,655+d*.5,0)
 }
-export function bridges(world){
+export function* bridges(world){
   const {city}=world,river=city.land.channel,signs=[]
   if(river.top>river.bottom)return
   for(const e of city.net.edges){
+    if(e.id%2048===0)yield
     if(Math.max(e.a[0],e.b[0])<2350 || Math.min(e.a[0],e.b[0])>5050)continue
     const steps=Math.max(1,Math.ceil(e.len/2.36))
     let start=null

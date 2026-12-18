@@ -52,14 +52,15 @@ function greyMap(size,at){
 
 // Coarse culling on small consecutive batches of triangles avoids processing
 // whole blocks of windows, railings and scenery behind the camera.
-function batchBounds(v,idx) {
+function batchBounds(v,idx,colors) {
   const out=[]
   for(let i=0;i<idx.length;i+=groupSize){
     let x0=1e7,x1=-1e7,y0=1e7,y1=-1e7,z0=1e7,z1=-1e7
     const end=Math.min(idx.length,i+groupSize)
     for(let j=i;j<end;j++){
       const k=idx[j]*7,x=v[k],y=v[k+1],z=v[k+2]
-      x0=Math.min(x0,x);y0=Math.min(y0,y);z0=Math.min(z0,z)
+      const floor=colors[k*4+15]===M.fountain?y-Math.max(0,v[k+6])*.81:y
+      x0=Math.min(x0,x);y0=Math.min(y0,floor);z0=Math.min(z0,z)
       x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,z)
     }
     out.push((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,Math.hypot(x1-x0,y1-y0,z1-z0)*.5)
@@ -186,7 +187,7 @@ export class SoftwareRenderer {
     gpu.v=new Float32Array(copy)
     gpu.s=new Int8Array(copy)
     gpu.c=new Uint8Array(copy)
-    gpu.bounds=batchBounds(gpu.v,gpu.idx)
+    gpu.bounds=batchBounds(gpu.v,gpu.idx,gpu.c)
     const n=vertices.length/STRIDE+2
     if(n>this.flags.length){
       this.flags=new Uint8Array(n+1024)
@@ -308,9 +309,33 @@ export class SoftwareRenderer {
     for(let ix=0,bin=0;ix<idx.length;ix+=groupSize,bin+=4){
       const bx=bounds[bin],by=bounds[bin+1],bz=bounds[bin+2],rad=bounds[bin+3]
       const depth=bx*t[8]+by*t[9]+bz*t[10]+t[11]
-      if(depth+rad<near ||
+      if(depth+rad<near || (m===id && depth-rad>this.far*1.3 && depth+rad<2000) ||
         Math.abs(bx*t[0]+by*t[1]+bz*t[2]+t[3])>depth*this.sx+rad*this.fx ||
         Math.abs(bx*t[4]+by*t[5]+bz*t[6]+t[7])>depth*this.sy+rad*this.fy)continue
+      // Static batches already hidden by a closer wall do not need any
+      // vertex transforms. Bound the perspective projection by a box around
+      // the sphere, rounded outwards. Include glass in the test only as an
+      // object being tested. It never writes opaque depth.
+      if(m===id && depth>rad+near && rad*this.focal<15*(depth-rad)){
+        const x=bx*t[0]+by*t[1]+bz*t[2]+t[3]
+        const y=-(bx*t[4]+by*t[5]+bz*t[6]+t[7])
+        const closest=this.focal/(depth-rad),farthest=this.focal/(depth+rad)
+        const left=Math.max(0,Math.ceil(this.hx+(x-rad)*(x<rad?closest:farthest)-.501))
+        const right=Math.min(this.width,Math.ceil(this.hx+(x+rad)*(x< -rad?farthest:closest)-.499))
+        if(left>=right)continue
+        const top=Math.max(0,Math.ceil(this.hy+(y-rad)*(y<rad?closest:farthest)-.501))
+        const bottom=Math.min(this.height,Math.ceil(this.hy+(y+rad)*(y< -rad?farthest:closest)-.499))
+        if(top>=bottom)continue
+        const iz=1.00001/(depth-rad)
+        let covered=true
+        scan:for(let row=top;row<bottom;row++){
+          const end=row*this.width+right
+          for(let index=row*this.width+left;index<end;index++)if(this.z[index]<=iz){
+            covered=false;break scan
+          }
+        }
+        if(covered)continue
+      }
       const end=Math.min(idx.length,ix+groupSize)
       for(let j=ix;j<end;j+=3){
         const a=idx[j],b=idx[j+1],c=idx[j+2]
@@ -487,6 +512,25 @@ export class SoftwareRenderer {
     const lo=Math.max(0,Math.ceil(y0-.5)),hi=Math.min(h,Math.ceil(y2-.5))
     if(hi<=lo)return
     const x0=p[i+3],x1=p[j+3],x2=p[k+3]
+    // A subpixel sliver may span several scanlines without covering any
+    // pixel centres. For tiny faces, also test the existing depth buffer
+    // before calculating lighting, perspective gradients and texture LOD.
+    if(hi-lo<9){
+      const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5))
+      const right=Math.min(w,Math.ceil(Math.max(x0,x1,x2)-.5))
+      if(left>=right)return
+      if(right-left<=9 && !this.ownCar){
+        const maxDepth=Math.max(p[i+5],p[j+5],p[k+5])*1.00001
+        let hidden=true
+        scan:for(let y=lo;y<hi;y++){
+          const end=y*w+right
+          for(let index=y*w+left;index<end;index++)if(this.z[index]<=maxDepth){
+            hidden=false;break scan
+          }
+        }
+        if(hidden)return
+      }
+    }
     const short=y1-y0,long=y2-y0
     const det=(x1-x0)*long-(x2-x0)*short
     if(Math.abs(det)<.028)return

@@ -27,6 +27,9 @@ const key=(x,z)=>x+z*65536
 
 export class World {
   constructor(city,renderer) {
+    if(city)for(const _ of this.prepare(city,renderer)){}
+  }
+  *prepare(city,renderer) {
     this.city=city
     this.renderer=renderer
     this.occlusion=new Occlusion(city.land)
@@ -39,20 +42,26 @@ export class World {
     this.landmarks=[]
     this.resident=0
     this.hands=[]
-    addLandmarks(this)
+    yield [64,'Preparando Carrefour y los barrios…']
+    yield* addLandmarks(this)
     this.fair=new Fairground(this)
+    yield [73,'Ajustando las pendientes…']
     city.land.grades.finish(city.land)
+    yield
     renderer.beacons=city.beacons
     city.restoreBuildings()
-    linkPortals(city)
+    yield [75,'Situando los portales y los comercios…']
+    yield* linkPortals(city)
     if(city.survey)azanaStreet(this)
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
     addBays(city)
     addCycleParking(city)
+    yield [77,'Preparando el tráfico…']
     this.cars=new ParkedCars(renderer,city)
     this.horizon=new Horizon(city,renderer)
+    yield
     for (const e of city.net.edges) {
       const n=Math.ceil(e.len/64)
       for (let i=0;i<n;i++) {
@@ -60,6 +69,7 @@ export class World {
         this.tile(...p).parts.push({e,start:i*e.len/n,end:(i+1)*e.len/n})
       }
     }
+    yield
     for (const b of city.buildings) this.tile(b.cx,b.cz).blocks.push(b)
     for (const o of city.streetProps) this.tile(o.x,o.z).props.push(o)
     for (const edge of city.land.shore.pieces)this.tile(edge.x,edge.z).coast.push(edge)

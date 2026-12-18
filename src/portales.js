@@ -115,14 +115,16 @@ function divide(city,f){
   }
 }
 
-export function linkPortals(city){
+export function* linkPortals(city){
   city.frontage=(city.customFronts||[]).map((t,id)=>({...t,id}))
   if(!city.map.fronts?.length)return
   const groups=new Map(),placed=new Map(),cache=new Map()
   // Number 22 uses the cadastral reference point at the corner. The
   // attributed doorway is projected onto the north face of that block.
   const fronts=city.survey?[[1382.27,-244.876,'door','','Calle Pérez Galdós','22'],...city.map.fronts]:city.map.fronts
+  let count=0
   for(const [x,z,kind,title,street,number,size=0] of fronts){
+    if(++count%256===0)yield
     const unique=kind+'|'+streetKey(title||street+' '+number)
     if(placed.get(unique)?.some(t=>len2(t.x-x,t.z-z)<(kind==='door'?6.535:13.33)))continue
     const item={x,z,kind,title,street,number,size}

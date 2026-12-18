@@ -133,7 +133,16 @@ export function makeDecals() {
   return c
 }
 
-export async function loadSurfaces(asset,size=1024,progress=()=>{}) {
+function allocateAtlas(gl,size,count){
+  const atlas=gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
+  return atlas
+}
+function putLayer(gl,i,size,data){
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
+}
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
   async function load(name) {
     const img=new Image()
     img.src=asset(name)
@@ -148,21 +157,33 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{}) {
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=size
   const g=canvas.getContext('2d',{willReadFrequently:true})
-  const layers=new Array(textures.length)
-  let next=0,done=0
+  // Hardware mode uploads as each image finishes decoding, so a second
+  // complete RGBA atlas never needs to live in JavaScript memory.
+  const atlas=gl?allocateAtlas(gl,size,textures.length):null
+  const layers=gl?null:new Array(textures.length)
+  let next=0,done=0,failed=false
   async function fill(){
-    while(next<textures.length){
+    while(!failed && next<textures.length){
       const i=next++
       const img=await load(textures[i])
+      if(failed)return
       g.clearRect(0,0,size,size)
       g.drawImage(img,0,0,size,size)
-      layers[i]=g.getImageData(0,0,size,size).data
+      const data=g.getImageData(0,0,size,size).data
+      if(gl)putLayer(gl,i,size,data)
+      else layers[i]=data
       progress(++done,textures.length)
     }
   }
-  await Promise.all(Array.from({length:size<1024?4:7},fill))
-  canvas.width=canvas.height=1
-  return {size,layers,sky:await load('cielo'),decal:makeDecals()}
+  try{
+    const [sky]=await Promise.all([load('cielo'),...Array.from({length:size<1024?4:7},fill)])
+    if(gl && gl.getError()!==gl.NO_ERROR)throw new Error('No hay memoria gráfica para las texturas.')
+    return {size,layers,atlas,sky,decal:makeDecals()}
+  }catch(error){
+    failed=true
+    if(gl)gl.deleteTexture(atlas)
+    throw error
+  }finally{canvas.width=canvas.height=1}
 }
 
 export class Renderer {
@@ -179,13 +200,10 @@ export class Renderer {
     this.empty=gl.createVertexArray()
     this.drawCalls=0
     this.triangles=0
-    this.atlas=gl.createTexture()
     const {size,layers}=surfaces
+    this.atlas=surfaces.atlas||allocateAtlas(gl,size,layers.length)
     gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,layers.length)
-    for (let i=0;i<layers.length;i++) {
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,layers[i])
-    }
+    if(layers)for(let i=0;i<layers.length;i++)putLayer(gl,i,size,layers[i])
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
     const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
     if (aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))

@@ -33,30 +33,29 @@ export class Queue {
 }
 
 // OSM ways already share nodes. The schematic map and vector tiles may use uncut lines.
-function splitWays(roads, split) {
+function* splitWays(roads, split) {
   const list=[], grid=new Grid(45)
   for (const road of roads) {
     for (let i=1; i<road.points.length; ++i) {
       const a=road.points[i-1], b=road.points[i]
       // Even an 11 cm shared connector can join two long cycleways.
       if (distance(a,b)<.08) continue
+      if(!split){yield {a,b,road};continue}
       const seg={a,b,road,ts:[0,1]}
-      if (split) {
-        const box=bounds([a,b])
-        for (const other of grid.rect(box.x0,box.z0,box.x1,box.z1)) {
-          if (other.road.layer!==road.layer) continue
-          const hit=intersection(a,b,other.a,other.b)
-          if (hit) {
-            if (hit[0]>0 && hit[0]<1) seg.ts.push(hit[0])
-            if (hit[1]>0 && hit[1]<1) other.ts.push(hit[1])
-          }
+      const box=bounds([a,b])
+      for (const other of grid.rect(box.x0,box.z0,box.x1,box.z1)) {
+        if (other.road.layer!==road.layer) continue
+        const hit=intersection(a,b,other.a,other.b)
+        if (hit) {
+          if (hit[0]>0 && hit[0]<1) seg.ts.push(hit[0])
+          if (hit[1]>0 && hit[1]<1) other.ts.push(hit[1])
         }
-        grid.insert(seg,box)
       }
+      grid.insert(seg,box)
       list.push(seg)
     }
   }
-  return list
+  yield* list
 }
 export function allowed(edge,drive) {
   return drive ? !edge.road.foot : !/^motorway/.test(edge.road.hw)
@@ -82,6 +81,9 @@ export function signalColor(time,phase) {
 
 export class Network {
   constructor(map) {
+    if(map)for(const _ of this.prepare(map)){}
+  }
+  *prepare(map){
     this.grid=new Grid(40)
     this.edges=[]
     this.nodes=[]
@@ -101,8 +103,11 @@ export class Network {
       return node
     }
     const split=map.source!=='osm'
-    for (const {a,b,ts,road} of splitWays(map.roads,split)) {
-      ts.sort((x,y)=>x-y)
+    const entire=[0,1]
+    let progress=0
+    for (const {a,b,ts=entire,road} of splitWays(map.roads,split)) {
+      if(++progress%3072===0)yield
+      if(ts.length>2)ts.sort((x,y)=>x-y)
       let from=nodeFor(a)
       for (let i=1; i<ts.length; ++i) {
         const to=nodeFor(ts[i]===1?b:along(a,b,ts[i]))
@@ -132,7 +137,9 @@ export class Network {
         from=to
       }
     }
+    yield
     separateTracks(this,map.trackControls,map.cornerClearance)
+    yield
     for (const item of this.names.values()) {
       // A street can be split into many unrelated ways. Choose a real segment close to its centre.
       let x=0,z=0
@@ -156,6 +163,7 @@ export class Network {
       n.roundabout=ways.some(e=>e.road.roundabout)
       n.signal=n.junction && !n.roundabout && (!this.imported || !map.crossings?.length) && ways.some(e=>e.road.major)
     }
+    yield
     this.assignCrossings(map.crossings||[])
     // A divided avenue can have two nodes at a single signalised junction.
     // Use one signal cycle across the central reservation.

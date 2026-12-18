@@ -45,11 +45,11 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
   }
 }
 
-function edgePoint(e,d,lateral,land,h) {
+function edgePoint(e,d,lateral,land) {
   const bike=e.road.hw==='cycleway'?trackHeight(e,d/e.len)+.028:0
   if(e.cutStart || e.cutEnd)d+=lateral*mix(e.cutStart||0,e.cutEnd||0,d/e.len)
   const x=e.a[0]+e.dx*d-e.dz*lateral,z=e.a[1]+e.dz*d+e.dx*lateral
-  return [x,land.base(x,z)+h+bike,z]
+  return [x,land.base(x,z),z,bike]
 }
 
 // Join the outside of successive kerbs. At a bend in a narrow service
@@ -108,7 +108,16 @@ export function roadMesh(city,parts,detail,mesh) {
     const h=walkway?-.052:track?-.065:0
     const surface=track?M.dirt:walkway?M.tile:road.parking?M.road:M.street
     const color=track?0xc6aa8a:walkway?0xebe4da:0xf8f8ff
-    const p=(d,u,dy=0)=>edgePoint(e,d,u,land,dy)
+    // Recursive subdivision, paint and kerbs share the same samples.
+    // Keep only this edge's exact (distance, lateral offset) pairs.
+    const samples=new Map()
+    const p=(d,u,dy=0)=>{
+      let row=samples.get(d)
+      if(!row)samples.set(d,row=new Map())
+      let pos=row.get(u)
+      if(!pos)row.set(u,pos=edgePoint(e,d,u,land))
+      return [pos[0],pos[1]+dy+pos[3],pos[2]]
+    }
     const steep=(e.a[0]<0 && e.a[1]<200) || e.a[0]<-1820
     const n=Math.max(1,Math.ceil((end-start)/(steep?2.45:detail?7:17)))
     const terrace=d=>land.pads?.cells.has(land.pads.key(e.a[0]+e.dx*d,e.a[1]+e.dz*d))

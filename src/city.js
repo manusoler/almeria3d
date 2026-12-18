@@ -141,12 +141,18 @@ function estimateHeight(x,z,r,b) {
 
 export class City {
   constructor(map) {
+    if(map)for(const _ of this.prepare(map)){}
+  }
+  *prepare(map) {
     this.map=map
     // Recognise a complete city extract by the surveyed store footprint.
     // Small custom imports still use the general-purpose landmark fitter.
     this.survey=inAlmeria(map)
-    this.net=new Network(this.survey?surveyRoads(map):map)
+    this.net=new Network()
+    yield* this.net.prepare(this.survey?surveyRoads(map):map)
+    yield [54,'Preparando el relieve…']
     this.land=new Terrain(map,this.survey)
+    yield
     if(this.survey){
       precinctSurfaces(this.land)
       this.land.ascent=!!this.land.heights?.mdt
@@ -173,13 +179,17 @@ export class City {
       const a=line[i-1],b=line[i]
       this.rail.insert({a,b},bounds([a,b]),4)
     }
-    this.makeBuildings()
+    yield [56,'Trazando los edificios…']
+    yield* this.makeBuildings()
     if(this.survey){
-      fillBlocks(this,special)
+      yield [59,'Completando las manzanas…']
+      yield* fillBlocks(this,special)
       barrioRegiones(this)
     }
     if(map.source==='local')cultivate(this)
-    this.makeProps()
+    yield [61,'Colocando los árboles y las señales…']
+    yield* this.makeProps()
+    yield
     assignServices(this)
   }
   addBuilding(b,box) {
@@ -215,11 +225,13 @@ export class City {
     this.buildings.push(obj)
     if(b.crowns)addUpperFloors(this,b,obj)
   }
-  makeBuildings() {
+  *makeBuildings() {
     // Simple 3D Buildings with explicit wings already carry their own
     // structure. Use the secondary survey on original single footprints.
     const original=this.survey?new WeakSet(this.map.buildings):null
+    let num=0
     for (const shape of volumes(this.map.buildings)) {
+      if(++num%1536===0)yield
       const b=original?.has(shape)?surveyedBuilding(shape):shape
       const box=bounds(b.points)
       if (box.x1-box.x0>480 || box.z1-box.z0>480) continue
@@ -417,7 +429,7 @@ export class City {
     }
     return null
   }
-  makeProps() {
+  *makeProps() {
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
@@ -475,11 +487,13 @@ export class City {
       }
       if(!built && ref)stopFor(this,snap,side,0,ref,name,null,estimated)
     }
+    yield
     for (const [x,z] of this.map.trees) {
       const r=random(seedAt(x,z))
       plant(x,z,z>480?r()<.78:r()<.25,6+r()*5)
     }
     for (const e of this.net.edges) {
+      if(e.id%3072===0)yield
       if (e.len<8 || e.road.hw==='motorway' || e.road.hw==='track' || e.road.parking) continue
       const rng=random(seedAt(...e.a)+Math.imul(seedAt(...e.b),23))
       const {road}=e
@@ -564,6 +578,7 @@ export class City {
         }
       }
     }
+    yield
     for (const a of this.map.areas) {
       if (a.kind!=='park') continue
       const box=bounds(a.points), r=random(seedAt(box.cx,box.cz))

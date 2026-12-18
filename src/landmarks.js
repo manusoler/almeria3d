@@ -329,71 +329,36 @@ function waterfront(world) {
   }
   world.attachLandmark(1900,1734,m,1150,2010,0)
 }
-export function addLandmarks(world){
-  supermarket(world)
-  residences(world)
-  schools(world)
-  nueva(world)
-  rafael(world)
-  urbanAvenue(world)
-  youthStadium(world)
-  youthPavilion(world)
-  padillaSchools(world)
+export function* addLandmarks(world){
+  // Order matters. Later construction checks the plots, entrances and
+  // obstacles already reserved by earlier buildings.
+  function* group(...builders){
+    for(const build of builders){build(world);yield}
+  }
+  const local=world.city.map.source==='local'
+  yield* group(supermarket,residences,schools,nueva,rafael,urbanAvenue,youthStadium,
+    youthPavilion,padillaSchools)
   sportsHall(world,moises,51,true)
-  bolaAzul(world)
-  sanIsidro(world)
-  historicMolinos(world)
-  deportesMolinos(world)
-  otherMolinosCourts(world)
-  portada(world)
-  fairWheel(world)
-  swimmingClub(world)
-  estadioAccess(world)
-  if(world.city.map.source==='local')forecourt(world)
-  salmeron(world)
-  barcelona(world)
-  urbano(world)
-  if(world.city.map.source==='local')northDistrict(world)
-  if(world.city.survey){
-    shoppingPark(world)
-    juanRojas(world)
-    hospitalDistrict(world)
-    torreCardenas(world)
-    generalifeResidences(world)
-    villaPepita(world)
-    meetingCorners(world)
-  }
-  campus(world)
-  parks(world)
-  heritage(world)
-  alcazaba(world)
-  if(world.city.map.source==='local'){
-    hoya(world)
-    caves(world)
-  }
-  cathedral(world)
-  station(world)
-  cable(world)
-  memorial(world)
-  bullring(world)
-  stadium(world)
-  runningTrack(world)
-  palace(world)
-  sportingPlaza(world)
-  lighthouse(world)
-  abastos(world)
-  pavia(world)
-  auditorium(world)
-  velas(world)
-  fountains(world)
-  harbour(world)
-  port(world)
-  bridges(world)
+  yield* group(bolaAzul,sanIsidro,historicMolinos,deportesMolinos,otherMolinosCourts,
+    portada,fairWheel,swimmingClub,estadioAccess)
+  if(local)forecourt(world)
+  yield* group(salmeron,barcelona,urbano)
+  if(local)northDistrict(world)
+  if(world.city.survey)yield* group(shoppingPark,juanRojas,hospitalDistrict,torreCardenas,
+    generalifeResidences,villaPepita,meetingCorners)
+  yield [67,'Preparando la Universidad…']
+  yield* group(campus,parks)
+  yield [68,'Situando el centro histórico…']
+  yield* group(heritage,alcazaba)
+  if(local)yield* group(hoya,caves)
+  yield* group(cathedral,station,cable,memorial,bullring)
+  yield [70,'Preparando el Estadio y el Palacio…']
+  yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
+    auditorium,velas,fountains)
+  yield [72,'Trazando el puerto y las playas…']
+  yield* group(harbour,port)
+  yield* bridges(world)
   platforms(world)
-  if(world.city.survey){
-    paseoMaritimo(world)
-    lifeguards(world)
-    refreshments(world)
-    sandLife(world)
-  }else waterfront(world)
+  if(world.city.survey)yield* group(paseoMaritimo,lifeguards,refreshments,sandLife)
+  else waterfront(world)
 }

@@ -96,10 +96,25 @@ function adaptive(dt) {
   applyQuality()
 }
 
-function chooseCity(data) {
+// Share the deterministic construction sequence with the CLI and tests.
+// Yield at natural boundaries so painting and input can run during load.
+async function prepare(stages){
+  let start=performance.now()
+  for(const progress of stages){
+    if(progress)loading(...progress)
+    if(performance.now()-start<14)continue
+    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(resolve=>setTimeout(resolve,0))
+    start=performance.now()
+  }
+}
+async function chooseCity(data) {
   if(data.heights)heights=data.heights
   if(heights && !data.heights)data={...data,heights}
-  const city=new City(data), next=new World(city,renderer),traffic=new Traffic(city)
+  const city=new City(),next=new World()
+  await prepare(city.prepare(data))
+  await prepare(next.prepare(city,renderer))
+  const traffic=new Traffic(city)
   const streetKey='almeria.vias.'+data.source
   traffic.enabled=prefs.traffic;traffic.quality=software?0:renderer.quality
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
@@ -380,7 +395,7 @@ async function activate(data){
   await step();await step()
   try {
     const prior=sim.city.map
-    chooseCity(data)
+    await chooseCity(data)
     pending=data.source==='local'?(prior.source!=='local'?prior:pending):null
     if(data.source==='local')saveSetting(activeKey,prior===originalMap?'local':'local-custom')
     else rememberMap(sim.city.map)
@@ -693,21 +708,26 @@ async function start(){
   const offline=options.has('offline')
   const cache=Promise.race([Promise.all([savedCity(),savedTerrain()]),new Promise(resolve=>setTimeout(()=>resolve([null,null]),1800))])
   const bundled=embedded().catch(err=>{console.warn(err);return {loadError:err}})
-  const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
-    prefs.quality==='auto' && (autoQ===0 || navigator.deviceMemory<=4))
-  const surfaces=await loadSurfaces(name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp',
-    light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n))
-  loading(33,'Iluminando la ciudad…')
+  const resources=async gl=>{
+    const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
+      prefs.quality==='auto' && (!gl || autoQ===0 || navigator.deviceMemory<=4))
+    const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
+    const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl)
+    loading(33,'Iluminando la ciudad…')
+    return result
+  }
   canvas=byId('scene')
   if(!options.has('cpu')){
+    let gl
     try{
-      const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+      gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
       // Running all shadow and reflection passes in software can take
       // seconds per frame under SwiftShader. Prefer our CPU rasterizer on
       // such systems, with an explicit WebGL option for comparison.
       const debug=gl?.getExtension('WEBGL_debug_renderer_info')
       const slowGPU=debug && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
       if(gl && (!slowGPU || options.has('webgl'))) {
+        const surfaces=await resources(gl)
         renderer=new Renderer(gl,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality))
         resize()
         canvas.addEventListener('webglcontextlost',e=>{
@@ -716,11 +736,12 @@ async function start(){
         canvas.addEventListener('webglcontextrestored',()=>location.reload())
       }
     }catch(error){console.warn(error);renderer=null}
+    if(gl && !renderer)gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
   if(!renderer) {
     software=true;autoQ=1
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
-    renderer=new SoftwareRenderer(canvas,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality))
+    renderer=new SoftwareRenderer(canvas,await resources(null),prefs.quality==='auto'?autoQ:Number(prefs.quality))
     resize()
   }
   car=new PlayerCar(renderer);people=new People(renderer);trafficView=new TrafficView(renderer,people)
@@ -742,10 +763,10 @@ async function start(){
   if(local)pending=data
   loading(51,'Trazando las calles…')
   await step()
-  try {chooseCity(!local && data?data:fallbackMap())}
+  try {await chooseCity(!local && data?data:fallbackMap())}
   catch(err){
     if(!data || local)throw err
-    console.warn(err);chooseCity(fallbackMap())
+    console.warn(err);await chooseCity(fallbackMap())
   }
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style

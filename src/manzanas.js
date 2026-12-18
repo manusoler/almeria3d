@@ -35,9 +35,11 @@ function preserve(x,z){
     (x> -855 && x< -355 && z> -289 && z< -131)
 }
 
-export function fillBlocks(city,special){
+export function* fillBlocks(city,special){
   city.infill=[]
+  let count=0
   for(const record of blocks){
+    if(++count%512===0)yield
     const model=createBlock(record)
     const {box,b}=model,{cx,cz}=box
     if(villaHomes(cx,cz) || generalifePlot(cx,cz) || academicPlot(cx,cz) || beachStructures(cx,cz) || torreParcel(cx,cz) || hospitalPlot(cx,cz) || preserve(cx,cz))continue
