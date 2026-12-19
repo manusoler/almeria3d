@@ -74,7 +74,14 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
-  menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind)})
+  menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
+    // With the map open the right stick moves it and the triggers zoom.
+    if(panel!=='map' || !big)return
+    const now=performance.now(),dt=Math.min(.05,(now-(big.padTime||0))/1000)
+    big.padTime=now
+    big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
+    big.zoom(Math.exp(zoom*1.7*dt))
+  }})
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false

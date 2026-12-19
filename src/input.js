@@ -29,12 +29,13 @@ export function rumbleFor(name,value){
   return null
 }
 export class Input {
-  constructor({act,look,unlock,active,drive,menu,device}) {
+  constructor({act,look,unlock,active,drive,menu,device,scroll}) {
     this.keys=new Set()
     this.stick=[0,0]
     this.padState=[]
     this.act=act;this.active=active;this.drive=drive
     this.menu=menu;this.padMenu=new PadMenu()
+    this.scroll=scroll
     // Tells the interface which hints to show: pad buttons or keys.
     this.padMode=false
     const keys=()=>{if(this.padMode){this.padMode=false;device?.('keys')}}
@@ -136,6 +137,9 @@ export class Input {
       // An open panel takes the pad: move the focus, A activates, B closes.
       const press=i=>!!pad.buttons[i]?.pressed
       this.padMenu.move(pad,root)
+      // The right stick and the triggers go to the panel, for the map.
+      const sx=dead(pad.axes[2]||0),sy=dead(pad.axes[3]||0),zoom=(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0)
+      if(sx || sy || Math.abs(zoom)>.05)this.scroll?.(sx,sy,zoom)
       for(const [i,name] of [[0,''],[1,'pause'],[8,'map'],[9,'pause']]){
         if(press(i) && !this.padState[i]){
           if(name)this.act(name)
