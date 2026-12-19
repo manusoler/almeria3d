@@ -54,8 +54,10 @@ test('en el mirador del Cable Inglés se guarda sobre el tablero', () => {
   assert.equal(restorable(snapshot(game()),map).deck,false)
 })
 
-test('no se guarda en la noria', () => {
-  assert.equal(snapshot(game({ride:{}})),null)
+test('en la noria se guarda el punto de embarque', () => {
+  const saved=snapshot(game({ride:{index:0},outside:{x:5,z:6,yaw:2},walker:{x:9,z:9,yaw:0}}))
+  assert.deepEqual(saved.walker,{x:5,z:6,yaw:2})
+  assert.equal(saved.drive,false)
   assert.equal(snapshot(game({walker:{x:NaN,z:2,yaw:0}})),null)
 })
 

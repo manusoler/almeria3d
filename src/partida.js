@@ -2,8 +2,8 @@
 // are recorded: on foot in the street or at the wheel of the personal car.
 // Inside a building the street door is kept. A passenger, or the driver of
 // a Surbus or a taxi, is left on foot beside the vehicle. A driver finds
-// their own car where the service vehicle stood. On the Ferris wheel the
-// last plain situation stays.
+// their own car where the service vehicle stood. The Ferris wheel keeps the
+// spot where the player boarded.
 import { places } from './almeria.js'
 import { tours } from './tours.js'
 
@@ -16,7 +16,6 @@ const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Ma
 
 export function snapshot(sim){
   const {car,walker}=sim
-  if(sim.ride)return null
   const service=!!(car.bus || car.work)
   const drive=!!sim.drive && !sim.passenger && !service
   // On the scooter the player is saved on foot at the same point.
@@ -24,7 +23,7 @@ export function snapshot(sim){
   // A passenger steps out to the right, onto the pavement, when it is free.
   let kerb=ride && {x:ride.x+Math.cos(ride.yaw)*3.6,z:ride.z+Math.sin(ride.yaw)*3.6,yaw:ride.yaw}
   if(kerb && sim.city.collision?.(kerb.x,kerb.z,.36))kerb={x:ride.x,z:ride.z,yaw:ride.yaw}
-  const foot=ride?kerb:sim.room?sim.outside||walker:walker
+  const foot=ride?kerb:sim.room || sim.ride?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
@@ -32,7 +31,7 @@ export function snapshot(sim){
     !goal || goal.parked || goal.activity?null:
     Number.isInteger(goal.id)?{place:goal.id}:
     goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null
-  return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
+  return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && !sim.ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
     driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0)}
 }
 
