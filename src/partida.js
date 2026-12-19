@@ -2,6 +2,9 @@
 // are recorded: on foot in the street or at the wheel of the personal car.
 // Inside a building the street door is kept; a Surbus, a taxi, the Ferris
 // wheel or a ride as a passenger keep the last plain situation instead.
+import { places } from './almeria.js'
+import { tours } from './tours.js'
+
 export const gameKey='almeria.partida.v1'
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
@@ -13,7 +16,13 @@ export function snapshot(sim){
   // On the scooter the player is saved on foot at the same point.
   const foot=sim.room?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
-  return {map:mapId(sim.city.map),drive,car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
+  // The GPS keeps a guided route, a listed place or a named street.
+  const goal=sim.goal,p=goal?.p
+  const gps=sim.tour?{tour:sim.tour.id,stop:sim.tour.index}:
+    !goal || goal.parked || goal.activity?null:
+    Number.isInteger(goal.id)?{place:goal.id}:
+    goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null
+  return {map:mapId(sim.city.map),drive,...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
     driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0)}
 }
 
@@ -28,7 +37,11 @@ export function restorable(data,map,color=0){
   const car={x:data.car.x,z:data.car.z,yaw:data.car.yaw,lights:data.car.lights!==false,signal:0,hazards:false,color}
   const walker={x:data.walker.x,z:data.walker.z,yaw:data.walker.yaw,onDeck:false}
   const player=drive?car:walker
-  return {car,walker,player,drive,goal:null,camera:{yaw:player.yaw,pitch:drive?.203:.15},
+  const gps=data.gps && typeof data.gps==='object'?data.gps:{}
+  const tour=tours[gps.tour] && Number.isInteger(gps.stop) && gps.stop>=0 && gps.stop<tours[gps.tour].ids.length?{id:gps.tour,index:gps.stop}:null
+  const goal=tour?null:Number.isInteger(gps.place) && places[gps.place]?{id:gps.place}:
+    typeof gps.name==='string' && gps.name.length<120 && Array.isArray(gps.p) && gps.p.length===2 && gps.p.every(v=>Number.isFinite(v) && Math.abs(v)<20000)?{name:gps.name,p:[gps.p[0],gps.p[1]]}:null
+  return {car,walker,player,drive,goal,tour,camera:{yaw:player.yaw,pitch:drive?.203:.15},
     view:[0,1,2].includes(data.view)?data.view:0,time:0,
     distanceDriven:metres(data.driven),distanceWalked:metres(data.walked),distanceScooted:metres(data.scooted)}
 }

@@ -199,6 +199,7 @@ async function chooseCity(data) {
     if(saved){
       game.announce=()=>{}
       game.resumeFrom(saved)
+      if(saved.tour)game.startTour(saved.tour.id,saved.tour.index)
       game.announce=message=>hud.note(message)
       const {x,z}=saved.player
       resumed=Math.hypot(game.player.x-x,game.player.z-z)<60
