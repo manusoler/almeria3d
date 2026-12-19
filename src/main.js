@@ -389,6 +389,10 @@ function action(name,direct=false){
         if(sim.interact()==='taxi')show('map')
         changed=true;hud.update(0,true)
       }
+      // In the player's own car the pad's left and right arrows have no
+      // service to call, so they work the indicators.
+      if(input.padMode && sim.drive && !sim.car.bus && !sim.car.work && !sim.training && (name==='assist' || name==='service'))
+        name=name==='service'?'leftSignal':'rightSignal'
       if(name==='assist'){sim.switchAssist();changed=true;hud.update(0,true)}
       if(name==='service'){sim.serviceAction();changed=true;hud.update(0,true)}
       if(name==='scooter'){sim.toggleScooter();changed=true;hud.update(0,true)}
