@@ -710,6 +710,7 @@ test('all guided tours have a route for each stop and advance using the selected
     assert.equal(s.tour,null)
   }
   assert.equal(finished,tours.length*2)
+  assert.deepEqual([...s.toursDone].sort((a,b)=>a-b),tours.map(t=>t.id))
   s.visit(places[15],true)
   s.startTour(0,1)
   s.interact()

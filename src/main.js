@@ -13,6 +13,7 @@ import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
 import { gameKey, gameKeyFor, snapshot, restorable } from './partida.js'
+import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
@@ -159,6 +160,9 @@ async function chooseCity(data) {
       prefs.met=[...game.friends.met];save()
     }
     if(name==='street')saveSetting(streetKey,[...game.visited])
+    if(name==='tour'){
+      prefs.tours=[...game.toursDone];save()
+    }
     if(name==='discover'){
       prefs.found=[...game.found];save()
       // A place found on the spot must not hide the notice of a resumed game.
@@ -176,6 +180,7 @@ async function chooseCity(data) {
   game.hour=sim?.hour??prefs.hour
   game.cycle=prefs.cycle
   game.found=new Set(prefs.found.filter(i=>places[i]))
+  game.toursDone=new Set((Array.isArray(prefs.tours)?prefs.tours:[]).filter(i=>tours[i]))
   const visited=readSetting(streetKey,[])
   if(Array.isArray(visited))game.visited=new Set(visited.filter(name=>city.net.names.has(name)))
   game.car.color=prefs.color
@@ -260,7 +265,8 @@ function show(name,place=null) {
     const friends=new Set(sim.friends.list.map(e=>e.friend).filter(Boolean))
     // Each row opens the map on the list that shows what is left to do.
     const rows=[['Lugares',sim.found.size,places.length,'places','pending'],['Vías con nombre',sim.visited.size,sim.city.net.streets.length,'new'],
-      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size,'places','friends']].filter(row=>row[2]>0)
+      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size,'places','friends'],
+      ['Rutas completadas',sim.toursDone.size,tours.length,'tours']].filter(row=>row[2]>0)
     byId('progressBars').replaceChildren(...rows.map(([name,done,total,tab,order])=>{
       const row=document.createElement('button'),label=document.createElement('span'),count=document.createElement('b'),bar=document.createElement('i')
       row.title='Ver en el mapa'

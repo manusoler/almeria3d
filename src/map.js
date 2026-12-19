@@ -524,7 +524,8 @@ export class BigMap {
     if(showTours && !term.length){
       this.list.replaceChildren()
       document.getElementById('matchesTitle').textContent='Recorridos con GPS'
-      document.getElementById('placesCount').textContent=tours.length
+      const done=this.sim.toursDone
+      document.getElementById('placesCount').textContent=done?.size?done.size+' / '+tours.length:tours.length
       for(const {name,id} of tours){
         const active=this.sim.tour?.id===id
         const choice=active?this.sim.tour:{id,index:0}
@@ -534,7 +535,7 @@ export class BigMap {
         button.innerHTML=icon('nav',19)+'<div><span></span><small></small></div>'
         button.querySelector('span').textContent=name
         button.querySelector('small').textContent=active?'En curso · '+(choice.index+1)+' de '+stops.length:
-          stops.length+' paradas · '+stopName(stops[0].id)+' a '+stopName(stops.at(-1).id)
+          (done?.has(id)?'Completada · ':'')+stops.length+' paradas · '+stopName(stops[0].id)+' a '+stopName(stops.at(-1).id)
         button.classList.toggle('found',active)
         button.onclick=()=>{this.selectTour(choice);this.input.blur()}
         this.list.append(button)

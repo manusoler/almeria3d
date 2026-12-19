@@ -106,6 +106,8 @@ export class Simulation {
     this.distanceWalked=this.distanceScooted=0
     this.distanceDriven=0
     this.found=new Set()
+    // Guided routes followed to their last stop.
+    this.toursDone=new Set()
     this.visited=new Set()
     this.streetTimer=0
     this.goal=null
@@ -739,7 +741,9 @@ export class Simulation {
     if(t.index+1<this.stopCount)this.startTour(t.id,t.index+1)
     else {
       this.target(null)
+      this.toursDone.add(t.id)
       this.announce('Ruta completada · '+tours[t.id].name)
+      this.event('tour',t.id)
     }
   }
   target(place){
