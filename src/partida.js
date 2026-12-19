@@ -2,8 +2,8 @@
 // are recorded: on foot in the street or at the wheel of the personal car.
 // Inside a building the street door is kept. A passenger, or the driver of
 // a Surbus or a taxi, is left on foot beside the vehicle. A driver finds
-// their own car where the service vehicle stood. On the Ferris wheel or
-// the viaduct deck the last plain situation stays.
+// their own car where the service vehicle stood. On the Ferris wheel the
+// last plain situation stays.
 import { places } from './almeria.js'
 import { tours } from './tours.js'
 
@@ -16,7 +16,7 @@ const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Ma
 
 export function snapshot(sim){
   const {car,walker}=sim
-  if(sim.ride || walker.onDeck)return null
+  if(sim.ride)return null
   const service=!!(car.bus || car.work)
   const drive=!!sim.drive && !sim.passenger && !service
   // On the scooter the player is saved on foot at the same point.
@@ -32,7 +32,7 @@ export function snapshot(sim){
     !goal || goal.parked || goal.activity?null:
     Number.isInteger(goal.id)?{place:goal.id}:
     goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null
-  return {map:mapId(sim.city.map),drive,...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
+  return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
     driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0)}
 }
 
@@ -45,13 +45,15 @@ export function restorable(data,map,color=0){
   const metres=n=>Number.isFinite(n) && n>0?Math.min(n,1e9):0
   const drive=!!data.drive
   const car={x:data.car.x,z:data.car.z,yaw:data.car.yaw,lights:data.car.lights!==false,signal:0,hazards:false,color}
+  // The caller confirms the point is on the viaduct before using «deck».
   const walker={x:data.walker.x,z:data.walker.z,yaw:data.walker.yaw,onDeck:false}
+  const deck=data.deck===true && !drive
   const player=drive?car:walker
   const gps=data.gps && typeof data.gps==='object'?data.gps:{}
   const tour=tours[gps.tour] && Number.isInteger(gps.stop) && gps.stop>=0 && gps.stop<tours[gps.tour].ids.length?{id:gps.tour,index:gps.stop}:null
   const goal=tour?null:Number.isInteger(gps.place) && places[gps.place]?{id:gps.place}:
     typeof gps.name==='string' && gps.name.length<120 && Array.isArray(gps.p) && gps.p.length===2 && gps.p.every(v=>Number.isFinite(v) && Math.abs(v)<20000)?{name:gps.name,p:[gps.p[0],gps.p[1]]}:null
-  return {car,walker,player,drive,goal,tour,camera:{yaw:player.yaw,pitch:drive?.203:.15},
+  return {car,walker,player,drive,goal,tour,deck,camera:{yaw:player.yaw,pitch:drive?.203:.15},
     view:[0,1,2].includes(data.view)?data.view:0,time:0,
     distanceDriven:metres(data.driven),distanceWalked:metres(data.walked),distanceScooted:metres(data.scooted)}
 }

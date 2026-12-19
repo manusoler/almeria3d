@@ -45,9 +45,17 @@ test('al volante de un Surbus o un taxi se guarda a pie junto al vehículo', () 
   assert.deepEqual(taxi.walker,{x:30,z:40,yaw:1.25})
 })
 
-test('no se guarda en la noria ni en el mirador', () => {
+test('en el mirador del Cable Inglés se guarda sobre el tablero', () => {
+  const saved=snapshot(game({walker:{x:390,z:725,yaw:.5,onDeck:true}}))
+  assert.equal(saved.deck,true)
+  const back=restorable(JSON.parse(JSON.stringify(saved)),map)
+  assert.equal(back.deck,true)
+  assert.equal(back.walker.onDeck,false)
+  assert.equal(restorable(snapshot(game()),map).deck,false)
+})
+
+test('no se guarda en la noria', () => {
   assert.equal(snapshot(game({ride:{}})),null)
-  assert.equal(snapshot(game({walker:{x:1,z:2,yaw:0,onDeck:true}})),null)
   assert.equal(snapshot(game({walker:{x:NaN,z:2,yaw:0}})),null)
 })
 

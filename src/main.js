@@ -2,7 +2,7 @@ import { addressEntry } from './map-fronts.js'
 import { galleryEntry } from './arrivals.js'
 import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
-import { Simulation, asDistance } from './simulation.js'
+import { Simulation, asDistance, deckAt } from './simulation.js'
 import { Traffic, TrafficView } from './traffic.js'
 import { People } from './people.js'
 import { PlayerCar, finishes } from './car.js'
@@ -198,6 +198,11 @@ async function chooseCity(data) {
     // Continue where the last visit ended, on the same map.
     const saved=restorable(readSetting(gameKeyFor(data),null),data,prefs.color)||restorable(readSetting(gameKey,null),data,prefs.color)
     if(saved){
+      if(saved.deck){
+        // Back on the Cable Inglés deck only if the point is still on it.
+        const spot=deckAt(saved.walker.x,saved.walker.z,city.cable)
+        saved.walker.onDeck=!!spot && spot.d<spot.width && !spot.outside
+      }
       game.announce=()=>{}
       game.resumeFrom(saved)
       if(saved.tour)game.startTour(saved.tour.id,saved.tour.index)
