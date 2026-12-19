@@ -243,6 +243,7 @@ function show(name,place=null) {
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
   sound.togglePause(!!panel)
+  keepAwake()
   if(name) byId('toast').hidden=true
   if(name==='pause') {
     byId('hour').value=sim.hour
@@ -276,6 +277,28 @@ function show(name,place=null) {
   pace.reset()
 }
 
+// Keep the screen on while the game runs: a bus ride or a gamepad give the
+// browser no touches or keys to count as activity. Paused, it may sleep.
+let screenLock=null,lockAsked=false
+async function keepAwake(){
+  const wanted=!!sim && !busy && !panel && !document.hidden
+  if(!wanted){
+    const lock=screenLock
+    screenLock=null
+    lock?.release().catch(()=>{})
+    return
+  }
+  if(screenLock || lockAsked || !navigator.wakeLock)return
+  lockAsked=true
+  try{
+    const lock=await navigator.wakeLock.request('screen')
+    lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null})
+    screenLock=lock
+  }catch{}
+  lockAsked=false
+  // The situation may have changed while the browser answered.
+  if(screenLock && (panel || document.hidden))keepAwake()
+}
 async function fullscreen(){
   try{
     if(document.fullscreenElement)await document.exitFullscreen()
@@ -449,6 +472,7 @@ function settings(){
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)keepGame()
     if(document.hidden && !panel)show('pause')
+    keepAwake()
     pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
@@ -933,6 +957,7 @@ async function start(){
   byId('loading').hidden=true;busy=false
   requestAnimationFrame(frame)
   if(resumed)hud.note('Sigues donde lo dejaste · '+sim.location.name,3600)
+  keepAwake()
   if(options.has('garaje')){
     show('garage')
     const style=options.get('garaje'),color=options.get('color')
