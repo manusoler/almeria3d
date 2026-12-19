@@ -1,7 +1,8 @@
 // Where the player left off, kept between visits. Only plain situations
 // are recorded: on foot in the street or at the wheel of the personal car.
-// Inside a building the street door is kept; a Surbus, a taxi, the Ferris
-// wheel or a ride as a passenger keep the last plain situation instead.
+// Inside a building the street door is kept and a passenger is left on
+// foot beside the vehicle. At the wheel of a Surbus or a taxi, or on the
+// Ferris wheel, the last plain situation stays.
 import { places } from './almeria.js'
 import { tours } from './tours.js'
 
@@ -11,10 +12,11 @@ const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Ma
 
 export function snapshot(sim){
   const {car,walker}=sim
-  if(sim.passenger || sim.ride || car.bus || car.work || walker.onDeck)return null
-  const drive=!!sim.drive
+  if(sim.ride || car.bus || car.work || walker.onDeck)return null
+  const drive=!!sim.drive && !sim.passenger
   // On the scooter the player is saved on foot at the same point.
-  const foot=sim.room?sim.outside||walker:walker
+  const ride=sim.passenger?.vehicle
+  const foot=ride?{x:ride.x,z:ride.z,yaw:ride.yaw}:sim.room?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
