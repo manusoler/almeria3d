@@ -814,6 +814,9 @@ body.padInput .prefs label.padOnly {display:flex}
 body.padInput kbd[data-pad] {font-size:0;border-radius:12px}
 body.padInput kbd[data-pad]::after {content:attr(data-pad);font-size:12px}
 body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .options kbd {display:none}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {animation:none !important;transition:none !important}
+}
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}
@@ -1166,8 +1169,8 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-ee9859049c854d.js"></script>
-<script id="game-code" src="recursos/juego-e94ea195b202e0.js"></script>
+  <script src="recursos/datos-bc0a9de96a0a69.js"></script>
+<script id="game-code" src="recursos/juego-01a44c3cbde89c.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
