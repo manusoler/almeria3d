@@ -269,7 +269,7 @@ void main() {
   if(kind==22 || kind==37){
     float r=length((vUV-.5)*2.);
     if(r>1.) discard;
-    float strength=kind==22?(.67-.27*night)*pow(1.-r*r,2.):night*(.83*pow(1.-r,6.)+.24*pow(1.-r,1.63));
+    float strength=kind==22?(1.-vAccent)*(.67-.27*night)*pow(1.-r*r,2.):night*(.83*pow(1.-r,6.)+.24*pow(1.-r,1.63));
     frag=vec4(alb,strength);return;
   }
   if(kind==71){
@@ -655,10 +655,11 @@ void main() {
     power=24.;
   } else if(kind==115) {
     float comb=vUV.x*277.+.87*sin(vUV.y*14.+vUV.x*8.);
-    float lightness=.94+.15*sin(comb)+.152*cos(3.3*comb+.9)+.056*sin(8.7*comb+.3);
-    alb*=mix(lightness,1.,smoothstep(.41,2.,fwidth(comb)));
-    gloss=.125;
-    power=36.;
+    float fibres=noise(vec2(comb*1.73,vUV.y*6.));
+    float lightness=.89+.114*sin(comb)+.107*cos(3.3*comb+.9)+.292*fibres;
+    alb*=mix(lightness,1.,smoothstep(.47,2.,fwidth(comb)));
+    gloss=.088;
+    power=23.;
   } else if(kind>=116 && kind<=119) {
     alb*=texture(uTexture,vec3(vUV,33.)).rgb;
     vec2 uv=vUV*vec2(815.,709.);

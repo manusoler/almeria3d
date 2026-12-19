@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accelerate,finishStep,posture,takeOff } from '../src/marcha.js'
+import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
 import { Friends } from '../src/amigos.js'
-import { offset,len2,distance } from '../src/math.js'
-import { joint } from '../src/transfer.js'
+import { offset,len2,distance,point,pose,TAU } from '../src/math.js'
+import { bone,joint } from '../src/transfer.js'
+import { flexible } from '../src/limbs.js'
+import { M,STRIDE } from '../src/mesh.js'
 
 const actor=()=>({x:4,y:3,z:-2,vx:0,vy:0,vz:0,speed:0,yaw:0,phase:0,gait:0,jump:0})
 const walk={forward:1,right:0},sprint={...walk,run:true},stop={forward:0,right:0}
@@ -102,6 +104,111 @@ test('Un pie se eleva sobre el peldaño y el otro queda en la cota anterior',()=
   assert.ok(slope.feet.every(f=>f.pitch>.15 && f.pitch<.17))
 })
 
+test('Talón y puntera apoyan a la vez en una rampa, cuesta arriba y cuesta abajo',()=>{
+  const p=actor()
+  for(const grade of [-.21,.17]){
+    const level=(x,z)=>3+(p.z-z)*grade
+    for(const f of posture(p,0,level).feet){
+      for(const z of [-.183,.067]){
+        const [u,h,v]=point(pose(f.x,f.y,f.z,f.yaw,f.pitch),[0,-.087,z])
+        assert.ok(Math.abs(p.y+h-level(p.x+u,p.z+v))<.0001)
+      }
+    }
+  }
+})
+
+test('Un giro en parado alterna el pie libre y mantiene el de apoyo en la misma baldosa',()=>{
+  const p=actor(),lifted=new Set(),last=[]
+  for(let i=0;i<240;i++){
+    const yaw=p.yaw
+    if(i<120)p.yaw+=.012
+    settleFeet(p,1/120,yaw)
+    const {feet}=posture(p,i/120)
+    assert.ok(feet.some(f=>f.contact))
+    for(const [k,f] of feet.entries()){
+      if(f.clearance>.032)lifted.add(k)
+      const flat=f.contact && Math.abs(f.pitch)<.00001
+      const anchor=flat?offset([p.x,p.z],f.x,f.z,p.yaw):null
+      if(anchor && last[k])assert.ok(distance(anchor,last[k])<.00001)
+      last[k]=anchor
+    }
+  }
+  assert.equal(lifted.size,2)
+  assert.ok(posture(p,2).feet.every(f=>f.contact && Math.abs(f.yaw)<.27))
+})
+
+test('El salto sale con la rodilla adelantada y vuelve a apoyar ese pie sin congelar el vuelo',()=>{
+  for(const sign of [-1,1]){
+    const p=actor(),leg=sign>0?1:0
+    for(let i=0;i<120;i++)advance(p,sprint)
+    p.phase=TAU*(leg?.71:.21)
+    assert.ok(takeOff(p))
+    const poses=[]
+    while(p.airY!=null && poses.length<120)poses.push(advance(p,sprint))
+    assert.equal(p.motion.kick,sign)
+    assert.ok(poses.every(b=>b.feet[leg].z<b.feet[1-leg].z))
+    assert.ok(poses.at(-1).feet[leg].contact)
+    assert.ok(poses[44].feet[leg].y>poses[26].feet[leg].y+.012)
+    assert.ok(poses[44].feet[leg].pitch<poses[61].feet[leg].pitch-.07)
+    for(const b of poses.slice(0,-1))assert.ok(b.feet.every(f=>!f.contact))
+  }
+})
+
+test('Al bajar de un saliente la gravedad actúa sin impulso de salto',()=>{
+  const p=actor()
+  let low=3
+  for(let i=0;i<60;i++){
+    const b=advance(p,stop,1/120,0,undefined,2.53)
+    assert.equal(b.tuck,0)
+    assert.ok(p.y<=low)
+    low=p.y
+  }
+  assert.equal(low,2.53)
+  assert.equal(p.airY,null)
+})
+
+test('La articulación conserva el largo de los huesos incluso si el objetivo y el polo coinciden',()=>{
+  const a=[1,2,-1]
+  for(const target of [a,[1,2,-3],[2,2,-1]]){
+    const [knee,end]=joint(a,target,[0,0,-1],.451,.445)
+    const d=(p,q)=>Math.hypot(...p.map((x,i)=>x-q[i]))
+    assert.ok(Math.abs(d(a,knee)-.451)<1e-6)
+    assert.ok(Math.abs(d(knee,end)-.445)<1e-6)
+  }
+  const b=bone(a,[3,2,-1],[1,0,0])
+  for(const j of [0,4,8])assert.equal(Math.hypot(...b.slice(j,j+3)),1)
+})
+
+test('La tela mantiene el volumen al flexionarse y cada lado reutiliza su propio búfer',()=>{
+  let updates=0
+  const renderer={
+    upload:m=>m.data().vertices.slice(),
+    updateVertices(g,m){g.set(m.data().vertices);updates++}
+  }
+  const garment=flexible(renderer,m=>{
+    for(const y of [0,-.3,-.56])m.vertex([0,y,.051],[0,0,1],0x445576,M.denim,.14,.53)
+  },.3,.09)
+  const upper=pose(12,2,-5,.56),rest=pose(12,1.7,-5,.56)
+  const left=garment(-1,upper,rest),right=garment(1,upper,rest)
+  const v=new Float32Array(left.buffer),norm=new Int8Array(left.buffer)
+  const initial=left.slice()
+  for(const a of [-2.57,-1.34,.28,2.104,Math.PI]){
+    const lower=pose(12,1.7,-5,.56,a)
+    assert.equal(garment(-1,upper,lower),left)
+    assert.equal(garment(-1,upper,lower),left)
+    assert.ok(Math.abs(Math.hypot(v[8]+.3,v[9])-.051)<1e-6)
+    const tip=point(upper,v.slice(14,17)),end=point(lower,[0,-.26,.051])
+    assert.ok(Math.hypot(...tip.map((x,i)=>x-end[i]))<1e-6)
+    for(let i=0;i<3;i++){
+      const j=i*STRIDE
+      assert.deepEqual(left.slice(j+15,j+STRIDE),initial.slice(j+15,j+STRIDE))
+      assert.ok(Math.abs(Math.hypot(...norm.slice(j+12,j+15))-127)<1)
+    }
+    assert.deepEqual(initial,right)
+  }
+  assert.equal(updates,5)
+})
+
 test('Se evita el saludo a través de una fachada aun a poca distancia',()=>{
   let closed=true
   const p=actor()
@@ -109,7 +216,7 @@ test('Se evita el saludo a través de una fachada aun a poca distancia',()=>{
     time:1,view:0,player:p,walker:p,camera:{yaw:0},event(){}}
   const f=new Friends(sim)
   f.cast=[{...actor(),rest:0,turn:0,glance:0,nod:0,z:p.z-2,
-    entry:{friend:'paco',line:'Zoroastro...',duration:1.04}}]
+    entry:{friend:'paco',line:'Osti que tio mas loco no?',duration:1.04}}]
   f.update(sim,.05)
   assert.equal(f.near,null)
   assert.equal(f.contact,null)

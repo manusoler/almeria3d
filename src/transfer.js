@@ -1,4 +1,5 @@
 import { personal } from './body-spec.js'
+import { drawArm, drawLeg } from './limbs.js'
 import { angle, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
 
 const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
@@ -75,13 +76,17 @@ export function transferView(sim,after){
 
 export function joint(from,to,pole,upper,lower){
   const delta=diff(to,from),d=clamp(length(delta),Math.abs(upper-lower)+.002,upper+lower-.0001)
-  const dir=unit(delta),along=(d*d+upper*upper-lower*lower)/(2*d)
-  const perpendicular=unit(cross(cross(dir,pole),dir))
+  const dir=length(delta)<1e-8?[0,-1,0]:unit(delta),along=(d*d+upper*upper-lower*lower)/(2*d)
+  const perpendicular=unit(cross(across(dir,pole),dir))
   const bend=add(add(from,dir,along),perpendicular,Math.sqrt(Math.max(0,upper*upper-along*along)))
   return [bend,add(from,dir,d)]
 }
+function across(y,axis){
+  const z=cross(y,axis)
+  return length(z)>.00001?z:cross(y,Math.abs(y[2])<.9?[0,0,1]:[0,1,0])
+}
 export function bone(a,b,right){
-  const y=unit(diff(a,b)),z=unit(cross(right,y)),x=cross(y,z)
+  const y=unit(diff(a,b)),z=unit(across(right,y)),x=cross(y,z)
   return new Float32Array([...x,0,...y,0,...z,0,...a,1])
 }
 function keys(t,frames){
@@ -102,7 +107,7 @@ export function drawTransfer(items,sim,rig,shadow){
   const {side:s,t,door}=sim.transfer||{side:-1,t:0,door:0}
   const seated=1-smooth(.012,.236,t)
   const base=mul(pose(car.x,car.y,car.z,car.yaw,(car.pitch||0)*seated,(car.roll||0)*seated),
-    pose(0,.003,0,0,(car.dive||0)*seated,(car.lean||0)*seated))
+    pose(0,.003+(car.heave||0)*seated,0,0,(car.dive||0)*seated,(car.lean||0)*seated))
   const [x,z]=offset([0,0],walker.x-car.x,walker.z-car.z,-car.yaw)
   const end=[x,walker.y-car.y,z]
   const endYaw=angle(walker.yaw-car.yaw)
@@ -134,8 +139,7 @@ export function drawTransfer(items,sim,rig,shadow){
     const footTarget=blend(ankle,add(add(end,right,k*.094),[0,1,0],.087),step)
     const a=add(hip,right,k*.094)
     const [knee,foot]=joint(a,footTarget,add(forward,right,.252*k),.451,.445)
-    draw(rig.upper,bone(a,knee,right))
-    draw(rig.shin,bone(knee,foot,right))
+    drawLeg(draw,rig,k,bone(a,knee,right),bone(knee,foot,right))
     draw(rig.foot,pose(...foot,yaw+.089*k,-.05))
     const shoulder=point(torso,[rig.shoulder*k,.433,0])
     const rest=point(torso,[k*(rig.shoulder+.062),-.19,.041])
@@ -146,9 +150,8 @@ export function drawTransfer(items,sim,rig,shadow){
     const gesture=outside?blend(start,handle,smooth(0,.19,t)):blend(start,[s*.86,.462,.471],smooth(.32,.517,t))
     const handTarget=blend(gesture,rest,outside?smooth(.805,1,t):smooth(.547,.832,t))
     const [elbow,hand]=joint(shoulder,handTarget,add(add([0,-1,0],forward,-.67),right,k*.55),.29,.307)
-    draw(rig.arm,bone(shoulder,elbow,right))
     const lower=bone(elbow,hand,right)
-    draw(rig.gripArm,lower)
+    drawArm(draw,rig,k,bone(shoulder,elbow,right),lower)
     const wrist=point(lower,[0,-.261,0])
     if(t<.126)draw(rig.grips[k>0?1:0],pose(wrist[0],wrist[1],wrist[2]-.039,0,.037,k*.324+steering))
     else draw(rig.hands.loose[k>0?1:0],mul(lower,pose(0,-.261,0,k*.148)))

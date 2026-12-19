@@ -1,68 +1,43 @@
-import { personal } from './body-spec.js'
+import { nose, tailgate, endZ, frontTrim, rearTrim, turnSignals } from './coupe-ends.js'
+import { handle, lineDoor } from './doors.js'
+import { curvedLine, interp, patch, rounded, sample } from './surface.js'
+import { bodyFrame,wheelAngle } from './chassis.js'
+import { coupe,halfTrack,personal } from './body-spec.js'
 import { drawRoadCar,drawCoach,driverArms } from './vehicle-view.js'
 import { passengerCell, cluster, gaugeCharacters } from './cockpit.js'
 import { wingMirror, wingTransform, warningIcon } from './mirrors.js'
 import { letters } from './lettering.js'
-import { clamp, cross, diff, dot, mix, mul, pose, TAU, unit } from './math.js'
-import { M, Mesh, rgb, tint } from './mesh.js'
+import { clamp, mix, mul, pose, smooth, TAU } from './math.js'
+import { M, Mesh, rgb } from './mesh.js'
 
 export const finishes=[
   ['Coral',0xf34623], ['Océano',0x1273ba], ['Marfil',0xf7f4e8], ['Grafito',0x414953],
   ['Miel',0xfba51d], ['Esmeralda',0x087761]
 ]
 const black=0x141820, dark=0x23252b, silver=0xd4d8d8, trim=0x33373f, rubber=0x11151a
-const glass=0x1b2633, paint=0xffffff, tail=0xff2318
-export const axle=1.394, wheelRadius=.353
+const glass=0x1b2633, paint=0xffffff
+export const axle=coupe.rear, wheelRadius=coupe.r
 export function carTint(color,braking=false) {
   return [...rgb(color).map(x=>x/255),braking?1:0]
 }
 
-export function interp(knots,z,k) {
-  let i=0
-  while (i<knots.length-2 && z>knots[i+1][0]) i++
-  const prev=knots[Math.max(i-1,0)],a=knots[i],b=knots[i+1],next=knots[Math.min(i+2,knots.length-1)]
-  const dz=b[0]-a[0],t=clamp((z-a[0])/dz,0,1),t2=t*t,t3=t2*t
-  const p=(b[k]-prev[k])/(b[0]-prev[0])*dz, q=(next[k]-a[k])/(next[0]-a[0])*dz
-  return (2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*p+(-2*t3+3*t2)*b[k]+(t3-t2)*q
-}
-
-// Surface normals are averaged in the two parametric directions. Each seam is an independent patch.
-export function patch(mesh,fn,nu,nv,col,mat,flip=false,ao=()=>1) {
-  const base=mesh.n, grid=[]
-  for(let i=0;i<=nu;i++){
-    const row=[]
-    for(let j=0;j<=nv;j++) row.push(fn(i/nu,j/nv))
-    grid.push(row)
-  }
-  for(let i=0;i<=nu;i++) for(let j=0;j<=nv;j++) {
-    const du=diff(grid[Math.min(i+1,nu)][j],grid[Math.max(0,i-1)][j])
-    const dv=diff(grid[i][Math.min(j+1,nv)],grid[i][Math.max(0,j-1)])
-    const n=unit(flip?cross(dv,du):cross(du,dv))
-    mesh.vertex(grid[i][j],n,col,mat,i/nu,j/nv,ao(i/nu,j/nv))
-    if (i && j) {
-      const k=base+i*(nv+1)+j,l=k-nv-1
-      mesh.index(l-1,k-1,k)
-      mesh.index(l-1,k,l)
-    }
-  }
-}
-
-export function curvedLine(m,p,r,c,mat=0,sides=6) {
-  for(let i=1;i<p.length;i++) m.tube(p[i-1],p[i],r,r,c,mat,sides,false)
-}
-export const sample=(fn,n)=>Array.from({length:n+1},(_,i)=>fn(i/n))
-
 // An original rear-wheel-drive coupe. Sections are [z, half-width, bonnet height, shoulder height].
 const outline=[
-  [-2.276,.762,.668,.522],[-2.223,.86,.696,.623],[-2.065,.932,.753,.729],
+  [nose,.917,.695,.709],[-2.223,.932,.716,.721],[-2.065,.949,.753,.763],
   [-1.76,.963,.804,.84],[-1.42,.967,.828,.868],[-1.06,.933,.867,.871],
   [-.54,.916,.876,.879],[.11,.913,.862,.884],[.78,.934,.878,.929],
   [1.32,.99,.946,.994],[1.61,.989,.998,1.005],[1.94,.968,1.017,.979],
-  [2.187,.919,.992,.925],[2.242,.845,.933,.857]
+  [2.187,.958,.988,.959],[tailgate,.943,.969,.945]
 ]
 const w=z=>interp(outline,z,1)
 const hood=z=>interp(outline,z,2)
 const shoulder=z=>interp(outline,z,3)
+const hoodY=(z,v)=>mix(hood(z),shoulder(z),v*v)+.012*Math.sin(Math.PI*v)**2+.006*(1-v*v)-.005*Math.exp(-((v-.65)**2)*671)
+function wrap([x,y,z]){
+  const end=z<0?nose:tailgate
+  const t=smooth(1.81,Math.abs(end),Math.abs(z))
+  return [x,y,z+(endZ(end,x,y)-end)*t]
+}
 function arch(z) {
   const dz=Math.abs(Math.abs(z)-axle)
   if (dz>.414) return .181
@@ -76,24 +51,23 @@ function side(z,t,s){
   const dx=-.009+.014*Math.sin(t*5.2)-.026*t+.024*Math.exp(-((t-.86)**2)*100)+flare*(t-.3)
   return [s*(w(z)+dx),y,z]
 }
-const hinge=-.902,stile=.764
+const {hinge,split:stile,hingeX}=coupe
 function shell(m,doors) {
   for(const s of [-1,1]) {
     const door=doors[s]
-    for(const [z0,z1] of [[-2.276,-1.052],[1.652,2.242]]){
+    for(const [z0,z1] of [[nose,-1.052],[1.652,tailgate]]){
       const top=(u,v)=>{
-        const z=mix(z0,z1,u),a=hood(z),b=shoulder(z)
-        const y=mix(a,b,Math.pow(v,2))+.021*Math.sin(Math.PI*v)-.006*Math.exp(-((v-.65)**2)*850)
-        return [s*w(z)*.86*v,y,z]
+        const z=mix(z0,z1,u)
+        return wrap([s*w(z)*.86*v,hoodY(z,v),z])
       }
       patch(m,top,Math.ceil((z1-z0)*25),12,paint,M.paint,s<0)
     }
-    for(const [z0,z1,mesh] of [[-2.276,hinge,m],[hinge,stile,door],[stile,2.242,m]]){
+    for(const [z0,z1,mesh] of [[nose,hinge,m],[hinge,stile,door],[stile,tailgate,m]]){
       patch(mesh,(u,t)=>{
         const z=mix(z0,z1,u)
-        return [s*w(z)*(.86+.131*Math.sin(t*Math.PI/2)),shoulder(z)-.034*(1-Math.cos(t*Math.PI/2)),z]
+        return wrap([s*w(z)*(.86+.131*Math.sin(t*Math.PI/2)),shoulder(z)-.034*(1-Math.cos(t*Math.PI/2)),z])
       },Math.ceil((z1-z0)*25),6,paint,M.paint,s<0)
-      patch(mesh,(u,t)=>side(mix(z0,z1,u),t,s),Math.ceil((z1-z0)*46),12,paint,M.paint,s<0,(u,t)=>1-.33*t*t)
+      patch(mesh,(u,t)=>wrap(side(mix(z0,z1,u),t,s)),Math.ceil((z1-z0)*46),12,paint,M.paint,s<0,(u,t)=>1-.33*t*t)
     }
     for (const zc of [-axle,axle]) {
       const archV=(u,t)=>{
@@ -108,17 +82,14 @@ function shell(m,doors) {
         return [s*(w(z)+.012-t*.255),.356+Math.sin(a)*.404,z]
       },34,1,black,M.rubber)
     }
-    m.box(s*.907,.181,0,.082,.084,1.96,black,M.metal)
-    m.box(s*.935,.211,0,.045,.059,1.89,paint,M.paint)
+    rounded(m,s*.907,.181,0,.082,.074,1.96,.038,black,M.metal)
+    rounded(m,s*.932,.211,0,.045,.055,1.897,.022,paint,M.paint)
     // Inner panel, belt, chrome pull, hinge and recessed side mirror rotate
     // with the outer panel. The jamb is fixed to the chassis.
-    door.box(s*.816,.527,-.067,.067,.646,1.644,trim,M.rubber)
-    door.box(s*.777,.635,-.062,.032,.252,1.51,black,M.cloth)
-    door.box(s*.743,.584,-.112,.101,.069,.785,trim,M.rubber)
-    door.box(s*.739,.615,-.259,.075,.017,.23,black,M.metal)
-    door.box(s*.75,.716,-.279,.055,.029,.251,silver,M.chrome)
-    door.box(s*.935,.702,.55,.047,.049,.223,trim,M.chrome)
-    door.box(s*.934,.699,.55,.05,.024,.191,paint,M.paint)
+    const skin=(z,t)=>side(z,t,s)
+    const belt=z=>[s*w(z)*.919,interp(roofline,z,3)-.009,z]
+    lineDoor(door,s,hinge,stile,.922,skin,belt,paint,M.paint)
+    handle(door,s,skin,.558,paint,M.paint,true)
     m.box(s*.838,.214,-.068,.164,.081,1.676,trim,M.rubber)
     m.box(s*.821,.544,.803,.067,.611,.084,black,M.rubber)
     m.box(s*.821,.547,-.933,.074,.636,.062,black,M.rubber)
@@ -131,9 +102,14 @@ function shell(m,doors) {
       }
       curvedLine(door,sample(pt,14),.0042,0x331f1e,0,4)
     }
-    const vent=[ [s*.934,.503,-.978],[s*.929,.577,-.748],[s*.933,.629,-.731],[s*.945,.663,-.99] ]
-    door.quad(...vent,black,M.rubber)
-    for(let i=0;i<2;i++) door.box(s*.947,.587+i*.036,-.888,.014,.011,.133,trim,M.chrome)
+    const vent=(u,t,d=.004)=>{
+      const z=mix(-.855,-.617,u)
+      const p=skin(z,.391+.169*t*(1-u*.77)-u*.046)
+      p[0]+=s*d
+      return p
+    }
+    patch(door,vent,14,4,black,M.rubber,s<0)
+    for(let i=0;i<2;i++)curvedLine(door,sample(u=>vent(.049+u*.779,.237+i*.421,.009),11),.004,0x69717a,M.metal)
     wingMirror(door,s,false)
   }
   m.box(0,.202,0,1.61,.119,4.27,black,M.rubber)
@@ -190,7 +166,7 @@ function cabin(m,doors,panes){
       },14),.018,black,M.rubber)
     }
     m.tube(canopyPos(-.847,s),[s*w(-.847)*.91,.854,-.847],.025,.023,trim,M.rubber,7)
-    m.tube(canopyPos(.415,s),[s*w(.415)*.913,.891,.415],.032,.04,black,M.rubber,7)
+    m.tube(canopyPos(.415,s),[s*w(.415)*.913,.891,.415],.027,.036,black,M.rubber,9)
     const edge=t=>{
       let p=canopyPos(mix(.836,1.67,t),s*.957)
       p[1]+=.008
@@ -202,85 +178,22 @@ function cabin(m,doors,panes){
   m.box(0,1.302,.827,.392,.023,.052,0xb01112,M.brake)
 }
 
-const panelZ=(x,y)=>2.258-.104*Math.pow(Math.abs(x)/.95,4)-.046*((y-.615)/.38)**2
-function rear(m) {
-  const body=(x,y,t=0)=>[x,y,panelZ(x,y)+t]
+function bumper(m,end){
+  // Continue the bonnet and both shoulder fillets into the end panel.
   patch(m,(u,t)=>{
-    const x=(u*2-1)*.934, y=.215+t*(.750-.053*x*x)
-    return body(x,y)
-  },44,24,paint,M.paint,false,(u,t)=>.51+.49*t)
-  const band=(l,r,b,t,c,mat=0,depth=.009,curve=0)=>{
-    patch(m,(u,v)=>{
-      const x=mix(l,r,u),y=mix(b,t,v)+curve*x*x
-      return body(x,y,depth)
-    },Math.max(4,Math.round((r-l)*22)),2,c,mat)
-  }
-  band(-.917,.917,.645,.846,0x191920,M.metal,.015,.029)
-  band(-.87,.87,.737,.754,0x93151b,M.brake,.024,.029)
-  band(-.881,.881,.83,.844,trim,M.chrome,.017,.024)
-  for(const s of [-1,1]) {
-    const L=s===1?.342:-.886,R=s===1?.886:-.342
-    band(L,R,.673,.799,0x82151b,M.body,.024,.032)
-    for(let j=0;j<2;j++) {
-      const t=j*.069+.68
-      band(L,R,t,t+.033,tail,M.brake,.032,.032)
-      band(L,R,t+.019,t+.03,0xff7960,M.brake,.037,.032)
-    }
-    for(let j=0;j<9;j++){
-      const x=s*(.448+j*.048)
-      band(x-.005,x+.005,.675,.796,0x881111,M.metal,.038,.032)
-    }
-    m.box(s*.872,.773,2.113,.092,.120,.198,0xbe1317,M.brake)
-    band(s>0?.355:-.513,s>0?.513:-.355,.711,.746,0xf5f6ef,M.reverse,.047,.032)
-    band(s>0?.639:-.849,s>0?.849:-.639,.385,.414,0xad1114,M.brake,.035)
-    for(const x of [.576,.754]) {
-      const a=s*x
-      m.tube([a,.264,2.085],[a,.264,2.324],.075,.084,silver,M.chrome,19)
-      m.tube([a,.264,2.325],[a,.264,2.33],.069,.069,0x080910,M.rubber,19)
-    }
-  }
-  band(-.437,.437,.39,.61,trim,M.metal,.022,.13)
-  m.box(0,.493,2.282,.559,.133,.035,0x1c1e23)
-  m.quad([-.26,.442,2.302],[.26,.442,2.302],[.26,.552,2.302],[-.26,.552,2.302],0xffffff,M.decal,[.001,.002,.499,.108])
-  m.quad([-.141,.705,2.307],[.141,.705,2.307],[.141,.776,2.307],[-.141,.776,2.307],0xffffff,M.decal,[.511,.003,.997,.108])
-  band(-.893,.893,.161,.313,0x121518,M.rubber,.024,.022)
-  for(const x of [-.41,-.25,-.11,.11,.25,.41]) m.box(x,.217,2.212,.035,.16,.209,black,M.metal)
-  // Ducktail and high stop light.
-  patch(m,(u,v)=>{
-    const x=mix(-.914,.914,u)
-    return [x,1.012+.031*v-.036*x*x,2.07+.15*v-.09*x*x]
-  },26,2,paint,M.paint,true)
-  curvedLine(m,sample(t=>{const x=mix(-.895,.895,t);return [x,1.035-.036*x*x,2.215-.09*x*x]},28),.018,0x141a20,M.metal)
+    const q=2*u-1,v=Math.abs(q)*.991
+    const top=v<.86?hoodY(end,v/.86):shoulder(end)-.034*(1-Math.sqrt(Math.max(0,1-((v-.86)/.131)**2)))
+    const x=q*side(end,t,1)[0],y=mix(top,.181,t)
+    return [x,y,endZ(end,x,y)]
+  },84,18,paint,M.paint,end>0,(u,t)=>1-.224*t*t)
+  if(end===nose)frontTrim(m)
+  else rearTrim(m)
 }
-function front(m) {
-  patch(m,(u,t)=>{
-    const x=mix(-.902,.902,u)
-    return [x,.19+t*(.495-.027*x*x),-2.283+.092*x*x+.034*(t-.5)**2]
-  },38,14,paint,M.paint,true,(u,t)=>.64+.35*t)
-  m.box(0,.388,-2.272,1.031,.252,.069,black,M.rubber)
-  m.box(0,.185,-2.212,1.82,.076,.187,black,M.metal)
-  for (let i=0;i<5;i++) m.box(0,.299+i*.047,-2.308,.983,.012,.014,trim,M.metal)
-  for(const s of [-1,1]){
-    m.box(s*.714,.349,-2.231,.249,.157,.056,black,M.metal)
-    const lamp=(u,v,offset=0)=>{
-      const t=mix(.408,.881,u)
-      return [s*t,.537+.048*u+v*.112,-2.304+.11*u*u-offset]
-    }
-    patch(m,lamp,16,2,0x253642,M.glass)
-    patch(m,(u,v)=>lamp(u,.8+v*.181,.008),12,2,0xfffff5,M.head)
-    for (const u of [.31,.66]) {
-      const p=lamp(u,.414,.022)
-      m.ellipsoid(...p,.068,.038,.022,0xd4e7ef,M.head,12,5)
-    }
-    curvedLine(m,sample(u=>[s*(.44+.162*u),hood(-2.12+u*1.002)+.022,-2.12+u*1.002],18),.005,tint(silver,.5),M.metal)
-  }
-  m.box(0,.42,-2.319,.514,.116,.018,black,M.metal)
-  m.quad([.251,.37,-2.331],[-.251,.37,-2.331],[-.251,.47,-2.331],[.251,.47,-2.331],0xffffff,M.decal,[.001,.002,.499,.109])
-}
+
 export function coupeBody(doors,panes=null) {
   const m=new Mesh(24000)
   doors??={[-1]:m,1:m}
-  shell(m,doors);cabin(m,doors,panes);rear(m);front(m);detailing(m)
+  shell(m,doors);cabin(m,doors,panes);bumper(m,tailgate);bumper(m,nose);detailing(m)
   return m
 }
 
@@ -450,6 +363,7 @@ export class PlayerCar {
     this.body=r.upload(coupeBody(doors,panes))
     this.windows={body:r.upload(panes.body),[-1]:r.upload(panes[-1]),1:r.upload(panes[1])}
     this.indicators=r.upload(turnSignals())
+    this.repeaters={[-1]:r.upload(repeater(-1)),1:r.upload(repeater(1))}
     const dash=new Mesh()
     dash.tri([.009,0,0],[-.007,-.009,0],[-.007,.009,0],0x57f998,M.light)
     this.arrows=r.upload(dash)
@@ -477,22 +391,23 @@ export class PlayerCar {
     if(type || car.work?.kind==='taxi')return drawRoadCar(this,items,car,inside,hide,transfer,
       type,type?finishes[car.color||0][1]:undefined)
     const first=items.length
-    const {x,y,z,yaw,roll=0,pitch=0,spin=0,steer=0,lean=0,dive=0}=car
+    const {x,y,z,yaw,roll=0,pitch=0,spin=0,steer=0}=car
     const base=pose(x,y,z,yaw,pitch,roll)
-    const model=mul(base,pose(0,.003,0,0,dive,lean))
+    const model=bodyFrame(car,base)
     const color=carTint(finishes[car.color||0][1],car.brake)
     items.push({mesh:this.body,model,tint:color,cast:true,hidden:inside||hide})
     const wheel=pose(-.365,.833,-.195,0,-.224,clamp(-steer*3.3,-1.23,1.23))
+    const signals=[car.signal<0||car.hazards?2:1,car.signal>0||car.hazards?2:1,1,1]
     if(!inside && !hide){
-      items.push({mesh:this.indicators,model,tint:[car.signal<0||car.hazards?2:1,car.signal>0||car.hazards?2:1,1,1]})
+      items.push({mesh:this.indicators,model,tint:signals})
       items.push({mesh:this.windows.body,model,blend:true})
       items.push({mesh:this.outline,model:mul(model,wheel)})
     }
     for(const s of [-1,1]){
       const angle=transfer?.side===s?transfer.door:0
-      const panel=angle?mul(model,mul(pose(s*.915,0,hinge,-s*angle),pose(-s*.915,0,-hinge))):model
+      const panel=angle?mul(model,mul(pose(s*hingeX,0,hinge,-s*angle),pose(-s*hingeX,0,-hinge))):model
       items.push({mesh:this.doors[s],model:panel,tint:color,cast:true,hidden:inside||hide})
-      if(!inside&&!hide)items.push({mesh:this.windows[s],model:panel,blend:true})
+      if(!inside&&!hide)items.push({mesh:this.repeaters[s],model:panel,tint:signals},{mesh:this.windows[s],model:panel,blend:true})
     }
     items.push({mesh:this.shadow,model:base,blend:true})
     if (inside) {
@@ -515,8 +430,12 @@ export class PlayerCar {
       driverArms(this,items,model,wheel,-.365,.712,.112)
     }
     for (const s of [-1,1]) for(const end of [-1,1]) {
-      const hub=mul(base,pose(s*(end>0?.849:.832),wheelRadius,axle*end,(s<0?Math.PI:0)+(end<0?steer:0)))
-      const rotation=mul(hub,pose(0,0,0,0,-spin*s))
+      const i=(end>0?2:0)+(s>0?1:0),x=s*halfTrack(coupe,end<0)
+      const yaw=end<0?wheelAngle(steer,2*axle,x):0
+      const dy=car.chassis?.offsets[i]||0
+      const hub=mul(base,pose(x,wheelRadius+dy,axle*end,(s<0?Math.PI:0)+yaw))
+      const roll=car.wheels?car.wheels[i]/wheelRadius:spin
+      const rotation=mul(hub,pose(0,0,0,0,-roll*s))
       items.push({mesh:this.wheel,model:rotation,cast:true,hidden:inside||hide})
       if(!inside&&!hide)items.push({mesh:this.caliper,model:mul(hub,pose(0,0,0,0,-s*end*1.214))})
     }
@@ -542,8 +461,7 @@ function detailing(m){
     }
     const trunk=t=>{
       const z=1.716+t*.526,x=w(z)*.746
-      const p=hood(z)+(shoulder(z)-hood(z))*.754+.009
-      return [s*x,p,z]
+      return wrap([s*x,hoodY(z,.746/.86)+.003,z])
     }
     curvedLine(m,sample(trunk,16),.0042,0x41292a,M.rubber)
     for(const zc of [-axle,axle])for(const v of [-1,1]){
@@ -551,75 +469,45 @@ function detailing(m){
       const x=s*(w(z)+.014)
       curvedLine(m,[[x,.365,z],[x-s*.018,.281,z+v*.012],[x-s*.04,.189,z+v*.025]],.009,black,M.rubber)
     }
-    // Rounded projector optics, a segmented daytime light and cooling fins.
-    const head=(u,y,r=0)=>[s*(.408+u*.473),.537+u*.048+y,-2.337+u*u*.104-r]
-    const strip=(lo,hi,b,t,col,mat,z)=>{
-      patch(m,(u,v)=>head(mix(lo,hi,u),mix(b,t,v),z),16,2,col,mat)
-    }
-    strip(-.023,1.017,-.024,.119,black,M.rubber,-.014)
-    strip(-.005,1.003,-.017,.113,0x253642,M.glass,-.011)
-    for(const u of [.248,.57]){
-      const p=head(u,.038)
-      m.tube([p[0],p[1],p[2]+.023],p,.053,.052,silver,M.chrome,18)
-      m.tube(p,[p[0],p[1],p[2]-.004],.044,.044,black,M.rubber,18)
-      m.ellipsoid(p[0],p[1],p[2]-.007,.034,.035,.01,0xbde2ff,M.head,18,8)
-      m.ellipsoid(p[0],p[1]+.009,p[2]-.014,.019,.011,.005,0xe9f9ff,M.light,14,6)
-    }
-    strip(.054,.993,.089,.104,0xe9f9ff,M.head,.004)
-    strip(.023,.055,.006,.105,0xe9f9ff,M.head,.006)
-    for(const [u,v] of [[.23,.16],[.73,.66]])strip(v,u,-.008,.004,0xaecde5,M.head,.006)
-    m.box(s*.713,.351,-2.255,.268,.181,.074,trim,M.metal)
-    m.box(s*.713,.347,-2.296,.235,.151,.021,black,M.rubber)
-    for(let i=0;i<3;i++)m.box(s*.717,.301+.048*i,-2.311,.214,.012,.029,0x49525c,M.metal)
-    m.box(s*.831,.49,-2.212,.079,.053,.022,0xdedbc8,M.head)
-    for(let i=0;i<4;i++){
-      const z=i*.025
-      const x=.87-s*.012
-      m.box(s*(x-z*.47),.215+.218*z,-2.225-z,.117,.037,.122,0x1f2226,M.metal)
-    }
-    for(const x of [.3,.786]){
-      const z=panelZ(x,.557)
-      m.tube([s*x,.557,z],[s*x,.557,z+.031],.016,.016,0x16171b,M.metal,12)
-      m.tube([s*x,.557,z+.031],[s*x,.557,z+.032],.011,.011,silver,M.chrome,12)
-    }
-    for(const x of [.576,.754]){
-      m.tube([x*s,.264,2.322],[x*s,.264,2.334],.084,.083,0x757983,M.metal,24)
-      m.tube([x*s,.264,2.335],[x*s,.264,2.339],.07,.07,0x141519,M.rubber,24)
-    }
-    m.box(.226*s,.581,2.3,.072,.009,.012,0xf2eee3,M.lamp)
+    const seam=sample(t=>{
+      const z=mix(-2.218,-1.052,t)
+      return wrap([s*w(z)*.86*.658,hoodY(z,.658)+.002,z])
+    },32)
+    curvedLine(m,seam,.00267,0x44332f,M.rubber,5)
+    patch(m,(u,v)=>{
+      const x=.86*u,z=2.073+.124*v
+      return wrap([x*s,hoodY(z,x/(w(z)*.86))+.001+.022*v,z])
+    },21,4,paint,M.paint)
+    curvedLine(m,sample(t=>wrap([t*s*.86,hoodY(2.197,t/w(2.197))+.024,2.197]),25),.008,black,M.metal)
   }
   // Passenger-side fuel filler flap and a tiny pull notch.
   const fuel=t=>{
-    const z=1.047+.089*Math.cos(t*TAU),y=.786+.089*Math.sin(t*TAU)
+    const z=1.013+.069*Math.cos(t*TAU),y=.783+.069*Math.sin(t*TAU)
     const p=side(z,(shoulder(z)-.034-y)/(shoulder(z)-.034-arch(z)),1)
     p[0]+=.003
     return p
   }
-  curvedLine(m,sample(fuel,38),.0035,0x58241d,M.rubber,5)
+  curvedLine(m,sample(fuel,38),.0025,0x302927,M.rubber,5)
   m.ellipsoid(...fuel(.503),.005,.014,.006,trim,M.metal,9,6)
   // Emblem of the fictional Costa, a sunrise over the Mediterranean.
-  m.ellipsoid(0,.719,-2.166,.066,.012,.061,0x24262b,M.metal,18,7)
-  curvedLine(m,sample(t=>[.042*Math.cos(t*Math.PI),.736+.003*Math.sin(t*Math.PI),-2.169+.036*Math.sin(t*Math.PI)],15),.005,0xf1ba4a,M.chrome)
-  for(const z of [-2.174,-2.187])m.box(0,.732,z,.092,.008,.006,silver,M.chrome)
-  letters(m,'2.0 T',[.643,.573,panelZ(.668,.57)+.065],[1,0],.195,.068,0xe1e5e3)
-  m.tube([0,.626,2.242],[0,.626,2.3],.019,.021,black,M.rubber,12)
-  m.tube([0,.626,2.302],[0,.626,2.304],.012,.012,0x244660,M.glass,12)
+  const z=-2.182,y=hoodY(z,0)+.004
+  m.at(pose(0,y,z,0,-.191),()=>{
+    m.ellipsoid(0,0,0,.059,.009,.05,0x24262b,M.metal,18,7)
+    curvedLine(m,sample(t=>[.034*Math.cos(t*Math.PI),.011,.03*Math.sin(t*Math.PI)],15),.004,0xf1ba4a,M.chrome)
+    for(const z of [-.006,-.017])m.box(0,.01,z,.078,.006,.005,silver,M.chrome)
+  })
+  letters(m,'2.0 T',null,null,.17,.052,0xe1e5e3,(u,v)=>{
+    const x=.626+u,y=.564+v
+    return [x,y,endZ(tailgate,x,y)+.006]
+  })
+  const camera=endZ(tailgate,0,.626)
+  m.tube([0,.626,camera],[0,.626,camera+.013],.016,.016,black,M.rubber,12)
+  m.tube([0,.626,camera+.013],[0,.626,camera+.015],.011,.011,0x244660,M.glass,12)
 }
-function turnSignals(){
-  const m=new Mesh(160)
-  for(const s of [-1,1]){
-    const dir=s<0?M.blinkerL:M.blinkerR
-    const stripe=(u,t)=>{
-      const x=s*(.518+.359*u),y=.653+.016*t+.027*x*x
-      return [x,y,panelZ(x,y)+.043]
-    }
-    patch(m,stripe,16,2,0xef7917,dir)
-    patch(m,(u,t)=>{
-      const v=.747+.24*u
-      return [s*(.408+v*.473),.568+.048*v+.032*t,-2.349+.104*v*v]
-    },9,2,0xf38b25,dir)
-    curvedLine(m,sample(t=>[s*(1.027+.131*t),1.023,-.716+.091*t*t],12),.007,0xf79735,dir)
-  }
+function repeater(s){
+  const m=new Mesh(126)
+  m.at(wingTransform(s),()=>curvedLine(m,sample(t=>[s*(t-.5)*.167,.004,-.096+.029*(t*2-1)**2],12),
+    .005,0xf79735,s<0?M.blinkerL:M.blinkerR))
   return m
 }
 function fixedBrake(){

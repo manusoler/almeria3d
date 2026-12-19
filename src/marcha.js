@@ -17,13 +17,21 @@ export function locomotion(p){
 
 export function takeOff(p){
   if(p.jump>.001 || p.vy>0 || p.airY!=null)return false
-  const m=locomotion(p)
-  p.vy=3.79
+  launch(p,locomotion(p),3.79)
+  return true
+}
+
+function launch(p,m,impulse){
+  p.vy=impulse
   p.airY=p.y
   m.air=0
   m.landing=1
-  m.kick=Math.sin(p.phase+.12)<0?-1:1
-  return true
+  m.impulse=impulse
+  // The knee is already driving forward while the heel is still up.
+  // Preserve the leading leg and unwind towards its next heel strike.
+  m.kick=Math.cos(p.phase+.48+.565*m.run)>=0?1:-1
+  m.departure=p.phase
+  m.touchdown=p.phase+angle((m.kick>0?0:Math.PI)-p.phase)
 }
 
 export function accelerate(p,input,dir,dt){
@@ -47,9 +55,7 @@ export function accelerate(p,input,dir,dt){
 function vertical(p,target,m,dt,event){
   if(p.airY==null && m.ground-target>.289 && p.y>target+.25){
     // Step off a ledge. Short stairs are followed by the planted feet.
-    p.airY=p.y
-    m.air=0
-    p.vy=0
+    launch(p,m,0)
   }
   m.ground=target
   m.landing+=dt
@@ -57,6 +63,12 @@ function vertical(p,target,m,dt,event){
     m.air+=dt
     p.airY+=p.vy*dt-.5*gravity*dt*dt
     p.vy-=gravity*dt
+    // Predict the remaining flight against the actual landing level. A
+    // step down needs an extension, without the tuck of a deliberate leap.
+    const height=Math.max(0,p.airY-target)
+    m.remaining=(p.vy+Math.sqrt(p.vy*p.vy+2*gravity*height))/gravity
+    const t=m.air/(m.air+m.remaining)
+    p.phase=mix(m.departure,m.touchdown,smooth(.08,.84,t))
     if(p.airY<=target && p.vy<0){
       p.y=target
       m.impact=clamp(-p.vy/4,.125,1.52)
@@ -65,7 +77,7 @@ function vertical(p,target,m,dt,event){
       p.airY=null
       p.jump=p.vy=0
     }else{
-      p.jump=Math.max(0,p.airY-target)
+      p.jump=height
       p.y=Math.max(target,p.airY)
     }
   }else{
@@ -126,10 +138,11 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
   m.bank=damp(m.bank,clamp(-yawRate*m.speed*.021,-.284,.284),8.78,dt)
   m.forward=damp(m.forward,clamp((before-m.speed)*.015/dt,-.164,.162),9.37,dt)
   vertical(p,target,m,dt,event)
-  const gait=p.airY==null?Math.min(1,m.speed/1.211):.47
-  p.gait=damp(p.gait,gait,16.3,dt)
+  p.gait=damp(p.gait,Math.min(1,m.speed/1.211),16.3,dt)
   if(p.airY==null)p.phase+=step*cadence(m.speed)
   const left=plant(p,m,-1,0,previous,conveyor),right=plant(p,m,1,1,previous,conveyor)
+  if(p.speed>.48 || p.airY!=null || conveyor || training)p.stance=null
+  else if(p.speed<.085 || p.speed<m.speed)settleFeet(p,dt,old)
   if((left || right || conveyor && Math.floor(previous/Math.PI)!==Math.floor(p.phase/Math.PI)) &&
       m.landing>.155 && p.speed>.29)event('step',p.speed)
   return step
@@ -146,16 +159,67 @@ function footPath(u,run,length){
   // tucks up behind the hip before the lower leg swings forwards.
   const a=(u-support)/(1-support),t=smooth(0,1,a)
   const z=mix(2*length*support-lead,-lead,t)+2*length*(1-support)*a*(1-a)*(1-2*a)
-  const lift=.081*Math.sin(Math.PI*a)**1.37+run*.358*Math.sin(Math.PI*a**.72)**1.86
+  const lift=.081*Math.sin(Math.PI*a)**1.37+run*.284*Math.sin(Math.PI*a**.72)**1.86
   const pitch=mix(-tip,heel,smooth(.241,.881,a))-(.157+.274*run)*Math.sin(Math.PI*a)
   return [z,lift,pitch,false]
 }
 
-function soles(p,s,gait,run,jump,sit,ground){
+function flight(p){
+  const m=p.motion
+  if(p.airY==null || !m?.air)return {jump:smooth(0,.561,p.jump||0),rise:0,tuck:0}
+  const rise=clamp(p.vy/3.79,-1,1)
+  const jump=smooth(0,.192,m.air)*smooth(0,.233,m.remaining)
+  const tuck=m.impulse?1-rise*rise:0
+  return {jump,rise,tuck}
+}
+
+// When stopping or turning on the spot, move one foot at a time. Store
+// the anchors in world coordinates, independent of the render frequency.
+export function settleFeet(p,dt,oldYaw){
+  if(!p.stance){
+    const feet=[-1,1].map(s=>{
+      const {x,z,yaw,pitch,lift}=soles(p,s,p.gait||0,p.motion?.run||0,flight(p),0,null,true)
+      const [X,Z]=offset([p.x,p.z],x,z,oldYaw)
+      return {x:X,z:Z,yaw:oldYaw+yaw,pitch,lift,s}
+    })
+    p.stance={feet}
+  }
+  const stance=p.stance
+  if(!stance.move){
+    let best=.032
+    for(const f of stance.feet){
+      const [x,z]=offset([p.x,p.z],.119*f.s,.037*f.s,p.yaw)
+      const yaw=p.yaw+.097*f.s
+      const score=len2(f.x-x,f.z-z)+(f.lift>0?.1+f.lift:0)+Math.abs(f.pitch)*.12+.071*Math.abs(angle(yaw-f.yaw))
+      if(score>best){
+        best=score
+        stance.move={f,from:{...f},x,z,yaw,t:0,span:clamp(.142+.237*score,.147,.236)}
+      }
+    }
+  }
+  const step=stance.move
+  if(!step)return
+  const {f,from,x,z,yaw,span}=step
+  step.t+=dt
+  const u=Math.min(1,step.t/span),t=smooth(0,1,u)
+  f.x=mix(from.x,x,t)
+  f.z=mix(from.z,z,t)
+  f.yaw=from.yaw+angle(yaw-from.yaw)*t
+  f.pitch=from.pitch*(1-t)-.141*Math.sin(TAU*u)
+  f.lift=from.lift*(1-t)+.058*Math.sin(Math.PI*u)**2
+  if(u===1){
+    f.lift=f.pitch=0
+    stance.move=null
+  }
+}
+
+function soles(p,s,gait,run,air,sit,ground,anchor=false){
+  const {jump,rise,tuck}=air
   const m=p.motion
   const speed=m?.speed??p.speed??0,dir=angle(m?.direction||0)
-  const u=((p.phase||0)/TAU+(s<0?.5:0))%1
-  const [step,lift,slope,contact]=footPath(u,run,stride(speed))
+  const phase=(p.phase||0)/TAU+(s<0?.5:0),u=phase-Math.floor(phase)
+  const length=stride(speed)
+  const [step,lift,slope,contact]=footPath(u,run,length)
   const scale=gait*(1-jump)
   const yaw=dir*(1-smooth(.53,1.31,Math.abs(dir)))*scale
   const span=s*(.119-.023*scale)
@@ -172,56 +236,84 @@ function soles(p,s,gait,run,jump,sit,ground){
     z=mix(z,v,adjust)
     facing+=clamp(angle(lock.yaw-p.yaw-yaw),-.513,.513)*adjust
   }
-  x=s*clamp(s*x,.059,.298)
   const rear=(m?.kick??1)!==s
-  z=mix(z,rear?.481:-.264,jump)
+  const drive=.18+.82*gait
+  z+=jump*(rear?.073+drive*(.33+.112*rise):-.112-drive*(.204-.126*rise))
   x+=s*.019*jump
-  let pitch=mix(slope*scale,rear?-1.061:-.31,jump)
-  let floor=0
+  const flex=rear?-.508-.534*drive-.169*rise:-.34-.272*rise
+  let pitch=slope*scale+flex*jump,clearance=scale*lift
+  if(anchor)return {x,z,yaw:facing,pitch,lift:clearance}
+  const rest=!sit && p.stance?.feet[s>0?1:0]
+  if(rest){
+    const [u,v]=offset([0,0],rest.x-p.x,rest.z-p.z,-p.yaw)
+    const t=1-smooth(.171,.48,p.speed)
+    x=mix(x,u,t)
+    z=mix(z,v,t)
+    facing=mix(facing,clamp(angle(rest.yaw-p.yaw),-.965,.965),t)
+    pitch=mix(pitch,rest.pitch,t)
+    clearance=mix(clearance,rest.lift,t)
+  }
+  x=s*clamp(s*x,.059,.298)
+  let floor=0,incline=0
   if(ground && jump<.999 && !sit){
     const [X,Z]=offset([p.x,p.z],x,z,p.yaw)
     const aim=p.yaw+facing
-    const front=ground(...offset([X,Z],0,-.183,aim))-p.y
-    const back=ground(...offset([X,Z],0,.067,aim))-p.y
+    const level=z=>ground(...offset([X,Z],0,z,aim))-(p.airY==null?p.y:m.ground)
+    const front=level(-.183),back=level(.067)
     // Shoes match the slope on a ramp. At a stair nosing support the
     // whole sole on the higher tread, rather than piercing the riser.
     const dh=front-back
     const smoothFloor=Math.abs(dh)<.084
-    const offsetY=smoothFloor?mix(front,back,.732):Math.max(front,back)
+    let offsetY=smoothFloor?mix(front,back,.732):Math.max(front,back)
+    if(!rest && !contact && scale>.45 && Math.abs(dir)<.481){
+      // Sample the outgoing and incoming treads in world space. Lift the
+      // swing foot before it crosses an edge, lower it after it clears.
+      const progress=(u-duty(run))/(1-duty(run))
+      const origin=2*length*u-reach(run)*length-step
+      const from=level(origin-.182),to=level(origin-2*length+.06)
+      if(Math.abs(from-to)>.084){
+        const t=to>from?smooth(0,.308,progress):smooth(.685,1,progress)
+        offsetY=Math.max(offsetY,mix(from,to,t))
+      }
+    }
     floor=clamp(offsetY,-.222,.288)*(1-jump)
-    if(smoothFloor)pitch+=Math.atan2(dh,.25)*(1-jump)
+    if(smoothFloor)incline=Math.atan2(dh,.25)*(1-jump)
   }
-  // Rotate around the loaded end of the sole, not the ankle. A rocker
-  // in the shoe mesh brings the toes into play late in push-off.
+  // First roll about the loaded heel or toe, then align that entire
+  // contact frame to the ramp. The sole stays flush on either gradient.
   const pivot=pitch>=0?.072:-.196
-  const dz=pivot*(1-Math.cos(pitch))+.087*Math.sin(pitch)
+  const flexion=pitch+incline
+  const dz=pivot*(Math.cos(incline)-Math.cos(flexion))+.087*Math.sin(flexion)
   x-=Math.sin(facing)*dz
   z+=Math.cos(facing)*dz
-  let y=floor+.087*Math.cos(pitch)+pivot*Math.sin(pitch)+scale*lift+jump*(rear?.196:.295)
+  const kneeLift=.074*tuck+(rear?.079*drive:(.096+.21*drive)*tuck+.065*rise)
+  let y=floor+.087*Math.cos(flexion)+pivot*(Math.sin(flexion)-Math.sin(incline))+clearance+jump*kneeLift
   if(sit){
     x=mix(x,s*.112,sit)
     z=mix(z,-.325,sit)
     y=mix(y,-.187,sit)
-    pitch=mix(pitch,-.075,sit)
     facing=mix(facing,s*.094,sit)
   }
-  return {x,y,z,pitch,yaw:facing,contact:contact && !jump && gait>.024,floor}
+  const planted=rest?clearance<.001:contact && !jump && gait>.024
+  return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,contact:planted,floor,incline,clearance}
 }
 
 export function posture(p,time,ground,sit=0){
   const phase=p.phase||0,m=p.motion
   const run=(m?.run??smooth(2.139,4.84,p.speed||0))*(1-sit)
   const gait=(p.gait||0)*(1-sit)
-  const jump=smooth(0,.561,p.jump||0)
+  const air=flight(p),{jump,rise,tuck}=air
   const land=m?.land||0
-  const feet=[soles(p,-1,gait,run,jump,sit,ground),soles(p,1,gait,run,jump,sit,ground)]
+  const feet=[soles(p,-1,gait,run,air,sit,ground),soles(p,1,gait,run,air,sit,ground)]
   const stride=gait*(1-jump),idle=(1-gait)*(1-sit)
   const bounce=-Math.cos(phase*2-run*1.773)*(.031+.024*run)
-  const sway=.026*Math.sin(phase+.081)*stride+.019*Math.sin(.861*time+1.23*(p.style||0))*idle
+  const weight=p.stance?.move
+  const shift=weight?-.037*weight.f.s*Math.sin(Math.PI*weight.t/weight.span)**2:0
+  const sway=.026*Math.sin(phase+.081)*stride+(.019*Math.sin(.861*time+1.23*(p.style||0))+shift)*idle
   const bed=(feet[0].floor+feet[1].floor)*.5
   const relaxed=.967+.005*Math.sin(time*2.67+.78*(p.style||0))
   let h=mix(relaxed,.937-.044*run+bounce,stride)+bed
-  h=mix(h,.907,jump)-land*.174-.041*(m?.brace||0)
+  h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)
   const pelvis=-Math.cos(phase)*.118*stride
   let height=mix(h,.304,sit)
   for(const [i,foot] of feet.entries()){
@@ -232,9 +324,9 @@ export function posture(p,time,ground,sit=0){
     if(!sit)height=Math.min(height,limit)
   }
   for(const foot of feet)foot.hip[1]=height
-  return {feet,height,sway,phase,gait,run,jump,sit,land,
-    twist:Math.cos(phase-.113)*(.13+.098*run)*stride+.013*idle*Math.sin(1.48*time),
-    pitch:-.039-.04*gait-.172*run-.214*land-.093*jump+(m?.forward||0),
+  return {feet,height,sway,phase,gait,run,jump,rise,tuck,sit,land,
+    twist:Math.cos(phase+.128+.602*run)*(.13+.083*run)*stride+.013*idle*Math.sin(1.48*time)+jump*.185*gait*(m?.kick||1),
+    pitch:-.039-.04*gait-.135*run-.214*land+(.116*rise-.077*tuck)*jump+(m?.forward||0),
     roll:-sway*.852+(m?.bank||0),
     look:(m?.head||0)-.101*Math.cos(phase)*stride,
     brace:m?.brace||0}

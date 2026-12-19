@@ -1,5 +1,5 @@
 import { M } from './mesh.js'
-import { patch } from './car.js'
+import { patch } from './surface.js'
 import { plate } from './auto-parts.js'
 import { letters } from './lettering.js'
 import { pose, mix, TAU } from './math.js'

@@ -1234,9 +1234,9 @@ verify('Los cuatro encuentros tienen acceso peatonal, saludo automático y repet
     if(name==='meet'||name==='greet')heard.push([name,id])
   }})
   const cast=[
-    ['paco',828.617,-843.59,'Zoroastro...','isabel'],
+    ['paco',828.617,-843.59,'Osti que tio mas loco no?','isabel'],
     ['antonio',883.149,1220.04,"Arrive a l'heure tu est en retard.",'pepita'],
-    ['pedro',1376.456,-250.947,'Depor depor depor depor depor!!','22'],
+    ['pedro',1442.975,-244.039,'Del Almeria desde los campos de tierra!!','cometa'],
     ['lucas',1382.14,31.921,'Josejo... lupas','azcona']
   ]
   assert.equal(sim.friends.list.length,4)
@@ -1268,7 +1268,7 @@ verify('Los cuatro encuentros tienen acceso peatonal, saludo automático y repet
     assert.equal(f.greet(sim,true),true)
     assert.equal(f.message.first,false)
     assert.deepEqual(heard.at(-1),['greet',key])
-    tick(sim,7)
+    tick(sim,7.2)
     assert.equal(f.message,null)
     assert.equal(f.contact.gesture,0)
     assert.equal(sim.walker.gesture,0)

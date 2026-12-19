@@ -1,7 +1,7 @@
 import { drivingDesk, informationDisplay } from './bus-cabin.js'
 import { M, Mesh } from './mesh.js'
 import { clamp, mix, mul, offset, pose, TAU } from './math.js'
-import { curvedLine, patch, sample } from './car.js'
+import { curvedLine, patch, sample } from './surface.js'
 import { letters } from './lettering.js'
 import { cityShield, indicator, plate, roadWheel, rollingWheels, rubber, alloy, carbon, vehicleTint } from './auto-parts.js'
 import { microLeaves,minibus } from './minibus.js'
@@ -420,8 +420,8 @@ export class Surbus {
       items.push({...flags,mesh:frame,model:hinge})
       items.push({mesh:pane,model:hinge,blend:true})
     }
-    if(b===mini)rollingWheels(items,v,model,this.smallWheel,b.axles,.877,.372,flags)
-    else rollingWheels(items,v,model,this.wheel,b.axles,w-.123,r,{...flags,trailer:!!b.trailer})
+    if(b===mini)rollingWheels(items,v,model,this.smallWheel,b.axles,b.hubX,.372,flags)
+    else rollingWheels(items,v,model,this.wheel,b.axles,b.hubX,r,{...flags,trailer:!!b.trailer})
   }
   draw(items,v,model,dist){
     if(!v.articulated){

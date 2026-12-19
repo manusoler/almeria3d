@@ -1,5 +1,6 @@
 import { clamp, mix, mul, point, pose, smooth, unit, diff, cross } from './math.js'
 import { joint, bone } from './transfer.js'
+import { drawArm } from './limbs.js'
 
 // Wrist targets in the chest's coordinate system, independent of how the
 // speaker is oriented on the pavement. The poles keep the elbows out.
@@ -54,21 +55,26 @@ export function greetingPosture(p){
 }
 
 export function arms(draw,rig,torso,s,p,time,body){
-  const {run,gait,jump,sit,land,brace}=body,phase=body.phase+(s<0?Math.PI:0)
+  const {run,gait,jump,rise,tuck,sit,land,brace}=body,phase=body.phase+(s<0?Math.PI:0)
   const k=s<0?0:1,detail=rig.look.detail
   const sign=p.style??rig.look.index
   const idle=Math.sin(1.73*time+.34*sign+s*.657)*(1-gait)
-  const swing=-Math.cos(phase-.091)
-  const push=smooth(.03,.54,jump)
-  const pitch=mix(-.159-.164*run+gait*(.476+.345*run)*swing+.042*idle+.402*jump-.397*land+.827*brace,.345,sit)
-  const bend=mix(.345+.143*gait+.869*run+.177*run*swing+.024*idle+.304*push+.212*land+.162*brace,1.08,sit)
-  const lift=.12+.072*run+.019*idle+.468*jump+.169*land+.225*brace
-  const shoulder=[rig.shoulder*s,.428+.006*Math.sin(phase+.122)*gait,.004]
+  // The opposite knee drives forward before the heel reaches the floor.
+  // Lead the contact phase by more at a sprint, keeping the wrist loose.
+  const swing=-Math.cos(phase+.257+.66*run)
+  const drive=-s*(p.motion?.kick||1)*gait
+  const pump=-.159-.021*run+gait*(.453+.335*run)*swing+.042*idle
+  const reach=.182+.624*rise+drive*(.72+.296*rise)
+  const pitch=mix(mix(pump,reach,jump)-.397*land+.827*brace,.345,sit)
+  const flex=.345+.143*gait+.977*run+.226*run*swing+.024*idle+.064*gait*Math.sin(phase+.29)
+  const bend=mix(mix(flex,.64+.421*tuck+.172*drive,jump)+.212*land+.162*brace,1.08,sit)
+  const lift=.12+.072*run+.019*idle+(.426-.283*rise)*jump+.169*land+.225*brace
+  const shoulder=[rig.shoulder*s,.428+.006*Math.sin(phase+.122)*gait+.009*run*swing,.004]
   const move=sit?null:gesture(p,s)
   const normal=pose(...shoulder,-.115*s*(1-run),pitch,s*lift)
   const fore=mul(normal,pose(0,-.29,0,-s*.134*run,bend))
   let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
-  let wrist=mul(fore,pose(0,-.261,0,s*.14,-.095+.069*idle,-s*.043))
+  let wrist=mul(fore,pose(0,-.261,0,s*(.14-.209*run),-.095+.069*idle-.072*gait*swing,-s*.043))
   if(move){
     const t=move.weight
     const handle=point(fore,[0,-.261,0])
@@ -84,8 +90,7 @@ export function arms(draw,rig,torso,s,p,time,body){
     wrist=new Float32Array([...x,0,...y,0,...z,0,...hand,1])
     if(t>.423)shape=move.shape
   }
-  draw(rig.arm,mul(torso,upper))
-  draw(rig.gripArm,mul(torso,lower))
+  drawArm(draw,rig,s,mul(torso,upper),mul(torso,lower))
   draw(rig.hands[shape][k],mul(torso,wrist))
   if(detail && s<0 && rig.hands.wrist){
     const wristOffset=rig.look.long?-.251:-.248

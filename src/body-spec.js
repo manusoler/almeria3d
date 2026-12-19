@@ -25,6 +25,8 @@ export function bodySpec(style){
   const roofColor=type===7?0xfef5e3:type===9?0x191d22:null
   return {type,length,n:length/2,w:width/2,y,belt,r,front,rear,a,b,c,d,taxi:type===4,
     licence:style===12?'132':style===13?'057':'278',tall,axles:[front,rear],
+    hinge:front+r+.061,split:type===7||type===10?.388:type===8?.164:.144,
+    jamb:rear-r-.061,hingeX:width*.5-.063,
     coupe:type===7 || type===10,van:type===8,classic:type===6,roof,roofColor,
     tyreWidth:type===0 || type===9?.244:type===6 || type===7?.188:.209}
 }
@@ -53,3 +55,11 @@ export const catalogue=[
 export const wheelDesign=style=>[0,4,5,2,6,1,4,7,3,3,6,0,3,3][style]??0
 const byId=new Map(catalogue.map(e=>[e.id,e]))
 export const personal=c=>c && !c.bus && !c.work && c.garage>=0?byId.get(c.garage):null
+
+// The coupé has different front and rear track widths. All driving,
+// parking and rendering measurements refer to the same hub centres.
+export const coupe={w:.96,n:2.324,front:-1.394,rear:1.394,axles:[-1.394,1.394],
+  r:.353,belt:.908,y:1.405,tyreWidth:.27,hinge:-.902,split:.764,hingeX:.915}
+const taxi=bodySpec(9)
+export const roadBody=c=>personal(c)?.b||(c.work?.kind==='taxi'?taxi:coupe)
+export const halfTrack=(b,front)=>b===coupe?(front?.832:.849):b.hubX??b.w-b.tyreWidth*.426

@@ -766,3 +766,8 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
 @media (max-width:490px) and (max-height:645px) {
   #friendTalk,#friendTalk.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
 }
+#touchHelp {display:none}
+@media (hover:none) and (pointer:coarse) {
+  .options kbd,#controls {display:none}
+  #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
+}

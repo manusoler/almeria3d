@@ -1,6 +1,6 @@
 import { M,tint } from './mesh.js'
 import { mix } from './math.js'
-import { sample,patch,curvedLine } from './car.js'
+import { sample,patch,curvedLine } from './surface.js'
 import { letters } from './lettering.js'
 import { alloy,carbon,indicator,rubber } from './auto-parts.js'
 
@@ -45,7 +45,6 @@ export function cargoSide(m,windows,b,s,side,color,low=false){
   for(let i=0;i<3;i++)m.box(badge[0]+s*.016,badge[1]-.08-i*.046,badge[2],.013,.028,.456-i*.053,sea,M.plain)
   m.box(s*(b.w+.012),.835,1.149,.032,.054,1.697,seal,M.rubber)
   m.box(s*(b.w+.031),.845,1.15,.011,.014,1.682,alloy,M.chrome)
-  m.box(s*(b.w+.014),.495,.116,.047,.104,3.396,carbon,M.rubber)
   m.box(s*(b.w+.032),.906,.305,.058,.186,.057,seal,M.rubber)
   m.box(s*(b.w+.066),.904,.305,.04,.143,.044,carbon,M.metal)
   m.tube(at(2.12,0,.03),[cap[0],cap[1],2.171],.042,.059,color,M.body,6)

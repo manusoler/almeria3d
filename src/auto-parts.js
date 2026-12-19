@@ -1,6 +1,7 @@
 import { M, Mesh } from './mesh.js'
-import { mix, TAU, pose, mul, clamp } from './math.js'
-import { patch } from './car.js'
+import { mix, TAU, pose, mul } from './math.js'
+import { wheelAngle } from './chassis.js'
+import { patch } from './surface.js'
 import { letters } from './lettering.js'
 
 export const rubber=0x171b22,alloy=0xc6cacc,carbon=0x292d32
@@ -137,10 +138,13 @@ export function roadWheel(radius,width,design=0,bus=false){
 }
 
 export function rollingWheels(items,v,base,mesh,axles,width,radius,flags){
-  const roll=(v.odometer||0)/radius
-  for(const z of axles)for(const s of [-1,1]){
-    const steer=z===axles[0]&&!flags.trailer?clamp(v.steer||0,-.575,.575):0
-    const local=pose(s*width,radius,z,(s<0?Math.PI:0)+steer,-roll*s)
+  const trailer=flags.trailer
+  for(let i=0;i<axles.length*2;i++){
+    const s=i%2?1:-1,z=axles[i>>1],x=s*width
+    const steer=i<2&&!trailer?wheelAngle(v.steer||0,axles[1]-axles[0],x):0
+    const roll=(!trailer && v.wheels?v.wheels[i]:v.odometer||0)/radius
+    const dy=v.chassis?.offsets[i]||0
+    const local=pose(x,radius+dy,z,(s<0?Math.PI:0)+steer,-roll*s)
     items.push({...flags,mesh,model:mul(base,local)})
   }
 }

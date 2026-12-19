@@ -3,6 +3,16 @@ export const TAU = Math.PI * 2
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
 export const mix = (a, b, t) => a + (b - a) * t
 export const damp = (a, b, k, dt) => mix(a, b, 1 - Math.exp(-k * dt))
+// Closed form for a damped spring with a constant target over one
+// simulation tick. Frequency is in Hz, damping is a fraction of critical.
+export function spring(state,target,hz,damping,dt) {
+  const w=TAU*hz,loss=w*damping,wd=w*Math.sqrt(1-damping*damping)
+  const fade=Math.exp(-loss*dt),cs=Math.cos(wd*dt),sn=wd?Math.sin(wd*dt)/wd:dt
+  const x=state.value-target,v=state.velocity
+  state.value=target+fade*(x*cs+(v+loss*x)*sn)
+  state.velocity=fade*(v*cs-(w*w*x+loss*v)*sn)
+  return state.value
+}
 export const angle = x => Math.atan2(Math.sin(x), Math.cos(x))
 export const turn = (a, b, k, dt) => a + angle(b - a) * (1 - Math.exp(-k * dt))
 export function smooth(a, b, x) {

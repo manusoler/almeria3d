@@ -56,18 +56,39 @@ export function lighting(hour,room=null) {
     haze:color([.755,.851,.914],[1.,.693,.439],[.102,.157,.239])}
 }
 
-function compile(gl,vs,fs) {
+// Hand every program to the driver before asking for any result. Reading
+// a status waits for that program, so drivers that build in the background
+// can work on all five while the textures are decoded.
+function submit(gl,vs,fs) {
   const p=gl.createProgram()
-  for (const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]) {
+  const shaders=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,src])=>{
     const shader=gl.createShader(type)
     gl.shaderSource(shader,src)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader))
     gl.attachShader(p,shader)
-    gl.deleteShader(shader)
-  }
+    return shader
+  })
   gl.linkProgram(p)
-  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p))
+  return {p,shaders}
+}
+export function startShaders(gl) {
+  gl.getExtension('KHR_parallel_shader_compile')
+  const pending={
+    scene:submit(gl,meshVertex,sceneFragment),
+    depth:submit(gl,meshVertex,depthFragment),
+    sky:submit(gl,fullscreen,skyFragment),
+    finish:submit(gl,fullscreen,finishFragment),
+    capture:submit(gl,meshVertex,captureFragment)
+  }
+  gl.flush()
+  return pending
+}
+function compile(gl,{p,shaders}) {
+  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) {
+    const failed=shaders.find(shader=>!gl.getShaderParameter(shader,gl.COMPILE_STATUS))
+    throw new Error(failed?gl.getShaderInfoLog(failed):gl.getProgramInfoLog(p))
+  }
+  for (const shader of shaders) gl.deleteShader(shader)
   const locations=new Map()
   const at=name=>{
     if (!locations.has(name)) locations.set(name,gl.getUniformLocation(p,name))
@@ -143,6 +164,14 @@ function allocateAtlas(gl,size,count){
 function putLayer(gl,i,size,data){
   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
 }
+// Decoding from the file's bytes runs off the main thread. The picture is
+// still copied through the canvas below, which clears the colour of fully
+// transparent pixels. Leaf edges depend on that when they are filtered.
+async function decoded(url){
+  const file=await fetch(url)
+  if(!file.ok)throw new Error(file.status)
+  return createImageBitmap(await file.blob())
+}
 export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
   async function load(name) {
     const img=new Image()
@@ -166,10 +195,12 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
   async function fill(){
     while(!failed && next<textures.length){
       const i=next++
-      const img=await load(textures[i])
-      if(failed)return
+      const picture=globalThis.createImageBitmap?await decoded(asset(textures[i])).catch(()=>null):null
+      const img=picture||await load(textures[i])
+      if(failed){picture?.close();return}
       g.clearRect(0,0,size,size)
       g.drawImage(img,0,0,size,size)
+      picture?.close()
       const data=g.getImageData(0,0,size,size).data
       if(gl)putLayer(gl,i,size,data)
       else layers[i]=data
@@ -188,13 +219,9 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
 }
 
 export class Renderer {
-  constructor(gl,surfaces,quality) {
+  constructor(gl,surfaces,quality,shaders=null) {
     this.gl=gl
-    this.scene=compile(gl,meshVertex,sceneFragment)
-    this.depth=compile(gl,meshVertex,depthFragment)
-    this.sky=compile(gl,fullscreen,skyFragment)
-    this.finish=compile(gl,fullscreen,finishFragment)
-    this.capture=compile(gl,meshVertex,captureFragment)
+    for (const [name,program] of Object.entries(shaders||startShaders(gl))) this[name]=compile(gl,program)
     this.supportProbe=true
     this.eye=identity()
     this.id=identity()
@@ -320,6 +347,11 @@ export class Renderer {
     g.bufferData(g.ARRAY_BUFFER,vertices,target)
     g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
     gpu.count=indices.length;gpu.bytes=vertices.byteLength+indices.byteLength
+  }
+  updateVertices(gpu,mesh){
+    const g=this.gl
+    g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
+    g.bufferSubData(g.ARRAY_BUFFER,0,mesh.bytes,0,mesh.n*STRIDE)
   }
   free(gpu) {
     if (!gpu) return

@@ -28,9 +28,9 @@ Abre **M → Todos los lugares → Amigos**. Elige a quién buscar, marca **Ruta
 
 | Persona | Dónde está | Frase en pantalla |
 | --- | --- | --- |
-| [Paco](Almeria.html?amigo=paco) | Av. de Santa Isabel con San Miguel Arcángel | Zoroastro... |
+| [Paco](Almeria.html?amigo=paco) | Av. de Santa Isabel con San Miguel Arcángel | Osti que tio mas loco no? |
 | [Antonio](Almeria.html?amigo=antonio) | Plaza Villa Pepita, entre la plaza Elena Pezzi y el paseo marítimo | Arrive a l'heure tu est en retard. |
-| [Pedro](Almeria.html?amigo=pedro) | Calle Pérez Galdós, 22 | Depor depor depor depor depor!! |
+| [Pedro](Almeria.html?amigo=pedro) | Puerta de la Papelería La Cometa · Calle Pérez Galdós | Del Almeria desde los campos de tierra!! |
 | [Lucas](Almeria.html?amigo=lucas) | Puerta del IES Azcona, calle Padre Méndez | Josejo... lupas |
 
 Los rostros son interpretaciones 3D de las referencias. Los perfiles, la parte posterior, las alturas, prendas y detalles que no se veían en las fotos se han estimado. Los gestos y la animación de boca y párpados son procedurales. Las frases solo aparecen escritas. El juego incluye imágenes generadas de los personajes y sus mallas. No contiene los ficheros originales de las fotos.
@@ -153,7 +153,7 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | N | Activar o silenciar el sonido |
 | Esc o P | Pausa y ajustes |
 
-En móvil, usa la palanca izquierda y los botones de pantalla. Gira el dispositivo para ampliar la vista. En un mando estándar, usa la palanca izquierda para moverte, la derecha para mirar y los gatillos para acelerar y frenar. El botón inferior permite subir o bajar, el superior cambia de cámara y los centrales abren mapa y pausa. Pulsa arriba en la cruceta para sacar el patinete y abajo para tocar el timbre. Los mandos disponibles dependen del navegador.
+En móvil, usa la palanca izquierda y los botones de pantalla. Gira el dispositivo para ampliar la vista. En un mando estándar, usa la palanca izquierda para moverte, la derecha para mirar y los gatillos para acelerar y frenar. El botón inferior permite subir o bajar, el superior cambia de cámara y los centrales abren mapa y pausa. Pulsa arriba en la cruceta para sacar el patinete y abajo para tocar el timbre. Con la cruceta a la izquierda haces lo mismo que con **Y** y a la derecha cambias la asistencia de dirección como con **U**. Los botones superiores sirven para correr y mirar atrás. Los mandos disponibles dependen del navegador.
 
 En **Pausa**, ajusta la hora, el ciclo de día y noche, el tráfico, la calidad y el color del coche. **Fotogramas → Automático** limita a 60 FPS en movimiento y baja a 30 a los seis segundos de reposo y a 15 al minuto. **Ahorro** limita a 30 FPS y baja a 15 en reposo. También puedes elegir un tope fijo de 60 o quitar el límite. La aplicación intenta guardar las preferencias y los descubrimientos en el navegador. El mapa muestra las calles con nombre visitadas y las que faltan. El progreso se guarda por origen y puede perderse si se borran los datos del navegador o se juega en modo privado.
 

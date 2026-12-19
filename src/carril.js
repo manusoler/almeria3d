@@ -156,9 +156,12 @@ export function followCycleway(sim,input,wheelbase){
   }
   const max=Math.min(Math.sqrt(mix(speeds[index],speeds[index+1],fraction)),
     Math.sqrt(5.91*Math.max(0,left-.91)),trafficLimit(sim,lane,Math.max(0,s.speed)))
-  const look=1.212+.372*Math.abs(s.speed)
+  // The unsteered rear wheel is tangent to the pursuit arc. Progress
+  // and stop distances are measured at the middle of the deck.
+  const look=.494+.271*Math.abs(s.speed)
   const [x,z]=position(lane,lane.progress+look)
-  const delta=angle(Math.atan2(x-p.x,p.z-z)-p.yaw)
-  const curvature=2*Math.sin(delta)/Math.max(1.11,len2(x-p.x,z-p.z))
+  const [rx,rz]=offset([p.x,p.z],0,wheelbase*.5,p.yaw)
+  const delta=angle(Math.atan2(x-rx,rz-z)-p.yaw)
+  const curvature=2*Math.sin(delta)/Math.max(.85,len2(x-rx,z-rz))
   return {max:lane.end?0:max,steer:Math.atan(wheelbase*curvature)}
 }

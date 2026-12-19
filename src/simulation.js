@@ -2,13 +2,13 @@ import { villaPlaza } from './villa-plan.js'
 import { accelerate,finishStep,takeOff } from './marcha.js'
 import { Friends } from './amigos.js'
 import { runningTrial, leaveTrack, workout } from './cronometro.js'
-import { parkingCeiling, parkingSpeed } from './mall-plan.js'
-import { beltLimit, underRoof, washZone } from './tunnel.js'
+import { parkingCeiling } from './mall-plan.js'
+import { underRoof, washZone } from './tunnel.js'
 import { advanceGates } from './parking-gates.js'
 import { boardingPlaces } from './platforms.js'
 import { busHit } from './surbus.js'
 import { busAssist,busCabinView,busHint,busKey,busNear,enterBus,exitBus,moveBus,recoverBus,serviceBus,takeBus } from './bus-control.js'
-import { takeTaxi,leaveRank,taxiStep,taxiHint,taxiKey } from './taxista.js'
+import { takeTaxi,taxiStep,taxiHint,taxiKey } from './taxista.js'
 import { callTaxi, taxiRoute } from './taxi-ride.js'
 import { reverseAssist } from './reverse.js'
 import { blindSpots } from './mirrors.js'
@@ -17,21 +17,23 @@ import { pathLevel } from './cycleways.js'
 import { cycleAssist, trackNear } from './carril.js'
 import { nearbyRide, parkingPoints } from './patinetes.js'
 import { mount, dismount, scooterStep, scooterLamp } from './scooter.js'
+import { riderPose } from './equilibrio.js'
 import { startWheel, leaveWheel, moveCabin, wheelView } from './wheel.js'
 import { stopsFor, tours } from './tours.js'
 import { advanceTransfer, beginTransfer, transferView } from './transfer.js'
-import { angle, clamp, damp, distance, heading, len2, mix, nearest, offset, smooth, turn } from './math.js'
+import { angle, clamp, damp, distance, heading, len2, mix, nearest, offset, point, smooth, turn } from './math.js'
 import { makeRoute, routeProgress } from './network.js'
 import { arrivalView, cablePath, cableWidth, district, places, destination } from './almeria.js'
 import { personal } from './body-spec.js'
-import { axle, wheelRadius } from './car.js'
+import { bodyFrame, fitChassis } from './chassis.js'
+import { carCollision,driveCar } from './driving.js'
 import { SURFACE } from './terrain.js'
 
 export const cameraNames=['Seguimiento','Panorámica','Primera persona']
 export const asDistance=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
 export const at=(obj)=>[obj.x,obj.z]
 export const newDriver=()=>({
-  x:0,y:0,z:0,yaw:0,speed:0,steer:0,spin:0,roll:0,lean:0,dive:0,pitch:0,
+  x:0,y:0,z:0,yaw:0,speed:0,steer:0,spin:0,roll:0,lean:0,dive:0,pitch:0,heave:0,chassis:null,wheels:null,
   reverse:0,sonar:null,work:null,odometer:0,indicated:0,bus:false,articulated:false,carrying:false,color:0,brake:false,signal:0,hazards:false,turned:false,travel:0,slide:0,lights:true,gear:1,rev:0
 })
 const carrefour=places[30]
@@ -52,18 +54,6 @@ export function deckAt(x,z,route=cablePath) {
   return best
 }
 
-function carCollision(city,x,z,yaw,traffic,body) {
-  const r=body?body.w-.016:.893
-  const reach=body?body.n+.044-r:1.395
-  for(const shift of [-reach,0,reach]){
-    const a=x-Math.sin(yaw)*shift,b=z+Math.cos(yaw)*shift
-    const hit=city.collision(a,b,r)
-    if(hit) return hit
-    if(traffic?.hitCar(a,b,1.64)) return 'car'
-    if(traffic?.hitPerson(a,b,.846)) return 'pedestrian'
-  }
-  return null
-}
 function slide(city,p,dx,dz,blocked) {
   if (!blocked(p.x+dx,p.z+dz)) {p.x+=dx;p.z+=dz;return}
   if(!p.onDeck && city.rooms)for(const r of city.rooms.values())
@@ -224,7 +214,7 @@ export class Simulation {
       if(villaPlaza(x,z))return {name:'Plaza Villa Pepita',area:'El Zapillo'}
       const stop=this.friends.near?.entry
       if(stop && this.friends.near.distance<8.64 && distance([x,z],stop.p)<8.7){
-        if(stop.friend==='pedro')return {name:'Calle Pérez Galdós, 22',area}
+        if(stop.friend==='pedro')return {name:'Papelería La Cometa · Pérez Galdós',area}
         if(stop.friend==='paco')return {name:'Av. Santa Isabel · San Miguel Arcángel',area}
         if(stop.friend==='lucas')return {name:'IES Azcona · Padre Méndez',area:'Nueva Andalucía'}
       }
@@ -540,17 +530,11 @@ export class Simulation {
     if (this.travel(this.player.x,this.player.z,true)) this.announce('Coche recolocado en la calzada')
   }
   fitCar() {
-    const c=this.car, ground=this.city.land
-    const base=at(c)
-    const elev=(x,z)=>ground.base(...offset(base,x,z,c.yaw))
-    const front=elev(0,-axle),back=elev(0,axle)
-    c.y=(front+back)*.5+.019
-    c.pitch=Math.atan2(front-back,2*axle)
-    c.roll=Math.atan2(elev(.8,0)-elev(-.8,0),1.6)
+    fitChassis(this.car,this.city)
   }
   placeWalker(x,z,yaw) {
     const y=this.groundY(x,z)
-    Object.assign(this.walker,{x,z,y,yaw,phase:0,airY:null,motion:null,vy:0,vx:0,vz:0,speed:0,jump:0,gait:0,gesture:0,elapsed:0,onDeck:false})
+    Object.assign(this.walker,{x,z,y,yaw,phase:0,airY:null,motion:null,stance:null,vy:0,vx:0,vz:0,speed:0,jump:0,gait:0,gesture:0,elapsed:0,onDeck:false})
   }
   touchCar(x,z){
     if(this.car.bus)return busHit(this.car,x,z,.327)
@@ -665,6 +649,7 @@ export class Simulation {
     const target=this.camera.framed
     const preferred=target && Math.sin(this.camera.yaw-c.yaw)>0?1:-1
     c.speed=c.slide=c.steer=0
+    if(c.chassis)c.chassis.side=c.chassis.yawRate=0
     this.exitRequested=false
     for (const side of [preferred,-preferred]) for(const u of [1.62,2.1,2.72]) for(const v of [1.086,.51,0,-.9,1.7,-1.7]) {
       const p=offset(at(c),u*side,v,c.yaw)
@@ -847,69 +832,7 @@ export class Simulation {
     this.event('click',1)
   }
   updateCar(dt,input) {
-    const c=this.car,old=c.speed,model=personal(c)
-    const abs=Math.abs(old),hand=input.brake||this.exitRequested
-    let acceleration=0
-    const gas=input.forward
-    c.brake=!!hand || gas*c.speed<-.02
-    if (hand) acceleration=-Math.sign(old)*Math.min(abs/dt,12.76)
-    else if (gas*old<-.1) acceleration=gas*13.9
-    else if (gas>0) acceleration=gas*(model?.accel||7.93)*(1-(3.1/7.93)*clamp(abs/38,0,1))
-    else if (gas<0 && old>-10.5) acceleration=gas*5.7
-    else acceleration=-Math.sign(old)*Math.min(abs/dt,1.88)
-    const paved=this.city.net.surface(c.x,c.z,1)
-    const land=this.city.land.type(c.x,c.z)
-    const off=!paved && land!==SURFACE.plaza && land!==SURFACE.parking
-    let drag=.00222*old*abs+(off?.39:.018)*old
-    if (Math.abs(old)<.08 && (!gas || hand)) drag=0
-    const next=beltLimit(this.city.tunnel,clamp(old+(acceleration-drag)*dt,-10.51,model?.max||45),dt)
-    c.speed=parkingSpeed(this.city.land.carPark,c,next,dt)
-    if ((hand || !gas) && (old*c.speed<=0 || Math.abs(c.speed)<.018)) c.speed=0
-    const maxAngle=.604/(1+abs*.057+.00425*abs*abs)
-    c.steer=damp(c.steer,input.right*maxAngle,Math.abs(input.right)>.08?8.3:12.3,dt)
-    if(c.signal){
-      if(c.signal*c.steer>.093 && abs>.54)c.turned=true
-      if(c.turned && c.signal*c.steer<.028)c.signal=0
-    }
-    const limit=1.47-.018*abs
-    const omega=clamp(c.speed*Math.tan(c.steer)/(model?.base||2*axle),-limit,limit)*(hand?1.38:1)
-    let yaw=c.yaw+omega*dt
-    c.travel=turn(c.travel,yaw,hand?2.45:off?6.9:14.5,dt)
-    c.slide=Math.abs(angle(c.travel-c.yaw))*abs
-    let dx=Math.sin(c.travel)*c.speed*dt, dz=-Math.cos(c.travel)*c.speed*dt
-    if(c.work?.lane){
-      const merge=leaveRank(c,dt,input)
-      if(merge)[dx,dz,yaw]=merge
-    }
-    const hit=carCollision(this.city,c.x+dx,c.z+dz,yaw,this.traffic,model?.b)
-    if (!hit) {
-      c.x+=dx; c.z+=dz; c.yaw=yaw
-      this.distanceDriven+=Math.abs(c.speed)*dt
-      c.spin+=c.speed*dt/(model?.b.r||wheelRadius)
-      c.odometer+=c.speed*dt
-    } else {
-      if (abs>2.9 && this.impact<.1 && hit!=='pedestrian') {
-        this.event('bump',abs)
-        this.impact=clamp(abs/32,.18,.8)
-      }
-      if ((hit==='edge' || hit==='water') && this.time-this.lastNotice>3){
-        this.lastNotice=this.time
-        this.announce(hit==='edge'?'Límite del mapa':'Orilla del Mediterráneo')
-      }
-      if(c.work?.lane){c.speed=0;c.brake=true}
-      else if (Math.abs(omega)>.008 && !carCollision(this.city,c.x+dx,c.z+dz,c.yaw,this.traffic,model?.b)) {
-        c.x+=dx; c.z+=dz; c.speed*=.96
-      } else {
-        c.speed=hit==='pedestrian'?0:abs>.95?-old*.168:0
-        c.travel=c.yaw
-      }
-    }
-    c.lean=damp(c.lean,clamp(omega*c.speed*.003,-.048,.048),6,dt)
-    c.dive=damp(c.dive,clamp(acceleration*.0028,-.028,.024),7,dt)
-    c.gear=c.speed<-.05?-1:Math.min(6,1+Math.floor(abs/7.64))
-    c.rev=damp(c.rev,c.gear<0?abs*.066:.119+.51*(gas>0?1:.1)*((abs%7.64)/7.64)+abs*.0078,8,dt)
-    this.fitCar()
-    if (this.exitRequested && Math.abs(c.speed)<.15) this.exitVehicle()
+    driveCar(this,dt,input)
   }
   updateWalk(dt,input){
     const p=this.walker
@@ -981,6 +904,7 @@ export class Simulation {
       else if(this.scooter)scooterStep(this,tick,input)
       else this.updateWalk(tick,input)
     }
+    if(!this.drive && !this.car.bus && this.transfer)fitChassis(this.car,this.city,dt)
     if(this.drive && (this.car.hazards || this.car.signal || this.car.indicated)){
       const blink=(this.time*1.41)%1<=.52
       if(blink!==this.car.flashing && this.car.flashing!=null)this.event('click',blink?1:0)
@@ -1031,8 +955,9 @@ export class Simulation {
     const forward=[Math.sin(yaw),-Math.cos(yaw)]
     if(first && this.scooter){
       const s=this.scooter
-      const [x,z]=offset(at(p),-1.651*s.lean,.223-s.crouch*.047,p.yaw)
-      const y=p.y+1.756-.089*s.crouch-.497*s.lean*s.lean
+      const [x,z]=offset(at(p),-1.591*s.lean,.266-s.crouch*.013,p.yaw)
+      const {height}=riderPose(s,this.time)
+      const y=p.y+.721+height-.497*s.lean*s.lean
       pitch=clamp(pitch-.046,-.81,1.22)
       return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:1.348,inside:true,yaw}
     }
@@ -1042,9 +967,11 @@ export class Simulation {
       // Lean into the gap between the seats when checking the rear window.
       const back=drive?smooth(1.63,2.38,Math.abs(angle(yaw-p.yaw))):0
       const model=drive && personal(p),taxi=drive && (p.work?.kind==='taxi'||model)
-      const [x,z]=drive?offset(at(p),(taxi?-.382:-.366)*(1-back),(taxi?.15:.236)+.328*back,p.yaw):at(p)
+      const eye=drive?point(bodyFrame(p),[(taxi?-.382:-.366)*(1-back),
+        (taxi?1.224+(model?.lift||0):1.175)+.056*back,(taxi?.15:.236)+.328*back]):null
+      const [x,z]=drive?[eye[0],eye[2]]:at(p)
       const bob=drive?0:-Math.cos(p.phase*2-1.752*(p.motion?.run||0))*.025*p.gait-.097*(p.motion?.land||0)
-      const y=p.y+(drive?(taxi?1.224+(model?.lift||0):1.175)+.056*back:1.647)+bob
+      const y=drive?eye[1]:p.y+1.647+bob
       pitch=clamp(pitch-(taxi?.034:drive?.126:.12)+c.gaze*(taxi?.259:.304),-.82,.89)
       return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:drive?1.09:1.17,inside:true,yaw}
     }

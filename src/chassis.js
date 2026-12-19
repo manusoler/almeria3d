@@ -1,0 +1,112 @@
+import { halfTrack,roadBody } from './body-spec.js'
+import { clamp,mix,mul,pose,smooth,spring } from './math.js'
+import { SURFACE } from './terrain.js'
+
+// Wheel order is front left, front right, rear left, rear right.
+// A positive steering command turns right. Both front stub axles point
+// to the same instantaneous centre on the extended rear axle.
+export function wheelAngle(steer,base,x){
+  const tangent=Math.tan(steer)
+  return Math.atan2(tangent,1-x*tangent/base)
+}
+
+// Integrate distance along each tyre's rolling direction. A change of
+// steering at rest must never wind the odometer back or spin the rim.
+export function rollWheels(c,b,forward,lateral,turn){
+  const axles=b.axles,base=axles[1]-axles[0]
+  const wheels=c.wheels??=new Float64Array(4).fill(c.odometer||0)
+  for(let i=0;i<4;i++){
+    const front=i<2,x=(i%2?1:-1)*halfTrack(b,front)
+    const a=front?wheelAngle(c.steer,base,x):0
+    wheels[i]+=(forward-x*turn)*Math.cos(a)+(lateral-axles[i>>1]*turn)*Math.sin(a)
+  }
+}
+
+export function bodyFrame(c,base=pose(c.x,c.y,c.z,c.yaw,c.pitch,c.roll)){
+  return mul(base,pose(0,.003+(c.heave||0),0,0,c.dive,c.lean))
+}
+
+const axis=value=>({value,velocity:0})
+function suspension(b){
+  return {body:b,heights:new Float64Array(4),offsets:new Float64Array(4),
+    bounce:axis(0),roll:axis(0),pitch:axis(0),side:0,yawRate:0,shift:0}
+}
+
+// Use the same kerb height and gaps (junctions, taxi ranks and parking
+// bays) as the street mesh. A round tyre starts climbing before its hub
+// reaches the kerb. Sample the contact patch, not the car's centre.
+function contact(city,x,z,radius){
+  const {land,net}=city
+  const road=net.surface(x,z,4.2,true)
+  if(!road){
+    const type=land.type(x,z)
+    if(type===SURFACE.parking || type===SURFACE.plaza)return land.base(x,z)
+    return land.height(x,z)-.112
+  }
+  const h=land.base(x,z),{delta,e,t}=road
+  if(delta<-.26 || !e || e.road.parking)return h
+  const d=e.len*t
+  if(e.from.junction && d<e.from.radius+1 || e.to.junction && d>e.len-e.to.radius-1)return h
+  const bays=city.parking?.get(e.id)
+  let gap=delta
+  if(bays){
+    const side=Math.sign((z-e.a[1])*e.dx-(x-e.a[0])*e.dz)
+    for(const bay of bays)if(bay.s===side && d>=bay.start && d<=bay.end){
+      gap-=bay.taxi||bay.depth||2.29
+      break
+    }
+  }
+  return h+.093*smooth(-Math.sqrt(.093*(2*radius-.093)),.018,gap)
+}
+
+function follow(state,target,max,hz,damping,dt){
+  if(!dt){
+    state.value=target
+    state.velocity=0
+    return 0
+  }
+  const delta=spring(state,target,hz,damping,dt)-target
+  // Bump stops cap travel on abrupt changes of surface or map seams.
+  const limit=clamp(delta,-max,max)
+  if(delta!==limit){
+    state.value=target+limit
+    if(state.velocity*delta>0)state.velocity=0
+  }
+  return limit
+}
+
+export function fitChassis(c,city,dt=0,longitudinal=0,lateral=0){
+  const b=roadBody(c)
+  if(!dt || c.chassis?.body!==b){
+    c.chassis=suspension(b)
+    c.wheels=null
+    dt=0
+  }
+  const s=c.chassis,h=s.heights
+  const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw),base=b.rear-b.front
+  const front=halfTrack(b,true),rear=halfTrack(b,false)
+  for(let i=0;i<4;i++){
+    const x=(i%2?1:-1)*(i<2?front:rear),z=b.axles[i>>1]
+    h[i]=contact(city,c.x+x*cs-z*sn,c.z+x*sn+z*cs,b.r)+.008
+  }
+  // Fit a plane to the axle midpoints and crossfall. The non-planar
+  // residual belongs to the individual wheel, not the other three.
+  const f=(h[0]+h[1])*.5,r=(h[2]+h[3])*.5
+  c.y=mix(f,r,-b.front/base)
+  c.pitch=Math.atan2(f-r,base)
+  c.roll=Math.atan(((h[1]-h[0])/front+(h[3]-h[2])/rear)*.25)
+  const cp=Math.cos(c.pitch),sp=Math.sin(c.pitch),cr=Math.cos(c.roll),sr=Math.sin(c.roll)
+  for(let i=0;i<4;i++){
+    const x=(i%2?1:-1)*(i<2?front:rear),z=b.axles[i>>1]
+    s.offsets[i]=clamp((h[i]-c.y+sp*z-cp*sr*x)/(cp*cr),-.139,.119)
+  }
+  // Sprung mass follows the ground with independent heave, pitch and
+  // roll rates. A taller body carries more load across the outside tyres.
+  const tall=clamp((b.y-1.39)/.59,0,1),hz=mix(1.95,1.31,tall)
+  const dive=clamp(longitudinal*(.0023+.0015*tall),-.032,.026)
+  const lean=clamp(lateral*(.0046+.0031*tall),-.063,.063)
+  c.heave=follow(s.bounce,c.y,.079,hz,.61,dt)
+  c.dive=follow(s.pitch,c.pitch+dive,.043,hz*1.14,.66,dt)+dive
+  c.lean=follow(s.roll,c.roll+lean,.069,hz*1.27,.64,dt)+lean
+  return s
+}

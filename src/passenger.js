@@ -196,7 +196,7 @@ export function movePassenger(sim,dt,input){
   const loc=pose(v.x,v.y,v.z,v.yaw,v.pitch,v.roll)
   const seat=p.bus?body(v)===mini?[.052,.784,-.623]:[.596,.842,body(v).start+1.984]:[.361,.272,.054]
   const [x,y,z]=point(loc,seat)
-  Object.assign(w,{x,y,z,yaw:v.yaw,speed:v.speed,gait:0,phase:0,vy:0,jump:0,airY:null,motion:null,gesture:0})
+  Object.assign(w,{x,y,z,yaw:v.yaw,speed:v.speed,gait:0,phase:0,vy:0,jump:0,airY:null,motion:null,stance:null,gesture:0})
   c.yaw+=angle(v.yaw-p.lastYaw)
   p.lastYaw=v.yaw
   if(input.right)sim.look(input.right*dt*1.93,0)

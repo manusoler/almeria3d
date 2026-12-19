@@ -1,12 +1,13 @@
 import { wingMirror } from './mirrors.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, Mesh } from './mesh.js'
+import { handle,lineDoor } from './doors.js'
 import { clamp, mix, pose, TAU, mul, seedAt } from './math.js'
-import { curvedLine, interp, patch, sample } from './car.js'
+import { curvedLine, interp, patch, rounded, sample } from './surface.js'
 import { alloy, carbon, indicator, plate, roadWheel, rollingWheels, rubber, vehicleTint } from './auto-parts.js'
 import { lightBox, taxiDoor, cabInterior, tripCounter } from './taxi.js'
 import { cargoDoors,cargoSide } from './panelvan.js'
 import { classicDetails,smallDetails,vanNose,plateHeight,sportDetails,accent } from './car-styles.js'
-import { bodySpec,wheelDesign } from './body-spec.js'
+import { bodySpec,halfTrack,wheelDesign } from './body-spec.js'
 export { bodySpec }
 
 const dark=0x141920,steel=0x7d8992,ivory=0xf5f2e9,tail=0xd51b21
@@ -24,7 +25,7 @@ function wheelCut(z,b){
 // A ring of sections carries the bonnet, wheel arch cuts, shoulder line
 // and sculpted lower doors. Split it at each arch to avoid tall needles.
 function panels(m,b,color){
-  const {w,n,r,front,rear,a,b:end,belt,tall,type,axles,split,lift=0}=b
+  const {w,n,r,front,rear,a,b:end,belt,tall,type,axles,hinge,split,jamb}=b
   const glassZ=Math.max(a,-1.18)
   const leading=b.van?.859:tall?.81:type===2?.693:.71,back=belt+(tall?.04:.066)
   const profile=[
@@ -49,21 +50,20 @@ function panels(m,b,color){
     },lo<0?14:6,8,color,M.body,s<0)
     const doors=b.openings?.[s]
     const gap=r+.061
-    const rails=doors?[[-n,front+gap,m],[front+gap,split,doors.front],[split,rear-gap,doors.rear],[rear-gap,n,m]]:[[-n,n,m]]
+    const rails=doors?[[-n,hinge,m],[hinge,split,doors.front],[split,jamb,doors.rear],[jamb,n,m]]:[[-n,n,m]]
     for(const [lo,hi,panel] of rails)patch(panel,(u,v)=>{
       const z=mix(lo,hi,u)
       return [s*width(z)*(.862+.138*Math.sin(v*Math.PI*.5)),height(z)-.056*(1-Math.cos(v*Math.PI*.5)),z]
     },doors?17:58,4,color,M.body,s<0)
-    const cuts=[-n,front-gap,front+gap,rear-gap,rear+gap,n]
+    const cuts=[-n,front-gap,hinge,jamb,rear+gap,n]
+    const outside=(z,t)=>skin(z,t,s)
+    const opening=z=>[s*w*.87,belt-.009+.06*(z-a)/(end-a),z]
     for(let i=1;i<cuts.length;i++){
       const lo=cuts[i-1],hi=cuts[i]
       if(doors && i===3){
         for(const [l,h,panel] of [[lo,split,doors.front],[split,hi,doors.rear]]){
           patch(panel,(u,t)=>skin(mix(l,h,u),t,s),14,7,color,M.body,s<0,(_,t)=>1-.42*t*t*t)
-          panel.box(s*(w-.071),.576+lift*.5,(l+h)*.5,.073,.642+lift,h-l-.011,0x292c30,M.rubber)
-          panel.box(s*(w-.107),.743+lift,(l+h)*.5,.06,.076,(h-l)*.68,0x393e43,M.rubber)
-          panel.box(s*(w-.12),.811+lift,l+.177,.031,.023,.174,alloy,M.metal)
-          for(const k of [l,h])panel.box(s*(w-.047),.562+lift*.5,k,.077,.63+lift,.023,rubber,M.rubber)
+          lineDoor(panel,s,l,h,w,outside,opening,color)
         }
       }else patch(m,(u,t)=>skin(mix(lo,hi,u),t,s),i%2?(i===3?18:9):34,7,color,M.body,s<0,(_,t)=>1-.42*t*t*t)
     }
@@ -77,20 +77,26 @@ function panels(m,b,color){
       patch(m,(u,v)=>contour(u,-.28,.022-.281*v),23,1,dark,M.rubber,s>0)
       m.tube([s*(w-.327),r,zc],[s*(w-.252),r,zc],r+.048,r+.048,dark,M.rubber,16)
     }
-    const u=front+gap+.022,v=rear-gap-.028
+    const u=hinge+.022,v=jamb-.028
     m.box(s*(w-.032),.185,(u+v)*.5,.108,.074,v-u,tall?carbon:color,tall?M.rubber:M.body)
     m.box(s*w,.237,(u+v)*.5,.019,.016,v-u,alloy,M.metal,false)
-    const seams=b.coupe?[u,.388]:b.van?[u,.164]:[u,.144,v]
-    for(const z of seams){
-      const ps=sample(t=>{const p=skin(z,t,s);p[0]+=s*.004;return p},10)
-      curvedLine(m,ps,.0058,carbon,M.rubber,4)
+    for(const [z,panel] of [[hinge,doors?.front],[split,doors?.front],[jamb,doors?.rear]]){
+      if(z===jamb && (b.coupe || b.van))continue
+      const ps=sample(t=>{const p=skin(z,t,s);p[0]+=s*.003;return p},12)
+      curvedLine(panel||m,ps,.0034,carbon,M.rubber,4)
     }
-    for(const z of b.coupe?[.245]:b.van?[.004]:[.013,v-.106]){
-      const [x,y]=skin(z,.159,s)
-      const panel=doors?z<split?doors.front:doors.rear:m
-      panel.ellipsoid(x,y,z,.022,.042,.113,tint(color,.565),M.body,8,4)
-      panel.box(x+s*.024,y+.006,z,.034,.029,.161,type===0?alloy:color,M.body)
-      panel.box(x+s*.044,y+.006,z+.044,.013,.021,.015,steel,M.chrome)
+    handle(doors?.front||m,s,outside,split-.149,type===0?alloy:color,M.body,!!doors)
+    if(!b.coupe && !b.van)handle(doors?.rear||m,s,outside,jamb-.154,type===0?alloy:color,M.body,!!doors)
+    if(b.van || b.coupe){
+      const c=b.van?carbon:type===7?0xf9eedb:0x9e2f20
+      for(const [l,h,panel] of [[hinge,split,doors?.front],[split,jamb,doors?.rear]]){
+        patch(panel||m,(u,v)=>{
+          const z=mix(l,h,u),y=(b.van?.495:.328)+(v-.5)*(b.van?.097:.037)
+          const t=(height(z)-.056-y)/(height(z)-.238)
+          const p=skin(z,t,s)
+          return [p[0]+s*.005,y,z]
+        },13,3,c,b.van?M.rubber:M.body,s>0)
+      }
     }
     if(b.taxi){
       const surface=(z,h)=>{
@@ -251,7 +257,6 @@ export function roadParts(style,occupied,color=ivory,lift=0){
   const door=()=>({front:new Mesh(),rear:new Mesh(),frontPane:new Mesh(),rearPane:new Mesh()})
   b.occupied=occupied
   b.lift=lift
-  b.split=b.coupe?.388:b.van?.164:.144
   b.privateCar=!b.taxi
   b.openings={[-1]:door(),1:door()}
   panels(body,b,color)
@@ -416,7 +421,7 @@ class Fleet {
     }
     if(v.hire)items.push({mesh:tripCounter(this.r,v,this.trip),model:base})
     if(!parked)items.push({...flags,mesh:model.driver,model:base,cast:false})
-    rollingWheels(items,v,transform,model.wheels,b.axles,b.w-b.tyreWidth*.426,b.r,flags)
+    rollingWheels(items,v,transform,model.wheels,b.axles,halfTrack(b,true),b.r,flags)
     items.push({...flags,mesh:model.pane,model:base,blend:true,cast:false})
   }
 }

@@ -4,6 +4,7 @@ import { clearCrossing } from './crossing.js'
 import { angle,clamp,damp,len2,mix,offset,random,smooth,turn } from './math.js'
 import { pathLevel,trackHeight } from './cycleways.js'
 import { newScooter,scooterRadius,wheelbase } from './scooter.js'
+import { balance } from './equilibrio.js'
 import { bike, continuation, direction, laneOffset } from './carril.js'
 
 // At short links the front wheel is already on the following segment.
@@ -106,10 +107,12 @@ export class Riders{
       return false
     }
     a.x=u;a.z=v;a.yaw=turn(a.yaw,heading,6.6,dt)
-    a.speed=0;a.steer=damp(a.steer,0,9,dt);a.lean*=.825
+    a.speed=0;a.steer=damp(a.steer,0,9,dt);a.lean=damp(a.lean,0,11.54,dt)
     a.crouch=damp(a.crouch,0,7.44,dt)
     a.y=this.city.land.base(u,v)+(pathLevel(this.city.net,u,v)??.025)
     a.spin-=step/scooterRadius;a.stuck+=dt;a.brake=dist>.02
+    a.frontSpin-=step/(scooterRadius*Math.cos(a.steer))
+    balance(a,a,dt)
     return true
   }
   step(dt,player,car,scooter=null){
@@ -198,8 +201,10 @@ export class Riders{
       const step=len2(a.x-x,a.z-z)
       a.push+=step*3.85
       a.spin-=step/scooterRadius
+      a.frontSpin-=step/(scooterRadius*Math.cos(a.steer))
       a.y=mix(a.y,base+h+.011,clamp(dt*39,0,1))
       Object.assign(a,{x,z,e,reverse:rev,dist:d,next})
+      balance(a,a,dt)
       return true
     })
   }

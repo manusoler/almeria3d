@@ -3,6 +3,14 @@ const actions={KeyO:'air',KeyI:'garage',KeyU:'assist',KeyY:'service',KeyZ:'leftS
   Escape:'pause',KeyP:'pause',KeyH:'hud',KeyN:'sound',KeyK:'photo',KeyB:'horn',KeyT:'time',KeyL:'lights',Space:'jump'}
 const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
   'ShiftLeft','ShiftRight','KeyQ','Space',...Object.keys(actions)])
+// Standard gamepad layout. The bumpers are held to run and to look back,
+// so they must not also switch a mode. Those two go on the D-pad.
+export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
+  [12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
+export const firstPad=pads=>{
+  const live=[...(pads||[])].filter(p=>p?.connected)
+  return live.find(p=>p.mapping==='standard')||live[0]
+}
 const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 export class Input {
@@ -76,14 +84,14 @@ export class Input {
     const down=k=>this.keys.has(k), drive=this.drive()
     let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
     let pad
-    try {pad=navigator.getGamepads?.()?.[0]}catch{}
+    try {pad=firstPad(navigator.getGamepads?.())}catch{}
     if (pad) {
       const press=i=>!!pad.buttons[i]?.pressed
       x=dead(pad.axes[0]||0)
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
       brake=press(1);sprint=press(4);back=press(5)
-      for (const [i,name] of [[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[4,'service'],[5,'assist'],[12,'scooter'],[13,'horn'],[8,'map'],[9,'pause']]) {
+      for (const [i,name] of padActions) {
         if(press(i) && !this.padState[i])this.act(name)
         this.padState[i]=press(i)
       }

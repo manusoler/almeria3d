@@ -5,6 +5,7 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose } from './math.js'
 import { posture } from './marcha.js'
+import { drawArm, drawLeg, flexible } from './limbs.js'
 
 import { buildLook, torso, thigh, shin as lowerLeg, sneaker, sleeve, forearm as lowerArm } from './ropa.js'
 import { createHands } from './manos.js'
@@ -27,7 +28,7 @@ const outfits=[
   [0x8e3545,0x2d3242,0xd79c7c,0x74675a,0x272429,9],
   [0x9abedc,0x2c3749,0xc48d6b,0x291e1a,0x483027,10],
   [0x1a2243,0x394b60,0xdca48b,0x352623,0xdae2e0,11],
-  [0x343338,0x303f54,0xc9977b,0x513728,0x1f2125,12],
+  [0xc6212c,0xc6212c,0xc9977b,0x513728,0x1f2125,12],
   [0x222124,0x474e59,0xdba48a,0x33231e,0xf7f4e7,13]
 ]
 function buildRig(index,renderer) {
@@ -36,15 +37,23 @@ function buildRig(index,renderer) {
   const mesh=fn=>{const m=new Mesh();fn(m);return renderer.upload(m)}
   const chest=mesh(m=>torso(m,look))
   const head=sculpt(renderer,portrait,skin,hair)
-  const upper=mesh(m=>thigh(m,look))
-  const shin=mesh(m=>lowerLeg(m,look))
   const foot=mesh(m=>sneaker(m,look))
-  const arm=mesh(m=>sleeve(m,look))
-  const forearmShape=m=>lowerArm(m,look)
-  const gripArm=mesh(m=>{
-    forearmShape(m)
+  const gripArm=()=>mesh(m=>{
+    lowerArm(m,look)
     m.ellipsoid(0,-.256,0,.026,.027,.031,skin,M.skin,12,6)
   })
+  // Only the player and named friends have unique outfits. Crowds can
+  // share an outfit in the same frame and use instanced rigid segments.
+  const limbs=look.detail && renderer.update?{
+    trouser:flexible(renderer,m=>thigh(m,look,true),.451,.124),
+    sleeve:flexible(renderer,m=>sleeve(m,look,true),.29,.096),
+    gripArm:index===0?gripArm():null
+  }:{
+    upper:mesh(m=>thigh(m,look)),
+    shin:mesh(m=>lowerLeg(m,look)),
+    arm:mesh(m=>sleeve(m,look)),
+    gripArm:gripArm()
+  }
   const grips=[-1,1].map(s=>mesh(m=>{
     m.ellipsoid(.007*s,.027,.024,.044,.026,.044,skin,M.cloth,13,7)
     for(let i=0;i<4;i++){
@@ -60,7 +69,7 @@ function buildRig(index,renderer) {
     m.ellipsoid(-.047*s,-.018,.007,.014,.011,.017,tint(skin,.939),M.cloth,10,6)
   }))
   const hands=createHands(mesh,look)
-  return {chest,head,upper,shin,foot,arm,gripArm,grips,hands,shoulder,look}
+  return {chest,head,...limbs,foot,grips,hands,shoulder,look}
 }
 
 export class People {
@@ -69,9 +78,14 @@ export class People {
     this.renderer=renderer
     this.far=[]
     this.rigs=outfits.map((_,i)=>buildRig(i,renderer))
-    const blob=new Mesh()
-    blob.floor(0,.039,0,1.22,1.38,0x211c14,M.shade)
-    this.shadow=renderer.upload(blob)
+    const shade=(w,d,y,opacity)=>{
+      const m=new Mesh(4)
+      m.shade(0,y,-.041,w,d,opacity)
+      return renderer.upload(m)
+    }
+    this.shadow=shade(1.11,1.41,.03,.572)
+    this.high=shade(1.46,1.68,.03,.276)
+    this.contacts=[.24,.5,.75,1].map(k=>shade(.312,.549,.014,k))
   }
   rigAt(p,style){
     if(style===0 || style>=10 || !this.eye)return this.rigs[style]
@@ -115,21 +129,32 @@ export class People {
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     if(rig.head.cap)draw(rig.head.cap,head)
     draw(rig.head.animated(time,p.speech),head)
-    if (!hidden && !jump && !seated) items.push({mesh:this.shadow,model:root,blend:true})
+    if(!hidden && !seated){
+      const incline=(body.feet[0].incline+body.feet[1].incline)*.5
+      const model=pose(p.x,p.y-(p.jump||0),p.z,p.yaw,incline)
+      items.push({mesh:jump>.27?this.high:this.shadow,model,blend:true})
+    }
     for(const s of [-1,1]) {
       const f=body.feet[s>0?1:0]
       const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
       const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
-      draw(rig.upper,mul(root,bone(f.hip,knee,[1,0,0])))
-      draw(rig.shin,mul(root,bone(knee,foot,[1,0,0])))
+      drawLeg(draw,rig,s,mul(root,bone(f.hip,knee,[1,0,0])),mul(root,bone(knee,foot,[1,0,0])))
       draw(rig.foot,mul(root,pose(...foot,f.yaw,f.pitch)))
+      if(!hidden && !seated && (ground || rig.look.detail)){
+        const weight=Math.round(4-26*(f.clearance+(p.jump||0)))
+        if(weight>0){
+          const centre=pose(f.x,f.floor,f.z,f.yaw,f.incline)
+          const offset=.144*Math.sin(f.pitch-f.incline)
+          const model=mul(root,mul(centre,pose(0,0,offset)))
+          items.push({mesh:this.contacts[weight-1],model,blend:true})
+        }
+      }
       if(p.pushing){
         const shoulder=point(torso,[s*rig.shoulder,.433,0])
         const wrist=point(root,[.212*s,1.027,-.391])
         const [elbow,hand]=joint(shoulder,wrist,[s*.68,-1,.504],.29,.261)
         const right=[root[0],root[1],root[2]]
-        draw(rig.arm,bone(shoulder,elbow,right))
-        draw(rig.gripArm,bone(elbow,hand,right))
+        drawArm(draw,rig,s,bone(shoulder,elbow,right),bone(elbow,hand,right))
         draw(rig.grips[s>0?1:0],mul(root,pose(.212*s,1.007,-.44)))
         continue
       }

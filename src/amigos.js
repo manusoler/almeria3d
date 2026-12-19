@@ -1,15 +1,16 @@
 import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
 import { terms } from './search.js'
+import { settleFeet } from './marcha.js'
 
 // Coordinates are metres on the city grid. The approach is several steps
 // away so that travelling from the map never counts as finding a friend.
 const stops=[
-  ['paco','Paco','Av. de Santa Isabel con San Miguel Arcángel','Zoroastro...',10,
+  ['paco','Paco','Av. de Santa Isabel con San Miguel Arcángel','Osti que tio mas loco no?',10,
     [828.617,-843.59],[825.976,-837.972],1.042],
   ['antonio','Antonio','Plaza Villa Pepita · El Zapillo',"Arrive a l'heure tu est en retard.",11,
     [883.149,1220.04],[885.258,1214.231],2.667],
-  ['pedro','Pedro','Calle Pérez Galdós, 22','Depor depor depor depor depor!!',12,
-    [1376.456,-250.947],[1372.01,-255.286],2.772],
+  ['pedro','Pedro','Puerta de la Papelería La Cometa · Calle Pérez Galdós','Del Almeria desde los campos de tierra!!',12,
+    [1442.975,-244.039],[1448.919,-246.011],2.772],
   ['lucas','Lucas','Puerta del IES Azcona · Padre Méndez','Josejo... lupas',13,
     [1382.14,31.921],[1381.543,37.504],1.421]
 ]
@@ -127,6 +128,7 @@ export class Friends{
       const desired=a.rest+angle(face-a.rest)*k
       const before=a.yaw
       a.yaw=turn(a.yaw,desired,3.29,dt)
+      settleFeet(a,dt,before)
       a.turn=damp(a.turn,clamp(angle(a.yaw-before)/(dt||1),-4,4),9.2,dt)
       a.glance=damp(a.glance,clamp(angle(face-a.yaw)*k,-.893,.893),8,dt)
       a.nod=damp(a.nod,clamp(Math.atan2(p.y-a.y-(sim.drive?.41:0),Math.max(.45,d)),-.465,.452)*k,8.48,dt)

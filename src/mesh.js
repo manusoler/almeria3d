@@ -113,6 +113,10 @@ export class Mesh {
     const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2
     this.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],c,mat,uv,UP)
   }
+  shade(x,y,z,w,d,opacity=1){
+    this.floor(x,y,z,w,d,0x211c14,M.shade)
+    for(let i=this.n-4;i<this.n;i++)this.bytes[i*STRIDE+19]=Math.round(255*opacity)
+  }
   polygon(pts,y,c,mat=0,scale=5,holes=null) {
     if(holes?.length) {
       // Fill the intervals between successive edge crossings. Splitting at

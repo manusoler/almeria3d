@@ -1,7 +1,9 @@
+import { drawArm, drawLeg } from './limbs.js'
 import { M, Mesh } from './mesh.js'
-import { TAU, clamp, mix, mul, point, pose, smooth } from './math.js'
+import { TAU, clamp, mix, mul, point, pose } from './math.js'
+import { riderPose } from './equilibrio.js'
 import { joint,bone } from './transfer.js'
-import { curvedLine } from './car.js'
+import { curvedLine, interp, patch, rounded, sample } from './surface.js'
 import { scooterRadius as tyre,wheelbase } from './scooter.js'
 import { letters } from './lettering.js'
 
@@ -13,9 +15,17 @@ const screen=pose(0,handleY+.029,stemZ,.0,.592)
 const ring=(m,x,r,t,c,k=0)=>m.tube([x-t*.5,0,0],[x+t*.5,0,0],r,r,c,k,26)
 
 function tyreMesh(m){
-  ring(m,0,tyre,.048,black,M.rubber)
+  const profile=[[0,.128],[.017,.127],[.028,.123],[.035,.112],[.036,.094]]
+  const tread=(x,a,d=0)=>{
+    const r=interp(profile,Math.abs(x),1)+d
+    return [x,r*Math.cos(a),r*Math.sin(a)]
+  }
+  patch(m,(u,v)=>tread(.072*(v-.5),u*TAU),36,12,0x1b1c20,M.rubber)
   for(const s of [-1,1]){
-    m.tube([s*.023,0,0],[s*.036,0,0],tyre,.11,black,M.rubber,28)
+    for(let i=0;i<32;i++){
+      const a=i/32*TAU
+      patch(m,(u,v)=>tread(s*(.003+.026*u),a+.116*u+.019*v,.0007),3,1,0x0d0e10,M.rubber)
+    }
     ring(m,s*.036,.097,.004,alloy,M.chrome)
     ring(m,s*.039,.088,.004,dark,M.metal)
     for(let i=0;i<10;i++){
@@ -29,24 +39,24 @@ function tyreMesh(m){
     ring(m,s*.047,.021,.013,alloy,M.chrome)
     m.box(s*.038,.103,0,.003,.008,.036,amber,M.metal)
   }
-  for(let i=0;i<28;i++)m.at(pose(0,0,0,0,TAU*i/28),()=>m.box(0,.127,0,.048,.003,.003,0x292c33,M.rubber))
 }
 function guard(m,front){
   const z=front?0:wheel
-  for(let i=0;i<18;i++){
-    const a=front?-.284+i*.082:-1.394+i*.177
-    m.at(pose(0,tyre,z,0,a),()=>{
-      m.box(0,.149,0,.087,.013,front?.014:.029,dark,M.rubber)
-      for(const s of [-1,1])m.box(.039*s,.142,0,.008,.012,front?.014:.029,black,M.rubber)
-    })
+  const n=front?17:32
+  const arch=(u,v)=>{
+    const x=2*v-1,a=front?mix(-.321,1.144,u):mix(-1.47,1.71,u)
+    const r=.155-.015*x**4
+    return [.046*x,tyre+r*Math.cos(a),z+r*Math.sin(a)]
   }
+  patch(m,arch,n,9,dark,M.rubber)
+  for(const v of [0,1])curvedLine(m,sample(u=>arch(u,v),n),.004,black,M.rubber,5)
 }
 
 // Deck geometry can also be drawn into the same mesh as a parked scooter.
 function deck(m,color,parked=false){
-  m.box(0,.111,0,.187,.089,.641,dark,M.rubber)
-  m.box(0,.141,0,.195,.037,.645,color,M.paint)
-  m.box(0,.162,0,.181,.019,.627,black,M.rubber)
+  rounded(m,0,.111,0,.187,.089,.641,.041,dark,M.rubber)
+  rounded(m,0,.141,0,.195,.037,.645,.043,color,M.paint)
+  rounded(m,0,.162,0,.181,.019,.627,.039,black,M.rubber)
   for(let i=0;i<28;i++)m.box(0,.172,.022*i-.298,.164,.0026,.004,0x343b40,M.rubber)
   for(const s of [-1,1]){
     m.box(s*.097,.135,.205,.01,.025,.11,amber,M.metal)
@@ -82,8 +92,8 @@ function steering(m,color,parked=false){
   m.tube([0,h-.021,b-.061],[0,h-.021,b-.064],.021,.021,0xfffcf4,parked?M.chrome:M.scooterHead,16)
   m.ellipsoid(0,h-.011,b,.058,.035,.057,dark,M.rubber,20,8)
   m.at(pose(0,h+.029,b,0,.592),()=>{
-    m.box(0,-.013,0,.091,.022,.083,0x242931,M.rubber)
-    m.box(0,-.004,0,.082,.008,.076,0x0c1720,M.glass)
+    rounded(m,0,-.013,0,.091,.022,.083,.012,0x242931,M.rubber)
+    rounded(m,0,-.004,0,.082,.008,.076,.008,0x0c1720,M.glass)
     for(let i=0;i<4;i++)m.floor((i-1.5)*.014,.001,.024,.011,.007,0x79f7bd,M.light)
     letters(m,'KM/H',null,null,.026,.008,0xaed8df,(u,v)=>[u,.0012,.012-v],M.decal)
   })
@@ -102,27 +112,42 @@ function steering(m,color,parked=false){
   m.ellipsoid(-.125,h+.034,b,.03,.021,.03,alloy,M.chrome,15,7)
   m.tube([-.123,h+.017,b],[-.157,h+.023,b+.036],.007,.009,dark,M.metal)
   curvedLine(m,[[-.137,h,b],[-.161,h-.009,b-.061],[-.243,h-.021,b-.073],[-.296,h-.026,b-.058]],.007,dark,M.metal,8)
-  curvedLine(m,[[-.137,h,b-.021],[-.169,h-.13,b-.153],[-.094,h-.234,b-.143],[-.024,h-.299,.034],[0,.32,0]],.0048,black,M.rubber)
+  const cable=[[0,-.137,h,b-.021],[.18,-.171,h-.102,b-.113],[.31,-.129,h-.207,b-.114],
+    [.48,-.032,h-.334,.048],[.83,-.027,.466,.025],[1,0,.32,0]]
+  curvedLine(m,sample(t=>[1,2,3].map(i=>interp(cable,t,i)),22),.0048,black,M.rubber)
 }
 function helmet(m){
-  m.loft([[.089,.107,.116,0,.018],[.117,.12,.143,0,.009],[.136,.119,.144,0,.007]],black,M.rubber,24)
-  m.loft([[.119,.123,.149,0,.006],[.17,.126,.159,0,.003],[.206,.115,.145],[.239,.089,.114],[.261,.059,.074],[.273,.014,.026]],white,M.paint,28)
-  m.ellipsoid(0,.139,-.132,.119,.012,.061,dark,M.metal,22,6)
-  m.ellipsoid(0,.131,.149,.046,.017,.013,dark,M.metal,16,6)
-  m.box(0,.133,.161,.048,.008,.006,0xfa4931,M.brake)
+  // Higher cut over the brow, extended rear shell around the occiput.
+  // Vents and the reflective strip share the curvature of the moulding.
+  const shell=(a,t,d=0)=>{
+    const ca=Math.cos(a),q=t*Math.PI*.5,r=Math.cos(q)**.825
+    const base=.112+.027*ca-.016*(ca<0?ca*ca:0)
+    return [Math.sin(a)*(.115+d)*r,mix(base,.269+d,Math.sin(q)),.009-ca*(.148+d)*r-.017*t]
+  }
+  patch(m,(u,v)=>shell(TAU*u,v*.999),46,16,white,M.paint,true)
+  patch(m,(u,v)=>shell(TAU*u,.107*v-.085,-.002),46,5,black,M.rubber,true)
+  curvedLine(m,sample(u=>shell(TAU*u,.092,.001),46),.0041,dark,M.rubber,6)
+  patch(m,(u,v)=>shell((u-.5)*TAU,.082+.021*v,.002),46,1,aqua,M.metal)
+  patch(m,(u,v)=>{
+    const x=2*u-1
+    return [.108*x,.124+.018*(1-x*x)-.012*v,-.079-(.056+.052*v)*(1-x*x)]
+  },26,5,dark,M.rubber)
   for(const s of [-1,1]){
-    m.ellipsoid(s*.05,.253,.003,.013,.008,.072,black,M.rubber,13,6)
-    m.ellipsoid(s*.119,.172,.022,.007,.008,.058,dark,M.rubber,13,5)
-    m.ellipsoid(s*.062,.172,.134,.021,.012,.011,black,M.rubber,10,5)
-    curvedLine(m,[[.096*s,.134,.07],[.093*s,.023,-.006],[.077*s,-.033,-.027],[.032*s,-.063,-.043],[0,-.063,-.05]],.008,black,M.rubber)
-    m.tube([s*.093,.013,-.009],[s*.093,.127,-.072],.008,.008,black,M.rubber)
-    m.box(s*.093,.013,-.011,.012,.017,.02,amber,M.metal)
+    for(const [a,t,width,length] of [[.77,.32,.068,.174],[1.32,.594,.127,.237],[1.77,.329,.059,.298],[2.65,.43,.091,.169]]){
+      const vent=(u,v)=>{
+        const x=u*2-1,w=Math.sqrt(Math.max(.001,1-x*x))
+        return shell(s*(a+length*x),t+.063*x+(v-.5)*width*w,.0025)
+      }
+      patch(m,vent,14,4,0x15191e,M.rubber)
+      curvedLine(m,sample(t=>vent(t,.013),14),.0014,0x575955,M.metal,4)
+    }
+    curvedLine(m,[[.089*s,.116,.07],[.087*s,.018,.012],[.074*s,-.013,-.009],
+      [.05*s,-.034,-.039],[.023*s,-.039,-.062],[0,-.038,-.068]],.0062,black,M.rubber)
+    m.tube([s*.086,.014,.006],[s*.078,.131,-.057],.0061,.0071,black,M.rubber)
+    m.box(s*.086,.014,.006,.009,.012,.016,amber,M.metal)
   }
-  const a=[0,.029,.064,.095,.126,.145]
-  for(let i=1;i<a.length;i++){
-    const u=a[i-1],v=a[i],f=z=>.274-.113*(z/.158)**2
-    m.quad([-.014,f(u),u],[.014,f(u),u],[.014,f(v),v],[-.014,f(v),v],aqua,M.metal,undefined,[0,1,1])
-  }
+  m.ellipsoid(0,.117,.148,.041,.018,.012,dark,M.metal,18,8)
+  m.ellipsoid(0,.117,.155,.032,.009,.008,0xfa4931,M.brake,16,6)
 }
 
 function display(m,speed,on,assist){
@@ -177,7 +202,7 @@ export class ScooterView{
     const bar=pose(0,0,-wheel,s.steer),headset=mul(bar,pose(0,0,wheel))
     items.push({...flags,mesh:body,model:root})
     draw(fork,bar)
-    draw(this.tyre,mul(bar,pose(0,tyre,0,0,s.spin)))
+    draw(this.tyre,mul(bar,pose(0,tyre,0,0,s.frontSpin)))
     draw(this.tyre,pose(0,tyre,wheel,0,s.spin))
     if(!hidden)items.push({mesh:shadow,model:pose(p.x,p.y+.006,p.z,p.yaw,s.pitch),blend:true})
     if(inside){
@@ -188,29 +213,23 @@ export class ScooterView{
     }
     // A planted right foot at rest. Lift it during push-off, then brace
     // both feet on the deck. Solve the knees and elbows after steering.
-    const moving=smooth(.03,.347,s.crouch)
-    const lean=-.077-.166*s.crouch-.022*s.accel
-    const bob=Math.sin(time*2.15)*.0034+Math.sin(s.push*4.77)*.0019
-    const hipHeight=mix(.916,1.046,moving)-s.crouch*.064-Math.abs(s.lean)*.053+bob
-    const hips=pose(.017*(1-moving),hipHeight,.102-.041*s.crouch)
-    const torso=mul(hips,pose(0,0,0,.121-s.steer*.282,lean,-.151*s.lean))
-    const head=mul(torso,pose(0,.617,-.019,-.121+s.steer*.721,-lean-.079,-s.lean*.418))
+    const {hips,torso,lean,foot:f}=riderPose(s,time)
+    const head=mul(torso,pose(0,.617,-.019,-.096+s.steer*.287,-lean-.062,-s.lean*.467))
     draw(rig.chest,torso,inside);draw(rig.head.animated(time),head,inside)
     if(rig.head.cap)draw(rig.head.cap,head,inside)
     draw(this.helmet,head,inside)
     for(const k of [-1,1]){
-      const push=s.speed<0?Math.sin(s.push)*.121:0
-      const sole=k===-1?[-.038,.262,-.082]:[mix(.195,.031,moving),mix(.087,.262,moving)+Math.sin(Math.PI*moving)*.072,mix(.017+push,.221,moving)]
+      const sole=k===-1?[-.021,.262,-.082]:[f.x,f.y,f.z]
       const ball=point(hips,[k*.096,0,0]),right=[1,0,0]
       const [knee,foot]=joint(ball,sole,[k*.144,0,-1],.451,.445)
-      draw(rig.upper,bone(ball,knee,right));draw(rig.shin,bone(knee,foot,right))
-      draw(rig.foot,pose(...foot,k===-1?.109:.432))
+      drawLeg(draw,rig,k,bone(ball,knee,right),bone(knee,foot,right))
+      draw(rig.foot,k<0?pose(...foot,.122):pose(...foot,f.yaw,f.pitch,-s.lean*(1-f.load)))
       const shoulder=point(torso,[rig.shoulder*k,.433,0])
       const wrist=point(headset,[.237*k,handleY+.019,stemZ+.047])
       const [elbow,hand]=joint(shoulder,wrist,[k*.53,-1,.591],.29,.261)
-      const shoulderPoint=inside?[.314*k,elbow[1]+.049,elbow[2]+.276]:shoulder
-      draw(rig.arm,bone(shoulderPoint,elbow,right))
-      draw(rig.gripArm,bone(elbow,hand,right))
+      const lower=bone(elbow,hand,right)
+      if(inside)draw(rig.gripArm,lower)
+      else drawArm(draw,rig,k,bone(shoulder,elbow,right),lower)
       draw(rig.grips[k>0?1:0],mul(headset,pose(.237*k,handleY,stemZ)))
     }
   }

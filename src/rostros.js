@@ -1,5 +1,5 @@
 import { mix, clamp, smooth, unit, diff, cross, random, pose, TAU } from './math.js'
-import { M, Mesh, tint } from './mesh.js'
+import { M, Mesh, rgb, tint } from './mesh.js'
 import { portraits, topology } from './rostros-plan.js'
 
 // Ten bytes per vertex in the source. Keep all deformations local to the
@@ -83,13 +83,16 @@ function cranium(m,f,id,skin,hair){
         const nn=t<1?unit(normal.map((v,d)=>mix(from[d],v,t))):normal
         if(t1<=1){
           const d=f.uv[k]
-          const u=d[0]-(l<6?clamp((p[0]-a[0])*scl,-.009/n,.009/n):Math.sign(-a[0])*(.015+.009*t)*t/n)
-          const v=d[1]+clamp((a[1]-p[1])*scl,-.09/n,.002/n)
+          const inset=l<6?.026:l<11?.014:.009
+          const u=d[0]-clamp((p[0]-a[0])*scl,-inset/n,inset/n)
+          const v=d[1]+clamp((a[1]-p[1])*scl,-.09/n,.012/n)
           m.vertex(p,nn,0xffffff,f.mat,u,v,1-.072*t)
         }else{
-          const dark=l<8 || (l<10 && t>=1.53) || (beard && l>10 && t<1.53)
-          const color=dark?hair:skin
-          m.vertex(p,nn,color,dark?M.hair:M.skin,i/36,t/3,(l>11?.702:.947))
+          const rear=smooth(.008,.066,p[2])
+          const fade=smooth(.047-rear*.036,.105-rear*.061,p[1])
+          const chin=beard?(1-smooth(.012,.036,p[1]))*(1-smooth(-.027,.007,p[2]))*.71:0
+          const color=rgb(skin).map((v,j)=>mix(v,rgb(hair)[j],Math.max(fade,chin)))
+          m.vertex(p,nn,color,M.skin,i/36,t/3,.74+.21*smooth(.018,.056,p[1]))
         }
       }
       if(i){
@@ -102,19 +105,21 @@ function cranium(m,f,id,skin,hair){
   return side
 }
 function ear(m,s,side,skin,large){
-  const width=large?.0183:.0155
-  const X=s*.0731*side
-  m.at(pose(X,.064,-.009,s*1.117,-.092,-.079*s),()=>{
+  const width=large?.0167:.0141
+  const X=s*.073*side
+  m.at(pose(X,.066,-.006,s*1.183,.173,-.081*s),()=>{
     const k=large?1.1:1
-    m.ellipsoid(0,0,0,width,.033*k,.011,skin,M.skin,13,8)
-    m.ellipsoid(.003*s,.003,-.0095,width*.64,.021*k,.0024,tint(skin,.759),M.skin,10,6)
-    const arc=(t,r,d)=>[s*(r*Math.cos(t)*(1+.17*Math.sin(t))),.028*k*Math.sin(t),d]
-    for(let j=0;j<15;j++){
-      const t=TAU*j/15,t1=TAU*(j+1)/15
-      m.tube(arc(t,width*.848,-.0056),arc(t1,width*.848,-.0056),.0027,.0027,tint(skin,.935),M.skin,5,false)
-      if(j<5)m.tube(arc(t,width*.464,-.0112),arc(t1,width*.464,-.0112),.0017,.0017,tint(skin,.9),M.skin,5,false)
+    const warm=rgb(skin).map((v,i)=>v*[.808,.782,.813][i])
+    m.ellipsoid(0,.002,0,width,.03*k,.0097,warm,M.skin,16,9)
+    m.ellipsoid(-.001*s,-.019*k,-.004,.008,.01,.006,warm,M.skin,10,7)
+    m.ellipsoid(.002*s,.003,-.009,width*.64,.018*k,.0019,tint(warm,.69),M.skin,12,8)
+    const arc=(t,r,d)=>[s*(r*Math.cos(t)*(1+.19*Math.sin(t))+.003*Math.sin(t)),.003+.024*k*Math.sin(t),d]
+    for(let j=0;j<19;j++){
+      const t=TAU*j/21-.92,t1=TAU*(j+1)/21-.92
+      m.tube(arc(t,width*.793,-.0069),arc(t1,width*.793,-.0069),.0025,.0025,warm,M.skin,6,false)
+      if(j<9)m.tube(arc(t,width*.39,-.0103),arc(t1,width*.39,-.0103),.0018,.0018,tint(warm,.92),M.skin,6,false)
     }
-    m.ellipsoid(-.004*s,-.003,-.012,.003,.006,.003,tint(skin,.99),M.skin,7,4)
+    m.ellipsoid(-.004*s,-.003,-.012,.003,.006,.003,warm,M.skin,7,4)
   })
 }
 
@@ -132,15 +137,16 @@ function haircut(m,id,side,hair,far=false){
     const uf=.5*(ca+1)
     const swept=id===0?-.75:id===10?.566:id===5?1.15:id===9?.95:wavy?.119:.258
     const irregular=wave*(Math.sin(a*9+id+.86*t)+.602*Math.sin(a*17-4*t)+.397*Math.sin(a*43+t*11))
-    const y0=ca>0?mix(.097,steep?.187:id===12?.145:fringe?.14:id===10?.161:id===11?.155:.153,smooth(.03,.864,ca)):
-      mix(.098,long?-.015:.038,smooth(0,.63,-ca))
+    const y0=ca>0?mix(.093,steep?.187:id===12?.145:fringe?.14:id===10?.161:id===11?.155:id===0?.166:.153,smooth(.03,.864,ca)):
+      mix(.093,long?-.015:.013,smooth(.043,.677,-ca))
     const line=y0+irregular+sa*.007*swept
     const b=Math.sin(t*Math.PI*.5),q=Math.cos(t*Math.PI*.5)
     const k=1.0-b
-    const w=(.0796*side+v+d+irregular*.577)
+    const taper=long?1:smooth(.013,.079,line*k+h*b)
+    const w=(.0796*side+v+d+irregular*.577)*(.693+.307*taper)
     const x=sa*w*Math.sqrt(Math.max(0,1-Math.pow(b,ca<.1?3.5:2.31)))+swept*(.014*b+.005*Math.sin(Math.PI*t))
     const reach=ca>0?.097:.104
-    const z=.01-ca*(reach+v*1.83+d+irregular-(ca<0?.012*(1-smooth(.04,.087,line*(1-b)+h*b)):0))*Math.sqrt(Math.max(0,1-Math.pow(b,ca>0?1.82:3.71)))-.012*b
+    const z=.01-ca*(reach+v*1.83+d+irregular-(ca<0?.044*(1-taper):0))*Math.sqrt(Math.max(0,1-Math.pow(b,ca>0?1.82:3.71)))-.012*b
     const y=line*k+(h+d)*b+.5*wave*Math.sin(16*a)*q*b+.008*swept*sa*uf*q*b
     return [x,y,z]
   }
@@ -151,7 +157,7 @@ function haircut(m,id,side,hair,far=false){
     for(let j=0;j<=rings;j++){
       const t=j/rings,p=point(a,t)
       const n=unit([p[0],p[1]-.118,p[2]])
-      const col=tint(hair,(fade?1+.59*(1-smooth(.093,.52,t)):1)*(.974+Math.cos(31*a)*.1))
+      const col=tint(hair,(fade?1+.57*(1-smooth(.047,.43,t)):1)*(.974+Math.cos(31*a)*.062))
       m.vertex(p,n,col,M.hair,a/TAU+.04*t,t)
       if(i && j){
         const k=base+i*(rings+1)+j,l=k-rings-1
@@ -164,8 +170,6 @@ function haircut(m,id,side,hair,far=false){
     if(long)m.ellipsoid(0,.034,.106,.056,.132,.045,hair,M.hair,7,5)
     return
   }
-  m.loft([[.019,.038,.024,0,.056],[.024,.048,.036,0,.054],[.032,.053,.046,0,.05],[.048,.065,.067,0,.038],
-    [.075,.077,.086,0,.023],[.101,.079,.089,0,.021],[.129,.076,.084,0,.018]],tint(hair,1.087),M.hair,27)
   if(long){
     m.ellipsoid(0,.064,.076,.084,.096,.053,hair,M.hair,18,9)
     if(id===8)for(const k of [-1,1])m.ellipsoid(k*.071,.017,.041,.035,.149,.061,hair,M.hair,12,8)
@@ -183,8 +187,8 @@ function haircut(m,id,side,hair,far=false){
     const start=rng()**2*.46,fly=(wavy?.009:.004)*rng()
     const sweep=(id===0?-.517:id===10?.493:id===13?.238:long?.337:.051)+(rng()-.5)*(wavy?.99:.29)
     const bangs=(fringe||id===11) && Math.cos(a)>.58
-    const col=tint(hair,.764+rng()*.76),tip=bangs?(.002+(id===13?.018:.007)*rng()):rng()*.003
-    const radius=.027+.094*rng()
+    const col=tint(hair,.882+rng()*.406),tip=bangs?(.002+(id===13?.018:.007)*rng()):rng()*.004
+    const radius=.014+.052*rng()
     const length=.33+rng()*.58
     const k=m.n
     for(let j=0;j<=5;j++){
@@ -194,7 +198,7 @@ function haircut(m,id,side,hair,far=false){
         const p=point(angle+r*s,amt,.001+fly*Math.sin(t*Math.PI)+(s===0?.0015:-.0014))
         p[1]-=tip*(1-smooth(.032,.39,t))*(1-smooth(.01,.26,start))
         const n=unit([p[0]+s*.008,p[1]-.107,p[2]])
-        m.vertex(p,n,col,M.hair,.08*s+.09*angle,-t)
+        m.vertex(p,n,col,M.hair,(angle+r*s)/TAU+.04*amt,amt)
         if(j&&s!==-1){
           const l=k+3*j+s+1
           m.index(l,l-1,l-3);m.index(l-1,l-4,l-3)
@@ -269,6 +273,7 @@ function morph(m,data,id,renderer){
         m.floats[i*7+2]=coords[i][2]+amount*w*.36-Math.abs(dy)*b*.021
       }
       if(!changed)changed=renderer.upload(m,true)
+      else if(renderer.updateVertices)renderer.updateVertices(changed,m)
       else renderer.update(changed,m)
       blink=b;open=j
     }

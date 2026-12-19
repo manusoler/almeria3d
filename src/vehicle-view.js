@@ -4,7 +4,8 @@ import { design } from './bus-trip.js'
 import { driverDisplay } from './bus-cabin.js'
 import { cluster } from './cockpit.js'
 import { M,rgb } from './mesh.js'
-import { wheelDesign } from './body-spec.js'
+import { bodyFrame } from './chassis.js'
+import { halfTrack,wheelDesign } from './body-spec.js'
 import { bodySpec,roadParts } from './fleet.js'
 import { roadWheel,rollingWheels,vehicleTint } from './auto-parts.js'
 import { tripCounter } from './taxi.js'
@@ -51,7 +52,7 @@ export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
     tax.paint=paint
   }
   const b=tax.spec,base=pose(c.x,c.y,c.z,c.yaw,c.pitch,c.roll)
-  const shell=mul(base,pose(0,.003,0,0,c.dive,c.lean))
+  const shell=bodyFrame(c,base)
   const body=lift?mul(shell,pose(0,lift,0)):shell
   const tint=vehicleTint({...c,braking:c.brake})
   items.push({mesh:tax.body,model:shell,tint,cast:true,hidden:hide})
@@ -62,8 +63,8 @@ export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
   const motion=w?.exchange
   for(const s of [-1,1]){
     const p=tax.openings[s]
-    const front=transform(shell,(b.w-.063)*s,model?b.front+b.r+.061:-.965,transfer?.side===s?-s*transfer.door:0)
-    const rear=transform(shell,(b.w-.057)*s,.139,motion?.s===s?-s*motion.door:0)
+    const front=transform(shell,b.hingeX*s,b.hinge,transfer?.side===s?-s*transfer.door:0)
+    const rear=transform(shell,(b.w-.057)*s,b.split,motion?.s===s?-s*motion.door:0)
     items.push({mesh:p.front,model:front,cast:true,tint,hidden:hide})
     items.push({mesh:p.rear,model:rear,cast:true,tint,hidden:hide})
     if(!inside && !hide){
@@ -72,7 +73,7 @@ export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
     }
   }
   const tyres=cache.wheels[id]??=renderer.upload(roadWheel(b.r,b.tyreWidth,wheelDesign(id)))
-  rollingWheels(items,c,base,tyres,b.axles,b.w-b.tyreWidth*.426,b.r,{cast:true,hidden:hide||inside})
+  rollingWheels(items,c,base,tyres,b.axles,halfTrack(b,true),b.r,{cast:true,hidden:hide||inside})
   items.push({mesh:view.shadow,model:base,blend:true})
   const wheel=pose(-.382,.862,-.304,0,-.224,clamp(-c.steer*3.3,-1.23,1.23))
   if(!hide)items.push({mesh:inside?view.steering:view.outline,model:mul(body,wheel)})

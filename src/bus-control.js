@@ -1,3 +1,4 @@
+import { rollWheels } from './chassis.js'
 import { signalColor } from './network.js'
 import { coachLimit, crowded } from './bus-traffic.js'
 import { isArticulated, mini, trailer } from './bus-types.js'
@@ -87,7 +88,7 @@ export function takeBus(sim,departure){
   const work={kind:'bus',assist:true,opened:true,site:departure.start,origin:departure,
     trip:0,served:0,waiting:false,delay:0,exit:false}
   Object.assign(c,ready,{work,bus:true,line:departure.line,outbound:departure.outbound,
-    speed:0,steer:0,spin:0,odometer:0,travel:start.yaw,slide:0,dive:0,lean:0,gear:1,
+    speed:0,steer:0,spin:0,odometer:0,heave:0,chassis:null,wheels:null,travel:start.yaw,slide:0,dive:0,lean:0,gear:1,
     rev:0,brake:true,braking:true,door:1,signal:0,hazards:false,turned:false,carrying:true})
   sim.drive=true
   sim.scooter=sim.taxiRank=sim.transfer=sim.chosenBus=sim.tour=null
@@ -361,6 +362,7 @@ export function moveBus(sim,dt,input){
       Object.assign(c,candidate)
       c.travel=c.yaw
       c.lean=damp(c.lean,clamp(omega*c.speed*.0067,-.053,.053),4.5,dt)
+      rollWheels(c,design(c),ds,rear*omega*dt,omega*dt)
       c.odometer+=ds
       w.trip+=Math.abs(ds)
       sim.distanceDriven+=Math.abs(ds)

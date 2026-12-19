@@ -1,6 +1,6 @@
 import { M,tint } from './mesh.js'
 import { mix,TAU } from './math.js'
-import { patch,sample,curvedLine } from './car.js'
+import { patch,sample,curvedLine } from './surface.js'
 import { alloy,carbon,indicator,rubber } from './auto-parts.js'
 
 const amber=0xe29a31,tail=0xd51b21,white=0xf5ebd7,cold=0xd4e7ef
@@ -212,7 +212,6 @@ export function accent(m,b,height,width,color){
     }
     for(const s of [-1,1]){
       patch(m,(t,v)=>stripe(mix(-b.n+.019,b.a-.037,t),v,s),14,2,white,M.body,s<0)
-      m.box(s*b.w,.328,-.029,.026,.037,1.661,white,M.body)
     }
   }
   // Body-coloured flap, with a separate dark reveal instead of an

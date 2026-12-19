@@ -1,22 +1,19 @@
-import { bodySpec, personal } from './body-spec.js'
-import { clamp, offset } from './math.js'
+import { roadBody } from './body-spec.js'
+import { bodyFrame } from './chassis.js'
+import { clamp, offset, point } from './math.js'
 
-const coupe={w:.96,n:2.324,front:-1.394,rear:1.394,belt:.908}
-const taxi=bodySpec(9)
-const body=car=>personal(car)?.b||(car.work?.kind==='taxi'?taxi:coupe)
 export const backing=car=>!car.bus && (car.reverse>0 || car.speed<-.114)
 
 // The lens is just above the bumper. Its viewing direction includes the
 // pitch of the road. Render to a wide target and mirror left/right once.
 export function backupView(car){
-  const b=body(car),width=b.w+.083,n=b.n+.031
+  const b=roadBody(car),width=b.w+.083,n=b.n+.031
   const height=b.belt-.102
-  const tilt=.593+(car.pitch||0)
-  const [x,z]=offset([car.x,car.z],0,n,car.yaw)
-  const eye=[x,car.y+height-n*Math.sin(car.pitch||0),z]
+  const tilt=.593+(car.pitch||0)+(car.dive||0)
+  const eye=point(bodyFrame(car),[0,height,n])
   const dir=[-Math.sin(car.yaw)*Math.cos(tilt),-Math.sin(tilt),Math.cos(car.yaw)*Math.cos(tilt)]
   const k=Math.tan(car.steer||0)/(b.rear-b.front)
-  return {eye,dir,fov:1.236,guide:[width,n,height,k]}
+  return {eye,dir,fov:1.236,guide:[width,n-b.rear,height,k]}
 }
 
 const sin=Math.sin(.593),cos=Math.cos(.593),f=Math.tan(1.236*.5)
@@ -38,7 +35,7 @@ export function guideColor(x,y,[width,n,h,k]){
 // Five short range samples run only while reversing. Use the same
 // world collision data as the wheels, plus moving road users.
 export function bumperRanges(city,traffic,car){
-  const {w,n}=body(car)
+  const {w,n}=roadBody(car)
   const distances=[]
   for(let i=-2;i<=2;i++){
     let hit=Infinity

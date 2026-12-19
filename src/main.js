@@ -7,7 +7,7 @@ import { Traffic, TrafficView } from './traffic.js'
 import { People } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { World } from './world.js'
-import { loadSurfaces, Renderer } from './render.js'
+import { loadSurfaces, startShaders, Renderer } from './render.js'
 import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
@@ -146,6 +146,7 @@ async function chooseCity(data) {
   if(Array.isArray(visited))game.visited=new Set(visited.filter(name=>city.net.names.has(name)))
   game.car.color=prefs.color
   game.car.garage=prefs.garage
+  game.fitCar()
   if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted))game.resumeFrom(sim)
   else if(friends.lookup(options.get('amigo')))game.visit(friends.lookup(options.get('amigo')),options.has('coche'))
   else if(entry){
@@ -746,8 +747,9 @@ async function start(){
       const debug=gl?.getExtension('WEBGL_debug_renderer_info')
       const slowGPU=debug && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
       if(gl && (!slowGPU || options.has('webgl'))) {
+        const shaders=startShaders(gl)
         const surfaces=await resources(gl)
-        renderer=new Renderer(gl,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality))
+        renderer=new Renderer(gl,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality),shaders)
         resize()
         canvas.addEventListener('webglcontextlost',e=>{
           e.preventDefault();fail(new Error('Se ha perdido la conexión con la tarjeta gráfica.'))
@@ -789,6 +791,7 @@ async function start(){
   }
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style
+    if(!sim.car.work)sim.fitCar()
     prefs.color=sim.car.color=color
     for(const [i,button] of [...byId('finishes').children].entries())button.classList.toggle('active',i===color)
     const name=catalogue.find(v=>v.id===style).name

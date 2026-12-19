@@ -196,6 +196,10 @@ export class SoftwareRenderer {
     }
   }
   free(){}
+  updateVertices(gpu,mesh){
+    gpu.c.set(mesh.data().vertices)
+    gpu.bounds=batchBounds(gpu.v,gpu.idx,gpu.c)
+  }
   render(items,camera,car,time,hour){
     const reverse=camera.inside && !camera.passenger && backing(car)
     if(camera.inside && !camera.passenger && items.some(item=>item.ownCar && !item.hidden && !item.blend) &&
@@ -402,7 +406,7 @@ export class SoftwareRenderer {
     let r=(col[i+16]+col[j+16]+col[k+16])/3,g=(col[i+17]+col[j+17]+col[k+17])/3,bl=(col[i+18]+col[j+18]+col[k+18])/3
     let sunlight=nx*sun[0]+ny*sun[1]+nz*sun[2]
     sunlight=leaves?.41+.51*Math.abs(sunlight):Math.max(0,sunlight)
-    const accent=(1-col[i+19]/255)*night
+    const accent=mat===M.shade?0:(1-col[i+19]/255)*night
     let power=accent*.72,shine=0
     if(accent>0){r*=1+accent*.22;bl*=1-accent*.34}
     if(mat>=M.portrait && mat<=M.skin){
@@ -572,7 +576,7 @@ export class SoftwareRenderer {
     }
     const mask=size-1
     const {buf,z}=this
-    const opacity=mat===M.shade?.68:mat===M.balustrade?.46:mat===M.autoGlass?.37:this.light.night*.54
+    const opacity=mat===M.shade?.68*this.mesh.c[a*STRIDE+19]/255:mat===M.balustrade?.46:mat===M.autoGlass?.37:this.light.night*.54
     for(let y=lo;y<hi;y++){
       const dy=y+.5-y0
       const l=x0+dy*slopeA,r=y+.5<y1?x0+dy*slopeB:x1+(y+.5-y1)*slopeC

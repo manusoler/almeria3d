@@ -1,3 +1,5 @@
+import { bodySpec } from './body-spec.js'
+import { rollWheels } from './chassis.js'
 import { cadence } from './marcha.js'
 import { drawStrollers, Strollers } from './paseantes.js'
 import { giveWay,clearCrossing } from './crossing.js'
@@ -103,6 +105,8 @@ function lanePose(a,walk) {
   }
   return [...lanePoint(a,walk),a.e.yaw+(a.reverse?Math.PI:0)]
 }
+
+const wheelSpecs=vehiclePaints.map((_,i)=>bodySpec(i))
 
 export class Traffic {
   constructor(city) {
@@ -525,7 +529,10 @@ export class Traffic {
     a.yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt)
     if(!walk){
       const yawRate=angle(a.yaw-previous)/Math.max(.0001,dt)
-      a.steer=damp(a.steer||0,clamp(Math.atan2(yawRate*(a.bus?5.8:2.66),Math.max(1.7,a.speed)),-.57,.57),9.2,dt)
+      const b=a.bus?design(a):wheelSpecs[a.modelId??a.style]||wheelSpecs[9]
+      const [front,rear]=b.axles
+      a.steer=damp(a.steer||0,clamp(Math.atan2(yawRate*(rear-front),Math.max(1.7,a.speed)),-.57,.57),9.2,dt)
+      rollWheels(a,b,a.speed*dt,rear*yawRate*dt,yawRate*dt)
       a.lean=damp(a.lean||0,clamp(yawRate*a.speed*.004,-.046,.046),8,dt)
       a.dive=damp(a.dive||0,a.braking && a.speed>.5?-.018:0,7,dt)
       a.odometer=(a.odometer||0)+dt*a.speed
