@@ -367,6 +367,10 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
   .mapTools {top:50%}
   #map.chosen .mapTools,#map.chosen #scale {display:none}
   #map #stopRoute {right:12px;left:auto;top:14px;bottom:auto}
+  /* A phone on its side: «Mi coche» moves beside the title so the list keeps its height. */
+  #seeCar {position:absolute;top:13px;right:54px;width:auto;min-height:0;padding:6px 10px;gap:6px;font-size:12px;border-radius:9px;background:#ffffff0f}
+  #seeCar svg {width:17px;height:17px}
+  .mapStatus {padding-top:6px;font-size:11px}
 }
 @media(max-height:550px) and (max-width:750px){
   #map.chosen .places {bottom:auto}
@@ -481,6 +485,11 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 
 .stopRow svg {color:#81dceb}
 .frontRow svg {color:#6be4bd;flex-shrink:0}
+.sportRow svg {color:#77dcff}
+@media(max-width:750px){
+  .sportRow {padding-block:5px}
+  .sportRow div {gap:2px}
+}
 .frontRow span,#selectedName {overflow-wrap:anywhere}
 #selectedDistance {overflow-wrap:anywhere}
 #servicePlan {display:flex;gap:8px;align-items:center;margin-top:12px;width:365px;max-width:100%}
@@ -565,7 +574,7 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
   .garageSelect {width:auto;gap:6px}
   .garageSelect button,#garageApply {height:34px}
   #garageModels {font-size:16px;width:169px}
-  #garageColour,#garageApply span {display:none}
+  #garage #garageColour,#garageApply span {display:none}
   #garagePaint {gap:7px;margin:0}
   #garagePaint button {width:18px;height:18px}
   #garage header {top:5px}
@@ -777,9 +786,28 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
 @media (max-width:490px) and (max-height:645px) {
   #friendTalk,#friendTalk.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
 }
-#touchHelp {display:none}
+#choices {position:absolute;inset:0;z-index:4;display:grid;place-items:end center;padding:16px 16px max(15%,90px);background:#090f1540}
+#choices>div {padding:16px;border-radius:14px;width:min(360px,100%);box-shadow:0 6px 26px #0005}
+#choices h2 {font-size:15px;margin:0 4px 10px;color:var(--accent)}
+#choiceList {display:grid;gap:6px}
+#choiceList button {display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;padding:11px 12px;border-radius:10px;background:#ffffff0d;font-weight:650;font-size:15px;text-align:left}
+#choiceList button:hover,#choiceList button:focus {background:#ffffff24;outline:2px solid var(--accent);outline-offset:0}
+#choiceList kbd {background:var(--accent);color:#182330}
+#choices p {margin:11px 4px 0;font-size:12px;color:var(--quiet)}
+#choices p kbd {margin:0 3px 0 8px}
+#choices p kbd:first-child {margin-left:0}
+#progressBars {display:grid;gap:9px;margin-top:16px}
+#progressBars div {display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;color:var(--quiet)}
+#progressBars b {color:#f9fcff;font-weight:650}
+#progressBars i {grid-column:1/3;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) calc(var(--done)*100%),#ffffff1c 0)}
+#touchHelp,.prefs label.touchOnly {display:none}
+body.padInput kbd[data-pad] {font-size:0;border-radius:12px}
+body.padInput kbd[data-pad]::after {content:attr(data-pad);font-size:12px}
+body.padInput kbd[data-pad=""],body.padInput #choiceList kbd {display:none}
+body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
-  .options kbd,#controls {display:none}
+  .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}
+  .prefs label.touchOnly {display:flex}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }
 </style>
@@ -920,6 +948,7 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
           <select id="placeOrder" aria-label="Ordenar o filtrar lugares">
             <option value="all">Todos los lugares</option>
             <option value="friends">Amigos</option>
+            <option value="pistas">En las pistas</option>
             <option value="near">Por cercanía</option>
             <option value="pending">Sin descubrir</option>
             <option value="alpha">De la A a la Z</option>
@@ -1004,6 +1033,14 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
       <button id="airShow" title="Mostrar controles (H)" aria-label="Mostrar controles" data-icon="flight" hidden></button>
     </section>
 
+    <section id="choices" aria-labelledby="choicesTitle" hidden>
+      <div class="glass">
+        <h2 id="choicesTitle"></h2>
+        <div id="choiceList" role="group" aria-labelledby="choicesTitle"></div>
+        <p><kbd>W</kbd><kbd>S</kbd> Elegir <kbd>F</kbd> Aceptar <kbd>Esc</kbd> Cerrar</p>
+      </div>
+    </section>
+
     <section id="garage" aria-label="Garaje" hidden>
       <div id="garageSpin" aria-hidden="true"></div>
       <header>
@@ -1042,6 +1079,7 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
             <button data-action="reset"><span data-icon="car"></span>Recuperar coche<kbd>R</kbd></button>
             <button data-action="photo"><span data-icon="photo"></span>Guardar foto<kbd>K</kbd></button>
             <button data-action="data"><span data-icon="road"></span><span id="mapButton">Cartografía</span></button>
+            <div id="progressBars" aria-label="Progreso"></div>
             <div class="stats" id="stats"></div>
           </div>
           <div class="prefs">
@@ -1055,6 +1093,7 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
             <label>Avisos de parada<input type="checkbox" id="busVoice" checked></label>
             <label>Aviso de marcha atrás<input type="checkbox" id="parkTones" checked></label>
             <label>Voz del GPS<input type="checkbox" id="gpsVoice" checked></label>
+            <label class="touchOnly">Acelerar con la palanca<input type="checkbox" id="stickDrive"></label>
             <div class="paint"><span>Pintura</span><div id="finishes" class="row"></div></div>
           </div>
         </div>
@@ -1069,12 +1108,14 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
             <span><kbd>Ratón</kbd> Arrastrar para mirar</span><span><kbd>Q</kbd> Mirar atrás</span><span><kbd>H</kbd> Ocultar interfaz</span>
           </div>
           <p>En <b>Mapa → Todos los lugares → Amigos</b>, elige a quién visitar. Acércate para leer la frase. Pulsa <b>B</b> o toca el texto para repetirla.</p>
-          <p>En una parada, pulsa <b>B</b> para elegir la línea y <b>F</b> para subir al Surbus. En marcha, <b>F</b> pide parada. Con <b>M</b> puedes elegir dónde bajar. En una parada de taxis, usa <b>F</b> para elegir el destino. Mantén <b>Espacio</b> para viajar a velocidad ×6.</p>
-          <p>En una parada, pulsa <b>Y</b> para conducir el Surbus de la línea elegida. <b>W</b> cierra puertas y acelera. <b>Y</b> abre al detenerte. <b>U</b> cambia la asistencia de dirección. Si giras con <b>A</b> o <b>D</b>, pasas al control manual.</p>
+          <p>Elige <b>En las pistas</b> para ver a Manu en el Adela Díaz, seguir la vuelta de Antonio en el Anexo o acercarte a Pedro durante el partido de los cuatro amigos.</p>
+          <p>A pie y lejos del coche, <b>F</b> ofrece traerlo, sacar el patinete o abrir el mapa. En una parada o en la fila de taxis, <b>F</b> abre la lista de opciones. Elige con <b>W</b> y <b>S</b> y acepta con <b>F</b>. <b>B</b> cambia de línea y <b>Y</b> conduce sin abrir la lista. En marcha, <b>F</b> pide parada. Con <b>M</b> puedes elegir dónde bajar. En una parada de taxis, usa <b>F</b> para elegir el destino. Mantén <b>Espacio</b> para viajar a velocidad ×6.</p>
+          <p>Con el Surbus o el taxi parados, <b>F</b> muestra en una lista bajar, puertas, pasajero, asistencia y volver a la parada. En una parada, pulsa <b>Y</b> para conducir el Surbus de la línea elegida. <b>W</b> cierra puertas y acelera. <b>Y</b> abre al detenerte. <b>U</b> cambia la asistencia de dirección. Si giras con <b>A</b> o <b>D</b>, pasas al control manual.</p>
           <p>Con <b>Y</b> junto a la fila de taxis te pones al volante. Pulsa <b>Y</b> con el taxi detenido para recoger o dejar pasajeros.</p>
-          <p>También puedes usar las flechas o un mando. En pantalla táctil, arrastra para girar la cámara y usa la palanca para moverte.</p>
+          <p><b>Mando.</b> La palanca izquierda mueve y la derecha mira. Los gatillos aceleran y frenan. El botón inferior sube, baja o abre las opciones, el derecho salta o frena, el izquierdo recupera el coche y el superior cambia de cámara. Los botones frontales sirven para correr y mirar atrás. En la cruceta, arriba saca el patinete, abajo toca el claxon, izquierda equivale a <b>Y</b> y derecha a <b>U</b>. Pulsar la palanca derecha enciende los faros.</p>
+          <p>También puedes usar las flechas o un mando. En los menús, la cruceta mueve la selección, el botón inferior la activa y el derecho cierra. En pantalla táctil, arrastra para girar la cámara y usa la palanca para moverte.</p>
         </details>
-        <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
+        <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. El botón del faro junto al velocímetro enciende y apaga las luces. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
     <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
@@ -1109,8 +1150,8 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-f3c11293e5e190.js"></script>
-<script id="game-code" src="recursos/juego-8128d0b18d656c.js"></script>
+  <script src="recursos/datos-fd810e30fbab11.js"></script>
+<script id="game-code" src="recursos/juego-e0016546d9a7f1.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
