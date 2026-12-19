@@ -96,11 +96,13 @@ function buildRig(index,renderer) {
 }
 
 export class People {
-  constructor(renderer){
+  // With `staged`, the caller runs build() and may yield between figures.
+  constructor(renderer,staged=false){
     this.scooters=new ScooterView(renderer)
     this.renderer=renderer
     this.far=[]
-    this.rigs=outfits.map((_,i)=>buildRig(i,renderer))
+    this.rigs=[]
+    if(!staged)for(const _ of this.build()){}
     const shade=(w,d,y,opacity)=>{
       const m=new Mesh(4)
       m.shade(0,y,-.041,w,d,opacity)
@@ -109,6 +111,12 @@ export class People {
     this.shadow=shade(1.11,1.41,.03,.572)
     this.high=shade(1.46,1.68,.03,.276)
     this.contacts=[.24,.5,.75,1].map(k=>shade(.312,.549,.014,k))
+  }
+  *build(){
+    for(let i=this.rigs.length;i<outfits.length;i++){
+      this.rigs.push(buildRig(i,this.renderer))
+      yield
+    }
   }
   rigAt(p,style){
     if(style===0 || style>=10 && !p.sport || !this.eye)return this.rigs[style]

@@ -97,7 +97,7 @@ export class Horizon {
   }
   append(items,eye,nx,nz,cosine,far,budget){
     const queue=[]
-    const range=this.simple?2250:this.renderer.quality===0?3460:5910
+    const range=this.simple?2250:this.renderer.quality===0?2600:5910
     for(const s of this.sectors){
       const x=s.x+MID-eye[0],z=s.z+MID-eye[2]
       const d=len2(x,z)

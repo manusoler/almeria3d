@@ -95,17 +95,13 @@ function building(m,w,d,levels,name,variant,rng){
   }
 }
 
-export function campus(world){
+export function* campus(world){
   const {city}=world
   if(city.survey){
-    mainCollege(world)
-    library(world)
-    students(world)
-    government(world)
-    departments(world)
-    classrooms(world)
-    universityPlaza(world)
-    campusParking(world)
+    for(const build of [mainCollege,library,students,government,departments,classrooms,universityPlaza,campusParking]){
+      build(world)
+      yield
+    }
     return
   }
   if(city.map.source!=='local')return

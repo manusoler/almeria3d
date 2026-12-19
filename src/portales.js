@@ -124,7 +124,7 @@ export function* linkPortals(city){
   const fronts=city.survey?[[1382.27,-244.876,'door','','Calle Pérez Galdós','22'],...city.map.fronts]:city.map.fronts
   let count=0
   for(const [x,z,kind,title,street,number,size=0] of fronts){
-    if(++count%256===0)yield
+    if(++count%48===0)yield
     const unique=kind+'|'+streetKey(title||street+' '+number)
     if(placed.get(unique)?.some(t=>len2(t.x-x,t.z-z)<(kind==='door'?6.535:13.33)))continue
     const item={x,z,kind,title,street,number,size}
@@ -144,7 +144,11 @@ export function* linkPortals(city){
     item.u=u
     edges.get(i).items.push(item)
   }
-  for(const edges of groups.values())for(const f of edges.values())divide(city,f)
+  count=0
+  for(const edges of groups.values()){
+    if(++count%48===0)yield
+    for(const f of edges.values())divide(city,f)
+  }
 }
 
 export function facadeLabel(t){

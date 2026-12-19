@@ -106,7 +106,7 @@ export class Network {
     const entire=[0,1]
     let progress=0
     for (const {a,b,ts=entire,road} of splitWays(map.roads,split)) {
-      if(++progress%3072===0)yield
+      if(++progress%768===0)yield
       if(ts.length>2)ts.sort((x,y)=>x-y)
       let from=nodeFor(a)
       for (let i=1; i<ts.length; ++i) {
@@ -138,7 +138,7 @@ export class Network {
       }
     }
     yield
-    separateTracks(this,map.trackControls,map.cornerClearance)
+    yield* separateTracks(this,map.trackControls,map.cornerClearance)
     yield
     for (const item of this.names.values()) {
       // A street can be split into many unrelated ways. Choose a real segment close to its centre.
@@ -155,6 +155,7 @@ export class Network {
       }
     }
     this.streets=[...this.names.values()].sort((a,b)=>b.len-a.len)
+    yield
     for (const n of this.nodes) {
       const ways=n.edges.filter(e=>!e.road.foot)
       n.junction=ways.length>2 || (ways.length===2 && ways[0].road.name!==ways[1].road.name &&
@@ -164,7 +165,11 @@ export class Network {
       n.signal=n.junction && !n.roundabout && (!this.imported || !map.crossings?.length) && ways.some(e=>e.road.major)
     }
     yield
-    this.assignCrossings(map.crossings||[])
+    const crossings=map.crossings||[]
+    for(let i=0;i<crossings.length;i+=256){
+      this.assignCrossings(crossings.slice(i,i+256))
+      yield
+    }
     // A divided avenue can have two nodes at a single signalised junction.
     // Use one signal cycle across the central reservation.
     for(const e of this.edges){

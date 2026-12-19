@@ -123,12 +123,20 @@ export async function readData(bytes,options={}) {
       map=data.elements?readOSM(data):data
     }
   }
-  if (!isCity(map) || !['osm','tiles'].includes(map.source) || !validGeometry(map)) {
-    throw new Error('El archivo no contiene un plano compatible de Almería ciudad.')
+  // Validate in stages. A whole city takes long enough to stall the loader.
+  await pause()
+  let valid=isCity(map) && ['osm','tiles'].includes(map.source)
+  if(valid)for(const check of geometryChecks(map)){
+    if(!check()){valid=false;break}
+    await pause()
   }
+  if(!valid)throw new Error('El archivo no contiene un plano compatible de Almería ciudad.')
   return map
 }
-function validGeometry(map) {
+const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
+const validGeometry=map=>geometryChecks(map).every(check=>check())
+// Ordered checks. Each one assumes that the earlier ones passed.
+function geometryChecks(map) {
   const coords=p=>Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) &&
     p[0]>=-5400 && p[0]<=9500 && p[1]>=-6400 && p[1]<=4800
   const lines=ps=>Array.isArray(ps) && ps.length>=2 && ps.length<40000 && ps.every(coords)
@@ -138,20 +146,21 @@ function validGeometry(map) {
   const list=a=>Array.isArray(a) && a.length<=200000
   const holes=h=>!h || (Array.isArray(h) && h.length<=256 &&
     h.every(p=>lines(p) && p.length>=3 && p.length<=2200) && h.reduce((n,p)=>n+p.length,0)<=4096)
-  return ['osm','tiles'].includes(map.source) && name(map.date) && (!map.heights || validHeights(map.heights)) &&
-    (!map.aerial || validAerial(map.aerial)) &&
-    [map.roads,map.buildings,map.areas].every(a=>list(a) && a.every(l=>lines(l?.points))) &&
-    map.roads.every(r=>typeof r.name==='string' && name(r.name) && typeof r.hw==='string' && Object.hasOwn(HIGHWAY,r.hw) &&
+  return [()=>['osm','tiles'].includes(map.source) && name(map.date),
+    ()=>!map.heights || validHeights(map.heights),
+    ()=>!map.aerial || validAerial(map.aerial),
+    ()=>[map.roads,map.buildings,map.areas].every(a=>list(a) && a.every(l=>lines(l?.points))),
+    ()=>map.roads.every(r=>typeof r.name==='string' && name(r.name) && typeof r.hw==='string' && Object.hasOwn(HIGHWAY,r.hw) &&
       Number.isFinite(r.width) && r.width>=.5 && r.width<=32 && Number.isInteger(r.lanes) && r.lanes>0 && r.lanes<=8 &&
       (!r.cycle || (Array.isArray(r.cycle) && r.cycle.length===2 && r.cycle.every(k=>typeof k==='boolean'))) &&
       (!r.kerbs || (Array.isArray(r.kerbs) && r.kerbs.length===2 && r.kerbs.every(k=>[-1,0,1].includes(k)))) &&
       (r.roundabout==null || typeof r.roundabout==='boolean') && metres(r.limit,120) &&
-      [r.major,r.foot,r.oneway].every(v=>typeof v==='boolean')) &&
-    map.buildings.every(b=>b.points.length>=3 && b.points.length<=2200 && name(b.type) && name(b.name) &&
+      [r.major,r.foot,r.oneway].every(v=>typeof v==='boolean')),
+    ()=>map.buildings.every(b=>b.points.length>=3 && b.points.length<=2200 && name(b.type) && name(b.name) &&
       metres(b.height,150) && metres(b.minHeight,55) && metres(b.rise,18) &&
       (b.roof==null || ['hipped','gabled','pyramidal'].includes(b.roof)) &&
-      (b.part==null || typeof b.part==='boolean') && holes(b.holes)) &&
-    map.areas.every(a=>a.points.length>=3 && known.has(a.kind)) &&
+      (b.part==null || typeof b.part==='boolean') && holes(b.holes)),
+    ()=>map.areas.every(a=>a.points.length>=3 && known.has(a.kind)) &&
     (!map.fronts || list(map.fronts) && map.fronts.length<=30000 && map.fronts.every(p=>coords(p) &&
       typeof p[2]==='string' && Object.hasOwn(tradeNames,p[2]) && p.slice(3,6).length===3 &&
       p.slice(3,6).every(t=>typeof t==='string' && name(t)) && metres(p[6],20000))) &&
@@ -160,7 +169,7 @@ function validGeometry(map) {
     (!map.stops || list(map.stops) && map.stops.every(p=>coords(p) && name(p[2]) && name(p[3]))) &&
     (!map.river || list(map.river) && map.river.every(lines)) &&
     [map.rail,map.coast].every(a=>list(a) && a.every(lines)) &&
-    [map.trees,map.crossings].every(a=>list(a) && a.every(coords))
+    [map.trees,map.crossings].every(a=>list(a) && a.every(coords))]
 }
 export async function webAerial(){
   const response=await fetch(globalThis.ALMERIA_AERIAL_URL)

@@ -209,9 +209,12 @@ function strollers(city){
   }
 }
 
-export function paseoMaritimo(world){
+export function* paseoMaritimo(world){
   const {city}=world
-  for(let u=-951;u<1145;u+=147)beachBlock(world,u,Math.min(1145,u+147),sections)
+  for(let u=-951;u<1145;u+=147){
+    beachBlock(world,u,Math.min(1145,u+147),sections)
+    yield
+  }
   strollers(city)
   city.entrances.set(4,{...places[4],p:alongBeach(-45.483,2.17),access:alongBeach(-103.41,1.353),
     face:alongBeach(-210,2),pitch:-.024,carAccess:alongBeach(28.647,-30.89)})

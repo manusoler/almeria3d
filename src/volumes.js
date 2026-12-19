@@ -17,6 +17,14 @@ function footprint(b){
 }
 
 export function volumes(buildings){
+  const steps=volumeSteps(buildings)
+  for(;;){
+    const {done,value}=steps.next()
+    if(done)return value
+  }
+}
+// The same result as a generator, for a loader that yields while matching.
+export function* volumeSteps(buildings){
   if(!buildings.some(b=>b.part))return buildings
   const grid=new Grid(50),outlines=[],result=[]
   for(const b of buildings){
@@ -25,8 +33,11 @@ export function volumes(buildings){
     outlines.push(parent)
     if(box.x1-box.x0<481 && box.z1-box.z0<481)grid.insert(parent,box,.5)
   }
+  yield
+  let count=0
   for(const part of buildings){
     if(!part.part)continue
+    if(++count%512===0)yield
     const box=bounds(part.points)
     let match
     for(const parent of grid.cell(box.cx,box.cz)){

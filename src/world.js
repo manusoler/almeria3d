@@ -46,17 +46,20 @@ export class World {
     yield* addLandmarks(this)
     this.fair=new Fairground(this)
     yield [73,'Ajustando las pendientes…']
-    city.land.grades.finish(city.land)
+    yield* city.land.grades.finishing(city.land)
     yield
     renderer.beacons=city.beacons
     city.restoreBuildings()
     yield [75,'Situando los portales y los comercios…']
     yield* linkPortals(city)
     if(city.survey)azanaStreet(this)
+    yield
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
-    addBays(city)
+    yield
+    yield* addBays(city)
+    yield
     addCycleParking(city)
     yield [77,'Preparando el tráfico…']
     this.cars=new ParkedCars(renderer,city)
@@ -312,15 +315,19 @@ export class World {
       if (block.parked.length)this.cars.draw(list,block.parked,eye,dx/d,dz/d,cutoff,camera.aerial?target:null)
       if (block.shade && !behind) list.push({mesh:block.shade,blend:true})
     }
+    // «Fluido» draws singular buildings from a shorter distance. They are
+    // most of the triangles once the ordinary blocks have been reduced.
+    const close=!camera.aerial && this.renderer.quality===0?.62:1
     for(const obj of this.landmarks) {
       const dist=len2(obj.x-eye[0],obj.z-eye[2])
       const behind=((obj.x-eye[0])*dx+(obj.z-eye[2])*dz)/d<dist*cutoff-obj.radius*1.52
       const cast=camera.aerial?len2(obj.x-target[0],obj.z-target[2])<obj.radius+162:dist<obj.radius+100
       // The bowl of an open stadium remains visible through the roof
       // when looking down from a hill, the Ferris wheel or a camera.
-      if(!cast && behind || dist>=Math.max(obj.distance,obj.overhead||0))continue
+      const distance=close<1?Math.min(obj.distance,Math.max(obj.radius+far*.5,obj.distance*close)):obj.distance
+      if(!cast && behind || dist>=Math.max(distance,obj.overhead||0))continue
       if(obj.overhead && !obj.box)this.loadLandmark(obj)
-      const reach=obj.overhead && eye[1]>obj.box[1]+obj.box[4]+2?obj.overhead:obj.distance
+      const reach=obj.overhead && eye[1]>obj.box[1]+obj.box[4]+2?obj.overhead:distance
       if(dist>=reach)continue
       this.loadLandmark(obj)
       list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})

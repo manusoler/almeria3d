@@ -44,10 +44,11 @@ function mitre(n){
 // often only a lane count for the road. Keep the centreline unless the
 // estimated width puts a parallel track in the motor lane. Never move a
 // shared junction or modify the source data kept for export.
-export function separateTracks(net,controls,cornerClearance){
+export function* separateTracks(net,controls,cornerClearance){
   const pinned=n=>controls?.has?.(n.p) || n.edges.some(e=>!e.road.foot || e.road.name)
   const updates=new Map()
   for(const node of net.nodes){
+    if(node.id%2048===2047)yield
     const cycle=node.edges.filter(e=>e.road.hw==='cycleway')
     if(!cycle.length)continue
     node.bikeY=.012
@@ -76,6 +77,7 @@ export function separateTracks(net,controls,cornerClearance){
   // fixed. Interpolate short inflections rather than leaving a single
   // unmoved point jutting out into the carriageway.
   for(let pass=0;pass<6;pass++){
+    yield
     const next=new Map()
     for(const n of net.nodes){
       if(n.bikeY==null || pinned(n))continue
@@ -98,6 +100,7 @@ export function separateTracks(net,controls,cornerClearance){
     const p=updates.get(n)||n.p,q=cornerClearance(p)
     if(p!==q)updates.set(n,q)
   }
+  yield
   const dirty=new Set()
   for(const [n,p] of updates){
     if(n.edges.some(e=>{

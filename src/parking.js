@@ -78,7 +78,7 @@ export function addTaxiRanks(city){
 
 // Place vehicles only where the full length clears the next crossing, the
 // kerb and a strip for pedestrians. A hard exclusion in the OSM data wins.
-export function addBays(city){
+export function* addBays(city){
   const keep=new Grid(36)
   const reserve=(p,r)=>{
     if(!p)return
@@ -101,6 +101,7 @@ export function addBays(city){
   for(const [x,z] of city.map.crossings||[])reserve([x,z],7.322)
   const blocked=(x,z)=>(city.survey && (medianPools(x,z) || beachWalk(x,z))) || keep.cell(x,z).some(p=>(p.x-x)**2+(p.z-z)**2<p.r*p.r)
   for(const e of city.net.edges){
+    if(e.id%512===511)yield
     const {road,len,a}=e
     if(road.parking || road.roundabout || road.foot || road.bridge || road.private || road.passage || len<19 ||
        /^motorway|^trunk|^track|^service|_link$/.test(road.hw) || isPaseo(road))continue

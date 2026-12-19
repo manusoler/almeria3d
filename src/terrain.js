@@ -46,6 +46,10 @@ function coastPolygon(lines) {
 
 export class Terrain {
   constructor(map,survey=false) {
+    if(map)for(const _ of this.build(map,survey)){}
+  }
+  // Staged construction: the loader yields between painting passes.
+  *build(map,survey=false) {
     this.basements=[]
     this.decks=new Grid(36)
     this.heights=validHeights(map.heights)?map.heights:null
@@ -59,8 +63,11 @@ export class Terrain {
     for (const a of map.areas) this.paint(a.points,SURFACE[a.kind] || 0)
     for(const p of this.channel.outlines)this.paint(p,SURFACE.river)
     // Keep imported ways at the shoreline on solid ground, even if a coast extract is incomplete.
+    yield
     if (map.source!=='local') {
+      let count=0
       for (const r of map.roads) {
+        if(++count%1024===0)yield
         for (let i=1;i<r.points.length;i++) {
           const a=r.points[i-1], b=r.points[i]
           const n=Math.ceil(distance(a,b)/3), radius=Math.ceil((r.width*.5+2)/STEP)
@@ -88,6 +95,7 @@ export class Terrain {
     this.annex.y=this.base(this.annex.x,this.annex.z)
     this.arena=survey?{x:206.95,z:-761.909,a:-.31,r:36.28}:{x:95,z:-716,a:0,r:44.75}
     this.arenaHeight=this.base(this.arena.x,this.arena.z)
+    yield
     this.shore=shoreline(this)
   }
   // Level the enclosed play area and feather the rise into the surrounding

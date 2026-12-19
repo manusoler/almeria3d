@@ -5,6 +5,10 @@ import { Grid, bounds, clamp, mix, smooth } from './math.js'
 // the kerb, gradually return to the surrounding terrain.
 export class StreetGrades {
   constructor(edges,land){
+    if(edges)for(const _ of this.build(edges,land)){}
+  }
+  // Staged construction: the loader yields between batches of streets.
+  *build(edges,land){
     const grid=this.grid=new Grid(19)
     const nodes=new Map(),lines=[]
     const get=n=>{
@@ -12,6 +16,7 @@ export class StreetGrades {
       return nodes.get(n)
     }
     for(const e of edges){
+      if(e.id%1024===1023)yield
       if(e.road.foot || e.road.hw==='track')continue
       if(!land.heights && (Math.min(e.a[0],e.b[0])>85 || Math.min(e.a[1],e.b[1])>1600))continue
       const n=Math.max(1,Math.ceil(e.len/9.6))
@@ -25,6 +30,7 @@ export class StreetGrades {
       grid.insert(line,bounds([e.a,e.b]),extent)
     }
     this.lines=lines
+    yield
     this.relax()
   }
   relax(){
@@ -46,7 +52,9 @@ export class StreetGrades {
   // new profile once at each shared axial point, enforce longitudinal grade
   // limits again and let that profile govern the full paved width. Otherwise
   // the two sides of the same lane could inherit two different land heights.
-  finish(land){
+  finish(land){for(const _ of this.finishing(land)){}}
+  // The same work in stages, so that the loader can yield between them.
+  *finishing(land){
     if(this.ready || !land.heights?.mdt)return
     const affected=new Set()
     for(const {e,profile,step} of this.lines){
@@ -59,15 +67,17 @@ export class StreetGrades {
         affected.add(point)
       }
     }
+    yield
     this.relax()
-    this.matchLevels()
+    yield
+    yield* this.matchLevels()
     this.ready=true
   }
   // Consecutive samples of independent carriageways do not share graph
   // nodes, even on the same road. Keep them close on steep hills. Without
   // these ties a narrow median can become a cliff across a lane. Elevated
   // crossings get their own surface when a separate deck is present.
-  matchLevels(){
+  *matchLevels(){
     const bins=new Map(),seen=new Set(),constraints=[]
     for(const {e,profile,step} of this.lines){
       for(let i=0;i<profile.length;i++){
@@ -96,7 +106,9 @@ export class StreetGrades {
     }
     // Alternate neighbour and long-axis constraints. Also project along the
     // short edges of tight curves. Each pass conserves the local mean height.
+    yield
     for(let i=0;i<55;i++){
+      if(i%8===7)yield
       for(const {a,b,limit} of constraints){
         const d=b.h-a.h
         if(Math.abs(d)<limit)continue

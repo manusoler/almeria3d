@@ -263,14 +263,18 @@ function approach(world){
   world.attachLandmark(2440,69,m,318,555,.182)
 }
 
-export function sportingPlaza(world){
+export function* sportingPlaza(world){
   building(world)
+  yield
   approachGardens(world)
+  yield
   if(!world.city.survey)fountain(world)
   if(world.city.survey){
     teamShop(world)
     entryPlaza(world)
+    yield
     sportsGardens(world)
+    yield
     parkingEstadio(world)
   }else if(world.city.map.source==='local'){
     booths(world)

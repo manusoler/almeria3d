@@ -20,7 +20,7 @@ import { nuevaPlots } from './nueva-plan.js'
 import { eastPlots } from './east-plan.js'
 import { sportsPlots } from './sports-plan.js'
 import { isPaseo, paseoProps } from './paseo.js'
-import { volumes, roofRise } from './volumes.js'
+import { volumeSteps, roofRise } from './volumes.js'
 import { isChanca } from './chanca.js'
 import { cultivate } from './vega.js'
 import { StreetGrades } from './grading.js'
@@ -151,13 +151,19 @@ export class City {
     this.net=new Network()
     yield* this.net.prepare(this.survey?surveyRoads(map):map)
     yield [54,'Preparando el relieve…']
-    this.land=new Terrain(map,this.survey)
+    const land=new Terrain()
+    yield* land.build(map,this.survey)
+    this.land=land
     yield
     if(this.survey){
       precinctSurfaces(this.land)
       this.land.ascent=!!this.land.heights?.mdt
     }
-    this.land.grades=new StreetGrades(this.net.edges,this.land)
+    yield
+    const grades=new StreetGrades()
+    yield* grades.build(this.net.edges,this.land)
+    this.land.grades=grades
+    yield
     this.blocks=new Grid(40)
     this.buildings=[]
     this.reserved=[]
@@ -230,8 +236,10 @@ export class City {
     // structure. Use the secondary survey on original single footprints.
     const original=this.survey?new WeakSet(this.map.buildings):null
     let num=0
-    for (const shape of volumes(this.map.buildings)) {
-      if(++num%1536===0)yield
+    const shapes=yield* volumeSteps(this.map.buildings)
+    yield
+    for (const shape of shapes) {
+      if(++num%384===0)yield
       const b=original?.has(shape)?surveyedBuilding(shape):shape
       const box=bounds(b.points)
       if (box.x1-box.x0>480 || box.z1-box.z0>480) continue
@@ -493,7 +501,7 @@ export class City {
       plant(x,z,z>480?r()<.78:r()<.25,6+r()*5)
     }
     for (const e of this.net.edges) {
-      if(e.id%3072===0)yield
+      if(e.id%768===0)yield
       if (e.len<8 || e.road.hw==='motorway' || e.road.hw==='track' || e.road.parking) continue
       const rng=random(seedAt(...e.a)+Math.imul(seedAt(...e.b),23))
       const {road}=e

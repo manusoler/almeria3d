@@ -279,6 +279,7 @@ export class Renderer {
     const n=this.profile.shadow
     if (this.shadow) gl.deleteTexture(this.shadow)
     this.shadow=this.texture(n,n,true,true)
+    this.keptShadow=null
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
     gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
@@ -499,7 +500,15 @@ export class Renderer {
     const radius=camera.aerial?Math.min(149,Math.max(46,camera.radius*.61)):camera.studio?10:camera.room?Math.min(42,camera.room.d*1.1):this.quality>1?68:50
     const center=target.map((v,i)=>Math.round((v+forward[i]*(camera.aerial || i===1?0:radius*.43))*4)/4)
     const from=center.map((v,i)=>v+dir[i]*185)
-    const shadowMatrix=mul(ortho(radius,radius,10,384),look(from,center))
+    let shadowMatrix=mul(ortho(radius,radius,10,384),look(from,center))
+    // «Fluido» renders the shadow map on alternate frames. The previous
+    // map and its matrix stay valid while the view has barely moved.
+    const kept=this.keptShadow
+    const reuse=this.quality===0 && !camera.aerial && !camera.studio && !camera.room && kept && !kept.reused &&
+      kept.radius===radius && Math.hypot(center[0]-kept.center[0],center[1]-kept.center[1],center[2]-kept.center[2])<2 &&
+      dir[0]*kept.dir[0]+dir[1]*kept.dir[1]+dir[2]*kept.dir[2]>.999999
+    if(reuse){shadowMatrix=kept.matrix;kept.reused=true}
+    else this.keptShadow={matrix:shadowMatrix,center,dir,radius,reused:false}
     this.bindTexture(0,this.atlas,true)
     this.bindTexture(1,this.skyTexture)
     this.bindTexture(2,this.decal)
@@ -507,19 +516,21 @@ export class Renderer {
     this.bindTexture(4,null)
     this.bindTexture(5,null)
     if(!camera.room)this.captureSurroundings(items,camera,car,time,hour,light)
-    g.bindFramebuffer(g.FRAMEBUFFER,this.shadows)
-    g.viewport(0,0,size,size)
     g.enable(g.DEPTH_TEST)
     g.depthFunc(g.LEQUAL)
-    g.clear(g.DEPTH_BUFFER_BIT)
-    g.enable(g.POLYGON_OFFSET_FILL)
-    g.polygonOffset(1.35,2.1)
-    this.depth.use()
-    this.depth.mat('uMatrix',shadowMatrix)
-    this.depth.vec4('uTime',time,light.warm,light.night,0)
-    this.depth.int('uTexture',0)
-    this.draw(items,this.depth,frustum(shadowMatrix),true)
-    g.disable(g.POLYGON_OFFSET_FILL)
+    if(!reuse){
+      g.bindFramebuffer(g.FRAMEBUFFER,this.shadows)
+      g.viewport(0,0,size,size)
+      g.clear(g.DEPTH_BUFFER_BIT)
+      g.enable(g.POLYGON_OFFSET_FILL)
+      g.polygonOffset(1.35,2.1)
+      this.depth.use()
+      this.depth.mat('uMatrix',shadowMatrix)
+      this.depth.vec4('uTime',time,light.warm,light.night,0)
+      this.depth.int('uTexture',0)
+      this.draw(items,this.depth,frustum(shadowMatrix),true)
+      g.disable(g.POLYGON_OFFSET_FILL)
+    }
 
     g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
     g.viewport(0,0,w,h)

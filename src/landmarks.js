@@ -334,7 +334,12 @@ export function* addLandmarks(world){
   // Order matters. Later construction checks the plots, entrances and
   // obstacles already reserved by earlier buildings.
   function* group(...builders){
-    for(const build of builders){build(world);yield}
+    for(const build of builders){
+      // A large site can be a generator that yields between its parts.
+      const parts=build(world)
+      if(typeof parts?.next==='function')yield* parts
+      yield
+    }
   }
   const local=world.city.map.source==='local'
   yield* group(supermarket,residences,schools,nueva,rafael,urbanAvenue,youthStadium,
