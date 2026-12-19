@@ -498,6 +498,10 @@ function settings(){
   }
   window.addEventListener('resize',resize)
   window.addEventListener('pagehide',keepGame)
+  // A pad that runs out of battery mid-drive must not leave the car rolling.
+  window.addEventListener('gamepaddisconnected',()=>{
+    if(input.padMode && sim && !busy && !panel){show('pause');hud.device('keys');input.padMode=false}
+  })
   setInterval(keepGame,12000)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)keepGame()
