@@ -35,6 +35,8 @@ const visiting=!!entry || ['amigo','pista','buscar','garaje','vuelo'].some(key=>
 let resumed=false,savedGame=''
 function keepGame(){
   if(!sim || busy || visiting)return
+  // With the day and night cycle on, the clock goes on from where it stopped.
+  if(prefs.cycle && Number.isFinite(sim.hour) && Math.abs(sim.hour-prefs.hour)>1/60){prefs.hour=sim.hour;save()}
   const state=snapshot(sim)
   const text=state && JSON.stringify(state)
   if(text && text!==savedGame){savedGame=text;saveSetting(gameKeyFor(sim.city.map),state)}
