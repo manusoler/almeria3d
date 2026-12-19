@@ -12,7 +12,7 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { gameKey, snapshot, restorable } from './partida.js'
+import { gameKey, gameKeyFor, snapshot, restorable } from './partida.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
@@ -37,7 +37,7 @@ function keepGame(){
   if(!sim || busy || visiting)return
   const state=snapshot(sim)
   const text=state && JSON.stringify(state)
-  if(text && text!==savedGame){savedGame=text;saveSetting(gameKey,state)}
+  if(text && text!==savedGame){savedGame=text;saveSetting(gameKeyFor(sim.city.map),state)}
 }
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!finishes[prefs.color])prefs.color=0
@@ -196,7 +196,7 @@ async function chooseCity(data) {
   }
   else if(!sim && !visiting && !options.has('inicio')){
     // Continue where the last visit ended, on the same map.
-    const saved=restorable(readSetting(gameKey,null),data,prefs.color)
+    const saved=restorable(readSetting(gameKeyFor(data),null),data,prefs.color)||restorable(readSetting(gameKey,null),data,prefs.color)
     if(saved){
       game.announce=()=>{}
       game.resumeFrom(saved)

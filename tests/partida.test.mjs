@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { snapshot, restorable } from '../src/partida.js'
+import { snapshot, restorable, gameKeyFor } from '../src/partida.js'
 
 const map={source:'osm',date:'2026-12-17',roads:new Array(7)}
 const game=extra=>({city:{map},drive:false,view:1,distanceDriven:1234.6,distanceWalked:80.2,distanceScooted:0,
@@ -67,4 +67,10 @@ test('el destino del GPS se conserva', () => {
   assert.equal(restorable({...saved,gps:{tour:2,stop:99}},map).tour,null)
   assert.equal(restorable({...saved,gps:{name:'x',p:[1,'a']}},map).goal,null)
   assert.equal(restorable({...saved,gps:'x'},map).goal,null)
+})
+
+test('cada cartografía guarda su propia partida', () => {
+  assert.equal(gameKeyFor({source:'osm'}),'almeria.partida.v1.osm')
+  assert.notEqual(gameKeyFor({source:'local'}),gameKeyFor({source:'osm'}))
+  assert.equal(gameKeyFor({}),'almeria.partida.v1.mapa')
 })

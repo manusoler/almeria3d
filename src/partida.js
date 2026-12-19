@@ -7,6 +7,9 @@ import { places } from './almeria.js'
 import { tours } from './tours.js'
 
 export const gameKey='almeria.partida.v1'
+// Each cartography keeps its own game, so a visit to the approximate plan
+// leaves the one on the real map alone.
+export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
 
