@@ -777,6 +777,11 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
 @media (max-width:490px) and (max-height:645px) {
   #friendTalk,#friendTalk.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
 }
+#touchHelp {display:none}
+@media (hover:none) and (pointer:coarse) {
+  .options kbd,#controls {display:none}
+  #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
+}
 </style>
 <link rel="preload" as="fetch" href="recursos/ciudad-d7751c69659c46.bin" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="recursos/relieve-63481671296a70.bin" crossorigin="anonymous">
@@ -1069,6 +1074,7 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
           <p>Con <b>Y</b> junto a la fila de taxis te pones al volante. Pulsa <b>Y</b> con el taxi detenido para recoger o dejar pasajeros.</p>
           <p>También puedes usar las flechas o un mando. En pantalla táctil, arrastra para girar la cámara y usa la palanca para moverte.</p>
         </details>
+        <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
     <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
@@ -1103,8 +1109,8 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-bb608b9cc1194b.js"></script>
-<script id="game-code" src="recursos/juego-933d184fd9b84a.js"></script>
+  <script src="recursos/datos-f3c11293e5e190.js"></script>
+<script id="game-code" src="recursos/juego-8128d0b18d656c.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
