@@ -250,10 +250,21 @@ function show(name,place=null) {
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
     const friends=new Set(sim.friends.list.map(e=>e.friend).filter(Boolean))
-    const rows=[['Lugares',sim.found.size,places.length],['Vías con nombre',sim.visited.size,sim.city.net.streets.length],
-      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size]].filter(row=>row[2]>0)
-    byId('progressBars').replaceChildren(...rows.map(([name,done,total])=>{
-      const row=document.createElement('div'),label=document.createElement('span'),count=document.createElement('b'),bar=document.createElement('i')
+    // Each row opens the map on the list that shows what is left to do.
+    const rows=[['Lugares',sim.found.size,places.length,'places','pending'],['Vías con nombre',sim.visited.size,sim.city.net.streets.length,'new'],
+      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size,'places','friends']].filter(row=>row[2]>0)
+    byId('progressBars').replaceChildren(...rows.map(([name,done,total,tab,order])=>{
+      const row=document.createElement('button'),label=document.createElement('span'),count=document.createElement('b'),bar=document.createElement('i')
+      row.title='Ver en el mapa'
+      row.onclick=()=>{
+        show('map')
+        document.querySelector('#mapTabs [data-tab="'+tab+'"]')?.click()
+        const list=byId('placeOrder')
+        if(order && [...list.options].some(option=>option.value===order) && list.value!==order){
+          list.value=order
+          list.dispatchEvent(new Event('change',{bubbles:true}))
+        }
+      }
       label.textContent=name;count.textContent=done+' de '+total
       bar.style.setProperty('--done',Math.min(1,done/total))
       row.append(label,count,bar)
