@@ -82,6 +82,7 @@ body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 }
 #turnLeft,#turnRight {position:absolute;top:21%;color:#70edb0;font-size:calc(var(--meter)*.11);line-height:1;text-shadow:0 0 9px #27ce68}
 #turnLeft {left:32%}
+#turnLeft.off,#turnRight.off {color:#c3ccd2;opacity:.5;text-shadow:none}
 #turnRight {right:32%}
 body.cockpit #turnLeft,body.cockpit #turnRight {position:static;font-size:17px}
 body.cockpit #turnLeft {order:-1}
@@ -798,5 +799,10 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}
   .prefs label.touchOnly,.prefs label.padOnly {display:flex}
+  #turnLeft,#turnRight {pointer-events:auto;padding:9px;margin:-9px;font-size:calc(var(--meter)*.17);top:31%}
+  #turnLeft {left:13%}
+  #turnRight {right:13%}
+  #turnLeft.off,#turnRight.off {opacity:.8}
+  body.cockpit #turnLeft,body.cockpit #turnRight {font-size:22px}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }

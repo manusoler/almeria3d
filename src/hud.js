@@ -257,8 +257,13 @@ export class Hud {
     }
     const flash=sim.drive && (sim.time*1.41)%1<=.52
     const indicator=car.signal||car.indicated
-    byId('turnLeft').hidden=!flash || !(car.hazards || indicator<0)
-    byId('turnRight').hidden=!flash || !(car.hazards || indicator>0)
+    // On a touch screen the two arrows stay in view, dimmed, as the switches.
+    const manual=!!this.touch?.matches && !!sim.drive
+    for(const [id,side] of [['turnLeft',-1],['turnRight',1]]){
+      const lit=flash && (car.hazards || indicator*side>0),el=byId(id)
+      el.hidden=!lit && !manual
+      el.classList.toggle('off',!lit)
+    }
     if (this.slow<=0 || force) {
       this.slow=.15
       const {area,name}=sim.location
