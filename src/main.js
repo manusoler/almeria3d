@@ -39,7 +39,7 @@ function keepGame(){
   const text=state && JSON.stringify(state)
   if(text && text!==savedGame){savedGame=text;saveSetting(gameKey,state)}
 }
-const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,color:0,found:[],...readSetting(settingsKey,{})}
+const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
 if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
@@ -152,6 +152,7 @@ async function chooseCity(data) {
   traffic.enabled=prefs.traffic;traffic.quality=software?0:renderer.quality
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
     sound.effect(name,value)
+    input.rumble(name,value)
     if(name==='meet'){
       prefs.met=[...game.friends.met];save()
     }
@@ -416,8 +417,9 @@ function action(name,direct=false){
 
 function settings(){
   input.stickDrive=prefs.stickDrive
+  input.vibration=prefs.vibration
   hud.audio(prefs.sound)
-  for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones','stickDrive']){
+  for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones','stickDrive','vibration']){
     const el=byId(key)
     el.checked=prefs[key]
     el.onchange=()=>{
@@ -427,6 +429,7 @@ function settings(){
       else if(key==='busVoice'||key==='gpsVoice')sound.voice[key]=el.checked
       else if(key==='parkTones')sim.parkTones=el.checked
       else if(key==='stickDrive')input.stickDrive=el.checked
+      else if(key==='vibration')input.vibration=el.checked
       else {
         if(sim.passenger)sim.recover()
         sim.traffic.enabled=el.checked;sim.traffic.reset(sim.player)

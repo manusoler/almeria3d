@@ -14,6 +14,18 @@ export const firstPad=pads=>{
 }
 const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
+// How hard and how long the pad shakes for a game event, or null.
+export function rumbleFor(name,value){
+  if(name==='bump'){
+    const speed=Math.abs(typeof value==='number'?value:value?.speed)||3
+    const strong=Math.min(1,.25+speed*.06)
+    return {strong,weak:Math.min(1,strong*.7),ms:Math.round(110+strong*170)}
+  }
+  // An ordinary jump lands softly. Only a drop from a height is felt.
+  if(name==='land')return (+value||0)>1.1?{strong:Math.min(.6,value*.4),weak:.3,ms:90}:null
+  if(name==='arrived' || name==='discover')return {strong:0,weak:.45,ms:140}
+  return null
+}
 export class Input {
   constructor({act,look,unlock,active,drive,menu,device}) {
     this.keys=new Set()
@@ -27,6 +39,7 @@ export class Input {
     this.usePad=()=>{if(!this.padMode){this.padMode=true;device?.('pad')}}
     // Touch option: the lever also accelerates and brakes while driving.
     this.stickDrive=false
+    this.vibration=true
     this.gesture=null
     document.addEventListener('keydown',e=>{
       if (e.ctrlKey || e.metaKey || e.altKey || !controls.has(e.code)) return
@@ -88,6 +101,16 @@ export class Input {
     joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);joy.addEventListener('lostpointercapture',stop)
     this.stopJoystick=stop
     window.addEventListener('blur',()=>this.clear())
+  }
+  // Shake the pad in use. Nothing happens with keys, touch or a pad without motors.
+  rumble(name,value){
+    if(!this.vibration || !this.padMode)return
+    const effect=rumbleFor(name,value)
+    if(!effect)return
+    try {
+      firstPad(navigator.getGamepads?.())?.vibrationActuator?.playEffect('dual-rumble',
+        {duration:effect.ms,strongMagnitude:effect.strong,weakMagnitude:effect.weak})?.catch?.(()=>{})
+    }catch{}
   }
   clear(){
     this.keys.clear();this.gesture=null;this.stopJoystick()

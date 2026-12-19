@@ -38,3 +38,16 @@ test('cada ayuda de teclado tiene su botón de mando', async () => {
   assert.ok(keys.every(k=>!('pad' in k.dataset)))
   for(const name of ['F','R','V','M','G','B','Y','U','L','Espacio','Esc'])assert.ok(padGlyphs[name],name)
 })
+
+test('el mando vibra más cuanto más fuerte es el golpe', async () => {
+  const { rumbleFor }=await import('../src/input.js')
+  const soft=rumbleFor('bump',2),hard=rumbleFor('bump',20)
+  assert.ok(soft.strong<hard.strong && hard.strong<=1 && hard.weak<=1)
+  assert.ok(soft.ms<hard.ms && hard.ms<=300)
+  assert.ok(rumbleFor('bump',{speed:-8}).strong>soft.strong)
+  assert.ok(rumbleFor('bump',{}).strong>0)
+  assert.equal(rumbleFor('land',.9),null)
+  assert.ok(rumbleFor('land',1.4).strong>0)
+  assert.equal(rumbleFor('arrived').strong,0)
+  assert.equal(rumbleFor('door'),null)
+})
