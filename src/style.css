@@ -799,6 +799,9 @@ body.padInput .prefs label.padOnly {display:flex}
 body.padInput kbd[data-pad] {font-size:0;border-radius:12px}
 body.padInput kbd[data-pad]::after {content:attr(data-pad);font-size:12px}
 body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .options kbd {display:none}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {animation:none !important;transition:none !important}
+}
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}

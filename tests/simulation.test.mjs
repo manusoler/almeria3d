@@ -1417,3 +1417,19 @@ test('Los intermitentes se apagan al enderezar el coche, las luces de emergencia
   sim.indicate(0)
   assert.equal(sim.car.hazards,false)
 })
+
+test('con movimiento reducido la cámara no se sacude ni se balancea', () => {
+  const s=new Simulation(city)
+  s.travel(1463,1611,false)
+  s.view=2
+  s.impact=.5;s.time=.013
+  Object.assign(s.walker,{phase:1.3,gait:1})
+  const moving=s.viewpoint(.016,1.6)
+  s.calm=true
+  s.impact=.5;s.time=.013
+  const calm=s.viewpoint(.016,1.6)
+  s.impact=0;s.walker.gait=0
+  const still=s.viewpoint(.016,1.6)
+  assert.ok(Math.abs(calm.eye[1]-still.eye[1])<1e-6)
+  assert.ok(Math.abs(moving.eye[1]-still.eye[1])>1e-4)
+})

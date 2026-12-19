@@ -106,6 +106,8 @@ export class Simulation {
     this.distanceWalked=this.distanceScooted=0
     this.distanceDriven=0
     this.found=new Set()
+    // Set when the system asks for less motion: no camera shake or head bob.
+    this.calm=false
     // Guided routes followed to their last stop.
     this.toursDone=new Set()
     this.visited=new Set()
@@ -981,7 +983,7 @@ export class Simulation {
     c.gaze=first?damp(c.gaze||0,gaze,9.3,dt):0
     const yaw=c.yaw+(this.lookBack?Math.PI:0)+c.gaze*.59
     const speed=Math.abs(p.speed)
-    const shake=this.impact*Math.sin(this.time*122)*.053
+    const shake=this.calm?0:this.impact*Math.sin(this.time*122)*.053
     let pitch=c.pitch+shake
     const slope=drive?this.car.pitch:(this.scooter?.pitch||0)*.62
     pitch-=slope*.72
@@ -1003,7 +1005,7 @@ export class Simulation {
       const eye=drive?point(bodyFrame(p),[(taxi?-.382:-.366)*(1-back),
         (taxi?1.224+(model?.lift||0):1.175)+.056*back,(taxi?.15:.236)+.328*back]):null
       const [x,z]=drive?[eye[0],eye[2]]:at(p)
-      const bob=drive?0:-Math.cos(p.phase*2-1.752*(p.motion?.run||0))*.025*p.gait-.097*(p.motion?.land||0)
+      const bob=drive || this.calm?0:-Math.cos(p.phase*2-1.752*(p.motion?.run||0))*.025*p.gait-.097*(p.motion?.land||0)
       const y=drive?eye[1]:p.y+1.647+bob
       pitch=clamp(pitch-(taxi?.034:drive?.126:.12)+c.gaze*(taxi?.259:.304),-.82,.89)
       return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:drive?1.09:1.17,inside:true,yaw}
