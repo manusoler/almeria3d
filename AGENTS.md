@@ -13,6 +13,8 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 
 - Una unidad equivale a un metro. Los tiempos se expresan en segundos, las velocidades en m/s y los ángulos en radianes. X apunta al este, Y hacia arriba y Z al sur. El frente local es −Z. El giro positivo lleva del norte al este. Usa las funciones y matrices por columnas de `src/math.js`.
 - `src/simulation.js` coordina los modos de juego. El movimiento del jugador usa pasos de hasta 1/120 s. Avanza la física con el tiempo de simulación. El dibujo puede repetirse para distintas cámaras sin avanzar la partida.
+- La carga se reparte en etapas. `City.prepare`, `World.prepare` y los constructores largos son generadores que ceden el hilo entre tramos. Al añadir trabajo de arranque, intercala `yield` para no bloquear más de unos 50 ms y conserva el orden de construcción.
+- `src/input.js` traduce teclado, mando y pantalla táctil a las mismas acciones. `src/choices.js` decide cuándo la tecla de interacción abre una lista de opciones, `src/pad-menu.js` mueve el foco de los paneles con el mando y `src/partida.js` guarda y recupera la posición entre visitas.
 - `src/people.js`, `src/marcha.js` y `src/transfer.js` comparten las articulaciones de personajes. `src/body-spec.js` reúne las medidas de los coches. Reutiliza las mismas dimensiones para dibujar, colocar y mover cada modelo.
 - `src/mesh.js` define los materiales y el formato de vértice. Al cambiarlos revisa `src/render.js`, `src/shaders.js` y `src/software.js`. Reutiliza mallas y comprueba sombras, espejos y niveles de detalle. Si un shader mueve vértices, ten en cuenta los límites de visibilidad de `src/frustum.js`.
 

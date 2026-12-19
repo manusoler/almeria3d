@@ -1,4 +1,5 @@
 import { clamp, len2 } from './math.js'
+import { PadMenu } from './pad-menu.js'
 const actions={KeyO:'air',KeyI:'garage',KeyU:'assist',KeyY:'service',KeyZ:'leftSignal',KeyX:'rightSignal',KeyJ:'hazards',Comma:'leftSignal',Period:'rightSignal',KeyG:'scooter',KeyF:'enter',KeyE:'enter',KeyV:'view',KeyC:'view',KeyR:'reset',KeyM:'map',
   Escape:'pause',KeyP:'pause',KeyH:'hud',KeyN:'sound',KeyK:'photo',KeyB:'horn',KeyT:'time',KeyL:'lights',Space:'jump'}
 const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
@@ -6,7 +7,7 @@ const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','Ar
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
-  [12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
+  [11,'lights'],[12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
 export const firstPad=pads=>{
   const live=[...(pads||[])].filter(p=>p?.connected)
   return live.find(p=>p.mapping==='standard')||live[0]
@@ -14,14 +15,22 @@ export const firstPad=pads=>{
 const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 export class Input {
-  constructor({act,look,unlock,active,drive}) {
+  constructor({act,look,unlock,active,drive,menu,device}) {
     this.keys=new Set()
     this.stick=[0,0]
     this.padState=[]
     this.act=act;this.active=active;this.drive=drive
+    this.menu=menu;this.padMenu=new PadMenu()
+    // Tells the interface which hints to show: pad buttons or keys.
+    this.padMode=false
+    const keys=()=>{if(this.padMode){this.padMode=false;device?.('keys')}}
+    this.usePad=()=>{if(!this.padMode){this.padMode=true;device?.('pad')}}
+    // Touch option: the lever also accelerates and brakes while driving.
+    this.stickDrive=false
     this.gesture=null
     document.addEventListener('keydown',e=>{
       if (e.ctrlKey || e.metaKey || e.altKey || !controls.has(e.code)) return
+      keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
       if(e.code==='Space' && e.target.matches('button') && !active())return
       if(!active() && !['Escape','KeyM','KeyP','KeyO'].includes(e.code))return
@@ -32,8 +41,12 @@ export class Input {
       if(actions[e.code])act(actions[e.code])
     })
     document.addEventListener('keyup',e=>this.keys.delete(e.code))
-    document.addEventListener('pointerdown',e=>{if(e.isTrusted)unlock()},{passive:true})
-    for(const btn of document.querySelectorAll('[data-action]'))btn.onclick=()=>act(btn.dataset.action)
+    document.addEventListener('pointerdown',e=>{
+      if(e.isTrusted)unlock()
+      document.body.classList.remove('padNav')
+      keys()
+    },{passive:true})
+    for(const btn of document.querySelectorAll('[data-action]'))btn.onclick=()=>act(btn.dataset.action,true)
     for(const scene of document.querySelectorAll('#scene,#planB')){
       scene.addEventListener('pointerdown',e=>{
         if(!active())return
@@ -85,7 +98,22 @@ export class Input {
     let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
     let pad
     try {pad=firstPad(navigator.getGamepads?.())}catch{}
-    if (pad) {
+    // Only the four stick axes count: other layouts rest a trigger at −1.
+    if(pad && (pad.buttons.some(b=>b?.pressed) || pad.mapping==='standard' && pad.axes.slice(0,4).some(v=>Math.abs(v)>.5)))this.usePad()
+    const root=pad && this.menu?.()
+    if(root){
+      // An open panel takes the pad: move the focus, A activates, B closes.
+      const press=i=>!!pad.buttons[i]?.pressed
+      this.padMenu.move(pad,root)
+      for(const [i,name] of [[0,''],[1,'pause'],[8,'map'],[9,'pause']]){
+        if(press(i) && !this.padState[i]){
+          if(name)this.act(name)
+          else this.padMenu.press(root)
+        }
+      }
+      for(const [i] of padActions)this.padState[i]=press(i)
+    }else if (pad) {
+      this.padMenu.reset()
       const press=i=>!!pad.buttons[i]?.pressed
       x=dead(pad.axes[0]||0)
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
@@ -100,7 +128,7 @@ export class Input {
     const arrows=axis(down('ArrowRight'),down('ArrowLeft'))
     return {
       right:clamp(x+axis(down('KeyD'),down('KeyA'))+dead(sx)+(drive?arrows:0),-1,1),
-      forward:clamp(y+axis(down('KeyW')||down('ArrowUp'),down('KeyS')||down('ArrowDown'))-(drive?0:dead(sy)),-1,1),
+      forward:clamp(y+axis(down('KeyW')||down('ArrowUp'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
       turn:drive?0:arrows, lookX:rx, lookY:ry,
       brake:brake||down('Space'), run:sprint||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
       back:back||down('KeyQ')

@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { stopChoices, choiceTitle, touchNotice } from '../src/choices.js'
+
+const walker=boarding=>({car:{},boarding})
+
+test('una parada con varias opciones las ofrece en una lista', () => {
+  const stop={name:'Carrefour'},departure={line:3}
+  const list=stopChoices(walker({stop,departure,label:'Subir · L3',index:0,count:2}))
+  assert.deepEqual(list.map(o=>o.id),['board','drive','line'])
+  assert.deepEqual(list.map(o=>o.key),['F','Y','B'])
+  assert.equal(list[0].label,'Subir · L3')
+  assert.equal(list[2].label,'Otra línea · 1 de 2')
+  assert.equal(choiceTitle(walker({stop,departure})),'Parada · Carrefour')
+})
+
+test('la fila de taxis ofrece viajar o conducir', () => {
+  const sim=walker({taxi:{},label:'Taxi · Elegir destino'})
+  assert.deepEqual(stopChoices(sim).map(o=>o.id),['board','drive'])
+  assert.equal(choiceTitle(sim),'Parada de taxis')
+})
+
+test('a pie y lejos de todo ofrece coche, patinete y mapa', () => {
+  const sim={...walker(null),toCar:1240,walker:{}}
+  assert.deepEqual(stopChoices(sim).map(o=>o.key),['R','G','M'])
+  assert.equal(stopChoices(sim)[0].label,'Traer el coche · Está a 1,2 km')
+  assert.equal(choiceTitle(sim),'A pie')
+  for(const near of ['nearCar','canBoard','canLeaveDeck','nearbyRide'])assert.deepEqual(stopChoices({...sim,[near]:true}),[])
+  assert.deepEqual(stopChoices({...sim,walker:{onDeck:true}}),[])
+})
+
+test('sin alternativas la tecla actúa directamente', () => {
+  assert.deepEqual(stopChoices(walker({stop:{},label:'Subir · L3',index:0,count:1})),[])
+  const offer={stop:{},departure:{line:3},label:'Subir · L3',index:0,count:2}
+  assert.deepEqual(stopChoices({...walker(offer),drive:true}),[])
+  assert.deepEqual(stopChoices({drive:true,car:{bus:true,line:3,speed:6,work:{path:{}}}}),[])
+  assert.deepEqual(stopChoices({...walker(offer),doorway:{label:'Tienda'}}),[])
+  assert.deepEqual(stopChoices({...walker(offer),car:{bus:true},nearCar:true}),[])
+})
+
+test('los avisos en táctil omiten las teclas', () => {
+  assert.equal(touchNotice('Patinete eléctrico · B timbre · F bajar'),'Patinete eléctrico')
+  assert.equal(touchNotice('Coche a 13 m · R para recuperarlo'),'Coche a 13 m')
+  assert.equal(touchNotice('Fin del carril bici · Gira o pulsa U para continuar'),'Fin del carril bici')
+  assert.equal(touchNotice('Maniobra con A y D · R para volver a la parada'),'Maniobra con A y D')
+  assert.equal(touchNotice('Noria · V para cambiar de vista · F para bajar'),'Noria')
+  // Sin teclas no cambia nada, tampoco con líneas, números o siglas.
+  for(const text of ['Carrefour Almería · 1 de 79','Siguiente parada · Parque del Generalife','L3 · Torrecárdenas','Coche aparcado a 13 m','Garajes D y E · Calle Manuel Azaña'])
+    assert.equal(touchNotice(text),text)
+})
+
+test('al volante de un Surbus o un taxi parado reúne las teclas de servicio', () => {
+  const bus={drive:true,serviceHint:'Abrir puertas',car:{bus:true,line:3,speed:0,work:{path:{},assist:true}}}
+  assert.deepEqual(stopChoices(bus).map(o=>o.key),['F','Y','U','R'])
+  assert.equal(stopChoices(bus)[2].label,'Pasar a dirección manual')
+  assert.equal(choiceTitle(bus),'Surbus · L3')
+  const taxi={drive:true,serviceHint:null,car:{speed:0,work:{kind:'taxi'}}}
+  assert.deepEqual(stopChoices(taxi).map(o=>o.id),['board','recover'])
+  assert.equal(choiceTitle(taxi),'Taxi')
+  assert.deepEqual(stopChoices({...taxi,car:{speed:0,work:{kind:'taxi',exchange:true}}}),[])
+})

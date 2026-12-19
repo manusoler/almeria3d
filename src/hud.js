@@ -4,6 +4,8 @@ import { asDistance, at } from './simulation.js'
 import { nextTurn } from './network.js'
 import { trialTime } from './cronometro.js'
 import { destination } from './almeria.js'
+import { touchNotice } from './choices.js'
+import { labelKeys } from './pad-menu.js'
 
 export const byId=id=>document.getElementById(id)
 export function formatTime(t){
@@ -77,6 +79,7 @@ function controls(key,title,action){
 
 export class Hud {
   constructor(act) {
+    this.touch=globalThis.matchMedia?.('(hover:none) and (pointer:coarse)')
     for(const el of document.querySelectorAll('[data-icon]'))htmlIcon(el,el.dataset.icon)
     this.last=''
     this.elapsed=0
@@ -98,10 +101,22 @@ export class Hud {
     byId('screen').onclick=()=>act('fullscreen')
   }
   audio(enabled){htmlIcon(byId('audio'),enabled?'sound':'mute')}
+  // Show pad buttons in place of keys while a gamepad is the active device.
+  device(kind){
+    const pad=kind==='pad'
+    if(pad===!!this.pad)return
+    this.pad=pad
+    document.body.classList.toggle('padInput',pad)
+    this.labels()
+  }
+  labels(){
+    labelKeys(byId('hud'),!!this.pad)
+    labelKeys(byId('choices'),!!this.pad)
+  }
   note(message,duration=2700) {
     clearTimeout(this.timer)
     const el=byId('toast')
-    write(el,message)
+    write(el,this.touch?.matches?touchNotice(message):message)
     el.hidden=false
     this.timer=setTimeout(()=>el.hidden=true,duration)
   }
@@ -264,8 +279,14 @@ export class Hud {
       byId('scooterTouch').hidden=!canUse
       const pickup=canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
       const light=byId('riderLight')
-      light.hidden=!scooter
-      if(scooter)light.setAttribute('aria-pressed',String(scooter.lights))
+      const lamp=scooter||(sim.drive?car:null)
+      light.hidden=!lamp
+      light.classList.toggle('car',!scooter)
+      if(lamp){
+        light.setAttribute('aria-pressed',String(!!lamp.lights))
+        const label=scooter?'Luz del patinete':'Faros'
+        if(light.title!==label+' (L)'){light.title=label+' (L)';light.setAttribute('aria-label',label)}
+      }
       const line=byId('otherLine')
       line.hidden=!(offer?.count>1 || offer?.taxi)
       if(!line.hidden){
@@ -302,11 +323,12 @@ export class Hud {
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':'walk')
       const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
       const hint=passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':controls('WASD',walking?'Caminar':'Conducir','info'))+
-        (walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?controls('R','Recuperar coche','reset'):controls('F',main,'enter'))+
+        (walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
         (canUse?controls('G','Patinete','scooter'):scooter?controls('B','Timbre','horn'):'')+
         controls('V','Cámara','view')+controls('M','Mapa','map')
       if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint}
       byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
+      if(this.pad)this.labels()
       const nav=byId('navigation')
       nav.hidden=!sim.goal || !!sim.room || !!sim.ride || !!passenger
       if(sim.goal && !sim.room && !sim.ride && !passenger){

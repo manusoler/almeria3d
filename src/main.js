@@ -11,6 +11,8 @@ import { loadSurfaces, startShaders, Renderer } from './render.js'
 import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
+import { stopChoices, choiceTitle } from './choices.js'
+import { gameKey, snapshot, restorable } from './partida.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
@@ -27,7 +29,17 @@ import { tip } from './search.js'
 
 const options=new URLSearchParams(location.search)
 const entry=galleryEntry(options)
-const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,color:0,found:[],...readSetting(settingsKey,{})}
+// A link to a place, a friend or an address starts there and leaves the
+// saved game alone. «?inicio» starts again at Carrefour.
+const visiting=!!entry || ['amigo','pista','buscar','garaje','vuelo'].some(key=>options.has(key))
+let resumed=false,savedGame=''
+function keepGame(){
+  if(!sim || busy || visiting)return
+  const state=snapshot(sim)
+  const text=state && JSON.stringify(state)
+  if(text && text!==savedGame){savedGame=text;saveSetting(gameKey,state)}
+}
+const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,color:0,found:[],...readSetting(settingsKey,{})}
 if(!finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
 if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
@@ -38,13 +50,28 @@ const save=()=>saveSetting(settingsKey,prefs)
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
 const pace=new FramePacer()
+// Registered before the game keys, so the press that opens the list of
+// choices is not also read as its first answer.
+document.addEventListener('keydown',e=>{
+  if(panel!=='choices' || e.ctrlKey || e.metaKey || e.altKey || e.repeat)return
+  const items=[...byId('choiceList').children],at=items.indexOf(document.activeElement)
+  const step={KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[e.code]
+  const shortcut=e.code==='KeyF' || e.code==='KeyE'?items[Math.max(0,at)]:items.find(b=>'Key'+b.dataset.key===e.code)
+  if(step)items[(Math.max(0,at)+step+items.length)%items.length].focus()
+  else if(shortcut)shortcut.click()
+  else return
+  // The entry has handled its own key: the game must not read it again.
+  e.preventDefault();e.stopImmediatePropagation()
+})
+byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter)})
+  active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
+  menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind)})
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
 let lastTime=0,autoQ=autoLevel(),slow=0,frames=0,elapsed=0,scale=1
-let pending=null,controller=null,mapNotice='',changed=false
+let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
 let originalMap=null,activeKey=prefKey
 function rememberMap(map){
   const key=activeKey
@@ -102,13 +129,13 @@ function adaptive(dt) {
 
 // Share the deterministic construction sequence with the CLI and tests.
 // Yield at natural boundaries so painting and input can run during load.
+const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
 async function prepare(stages){
   let start=performance.now()
   for(const progress of stages){
     if(progress)loading(...progress)
     if(performance.now()-start<14)continue
-    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
-    else await new Promise(resolve=>setTimeout(resolve,0))
+    await pause()
     start=performance.now()
   }
 }
@@ -118,7 +145,9 @@ async function chooseCity(data) {
   const city=new City(),next=new World()
   await prepare(city.prepare(data))
   await prepare(next.prepare(city,renderer))
+  await pause()
   const traffic=new Traffic(city)
+  await pause()
   const streetKey='almeria.vias.'+data.source
   traffic.enabled=prefs.traffic;traffic.quality=software?0:renderer.quality
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
@@ -139,6 +168,7 @@ async function chooseCity(data) {
   const friends=game.friends
   if(Array.isArray(prefs.met))for(const id of prefs.met)if(friends.list.some(e=>e.friend===id))friends.met.add(id)
   game.parkTones=prefs.parkTones
+  game.skipBudget=11
   game.hour=sim?.hour??prefs.hour
   game.cycle=prefs.cycle
   game.found=new Set(prefs.found.filter(i=>places[i]))
@@ -163,7 +193,20 @@ async function chooseCity(data) {
     const dest=friends.lookup(query)||game.sports.lookup(query)||addressEntry(city,query,[game.player.x,game.player.z])
     if(dest)game.visit(dest,options.has('coche'))
   }
+  else if(!sim && !visiting && !options.has('inicio')){
+    // Continue where the last visit ended, on the same map.
+    const saved=restorable(readSetting(gameKey,null),data,prefs.color)
+    if(saved){
+      game.announce=()=>{}
+      game.resumeFrom(saved)
+      game.announce=message=>hud.note(message)
+      const {x,z}=saved.player
+      resumed=Math.hypot(game.player.x-x,game.player.z-z)<60
+    }
+  }
+  await pause()
   const plan=new Atlas(city)
+  await pause()
   if(aerialImages && (!data.aerial || data.aerial===aerialTiles)) {
     data.aerial=aerialTiles
     plan.aerial=aerialImages
@@ -194,7 +237,7 @@ function show(name,place=null) {
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  for(const key of ['pause','map','dataPage','garage','air'])byId(key).hidden=name!==key
+  for(const key of ['pause','map','dataPage','garage','air','choices'])byId(key).hidden=name!==key
   panel=name
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
@@ -203,7 +246,17 @@ function show(name,place=null) {
   if(name==='pause') {
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
-    write(byId('stats'),sim.found.size+' de '+places.length+' lugares · '+sim.visited.size+' de '+sim.city.net.streets.length+' vías con nombre · '+asDistance(sim.distanceDriven)+' en coche · '+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
+    const friends=new Set(sim.friends.list.map(e=>e.friend).filter(Boolean))
+    const rows=[['Lugares',sim.found.size,places.length],['Vías con nombre',sim.visited.size,sim.city.net.streets.length],
+      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size]].filter(row=>row[2]>0)
+    byId('progressBars').replaceChildren(...rows.map(([name,done,total])=>{
+      const row=document.createElement('div'),label=document.createElement('span'),count=document.createElement('b'),bar=document.createElement('i')
+      label.textContent=name;count.textContent=done+' de '+total
+      bar.style.setProperty('--done',Math.min(1,done/total))
+      row.append(label,count,bar)
+      return row
+    }))
+    write(byId('stats'),asDistance(sim.distanceDriven)+' en coche · '+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
   }
   if(name==='air'){
     air.open(sim,place)
@@ -234,7 +287,42 @@ function setSound(enable){
   hud.audio(enable)
   byId('sound').checked=enable
 }
-function action(name){
+// Several things to do at a stop: list them. Returns false when the
+// interaction key should act at once.
+function offerChoices(keep,direct=false){
+  const list=stopChoices(sim)
+  // An on-screen button at a stop already names what it does.
+  if(!list.length || direct && list[0].id==='board')return false
+  write(byId('choicesTitle'),choiceTitle(sim))
+  byId('choiceList').replaceChildren(...list.map(({id,key,label})=>{
+    const button=document.createElement('button'),mark=document.createElement('kbd'),text=document.createElement('span')
+    mark.textContent=key;text.textContent=label
+    button.append(mark,text)
+    button.dataset.key=key
+    button.onclick=()=>{
+      if(id==='line'){
+        sim.switchLine();changed=true
+        if(!offerChoices('B'))show('')
+        return
+      }
+      show('')
+      if(id==='drive')sim.serviceAction()
+      else if(id==='recover')sim.recover()
+      else if(id==='assist')sim.switchAssist()
+      else if(id==='scooter')sim.toggleScooter()
+      else if(id==='map')show('map')
+      else if(sim.interact()==='taxi')show('map')
+      changed=true;hud.update(0,true)
+    }
+    return button
+  }))
+  hud.labels()
+  if(panel!=='choices')show('choices')
+  const items=[...byId('choiceList').children]
+  ;(items.find(b=>b.dataset.key===keep)||items[0]).focus()
+  return true
+}
+function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
   if(panel==='air'){
@@ -255,11 +343,20 @@ function action(name){
       break
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
-    case 'reset':show('');sim.recover();changed=true;break
+    case 'reset':
+      // At speed a single press could be a slip: ask for a second one.
+      if(!panel && sim.drive && Math.abs(sim.car.speed)>4 && performance.now()-resetAsked>2600){
+        resetAsked=performance.now()
+        hud.note(sim.car.bus?'Pulsa de nuevo para volver a la última parada':'Pulsa de nuevo para recolocar el vehículo',2600)
+        break
+      }
+      resetAsked=0
+      show('');sim.recover();changed=true;break
     case 'photo':takingPhoto=dirty=true;break
     default:
       if(panel)return
       if(name==='enter'){
+        if(offerChoices('',direct))break
         if(sim.interact()==='taxi')show('map')
         changed=true;hud.update(0,true)
       }
@@ -294,8 +391,9 @@ function action(name){
 }
 
 function settings(){
+  input.stickDrive=prefs.stickDrive
   hud.audio(prefs.sound)
-  for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones']){
+  for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones','stickDrive']){
     const el=byId(key)
     el.checked=prefs[key]
     el.onchange=()=>{
@@ -304,6 +402,7 @@ function settings(){
       else if(key==='cycle')sim.cycle=el.checked
       else if(key==='busVoice'||key==='gpsVoice')sound.voice[key]=el.checked
       else if(key==='parkTones')sim.parkTones=el.checked
+      else if(key==='stickDrive')input.stickDrive=el.checked
       else {
         if(sim.passenger)sim.recover()
         sim.traffic.enabled=el.checked;sim.traffic.reset(sim.player)
@@ -344,7 +443,10 @@ function settings(){
     swatches.append(btn)
   }
   window.addEventListener('resize',resize)
+  window.addEventListener('pagehide',keepGame)
+  setInterval(keepGame,12000)
   document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)keepGame()
     if(document.hidden && !panel)show('pause')
     pace.reset();lastTime=0
   })
@@ -768,7 +870,13 @@ async function start(){
     renderer=new SoftwareRenderer(canvas,await resources(null),prefs.quality==='auto'?autoQ:Number(prefs.quality))
     resize()
   }
-  car=new PlayerCar(renderer);people=new People(renderer);trafficView=new TrafficView(renderer,people)
+  await pause()
+  car=new PlayerCar(renderer)
+  await pause()
+  people=new People(renderer,true)
+  await prepare(people.build())
+  trafficView=new TrafficView(renderer,people)
+  await pause()
   const [stored,relief]=await cache
   heights=relief
   // Keep the map a player explicitly chose for this copy. A second HTML
@@ -810,11 +918,20 @@ async function start(){
   settings();setupData()
   loading(81,entry?'Llegando a '+entry.name+'…':options.has('buscar')?'Localizando la dirección…':'Llegando a Carrefour…')
   await step()
-  draw(.1,140)
+  // Build the first blocks a few at a time so that the bar keeps moving.
+  const first=sim.viewpoint(.1,renderer.width/renderer.height)
+  // The same 140 ms of construction as a single first frame would get.
+  for(let spent=0;spent<112;spent+=28){
+    world.visible(first,28)
+    if(!world.pending)break
+    await pause()
+  }
+  draw(.1,28)
   loading(100,'Almería')
   await step()
   byId('loading').hidden=true;busy=false
   requestAnimationFrame(frame)
+  if(resumed)hud.note('Sigues donde lo dejaste · '+sim.location.name,3600)
   if(options.has('garaje')){
     show('garage')
     const style=options.get('garaje'),color=options.get('color')

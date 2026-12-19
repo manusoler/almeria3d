@@ -878,7 +878,12 @@ export class Simulation {
     if(this.passenger && keys.brake){
       const step={...keys,brake:false}
       const original=this.passenger.stop
-      for(let i=0;i<6 && this.passenger && this.passenger.stop===original;i++)this.update(dt,step)
+      // On a slow device the sixfold advance yields after its time budget.
+      const limit=this.skipBudget?performance.now()+this.skipBudget:Infinity
+      for(let i=0;i<6 && this.passenger && this.passenger.stop===original;i++){
+        this.update(dt,step)
+        if(i && performance.now()>limit)break
+      }
       return
     }
     const input={...noInput,...keys}
