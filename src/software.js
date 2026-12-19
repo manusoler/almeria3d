@@ -76,7 +76,8 @@ export class SoftwareRenderer {
     this.clouds=new Uint32Array(sky.buffer,sky.byteOffset,sky.byteLength/4)
     this.maps=[]
     for(let i=0;i<Math.min(14,surfaces.layers.length);i++)this.maps[i<9?i+1:i===13?M.purchena:i+30]=mips(surfaces.layers[i],surfaces.size)
-    for(let i=15;i<surfaces.layers.length;i++)this.maps[i===33?M.jersey:i>=30?i+81:i>=27?i+74:i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36]=mips(surfaces.layers[i],surfaces.size)
+    for(let i=15;i<surfaces.layers.length;i++)this.maps[i===34?M.youth:i===33?M.jersey:i>=30?i+81:i>=27?i+74:i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36]=mips(surfaces.layers[i],surfaces.size)
+    this.maps[M.print]=this.maps[M.youth]
     this.maps[M.showcase]=this.maps[M.retail]
     this.maps[M.scarf]=this.maps[M.leather]=this.maps[M.denim]=this.maps[M.jersey]
     this.maps[M.siding]=greyMap(128,(_,v)=>{
@@ -302,6 +303,8 @@ export class SoftwareRenderer {
     this.tint=obj.tint||white;this.mesh=mesh;this.ownCar=obj.ownCar
     this.far=this.aerial?Math.max(obj.far||this.profile.far,this.aerial+155):obj.far||this.profile.far
     this.model=m
+    const size2=m===id?1:m[0]*m[0]+m[1]*m[1]+m[2]*m[2]
+    this.normalScale=size2 && Math.abs(1-size2)>.00001?1/Math.sqrt(size2):1
     for(let j=0;j<4;j++){
       const k=j*4
       const x=m[k]-(j===3?eye[0]:0),y=m[k+1]-(j===3?eye[1]:0),z=m[k+2]-(j===3?eye[2]:0)
@@ -399,6 +402,7 @@ export class SoftwareRenderer {
     const i=a*28,j=b*28,k=c*28,mat=col[i+15]
     const x=(s[i+12]+s[j+12]+s[k+12])/381,y=(s[i+13]+s[j+13]+s[k+13])/381,z=(s[i+14]+s[j+14]+s[k+14])/381
     let nx=x*m[0]+y*m[4]+z*m[8],ny=x*m[1]+y*m[5]+z*m[9],nz=x*m[2]+y*m[6]+z*m[10]
+    if(this.normalScale!==1){nx*=this.normalScale;ny*=this.normalScale;nz*=this.normalScale}
     const d=nx*cam[0]+ny*cam[1]+nz*cam[2]
     if(d>.12 && Math.abs(ny)<.92){nx=-nx;ny=-ny;nz=-nz}
     const {night,sun,haze,ambient,direct}=light
@@ -409,7 +413,7 @@ export class SoftwareRenderer {
     const accent=mat===M.shade?0:(1-col[i+19]/255)*night
     let power=accent*.72,shine=0
     if(accent>0){r*=1+accent*.22;bl*=1-accent*.34}
-    if(mat>=M.portrait && mat<=M.skin){
+    if(mat>=M.portrait && mat<=M.skin || mat===M.youth){
       power+=.215-.15*night
       sunlight*=.76
     }

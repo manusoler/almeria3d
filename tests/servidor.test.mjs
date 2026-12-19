@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { inflateRawSync,crc32,gunzipSync,gzipSync } from 'node:zlib'
 import { forWeb } from '../tools/web.mjs'
 import { readWebData } from '../src/data.js'
+import { textures } from '../src/mesh.js'
 import { archive,webFiles } from '../tools/servidor.mjs'
 import { readFile } from 'node:fs/promises'
 
@@ -59,7 +60,9 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
       const original=JSON.parse(gunzipSync(await readFile(new URL('../assets/almeria.json.gz',import.meta.url))))
       if(original.aerial)map.aerial=JSON.parse(gunzipSync(resource('vista')))
       assert.ok(JSON.stringify(map)===JSON.stringify(original),'El plano completo es idéntico al de la versión portátil')
-      assert.equal([...files.keys()].filter(k=>k.startsWith('recursos/movil-')).length,34)
+      const images=[...files.keys()].filter(k=>k.endsWith('.webp'))
+        .map(k=>k.replace(/^recursos\/|-[a-f0-9]+\.webp$/g,''))
+      assert.deepEqual(images.sort(),['cielo',...textures,...textures.map(k=>'movil-'+k)].sort())
       assert.ok(html.includes('rel="preload" as="fetch"'))
     }
     assert.ok(html.includes('noindex'))

@@ -37,7 +37,7 @@ function front(m,id) {
     }
     faces.push(a,b,c)
   }
-  const mat=id===0?M.portrait:id<10?M.neighbor:M.friend
+  const mat=id===0?M.portrait:id<10?M.neighbor:id<14?M.friend:M.youth
   for(let i=0;i<coords.length;i++)m.vertex(coords[i],unit(normals[i]),0xffffff,mat,...uv[i])
   for(let i=0;i<faces.length;i+=3)m.index(faces[i],faces[i+1],faces[i+2])
   return {coords,normals:normals.map(unit),uv,mat}
@@ -129,13 +129,13 @@ function haircut(m,id,side,hair,far=false){
   const fringe=[1,7,12,13].includes(id),long=[3,6,8].includes(id),steep=id===2
   const wavy=[1,7,9,12,13].includes(id),crop=id===4
   const v=fringe?.007:long?.005:.001
-  const h=[.22,.232,.21,.219,.209,.231,.223,.223,.222,.232,.217,.217,.231,.23][id]
+  const h=[.22,.232,.21,.219,.209,.231,.223,.223,.222,.232,.217,.217,.231,.23,.222,.219][id]
   const wave=fringe?.0036:steep?.001:.0018
   const rng=random((id+1)*31319)
   const point=(a,t,d=0)=>{
     const sa=Math.sin(a),ca=Math.cos(a)
     const uf=.5*(ca+1)
-    const swept=id===0?-.75:id===10?.566:id===5?1.15:id===9?.95:wavy?.119:.258
+    const swept=id===0?-.75:id===10?.566:id===5?1.15:id===9?.95:id===14?.79:id===15?-.54:wavy?.119:.258
     const irregular=wave*(Math.sin(a*9+id+.86*t)+.602*Math.sin(a*17-4*t)+.397*Math.sin(a*43+t*11))
     const y0=ca>0?mix(.093,steep?.187:id===12?.145:fringe?.14:id===10?.161:id===11?.155:id===0?.166:.153,smooth(.03,.864,ca)):
       mix(.093,long?-.015:.013,smooth(.043,.677,-ca))
@@ -185,7 +185,7 @@ function haircut(m,id,side,hair,far=false){
   for(let i=0;i<locks;i++){
     const a=(i<locks*.68?(rng()-.5)*2.59:rng()*TAU)
     const start=rng()**2*.46,fly=(wavy?.009:.004)*rng()
-    const sweep=(id===0?-.517:id===10?.493:id===13?.238:long?.337:.051)+(rng()-.5)*(wavy?.99:.29)
+    const sweep=(id===0?-.517:id===10?.493:id===13?.238:id===14?.746:id===15?-.459:long?.337:.051)+(rng()-.5)*(wavy?.99:.29)
     const bangs=(fringe||id===11) && Math.cos(a)>.58
     const col=tint(hair,.882+rng()*.406),tip=bangs?(.002+(id===13?.018:.007)*rng()):rng()*.004
     const radius=.014+.052*rng()

@@ -1,6 +1,7 @@
 import { AirCamera, panoramas, airStart } from './panoramas.js'
 import { places } from './almeria.js'
 import { Traffic } from './traffic.js'
+import { Sports } from './pistas.js'
 import { byId, formatTime, write } from './hud.js'
 import { clamp, len2 } from './math.js'
 
@@ -159,7 +160,7 @@ export class AirPanel{
   }
   close(){
     this.clear()
-    this.camera=this.remote=this.sim=null
+    this.camera=this.remote=this.sports=this.sim=null
     this.shutter=false
     this.spots=[]
   }
@@ -239,7 +240,11 @@ export class AirPanel{
       this.remote.enabled=this.sim.traffic.enabled
       this.remote.quality=this.sim.traffic.quality
       this.remote.reset(this.street)
+      // Congela la jugada en el instante en que se abrió el mapa, sin
+      // trasladar al protagonista ni cambiar sus encuentros o colisiones.
+      this.sports??=new Sports(this.sim)
+      this.sports.update(this.sim,this.street)
     }
-    return {traffic:this.remote,player:this.street,near:false}
+    return {traffic:this.remote,player:this.street,near:false,sports:this.sports}
   }
 }

@@ -3,8 +3,11 @@ import { curvedLine, interp, patch, sample } from './surface.js'
 import { M, tint } from './mesh.js'
 
 const white=0xffffff,gunmetal=0x5d5c58,kitWhite=0xf5f2ee
-const tex=(tile,u,v)=>[(tile%3+.022+.956*u)/3,(Math.floor(tile/3)+.022+.956*v)/3]
-const material=tile=>[M.leather,M.leather,M.scarf,M.jersey,M.jersey,M.jersey,M.denim,M.denim,M.leather][tile]
+// The two prints occupy the lower half of familia. Extend the plain
+// margins towards the neck and hem without stretching the drawings.
+const tex=(tile,u,v)=>tile>=9?[(tile-9+.02+.96*u)/2,(1+clamp(v,.019,.981))/2]:
+  [(tile%3+.022+.956*u)/3,(Math.floor(tile/3)+.022+.956*v)/3]
+const material=tile=>[M.leather,M.leather,M.scarf,M.jersey,M.jersey,M.jersey,M.denim,M.denim,M.leather,M.print,M.print][tile]
 
 // Front and back patterns meet along the side seams. The horizontal
 // sections have a changing outline and independent creases at each hem.
@@ -50,9 +53,9 @@ export function buildLook(index,colors){
   const [shirt,trousers,skin,hair,shoes]=colors
   // Pedro wears the red and white stripes of the local football club.
   const rider=index===0,kit=index===12,polo=index===10
-  const jacket=rider,long=jacket||index===11||index===4||index===9
-  const detail=index===0||index>=10,slim=[2,5,7,9,13].includes(index)
-  const half=[.209,.208,.18,.218,.221,.182,.199,.18,.218,.195,.211,.202,.221,.19][index]
+  const jacket=rider,long=jacket||index===11||index===4||index===9||index===15
+  const detail=index===0||index>=10,slim=[2,5,7,9,13,14].includes(index)
+  const half=[.209,.208,.18,.218,.221,.182,.199,.18,.218,.195,.211,.202,.221,.19,.183,.199][index]
   const waist=slim?.144:index===11?.155:.171
   const shoulder=half*.943
   const sleeve=rider?[8,0xe3e6ee]:[4,shirt,.071,.917,.108,.881]
@@ -60,9 +63,10 @@ export function buildLook(index,colors){
   const denim=[0,1,3,5,6,8,10,11,13].includes(index)
   const jeanShade=index===13?0xa38c81:index===10?0xd4cdd5:index===0?0xdde8fb:0xf8f8f6
   const cloth=denim?[6,jeanShade]:[4,trousers,.1,.818,.089,.812]
+  const print=index===14 || index===15?[index===14?9:10,white,0,1,-.25,1.25]:null
   const seg=detail?17:8
   const cap=detail?22:11
-  return {index,shirt,trousers,skin,hair,shoes,portrait:colors[5],rider,kit,polo,jacket,long,detail,slim,half,waist,shoulder,sleeve,jacketEdge,denim,cloth,seg,cap}
+  return {index,shirt,trousers,skin,hair,shoes,portrait:colors[5],rider,kit,polo,jacket,long,detail,slim,half,waist,shoulder,sleeve,jacketEdge,denim,cloth,print,seg,cap}
 }
 
 function scarf(m){
@@ -128,7 +132,7 @@ export function torso(m,look){
   const {half:h,waist:w,shirt,trousers,skin,slim,seg,cap,rider,kit,polo,jacket,jacketEdge}=look
   // Nine stripes on each side, red at the centre and at both seams.
   const stripes=[4,i=>i&2?kitWhite:shirt]
-  const front=rider?[0,white]:polo?[3,0xeefafe]:kit?stripes:[4,shirt]
+  const front=rider?[0,white]:polo?[3,0xeefafe]:kit?stripes:look.print||[4,shirt]
   const back=rider?[1,white]:kit?stripes:[4,shirt]
   const f=slim?.008:0,j=jacket?.009:0
   const hem=polo?-.059:-.037

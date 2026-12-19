@@ -11,6 +11,7 @@ import { places } from '../src/almeria.js'
 import { distance,along,offset } from '../src/math.js'
 import { galleryEntry,otherViews } from '../src/arrivals.js'
 import { AirCamera,panoramas,airStart,roofLevel } from '../src/panoramas.js'
+import { AirPanel } from '../src/vuelo.js'
 import { heightAt } from '../src/elevation.js'
 
 const url=new URL('../assets/almeria.json.gz',import.meta.url)
@@ -1227,6 +1228,110 @@ verify('Los tiempos de la recta y de la vuelta se miden desde el primer paso y s
     assert.equal(sim.training,null)
   }
   assert.equal(trialTime(60.938),'1:00,94')
+})
+
+verify('La vista aérea enseña la jugada desde otro barrio sin mover la partida ni activar un saludo',()=>{
+  const sim=game()
+  tick(sim,1.8)
+  const start=[...at(sim.player),sim.time],panel=Object.create(AirPanel.prototype)
+  panel.sim=sim
+  for(const entry of sim.sports.list){
+    panel.camera=new AirCamera(city,airStart(sim,entry),sim.hour)
+    const {eye,target}=panel.camera.viewpoint(.48)
+    assert.ok(eye[1]>roofLevel(city,eye[0],eye[2]))
+    assert.deepEqual([target[0],target[2]],entry.p)
+    const {near,sports}=panel.context()
+    assert.ok(!near)
+    assert.notEqual(sports,sim.sports)
+    assert.equal(sports.actors.length,entry.activity==='partido'?4:1)
+    assert.ok(sports.actors.every(a=>a.entry.activity===entry.activity))
+    assert.equal(sports.balls.length,entry.activity==='antonio'?0:1)
+    assert.deepEqual([...at(sim.player),sim.time],start)
+    assert.equal(sim.sports.actors.length,0)
+    assert.equal(sim.friends.message,null)
+  }
+})
+
+verify('Antonio recorre 400 m en la primera calle y el viaje a pie lo encuentra también en las curvas',()=>{
+  const sim=new Simulation(city),s=sim.sports,a=s.antonio
+  const start=at(a),period=400/a.speed
+  sim.target(a.entry)
+  const gps=sim.goal.access.slice()
+  let length=0,previous=start
+  for(let i=1;i<=2000;i++){
+    sim.time=i*period/2000
+    s.update(sim)
+    const q=racePose(city.track,400,a.meters)
+    assert.ok(distance(at(q),at(a))<.0001)
+    assert.ok(distance(a.entry.p,at(a))<.001)
+    assert.ok(!city.collision(a.x,a.z,.24))
+    assert.ok(!city.collision(...a.entry.access,.36))
+    assert.deepEqual(sim.goal.access,gps)
+    length+=distance(previous,at(a))
+    previous=at(a)
+  }
+  assert.ok(Math.abs(length-400)<.005)
+  assert.ok(distance(at(a),start)<.0001)
+  sim.time=period*1.5
+  s.update(sim)
+  assert.ok(distance(sim.goal.access,a.entry.access)>60)
+  assert.ok(sim.visit(sim.goal,false))
+  assert.ok(distance(at(sim.player),at(a))<7)
+  for(let i=0;i<32;i++){
+    sim.time=i*period/32
+    s.update(sim)
+    assert.ok(sim.visit(a.entry,false))
+    assert.ok(distance(at(sim.player),a.entry.access)<.01)
+    sim.update(1/60)
+    assert.equal(sim.friends.near,a)
+    assert.equal(sim.friends.contact,null)
+  }
+  sim.visit(tripFromMap(36,'Vuelta'),false)
+  assert.ok(!s.actors.includes(a))
+  sim.update(.03)
+  assert.ok(!s.actors.includes(a))
+  assert.ok(sim.visit(a.entry,false))
+  assert.ok(s.actors.includes(a))
+})
+
+verify('El partido reúne a los cuatro amigos y Pedro saluda una sola vez por acercamiento sin alterar La Cometa',()=>{
+  const heard=[],sim=new Simulation(city,{event:(name,id)=>{
+    if(name==='meet'||name==='greet')heard.push([name,id])
+  }})
+  const {sports:s,friends:f}=sim
+  assert.equal(city.courts.filter(c=>c.kind==='street').length,2)
+  assert.ok(sim.visit(s.lookup('manu'),false))
+  assert.equal(s.manu.y,sim.groundY(s.manu.x,s.manu.z))
+  assert.ok(distance(at(s.manu),[1081,-14])<40)
+  assert.deepEqual(s.team.map(a=>a.entry.name),['Pedro','Paco','Antonio','Lucas'])
+  for(const a of s.team)assert.equal(a.style,f.lookup(a.entry.friend).style)
+  const place=s.lookup('partido')
+  assert.ok(place.p[1]>places[12].p[1] && place.p[1]<places[15].p[1])
+  assert.ok(sim.visit(place,false))
+  tick(sim,.1)
+  assert.equal(f.near,s.pedro)
+  assert.equal(f.message,null)
+  tick(sim,2,{forward:1})
+  tick(sim,.35)
+  assert.equal(f.contact,s.pedro)
+  assert.equal(f.message.who.entry.line,'Veo fosforito!')
+  assert.equal(f.zoom,0)
+  assert.match(sim.location.name,/ferial/)
+  tick(sim,21)
+  assert.deepEqual(heard,[['greet','pedro']])
+  assert.equal(f.message,null)
+  assert.ok(f.greet(sim,true))
+  assert.equal(f.message.who.entry.line,'Veo fosforito!')
+  tick(sim,3,{forward:-1})
+  assert.equal(f.contact,null)
+  tick(sim,3,{forward:1})
+  assert.equal(f.message?.who,s.pedro)
+  assert.equal(heard.length,3)
+  assert.equal(f.met.size,0)
+  sim.visit(f.lookup('pedro'),false)
+  tick(sim,2,{forward:1})
+  assert.equal(f.message.who.entry.line,'Del Almeria desde los campos de tierra!!')
+  assert.deepEqual([...f.met],['pedro'])
 })
 
 verify('Los cuatro encuentros tienen acceso peatonal, saludo automático y repetición sin duplicar visitas',()=>{

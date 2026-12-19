@@ -149,6 +149,7 @@ async function chooseCity(data) {
   game.fitCar()
   if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted))game.resumeFrom(sim)
   else if(friends.lookup(options.get('amigo')))game.visit(friends.lookup(options.get('amigo')),options.has('coche'))
+  else if(game.sports.lookup(options.get('pista')))game.visit(game.sports.lookup(options.get('pista')),options.has('coche'))
   else if(entry){
     game.visit(entry,options.has('coche'))
     if(game.drive && options.get('vista')==='Conductor'){
@@ -158,7 +159,8 @@ async function chooseCity(data) {
     }else if(game.drive && options.get('vista')==='Calzada')game.resetCamera()
   }
   else if(options.has('buscar')){
-    const dest=friends.lookup(options.get('buscar'))||addressEntry(city,options.get('buscar'),[game.player.x,game.player.z])
+    const query=options.get('buscar')
+    const dest=friends.lookup(query)||game.sports.lookup(query)||addressEntry(city,query,[game.player.x,game.player.z])
     if(dest)game.visit(dest,options.has('coche'))
   }
   const plan=new Atlas(city)
@@ -634,6 +636,7 @@ function draw(dt,budget,preview=null) {
   if(!sim.room || preview)car.draw(items,sim.car,sim.drive&&camera.inside,sim.drive&&camera.hideActor,sim.transfer)
   const context=preview?air.context():null
   if(!preview || context.near)people.drawPlayer(items,sim,camera)
+  else people.drawSports(items,context.sports,camera,sim.time)
   trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
   if(!preview)hud.encounter(camera)
   renderer.render(items,camera,sim.car,sim.time,preview?camera.hour:sim.hour)

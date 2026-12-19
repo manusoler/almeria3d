@@ -9,6 +9,11 @@ export const games=[2521,184]
 export const alma=[2468,240,Math.PI-.25]
 export const length=84.39, inner=36.5, width=1.22, outside=inner+8*width
 
+// Antiguo recinto ferial, entre Adolfo Suárez y el Auditorio. En el
+// plano local el eje del solar se desplaza para dejar paso a dos calles.
+export const ferial=[1709.5,1547.3,1.435]
+export const ferialLocal=[1729,1552.5,1.435]
+
 export const sportsPlaces=[
   ['Pista de atletismo del Anexo',2343,-16,'stadium',[2335.36,84.2],[2343,-16],.018,[2423,58]],
   ['Palacio de los Juegos Mediterráneos',2272,169,'stadium',[2288,235],[2281,205],-.107,[2294,245]],
@@ -16,6 +21,7 @@ export const sportsPlaces=[
   ['Espacio ALMA',2468,240,'plaza',[2446,211],[2460,229],-.101,[2448,201]]
 ]
 export const sportsPlots=[
+  {id:'pistas',x:1719,z:1550,rx:33,rz:25},
   {id:'anexo',x:2343,z:-16,rx:74,rz:100},
   {id:'palacio',x:2272,z:169,rx:73,rz:67},
   {id:'alma',x:2468,z:240,rx:40,rz:28}

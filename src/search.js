@@ -110,6 +110,9 @@ export function landmarksFor(words) {
 }
 
 export function tip(item,player=null){
+  if(item.activity==='manu')return 'Manu practica el tiro a canasta en el Adela Díaz'
+  if(item.activity==='antonio')return 'Antonio corre por la calle 1 · 400 m por vuelta'
+  if(item.activity==='partido')return 'Acércate a los jugadores para saludar a Pedro'
   if(item.friend)return 'Acércate a '+item.name+' para saludar'
   if(item.dock!=null)return 'F para coger el patinete junto al soporte'
   if(item.id===70)return 'Cruza el pórtico para llegar a la pista azul'

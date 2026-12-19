@@ -122,7 +122,7 @@ export class Hud {
       write(byId('speaker'),name)
       write(byId('words'),dialog?line:'Saludar otra vez')
       byId('words').lang=dialog && friend==='antonio'?'fr':'es'
-      write(byId('friendCount'),(dialog?.first?'Nuevo · ':'')+f.met.size+' / '+f.list.length)
+      write(byId('friendCount'),a.sport?'2 contra 2':(dialog?.first?'Nuevo · ':'')+f.met.size+' / '+f.list.length)
       balloon.classList.toggle('speaking',!!dialog)
       balloon.title='Volver a saludar a '+name+' (B a pie)'
     }
@@ -130,7 +130,7 @@ export class Hud {
     let label=false
     if(near && !visible){
       const fw=unit(diff(camera.target,camera.eye)),right=unit(cross(fw,[0,1,0])),up=cross(right,fw)
-      const delta=diff([near.x,near.y+1.91,near.z],camera.eye)
+      const delta=diff([near.x,near.y+1.75*(near.size||1)+.16,near.z],camera.eye)
       const dist=dot(delta,fw)
       const scale=dist*Math.tan(camera.fov*.5)
       const u=.5+dot(delta,right)/scale*.5*innerHeight/innerWidth
@@ -138,10 +138,11 @@ export class Hud {
       if(dist>.3 && u>.061 && u<.939 && v>.123 && v<.842){
         const {name,friend}=near.entry
         label=true
-        mark.style.left=(100*u)+'%'
+        const margin=Math.min(.46,(near.meters!=null?84:66)/innerWidth)
+        mark.style.left=(100*clamp(u,margin,1-margin))+'%'
         mark.style.top=(100*v)+'%'
         mark.classList.toggle('met',f.met.has(friend))
-        write(mark,name)
+        write(mark,near.meters!=null?'Antonio · '+Math.floor(near.meters)+' / 400 m':name)
       }
     }
     mark.hidden=!label

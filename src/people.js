@@ -3,7 +3,7 @@ import { taxiClient } from './taxista.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
-import { mul, point, pose } from './math.js'
+import { mul, point, pose, TAU } from './math.js'
 import { posture } from './marcha.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
@@ -29,8 +29,31 @@ const outfits=[
   [0x9abedc,0x2c3749,0xc48d6b,0x291e1a,0x483027,10],
   [0x1a2243,0x394b60,0xdca48b,0x352623,0xdae2e0,11],
   [0xc6212c,0xc6212c,0xc9977b,0x513728,0x1f2125,12],
-  [0x222124,0x474e59,0xdba48a,0x33231e,0xf7f4e7,13]
+  [0x222124,0x474e59,0xdba48a,0x33231e,0xf7f4e7,13],
+  [0xf8d665,0x202331,0xe0aa8c,0x3c2b23,0x315677,14],
+  [0x9e352b,0xc6b399,0xd89a79,0x342421,0xe9e9dc,15]
 ]
+
+function scaled(model,size){
+  if(size && size!==1)for(let i=0;i<12;i++)model[i]*=size
+  return model
+}
+
+function basketball(renderer){
+  const m=new Mesh()
+  m.ellipsoid(0,0,0,1,1,1,0xf77926,M.rubber,32,18)
+  // Two great circles and a pair of curving seams show the backspin.
+  for(const path of [(x,y)=>[x,y,0],(x,y)=>[0,y,x],...[-1,1].map(s=>(x,y)=>{
+    const z=s*(.38+.37*y*y),r=Math.sqrt(1-z*z)
+    return [x*r,y*r,z]
+  })]){
+    const p=a=>path(Math.cos(a),Math.sin(a))
+    for(let i=0;i<32;i++)m.tube(p(i*TAU/32),p((i+1)*TAU/32),.025,.025,0x35231d,M.plain,5,false)
+  }
+  const shadow=new Mesh(4)
+  shadow.shade(0,0,0,.49,.49,.72)
+  return {mesh:renderer.upload(m),shadow:renderer.upload(shadow)}
+}
 function buildRig(index,renderer) {
   const look=buildLook(index,outfits[index])
   const {skin,hair,portrait,shoulder}=look
@@ -88,14 +111,27 @@ export class People {
     this.contacts=[.24,.5,.75,1].map(k=>shade(.312,.549,.014,k))
   }
   rigAt(p,style){
-    if(style===0 || style>=10 || !this.eye)return this.rigs[style]
+    if(style===0 || style>=10 && !p.sport || !this.eye)return this.rigs[style]
     const range=this.renderer.gl?18+4*this.renderer.quality:12+3*this.renderer.quality
     if((p.x-this.eye[0])**2+(p.y-this.eye[1])**2+(p.z-this.eye[2])**2<range**2)return this.rigs[style]
     return this.far[style]??=lightRig(this.rigs[style],this.renderer)
   }
+  drawSports(items,sports,camera,time){
+    this.eye=camera.eye
+    for(const a of sports.actors){
+      if((a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2<125**2)this.draw(items,a,a.style,time)
+    }
+    for(const {x,y,z,yaw,spin,radius,floor} of sports.balls){
+      if((x-camera.eye[0])**2+(z-camera.eye[2])**2>100**2)continue
+      const {mesh,shadow}=this.basketball??=basketball(this.renderer)
+      items.push({mesh,model:scaled(pose(x,y,z,yaw,spin),radius),cast:true})
+      items.push({mesh:shadow,model:pose(x,floor+.021,z),blend:true})
+    }
+  }
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
     const ground=(x,z)=>sim.groundY(x,z)
+    if(!sim.room && sim.sports)this.drawSports(items,sim.sports,camera,sim.time)
     if(!sim.room)for(const a of sim.friends?.cast||[]){
       const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
       if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null)
@@ -116,22 +152,24 @@ export class People {
   }
   draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null) {
     const rig=this.rigAt(p,style)
-    const root=pose(p.x,p.y,p.z,p.yaw)
+    const root=scaled(pose(p.x,p.y,p.z,p.yaw),p.size)
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
     const body=posture(p,time,ground,Number(seated))
     const {jump}=body
     const [twist,lean,dip,tilt]=greetingPosture(p)
-    const torso=mul(root,pose(body.sway,body.height,0,
-      body.twist+twist,body.pitch+lean,body.roll+tilt*.186))
+    const chest=pose(body.sway,body.height,0,
+      body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
+    const torso=mul(root,chest)
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
     draw(rig.chest,torso)
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
+    scaled(head,p.headScale)
     if(rig.head.cap)draw(rig.head.cap,head)
     draw(rig.head.animated(time,p.speech),head)
     if(!hidden && !seated){
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
-      const model=pose(p.x,p.y-(p.jump||0),p.z,p.yaw,incline)
+      const model=scaled(pose(p.x,p.y-(p.jump||0),p.z,p.yaw,incline),p.size)
       items.push({mesh:jump>.27?this.high:this.shadow,model,blend:true})
     }
     for(const s of [-1,1]) {
@@ -158,7 +196,7 @@ export class People {
         draw(rig.grips[s>0?1:0],mul(root,pose(.212*s,1.007,-.44)))
         continue
       }
-      arms(draw,rig,torso,s,p,time,body)
+      arms(draw,rig,torso,s,p,time,body,chest)
     }
   }
 }

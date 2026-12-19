@@ -41,6 +41,7 @@ import { supermarket } from './market.js'
 import { fortress } from './fortress.js'
 import { stadium } from './stadium.js'
 import { auditorium } from './auditorium.js'
+import { streetCourts } from './courts.js'
 import { fortBelt } from './fortress-plan.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh,masonry } from './architecture.js'
@@ -354,7 +355,7 @@ export function* addLandmarks(world){
   yield* group(cathedral,station,cable,memorial,bullring)
   yield [70,'Preparando el Estadio y el Palacio…']
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
-    auditorium,velas,fountains)
+    auditorium,streetCourts,velas,fountains)
   yield [72,'Trazando el puerto y las playas…']
   yield* group(harbour,port)
   yield* bridges(world)

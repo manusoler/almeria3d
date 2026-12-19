@@ -113,6 +113,7 @@ void main(){
   }else if(kind>=101 && kind<=103)c*=texture(uTexture,vec3(vUV,float(kind-74))).rgb;
   else if(kind>=96 && kind<=99)c*=texture(uTexture,vec3(vUV,kind==99?23.:float(kind-72))).rgb;
   else if(kind>=116 && kind<=119)c*=texture(uTexture,vec3(vUV,33.)).rgb;
+  else if(kind==120 || kind==121)c*=texture(uTexture,vec3(vUV,34.)).rgb;
   else if(kind>=111 && kind<=113)c*=texture(uTexture,vec3(vUV,float(kind-81))).rgb;
   else if(kind==104 && fract(vUV.x*7.)>.18)discard;
   else if(kind==44)c*=texture(uTexture,vec3(vUV,13.)).rgb;
@@ -649,8 +650,8 @@ void main() {
   } else if(kind==19) {
     alb*=.67+texture(uTexture,vec3(vPos.xz*.22,0)).r*.9;
     emissive=.035;
-  } else if(kind>=111 && kind<=114) {
-    if(kind!=114)alb*=texture(uTexture,vec3(vUV,float(kind-81))).rgb;
+  } else if((kind>=111 && kind<=114) || kind==120) {
+    if(kind!=114)alb*=texture(uTexture,vec3(vUV,kind==120?34.:float(kind-81))).rgb;
     gloss=.053;
     power=24.;
   } else if(kind==115) {
@@ -660,8 +661,8 @@ void main() {
     alb*=mix(lightness,1.,smoothstep(.47,2.,fwidth(comb)));
     gloss=.088;
     power=23.;
-  } else if(kind>=116 && kind<=119) {
-    alb*=texture(uTexture,vec3(vUV,33.)).rgb;
+  } else if((kind>=116 && kind<=119) || kind==121) {
+    alb*=texture(uTexture,vec3(vUV,kind==121?34.:33.)).rgb;
     vec2 uv=vUV*vec2(815.,709.);
     float weave=sin(uv.x*2.+uv.y)*sin(uv.y*3.);
     if(kind==117)weave=sin(uv.x*3.1-uv.y*2.);
@@ -818,7 +819,7 @@ void main() {
   vec3 ambient=uAmbient*mix(vec3(.66,.59,.56),vec3(1.05,1.11,1.17),hemi);
   if(foliage) ambient*=1.24;
   vec3 illumination=ambient+uDirect*lambert*light;
-  if(kind>=111 && kind<=114){
+  if((kind>=111 && kind<=114) || kind==120){
     // Wide, warm soft fill on skin. Preserve facial features in shade.
     float soft=max(0.,dot(n,uSun)*.73+.27);
     illumination=ambient+vec3(1.,.959,.957)*(.196-.149*night)+uDirect*soft*(.82*light+.07);

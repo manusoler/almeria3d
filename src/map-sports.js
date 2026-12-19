@@ -122,6 +122,11 @@ function court(g,b,k){
   if(kind==='school'){
     rect(g,w+1.16,d+.83,'#a67357')
     rect(g,w,d,'#427c6d')
+  }else if(kind==='street'){
+    rect(g,17,9.75,'#ad684f')
+    rect(g,w,d,'#427e73')
+    g.fillStyle='#b65740'
+    for(const s of [-1,1])g.fillRect(s*w,-2.45,-s*5.75,4.9)
   }else{
     rect(g,w,d,'#aa8459')
     if(kind==='volley'){

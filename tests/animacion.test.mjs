@@ -199,6 +199,8 @@ test('La tela mantiene el volumen al flexionarse y cada lado reutiliza su propio
     assert.ok(Math.abs(Math.hypot(v[8]+.3,v[9])-.051)<1e-6)
     const tip=point(upper,v.slice(14,17)),end=point(lower,[0,-.26,.051])
     assert.ok(Math.hypot(...tip.map((x,i)=>x-end[i]))<1e-6)
+    const scaled=m=>m.map((v,i)=>i<12?v*.598:v)
+    assert.equal(garment(-1,scaled(upper),scaled(lower)),left)
     for(let i=0;i<3;i++){
       const j=i*STRIDE
       assert.deepEqual(left.slice(j+15,j+STRIDE),initial.slice(j+15,j+STRIDE))

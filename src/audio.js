@@ -193,6 +193,23 @@ export class Sound {
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
     this.voice.update(this,sim)
+    const ball=sim.sports?.balls[0]
+    if(ball && !sim.room){
+      const height=ball.y-ball.floor-ball.radius
+      // Solo un golpe en el cambio de sentido junto al suelo. El sonido
+      // se atenúa con la distancia y desaparece al salir de la pista.
+      if(ball===this.ball && this.falling && height>=this.ballHeight && this.ballHeight<.4){
+        const range=Math.hypot(ball.x-sim.player.x,ball.z-sim.player.z)
+        const gain=(1-smooth(5,32,range))/(1+.13*range)
+        if(gain>.01){
+          this.hit(21/ball.radius,.24*gain,.203,false,'sine',.66)
+          this.hit(956,.146*gain,.092,true)
+        }
+      }
+      this.falling=ball===this.ball && height<this.ballHeight
+      this.ballHeight=height
+    }
+    this.ball=ball
     const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.scooter?.speed??c.speed)
     const set=(slot,value,k=.05)=>slot.setTargetAtTime(value,t,k)
     set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)

@@ -313,7 +313,7 @@ export function posture(p,time,ground,sit=0){
   const bed=(feet[0].floor+feet[1].floor)*.5
   const relaxed=.967+.005*Math.sin(time*2.67+.78*(p.style||0))
   let h=mix(relaxed,.937-.044*run+bounce,stride)+bed
-  h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)
+  h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)-.139*(p.crouch||0)
   const pelvis=-Math.cos(phase)*.118*stride
   let height=mix(h,.304,sit)
   for(const [i,foot] of feet.entries()){
@@ -326,7 +326,7 @@ export function posture(p,time,ground,sit=0){
   for(const foot of feet)foot.hip[1]=height
   return {feet,height,sway,phase,gait,run,jump,rise,tuck,sit,land,
     twist:Math.cos(phase+.128+.602*run)*(.13+.083*run)*stride+.013*idle*Math.sin(1.48*time)+jump*.185*gait*(m?.kick||1),
-    pitch:-.039-.04*gait-.135*run-.214*land+(.116*rise-.077*tuck)*jump+(m?.forward||0),
+    pitch:-.039-.04*gait-.135*run-.214*land-.114*(p.crouch||0)+(.116*rise-.077*tuck)*jump+(m?.forward||0),
     roll:-sway*.852+(m?.bank||0),
     look:(m?.head||0)-.101*Math.cos(phase)*stride,
     brace:m?.brace||0}

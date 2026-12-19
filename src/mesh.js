@@ -14,9 +14,9 @@ export const M = Object.freeze({
   autoGlass:80, blinkerL:81, blinkerR:82, signLED:83, backlit:84, fountain:85, lake:86, studio:87,reverse:88,retail:89,belt:90,mediaPanel:91,maritime:92,palm:93,scooterHead:94,briseSoleil:95,
   services:96,grocers:97,workshops:98,showcase:99,shutter:100,
   exposed:101,veranda:102,lime:103,rail:104,rooftop:105,photovoltaic:106,ortho:107,diamond:108,stadiumLED:109,siding:110,portrait:111,neighbor:112,friend:113,skin:114,hair:115,
-  jersey:116,denim:117,leather:118,scarf:119
+  jersey:116,denim:117,leather:118,scarf:119,youth:120,print:121
 })
-export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','amigos','vestuario']
+export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','amigos','vestuario','familia']
 export const STRIDE=28
 export const UP = [0,1,0]
 const FULL=[0,0,1,1]

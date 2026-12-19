@@ -8,6 +8,9 @@ import { cablePath, fallbackMap, places, destination } from '../src/almeria.js'
 import { along, angle, distance, heading, offset } from '../src/math.js'
 import { roadFromTags } from '../src/geo.js'
 import { Network, routeProgress } from '../src/network.js'
+import { courtPoint } from '../src/baloncesto.js'
+import { People } from '../src/people.js'
+import { terms } from '../src/search.js'
 
 const city=new City(fallbackMap())
 const renderer={upload:m=>({bytes:m.n*28+m.count*4,count:m.count}),free(){},quality:1,width:1280,height:720,profile:{near:110,far:350}}
@@ -729,6 +732,123 @@ test('clustered itinerary numbers stay separate from each other and the player',
 })
 
 import { inner, width, lapLength, runningPosition, ovalOnMap } from '../src/sports-plan.js'
+test('Las tres actividades se encuentran por nombre y lugar y tienen acceso a pie y en coche',()=>{
+  const sim=new Simulation(city),{sports,friends}=sim
+  assert.deepEqual(sports.list.map(q=>q.activity),['manu','antonio','partido'])
+  assert.equal(sports.matches(terms('colegio Adela Díaz'))[0],sports.lookup('Manu'))
+  assert.equal(sports.matches(terms('Antonio 5 años 400m'))[0],sports.lookup('Antonio'))
+  assert.equal(sports.matches(terms('baloncesto Parque de las Familias'))[0],sports.lookup('partido'))
+  assert.equal(sports.matches(terms('Pedro baloncesto'))[0],sports.lookup('partido'))
+  assert.notEqual(friends.lookup('antonio'),sports.lookup('antonio'))
+  assert.ok(sports.antonio.size<sports.manu.size && sports.manu.size<sports.pedro.size)
+  for(const entry of sports.list){
+    assert.ok(sim.visit(entry,true))
+    assert.ok(distance(at(sim.player),entry.carAccess)<22)
+    assert.ok(sim.visit(entry,false))
+    assert.ok(distance(at(sim.player),entry.access)<.01)
+    sim.update(1/60)
+    assert.equal(friends.near?.entry.activity,entry.activity)
+    assert.equal(friends.contact,null)
+    assert.equal(friends.greet(sim,true),false)
+    assert.ok(sim.viewpoint(.016,.48).eye.every(Number.isFinite))
+  }
+})
+
+test('Los botes tocan el suelo, cada tiro pasa por el aro y la posesión cambia de equipo sin saltos',()=>{
+  const sim=new Simulation(city),{sports:s}=sim
+  const scenes=[
+    ['manu',city.adela,[s.manu],s.smallBall,8.2,[3.44]],
+    ['partido',city.pickup,s.team,s.ball,20.8,[5.82,16.22]]
+  ]
+  for(const [id,court,team,ball,duration,goals] of scenes){
+    sim.time=0
+    assert.ok(sim.visit(s.lookup(id),false))
+    assert.ok(s.balls.includes(ball))
+    const start=[...at(ball),ball.y],owners=new Set()
+    let bounces=0,previous={...ball}
+    for(let i=1;i<=Math.round(duration*120);i++){
+      sim.time=i/120
+      s.update(sim)
+      const step=Math.hypot(distance(at(ball),at(previous)),ball.y-previous.y)
+      assert.ok(step<.084)
+      assert.ok(ball.y>=court.y+ball.radius-1e-5)
+      if(ball.y<=court.y+ball.radius+.04 && previous.y>court.y+ball.radius+.04)bounces++
+      previous={...ball}
+      for(const [j,p] of team.entries()){
+        if(distance(at(ball),at(p))<.55 && ball.y<p.y+p.size*1.5)owners.add(p.style)
+        const [u,v]=offset([0,0],p.x-court.x,p.z-court.z,-court.yaw)
+        assert.ok(Math.abs(u)<court.w*court.s && Math.abs(v)<court.d*court.s)
+        assert.ok(Math.abs(p.y-p.jump-court.y)<1e-5)
+        for(const other of team.slice(j+1))assert.ok(distance(at(p),at(other))>.84)
+      }
+    }
+    assert.equal(owners.size,team.length)
+    assert.ok(bounces>=7)
+    close(distance(start,at(ball)),0)
+    close(start[2],ball.y)
+    for(const t of goals){
+      sim.time=t
+      s.update(sim)
+      close(distance(at(ball),courtPoint(court,0,0)),0)
+      close(ball.y,court.rimY)
+    }
+  }
+})
+
+test('Un jugador que llega a tu posición permite que te apartes de su trayectoria',()=>{
+  const sim=new Simulation(city,{traffic:new Traffic(city)})
+  sim.time=1.74
+  sim.visit(sim.sports.lookup('manu'),false)
+  const m=sim.sports.manu
+  sim.placeWalker(...offset(at(m),0,.136,m.yaw),m.yaw)
+  sim.resetCamera()
+  tick(sim,.1,{forward:1})
+  close(distance(at(sim.player),at(m)),.136)
+  tick(sim,.25,{forward:-1})
+  assert.ok(distance(at(sim.player),at(m))>.41)
+})
+
+test('El balón, la zancada y la posición de cada jugador dependen del tiempo de simulación',()=>{
+  for(const id of ['manu','antonio','partido']){
+    const poses=[20,60,120].map(hz=>{
+      const sim=new Simulation(city)
+      sim.visit(sim.sports.lookup(id),false)
+      tick(sim,2.4,{},hz)
+      return [...sim.sports.actors,...sim.sports.balls].flatMap(a=>[a.x,a.y,a.z,a.phase??a.spin])
+    })
+    for(const pose of poses.slice(1))pose.forEach((v,i)=>close(v,poses[0][i],.0001))
+  }
+})
+
+test('Cambiar la cámara conserva la escala, la postura y los estampados de los deportistas',()=>{
+  const sim=new Simulation(city),people=new People({...renderer,update(){}})
+  for(const entry of sim.sports.list){
+    sim.visit(entry,false)
+    tick(sim,1.96)
+    const {actors,balls}=sim.sports,view=sim.viewpoint(1/60)
+    const frame=eye=>{
+      const items=[]
+      people.drawPlayer(items,sim,{...view,eye,hideActor:true})
+      assert.ok(items.every(o=>o.model.every(Number.isFinite)))
+      for(const b of balls){
+        const ball=items.find(o=>o.mesh===people.basketball.mesh)
+        close(ball.model[13],b.y)
+        close(Math.hypot(...ball.model.slice(0,3)),b.radius)
+      }
+      return actors.map(a=>{
+        const rig=people.rigAt(a,a.style)
+        const chest=items.find(o=>o.mesh===rig.chest).model
+        close(Math.hypot(...chest.slice(0,3)),a.size)
+        if(a.size<1)assert.ok(rig.look.print)
+        return chest
+      })
+    }
+    const closeUp=frame(view.eye)
+    assert.deepEqual(frame([view.eye[0]+44,view.eye[1],view.eye[2]]),closeUp)
+    assert.deepEqual(frame(view.eye),closeUp)
+  }
+})
+
 test('El Anexo mantiene ocho calles completas, primera cuerda de 400 m y accesos al césped',()=>{
   const t=city.track
   assert.ok(t.x<2545)

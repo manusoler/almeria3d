@@ -82,14 +82,25 @@ export class Announcements {
     const p=sim.passenger,c=sim.car
     const driver=sim.drive && c.bus && c.work
     const bus=p?.bus?p:driver
+    const dialog=sim.friends?.message
+    const voice=dialog?.who.entry.voice
     const active=bus?this.busVoice:this.gpsVoice && !p && !sim.room && !sim.ride && (sim.drive || sim.scooter)
-    const source=active && (bus || sim.scooter || c)
+    const source=voice?dialog:active && (bus || sim.scooter || c)
     if(source!==this.source){
       this.stop()
       this.source=source
       this.last=null
     }
     if(!source || this.failed)return
+    if(voice){
+      // Cada saludo tiene su propio inicio, también al pulsar B. No
+      // reproducir a destiempo si se acaba de activar el sonido.
+      if(!this.last && sim.time-dialog.start<.52){
+        this.last=voice
+        this.say(sound,false,[voice])
+      }
+      return
+    }
     if(bus){
       const stop=p?p.next:driver.path?.departure.next
       if(!stop){
@@ -112,7 +123,7 @@ export class Announcements {
     }
   }
   arrive(sound){
-    if(!this.source || !this.gpsVoice || this.source.bus || this.source.kind==='bus')return
+    if(!this.source || !this.gpsVoice || this.source.who || this.source.bus || this.source.kind==='bus')return
     this.say(sound,false,['arrive'])
     if(this.speech)this.speech.arrival=true
   }

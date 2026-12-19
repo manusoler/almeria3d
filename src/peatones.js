@@ -8,17 +8,28 @@ import { fabric } from './ropa.js'
 export function lightRig(near,renderer){
   const mesh=fn=>{const m=new Mesh(256);fn(m);return renderer.upload(m)}
   const look={...near.look,detail:false}
-  const {skin,hair,portrait,half,waist,shirt,trousers,long,shoes,cloth}=look
+  const {skin,hair,portrait,half,waist,shirt,trousers,long,shoes,cloth,kit}=look
+  const white=0xf5f2ee
   const head=mesh(m=>distantHead(m,portrait,skin,hair))
   const chest=mesh(m=>{
+    const pattern=kit?[4,i=>i%2?white:shirt]:[4,shirt]
     fabric(m,[[-.064,.179,.119],[.007,.187,.134],[.169,waist,.119],
-      [.358,half,.14,0,-.013],[.462,half,.117],[.532,.115,.074]],4,[4,shirt])
+      [.358,half,.14,0,-.013],[.462,half,.117],[.532,.115,.074]],kit?9:4,look.print||pattern,pattern)
     m.loft([[-.129,.134,.069],[-.062,.17,.121],[.022,.162,.109]],trousers,M.cloth,7)
     m.post(0,.485,0,.172,.061,skin,M.skin,7)
   })
-  const upper=mesh(m=>fabric(m,[[-.489,.054,.058],[-.411,.071,.074],
-    [-.189,.081,.099],[.024,.096,.107]],3,cloth))
-  const shin=mesh(m=>fabric(m,[[-.445,.061,.066],[-.248,.067,.068],[-.094,.071,.079],[.04,.061,.067]],3,cloth))
+  const upper=mesh(m=>{
+    if(kit){
+      m.post(0,-.49,0,.24,.062,skin,M.skin,7,.077)
+      fabric(m,[[-.27,.087,.098],[-.189,.081,.099],[.024,.096,.107]],3,cloth)
+    }else fabric(m,[[-.489,.054,.058],[-.411,.071,.074],[-.189,.081,.099],[.024,.096,.107]],3,cloth)
+  })
+  const shin=mesh(m=>{
+    if(kit){
+      m.post(0,-.445,0,.322,.054,white,M.cloth,7,.067)
+      m.post(0,-.124,0,.164,.065,skin,M.skin,7,.058)
+    }else fabric(m,[[-.445,.061,.066],[-.248,.067,.068],[-.094,.071,.079],[.04,.061,.067]],3,cloth)
+  })
   const foot=mesh(m=>{
     m.loft([[-.087,.058,.143,0,-.062],[-.052,.059,.145,0,-.063],
       [-.011,.052,.122,0,-.044],[.048,.042,.053]],shoes,M.cloth,8)

@@ -27,10 +27,10 @@ def detect(model,data):
     return np.array([[p.x,p.y,p.z] for p in r.face_landmarks[0]])
 def load_points(files):
     with vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL)),min_face_detection_confidence=.28)) as task:
-        for path,n in files:
+        for path,n,rows in files:
             raw=np.asarray(Image.open(path))[:,:,:3]
             h,w,_=raw.shape
-            for i in range(n*n):
+            for i in range(n*rows):
                 u=i%n
                 v=i//n
                 tile=raw[v*h//n:(v+1)*h//n,u*w//n:(u+1)*w//n]
@@ -39,7 +39,9 @@ def load_points(files):
                 yield marks,tile
 def analyze():
     assets=root/"assets"
-    return load_points([(assets/(f+'.webp'),k) for f,k in [('protagonista',1),('vecinos',3),('amigos',2)]])
+    # La fila inferior de familia contiene los estampados de las camisetas.
+    atlas=[('protagonista',1,1),('vecinos',3,3),('amigos',2,2),('familia',2,1)]
+    return load_points([(assets/(f+'.webp'),n,rows) for f,n,rows in atlas])
 
 OBJ=base/'canonical_face_model.obj'
 def template():
@@ -75,7 +77,7 @@ def generate():
     for i,(marks,tile) in enumerate(analyze()):
         detected,reference=align(marks,V)
         n=1 if i==0 else 3 if i<10 else 2
-        k=0 if i==0 else i-1 if i<10 else i-10
+        k=0 if i==0 else i-1 if i<10 else i-10 if i<14 else i-14
         uv=(marks[:468,:2]+[k%n,k//n])/n
         # Depth is the least certain dimension in a single view. Mix in
         # a little more of the generic silhouette on that axis only.

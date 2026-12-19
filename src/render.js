@@ -183,7 +183,7 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
     return img
   }
   // Keep the number of decoded originals alive at once small. The final
-  // layers are already 136 MiB at full resolution before GPU upload.
+  // layers are already 140 MiB at full resolution before GPU upload.
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=size
   const g=canvas.getContext('2d',{willReadFrequently:true})

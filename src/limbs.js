@@ -4,7 +4,9 @@ import { Mesh, STRIDE } from './mesh.js'
 // Express the second bone's orientation in the first one's local frame.
 // Use the largest diagonal near half turns to keep the axis well defined.
 function relative(a,b){
-  const at=(i,j)=>a[i]*b[j]+a[i+1]*b[j+1]+a[i+2]*b[j+2]
+  // Both bones inherit the same uniform scale from the character.
+  const scale2=a[0]**2+a[1]**2+a[2]**2
+  const at=(i,j)=>(a[i]*b[j]+a[i+1]*b[j+1]+a[i+2]*b[j+2])/scale2
   const xx=at(0,0),yy=at(4,4),zz=at(8,8),trace=xx+yy+zz
   let q
   if(trace>0)q=[at(8,4)-at(4,8),at(0,8)-at(8,0),at(4,0)-at(0,4),1+trace]

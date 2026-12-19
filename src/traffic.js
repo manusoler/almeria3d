@@ -256,8 +256,8 @@ export class Traffic {
       return Math.abs(dx*nx+dz*nz)<radius+1.26 && Math.abs(dx*nz-dz*nx)<radius
     })
   }
-  hitPerson(x,z,radius){
-    if(this.friends?.blocks(x,z,radius))return true
+  hitPerson(x,z,radius,from){
+    if(this.friends?.blocks(x,z,radius,from))return true
     if(!this.enabled)return false
     const r2=(radius+.285)**2
     return this.strollers.hit(x,z,radius) || this.peds.some(p=>(p.x-x)**2+(p.z-z)**2<r2) ||
@@ -639,7 +639,7 @@ export class TrafficView {
         continue
       }
       for(const [lane,speed,d,style] of [[2,4,311,2],[3,4,313,3],[6,5.6,236,4],[1,3.8,253,5],[5,4.4,87,7],[7,4.7,386,6],[4,4.7,383,1]]){
-        const p=runningPosition(track,d+speed*time,lane)
+        const p=runningPosition(track,d+speed*time,lane===1 && track===traffic.city.track?8:lane)
         if(len2(player.x-p.x,player.z-p.z)>109 || nx*(p.x-player.x)+nz*(p.z-player.z)<-9)continue
         this.people.draw(items,{...p,phase:(d+time*speed)*cadence(speed),gait:1,speed},style,time)
       }

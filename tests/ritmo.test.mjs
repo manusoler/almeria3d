@@ -50,4 +50,6 @@ test('El viaje, un saludo y el movimiento de cámara mantienen la animación act
   assert.ok(inMotion({...sim,passenger:{}},{}))
   assert.ok(inMotion({...sim,training:{finish:false}},{}))
   assert.ok(inMotion({...sim,friends:{message:{}}},{}))
+  assert.ok(inMotion({...sim,friends:{near:{sport:true}}},{}))
+  assert.equal(inMotion({...sim,friends:{near:{}}},{}),false)
 })

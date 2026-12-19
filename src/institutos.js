@@ -4,7 +4,7 @@ import { offset, pose, random, TAU } from './math.js'
 import { arcadeTop, masonry } from './architecture.js'
 import { bars, fence, precinct, sheet } from './precinct.js'
 import { letters } from './lettering.js'
-import { playground } from './courts.js'
+import { playground, schoolBasket } from './courts.js'
 import { azcona, padremendez, adela } from './nueva-plan.js'
 import { bahia } from './east-plan.js'
 
@@ -115,16 +115,18 @@ function bahiaGate(site){
 }
 
 export function yard(site,x,z,w,d,track=false,angle=0,id) {
-  const {m,block}=site
+  const {block}=site
   if(!site.part(x,z,w+(track?d+11.2:3.98),d+(track?10.4:2.08),0,
     m=>playground(m,w,d,track),angle))return false
   const [u,v]=site.point(x,z)
-  site.city.courts.push({id,kind:'school',x:u,z:v,yaw:angle+site.a,s:site.s,w:w/2,d:d/2,track})
+  const court={id,kind:'school',x:u,z:v,yaw:angle+site.a,s:site.s,w:w/2,d:d/2,track,
+    y:site.y+schoolBasket.floor*site.s,rim:(w/2-schoolBasket.inset)*site.s,rimY:site.y+schoolBasket.y*site.s}
+  site.city.courts.push(court)
   for(const s of [-1,1]){
     for(const j of [-1,1])block(...offset([x,z],s*(w*.5+.48),j*1.5,angle),1.12,.135,2.2,angle)
     block(...offset([x,z],s*(w*.5+1.303),0,angle),.19,.19,3.55,angle)
   }
-  return !!m
+  return court
 }
 
 function pergola(site,x,z,n,a=0){
@@ -319,12 +321,14 @@ function drawAdela(site){
   const {m,local,tree}=site
   if(site.survey)adelaGrounds(site)
   else {
-  if(local)m.floor(0,-.041,0,74,90,0xe9dfca,M.tile,[0,0,24,29])
-  classroomBlock(site,2,-33,56.44,15.97,2,0xf2d6ae,blue,{main:true})
-  classroomBlock(site,-8,18,49.12,14,2,0xe5bc9c,blue)
-  classroomBlock(site,25,4,36.16,12,2,white,blue,{angle:Math.PI/2,brick:true})
-  yard(site,-8,-7,34,17)
+    if(local)m.floor(0,-.041,0,74,90,0xe9dfca,M.tile,[0,0,24,29])
+    classroomBlock(site,2,-33,56.44,15.97,2,0xf2d6ae,blue,{main:true})
+    classroomBlock(site,-8,18,49.12,14,2,0xe5bc9c,blue)
+    classroomBlock(site,25,4,36.16,12,2,white,blue,{angle:Math.PI/2,brick:true})
+    site.city.adela=yard(site,-8,-7,34,17)
   }
+  const court=site.city.adela
+  if(court)site.city.addStep(court.x,court.z,2*court.w*court.s,2*court.d*court.s,court.yaw,court.y)
   const v=44.3
   const line=[[-3.14,v],[-36.5,v],[-36.5,-45],[36.5,-45],[36.5,v],[3.14,v]]
   if(!site.survey)for(let i=1;i<line.length;i++)fence(site,line[i-1],line[i],blue,0xa69b85,false,.924,2.4)
@@ -420,7 +424,7 @@ function adelaGrounds(site){
   m.floor(7.424,-.07,0,63.4,87,0xdec4aa,M.tile,[0,0,22,28])
   classroomBlock(site,-5.538,-2.631,42.636,16.51,2,0xf2d6ae,blue,{main:true,angle:1.4214})
   classroomBlock(site,8.437,-37.4,38.116,11.774,1,white,blue,{brick:true,angle:-.127})
-  yard(site,24.181,9.132,33.35,16.39,false,1.422)
+  site.city.adela=yard(site,24.181,9.132,33.35,16.39,false,1.422)
   const outline=[[-3.14,44.3],[-24.5,44.3],[-24.41,-43.1],[33.5,-47.509],[43.8,44.3],[3.14,44.3]]
   for(let i=1;i<outline.length;i++)fence(site,outline[i-1],outline[i],blue,0xa69b85,false,.924,2.4)
   for(let i=0;i<7;i++){

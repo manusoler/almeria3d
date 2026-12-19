@@ -89,23 +89,59 @@ export class Friends{
   matches(words){
     return this.list.filter(q=>words.every(w=>q.search.includes(w)))
   }
-  blocks(x,z,r=.32){
+  blocks(x,z,r=.32,from=null){
     const d=r+.326
     for(const a of this.cast){
       if(Math.abs(x-a.x)<d && (x-a.x)**2+(z-a.z)**2<d*d)return true
+    }
+    if(this.athletes)for(const a of this.athletes){
+      if(Math.abs(x-a.x)>=d)continue
+      const gap=(x-a.x)**2+(z-a.z)**2
+      // Si un jugador en movimiento alcanza al peatón, permite el paso
+      // que los separe aunque sus radios todavía se solapen.
+      if(gap<(r+.285*a.size)**2 && (!from || gap<=(from.x-a.x)**2+(from.z-a.z)**2))return true
     }
     return false
   }
   greet(sim,again=false){
     const a=this.contact
     if(!a || sim.room || sim.ride || sim.passenger || sim.training)return false
-    const {friend,line,duration}=a.entry
-    const first=!this.met.has(friend)
-    this.met.add(friend)
+    const {friend,line,duration,activity}=a.entry
+    // El saludo en la pista es independiente del encuentro de La Cometa.
+    const first=!activity && !this.met.has(friend)
+    if(first)this.met.add(friend)
     this.message={who:a,start:sim.time,first,duration,until:sim.time+Math.max(4.93,3.54+.088*line.length)}
     if(again)this.override=false
     sim.event(first?'meet':'greet',friend)
     return true
+  }
+  atCourt(sim){
+    const {sports,player:p}=sim
+    if(!sports)return null
+    for(const a of sports.actors){
+      if(a.entry.friend && a!==sports.pedro)continue
+      const d=len2(p.x-a.x,p.z-a.z)
+      if(d>(a===sports.antonio?24:16) || Math.abs(a.y-p.y)>2 || !clearSight(sim.city,a,p,d))continue
+      a.distance=d
+      if(a!==sports.pedro)return a
+      // La distancia al grupo mantiene el saludo activo mientras Pedro
+      // cambia de posición. Hay que alejarse para dispararlo de nuevo.
+      const [x,z]=a.entry.p
+      const center=len2(p.x-x,p.z-z)
+      const closest=Math.min(...sports.team.map(q=>len2(q.x-p.x,q.z-p.z)))
+      a.distance=Math.min(center,closest)
+      if(this.contact===a && center>8.5 && closest>6.3)this.contact=null
+      if(this.contact!==a && (center<5.35 || closest<3.6) && !sim.transfer && Math.abs(p.speed)<(sim.drive?3.9:7.67)){
+        this.contact=a
+        this.greet(sim)
+      }
+      const t=this.message?.who===a?sim.time-this.message.start:99
+      a.speech=smooth(.113,.24,t)*(1-smooth(a.entry.duration-.086,a.entry.duration+.059,t))
+      const look=clamp(angle(Math.atan2(p.x-a.x,a.z-p.z)-a.yaw),-.946,.946)
+      a.glance=mix(a.glance,look,a.speech)
+      return a
+    }
+    return null
   }
   update(sim,dt){
     const p=sim.player
@@ -149,6 +185,7 @@ export class Friends{
       a.gesture=smooth(.011,.384,act)*(1-smooth(.84,1.195,pose))
       a.elapsed=act
     }
+    near??=this.atCourt(sim)
     this.near=near
     if(near!==this.contact){
       this.contact=null
@@ -161,7 +198,7 @@ export class Friends{
     p.gesture=!sim.drive && !sim.scooter && !p.jump && a && a.distance>.95 && p.speed<2.66?smooth(.063,.418,t)*(1-smooth(.911,1.444,t)):0
     p.elapsed=t
     const looking=a && Math.abs(angle(sim.camera.yaw-heading([p.x,p.z],[a.x,a.z])))<.94
-    const pause=a && idle && !sim.lookBack && !p.jump && looking && sim.view===0 && !this.override
+    const pause=a && !a.sport && idle && !sim.lookBack && !p.jump && looking && sim.view===0 && !this.override
     this.still=pause?this.still+dt:0
     const zoom=this.still>.248 && this.message?.who===a
     this.zoom=damp(this.zoom,zoom?1:0,zoom?4.7:8.4,dt)

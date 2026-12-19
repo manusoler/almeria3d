@@ -1,9 +1,13 @@
 import { M, UP } from './mesh.js'
-import { pose, TAU, mix } from './math.js'
+import { offset, pose, TAU, mix } from './math.js'
 import { letters } from './lettering.js'
+import { LandmarkMesh } from './landmark-mesh.js'
+import { ferial, ferialLocal } from './sports-plan.js'
 
 const cyan=0x187589, blue=0x1265a3, dark=0x253448, white=0xfffdf2, timber=0xe5b579
 const height=.051
+const basketX=12.425,basketY=3.097,floorY=.044
+export const schoolBasket={inset:1.475,y:3.082,floor:.04}
 function boundary(m,sx,sz,color,y=height,thick=.056){
   for(const s of [-1,1]){
     m.floor(s*sx,y,0,thick,sz*2,color,M.stripe)
@@ -19,50 +23,87 @@ function arc(m,x,z,r,start=0,end=TAU,w=.052,y=height){
   }
 }
 const nullUV=[0,0,1,1]
-function hoop(m) {
-  m.box(15.83,.41,0,1.411,.734,1.23,blue,M.metal)
-  m.tube([16.42,.84,0],[15.51,2.733,0],.122,.096,dark,M.metal)
-  m.tube([15.49,2.782,0],[12.839,3.151,0],.124,.105,dark,M.metal)
-  m.tube([15.69,2.35,0],[12.826,3.492,0],.049,.048,white,M.metal)
-  m.box(15.016,1.113,0,.4,2.166,1.02,blue,M.cloth)
-  m.box(12.81,3.487,0,.069,1.05,1.8,0xb0c4c6,M.glass)
+function hoop(m,outdoor) {
+  if(outdoor){
+    m.box(15.37,1.69,0,.172,3.39,.172,0x236259,M.metal)
+    m.box(14.09,3.322,0,2.574,.145,.15,0x236259,M.metal)
+    for(const s of [-1,1])m.tube([15.36,2.37,0],[12.86,3.526,s*.62],.046,.042,0x38766e,M.metal)
+  }else{
+    m.box(15.83,.41,0,1.411,.734,1.23,blue,M.metal)
+    m.tube([16.42,.84,0],[15.51,2.733,0],.122,.096,dark,M.metal)
+    m.tube([15.49,2.782,0],[12.839,3.151,0],.124,.105,dark,M.metal)
+    m.tube([15.69,2.35,0],[12.826,3.492,0],.049,.048,white,M.metal)
+    m.box(15.016,1.113,0,.4,2.166,1.02,blue,M.cloth)
+  }
+  m.box(12.81,3.487,0,.069,1.05,1.8,outdoor?0xf9f3dc:0xb0c4c6,outdoor?M.metal:M.glass)
+  const stripe=outdoor?0x293f46:white
   for(const [w,h,y] of [[1.8,1.05,3.487],[.59,.45,3.337]])for(const s of [-1,1]){
-    m.box(12.76,y+h*.5*s,0,.045,.045,w,white)
-    m.box(12.76,y,w*.5*s,.045,h,.045,white)
+    m.box(12.76,y+h*.5*s,0,.045,.045,w,stripe)
+    m.box(12.76,y,w*.5*s,.045,h,.045,stripe)
   }
-  m.box(12.692,3.097,0,.28,.05,.15,0xe45221,M.metal)
-  const circle=(i,r,y)=>[12.425+r*Math.cos(i*TAU/18),y,r*Math.sin(i*TAU/18)]
-  for(let i=0;i<18;i++){
-    const a=circle(i,.225,3.097)
-    m.tube(a,circle(i+1,.225,3.097),.014,.014,0xe84012,M.metal,5,false)
-    for(const s of [-1,1])m.tube(a,circle(i+2*s,.174,2.703),.0054,.0054,white,M.cloth,3,false)
-  }
+  m.box(12.692,basketY,0,.28,.05,.15,0xe45221,M.metal)
+  net(m,basketX,basketY)
+  if(outdoor)return
   m.box(12.829,4.27,0,.244,.44,.68,0x1d1923,M.metal)
   letters(m,'24',[12.699,4.29,0],[0,1],.615,.54,0xff8844)
 }
-export function basketball(m,wall,wood=false){
-  if(!wood)m.floor(0,.034,0,39.6,22.64,blue,M.plain)
-  m.floor(0,.044,0,28,15,timber,M.iroko,[0,100,15,128])
+function net(m,x,y){
+  const circle=(i,r,h)=>[x+r*Math.cos(i*TAU/18),h,r*Math.sin(i*TAU/18)]
+  for(let i=0;i<18;i++){
+    const a=circle(i,.225,y)
+    m.tube(a,circle(i+1,.225,y),.014,.014,0xe84012,M.metal,5,false)
+    for(const s of [-1,1])m.tube(a,circle(i+2*s,.174,y-.394),.0054,.0054,white,M.cloth,3,false)
+  }
+}
+export function basketball(m,wall,wood=false,outdoor=false){
+  if(!wood && !outdoor)m.floor(0,.034,0,39.6,22.64,blue,M.plain)
+  if(outdoor)m.floor(0,floorY,0,28,15,0x427e73,M.rubber,[0,0,14,7.5])
+  else m.floor(0,floorY,0,28,15,timber,M.iroko,[0,100,15,128])
   boundary(m,14,7.5,white)
   m.floor(0,height,0,.054,15,white,M.stripe)
   arc(m,0,0,1.8)
   for(const s of [-1,1]){
     m.at(pose(0,0,0,s===1?0:Math.PI),()=>{
-      m.floor(11.1,.049,0,5.75,4.88,blue)
+      m.floor(11.1,.049,0,5.75,4.88,outdoor?0xb65740:blue)
       for(const d of [-1,1]){
         m.floor(11.105,height,d*2.45,5.75,.055,white,M.stripe)
         for(let i=0;i<4;i++)m.floor(12.05-.86*i,height,d*2.54,.06,.22,white,M.stripe)
         m.floor(12.52,height,6.6*d,2.95,.053,white,M.stripe)
         m.floor(13.14,height,d*1.25,1.33,.059,white,M.stripe)
       }
-      arc(m,12.425,0,6.75,Math.PI-1.36,Math.PI+1.36)
+      arc(m,basketX,0,6.75,Math.PI-1.36,Math.PI+1.36)
       arc(m,8.2,0,1.8)
-      arc(m,12.425,0,1.25,Math.PI*.5,Math.PI*1.5)
+      arc(m,basketX,0,1.25,Math.PI*.5,Math.PI*1.5)
       m.floor(8.2,.056,0,.056,4.91,white,M.stripe)
-      hoop(m)
+      hoop(m,outdoor)
     })
-    wall(s*15.61,0,1.95,1.28,2.4)
+    if(outdoor)wall(s*15.37,0,.19,.19,3.39)
+    else wall(s*15.61,0,1.95,1.28,2.4)
   }
+}
+
+export function streetCourts(world){
+  const {city}=world,local=city.map.source==='local'
+  if(!local && !city.survey)return
+  const origin=local?ferialLocal:ferial
+  const [x,z,yaw]=origin
+  if(!city.site(x,z,34,39,yaw,0))return
+  const y=city.land.platform(x,z,18,20,yaw,5)
+  const m=new LandmarkMesh()
+  m.at(pose(x,y,z,yaw),()=>{
+    m.box(0,-.093,0,34,.25,39,0xb96e53,M.rubber)
+    for(const side of [-1,1]){
+      const v=side*9.75
+      const [u,w]=offset(origin,0,v,yaw)
+      const court={kind:'street',x:u,z:w,y:y+floorY,w:14,d:7.5,yaw,s:1,rim:basketX,rimY:y+basketY}
+      city.courts.push(court)
+      if(side===1)city.pickup=court
+      const block=(a,b,width,depth,h)=>city.solid(...offset(origin,a,v+b,yaw),width,depth,yaw,h)
+      m.at(pose(0,0,v),()=>basketball(m,block,false,true))
+    }
+  })
+  city.addStep(x,z,34,39,yaw,y+floorY)
+  world.attachLandmark(x,z,m,28,440,.17)
 }
 export function volleyball(m,wall){
   m.floor(0,.034,0,32,18,0x179395)
@@ -199,7 +240,7 @@ export function playground(m,width=40,depth=20,track=false){
     }
   }
   m.floor(0,.033,0,width+2.32,depth+1.66,red)
-  m.floor(0,.04,0,width,depth,green)
+  m.floor(0,schoolBasket.floor,0,width,depth,green)
   boundary(m,w,d,white)
   m.floor(0,.053,0,.066,depth,white,M.stripe)
   arc(m,0,0,2.52)
@@ -227,10 +268,7 @@ export function playground(m,width=40,depth=20,track=false){
         m.box(-1.109,3.347+j*.219,0,.019,.053,.619,0x363738)
       }
       m.box(-1.188,3.056,0,.216,.04,.196,edge,M.metal)
-      for(let i=0;i<14;i++){
-        const p=j=>[-1.475+.226*Math.cos(j*TAU/14),3.082,.226*Math.sin(j*TAU/14)]
-        m.tube(p(i),p(i+1),.018,.018,0xdd4a19,M.metal,4,false)
-      }
+      net(m,-schoolBasket.inset,schoolBasket.y)
     })
   }
 }

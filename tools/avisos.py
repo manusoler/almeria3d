@@ -1,4 +1,4 @@
-"""Rebuild Spanish stop and navigation prompts from local Piper speech.
+"""Rebuild Spanish stop, navigation and dialogue clips from local Piper speech.
 
 python tools/avisos.py .cache/voices/es.onnx
 Needs the adjacent .onnx.json, piper-tts >= 1.5, numpy, ffmpeg and node.
@@ -15,6 +15,7 @@ import numpy as np
 from piper_tts import PiperVoice, SynthesisConfig
 
 BASE = Path(__file__).resolve().parents[1]
+DIALOGUE = {'fosforito': '¡Veo fosforito!'}
 PHRASES = {
     'next': 'Próxima parada', 'end': 'Fin de trayecto',
     'left': 'Gira a la izquierda', 'right': 'Gira a la derecha',
@@ -65,8 +66,8 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
     offsets, index = {}, {}
     samples = bytearray()
-    for i, (key, name) in enumerate({**PHRASES, **labels}.items()):
-        text = pronounce(name)
+    for i, (key, name) in enumerate({**PHRASES, **labels, **DIALOGUE}.items()):
+        text = name if key in DIALOGUE else pronounce(name)
         if text not in offsets:
             path = cache / (hashlib.sha256(text.encode()).hexdigest() + '.mp3')
             if not path.is_file():

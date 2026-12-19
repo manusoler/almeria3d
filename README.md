@@ -33,7 +33,15 @@ Abre **M → Todos los lugares → Amigos**. Elige a quién buscar, marca **Ruta
 | [Pedro](Almeria.html?amigo=pedro) | Puerta de la Papelería La Cometa · Calle Pérez Galdós | Del Almeria desde los campos de tierra!! |
 | [Lucas](Almeria.html?amigo=lucas) | Puerta del IES Azcona, calle Padre Méndez | Josejo... lupas |
 
-Los rostros son interpretaciones 3D de las referencias. Los perfiles, la parte posterior, las alturas, prendas y detalles que no se veían en las fotos se han estimado. Los gestos y la animación de boca y párpados son procedurales. Las frases solo aparecen escritas. El juego incluye imágenes generadas de los personajes y sus mallas. No contiene los ficheros originales de las fotos.
+Los rostros son interpretaciones 3D de las referencias. Los perfiles, la parte posterior, las alturas, prendas y detalles que no se veían en las fotos se han estimado. Los gestos y la animación de boca y párpados son procedurales. Las frases de estos cuatro encuentros solo aparecen escritas. El juego incluye imágenes generadas de los personajes y sus mallas. No contiene los ficheros originales de las fotos.
+
+### En las pistas
+
+Abre **M → Todos los lugares → En las pistas** y elige **Ir a pie**. También puedes buscar por nombre o tocar los marcadores azules del plano. Con un destino seleccionado, pulsa **O** para ver la jugada en pausa desde el aire.
+
+- [Manu, 10 años](Almeria.html?pista=manu), con camiseta amarilla de dinosaurio, bota el balón, tira y recoge el rebote en el patio del CEIP Adela Díaz.
+- [Antonio, 5 años](Almeria.html?pista=antonio), con sudadera roja de zorro, corre por la calle 1 del Anexo. El indicador sobre su cabeza marca los metros de cada vuelta de 400 m. El viaje a pie te coloca unos pasos por delante de él. Si inicias la prueba cronometrada de 400 m, te deja libre la calle hasta que salgas de la prueba.
+- En el [partido de los amigos](Almeria.html?pista=partido), Pedro y Paco juegan contra Antonio y Lucas entre el Parque de las Familias y el Auditorio Maestro Padilla. Camina desde la banda hacia ellos para que Pedro diga «Veo fosforito!». Verás la frase en pantalla y, si tienes el sonido activado, la oirás con voz sintética. Puedes repetirla con **B** o tocando el diálogo. Los cuatro encuentros originales conservan sus frases y su progreso.
 
 ## Primer paseo
 

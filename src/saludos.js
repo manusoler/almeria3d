@@ -54,7 +54,7 @@ export function greetingPosture(p){
   return [-.094*k,-.024*k,.101*Math.sin(t*6.842)*k,.103*k]
 }
 
-export function arms(draw,rig,torso,s,p,time,body){
+export function arms(draw,rig,torso,s,p,time,body,chest){
   const {run,gait,jump,rise,tuck,sit,land,brace}=body,phase=body.phase+(s<0?Math.PI:0)
   const k=s<0?0:1,detail=rig.look.detail
   const sign=p.style??rig.look.index
@@ -70,7 +70,8 @@ export function arms(draw,rig,torso,s,p,time,body){
   const bend=mix(mix(flex,.64+.421*tuck+.172*drive,jump)+.212*land+.162*brace,1.08,sit)
   const lift=.12+.072*run+.019*idle+(.426-.283*rise)*jump+.169*land+.225*brace
   const shoulder=[rig.shoulder*s,.428+.006*Math.sin(phase+.122)*gait+.009*run*swing,.004]
-  const move=sit?null:gesture(p,s)
+  const goal=p.hands?.[k]
+  const move=sit?null:goal||gesture(p,s)
   const normal=pose(...shoulder,-.115*s*(1-run),pitch,s*lift)
   const fore=mul(normal,pose(0,-.29,0,-s*.134*run,bend))
   let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
@@ -78,14 +79,21 @@ export function arms(draw,rig,torso,s,p,time,body){
   if(move){
     const t=move.weight
     const handle=point(fore,[0,-.261,0])
-    const target=handle.map((v,i)=>mix(v,move.pos[i],t))
+    // El bote está medido desde el suelo. Deshacer el giro del pecho
+    // evita que la inclinación o la flexión de rodillas desvíe las manos.
+    let dest=move.pos
+    if(goal){
+      const v=diff(dest,[chest[12],chest[13],chest[14]])
+      dest=[0,4,8].map(i=>chest[i]*v[0]+chest[i+1]*v[1]+chest[i+2]*v[2])
+    }
+    const target=handle.map((v,i)=>mix(v,dest[i],t))
     const [elbow,hand]=joint(shoulder,target,move.pole,.29,.261)
     upper=bone(shoulder,elbow,[1,0,0])
     lower=bone(elbow,hand,[1,0,0])
     const aim=unit(diff(hand,elbow))
     const dir=unit(aim.map((v,i)=>mix(v,move.up?.[i]??v,t)))
     const y=dir.map(v=>-v)
-    const across=move.watch||p.style===11?[0,1,.21]:[1-.89*t,0,s*t]
+    const across=move.across || (move.watch||p.style===11?[0,1,.21]:[1-.89*t,0,s*t])
     const z=unit(cross(across,y)),x=cross(y,z)
     wrist=new Float32Array([...x,0,...y,0,...z,0,...hand,1])
     if(t>.423)shape=move.shape

@@ -1,6 +1,7 @@
 import { villaPlaza } from './villa-plan.js'
 import { accelerate,finishStep,takeOff } from './marcha.js'
 import { Friends } from './amigos.js'
+import { Sports, courtView } from './pistas.js'
 import { runningTrial, leaveTrack, workout } from './cronometro.js'
 import { parkingCeiling } from './mall-plan.js'
 import { underRoof, washZone } from './tunnel.js'
@@ -112,6 +113,8 @@ export class Simulation {
     this.route=null
     this.traffic=traffic
     this.friends=new Friends(this)
+    this.sports=new Sports(this)
+    this.friends.athletes=this.sports.actors
     if(traffic)traffic.friends=this.friends
     this.routeWait=0
     this.lastNotice=-2
@@ -210,10 +213,15 @@ export class Simulation {
     const {x,z}=this.player
     const nearest=this.city.net.nearest(x,z,{named:true,drive:this.drive,radius:36})
     const area=district(x,z)
+    if(!this.drive){
+      const {adela,pickup}=this.city
+      if(adela && len2(x-adela.x,z-adela.z)<19)return {name:'CEIP Adela Díaz',area:'Nueva Andalucía'}
+      if(pickup && len2(x-pickup.x,z-pickup.z)<19)return {name:'Pistas del antiguo ferial',area}
+    }
     if(!this.drive && this.city.survey){
       if(villaPlaza(x,z))return {name:'Plaza Villa Pepita',area:'El Zapillo'}
       const stop=this.friends.near?.entry
-      if(stop && this.friends.near.distance<8.64 && distance([x,z],stop.p)<8.7){
+      if(stop && !stop.activity && this.friends.near.distance<8.64 && distance([x,z],stop.p)<8.7){
         if(stop.friend==='pedro')return {name:'Papelería La Cometa · Pérez Galdós',area}
         if(stop.friend==='paco')return {name:'Av. Santa Isabel · San Miguel Arcángel',area}
         if(stop.friend==='lucas')return {name:'IES Azcona · Padre Méndez',area:'Nueva Andalucía'}
@@ -264,6 +272,7 @@ export class Simulation {
     this.distanceWalked=previous.distanceWalked
     this.distanceScooted=previous.distanceScooted||0
     this.time=previous.time
+    this.sports.update(this)
     this.resetCamera()
     if(this.drive===drive && (!drive || Math.abs(angle(car.yaw-this.car.yaw))<.3))
       Object.assign(this.camera,{yaw:camera.yaw,pitch:camera.pitch})
@@ -291,6 +300,7 @@ export class Simulation {
     if(goal){
       this.tour=previous.tour
       if(goal.parked)this.goal={...goal,p:at(this.car)}
+      else if(goal.activity)this.goal={...(this.sports.lookup(goal.activity)||goal)}
       else if(goal.id!=null)this.goal=this.resolve(places[goal.id])
       else this.goal={p:goal.p,name:goal.name,edges:this.city.net.names.get(goal.name)?.edges}
     }
@@ -333,6 +343,7 @@ export class Simulation {
     this.exitRequested=false
     this.streetTimer=0
     this.resetCamera()
+    this.sports.update(this)
     this.traffic?.reset(this.player)
     this.replan()
     return true
@@ -362,6 +373,8 @@ export class Simulation {
     }
   }
   visit(place,drive){
+    // El destino guardado en el GPS puede apuntar a una curva anterior.
+    if(place.activity)place=this.sports.lookup(place.activity)||place
     if(!drive && place.variant==='Recogida' && this.city.survey)
       place=parkingPoints(this.city).find(p=>p.street==='Carrefour Almería')||place
     const {quickDrive,quickRide,taxiTo,driver,fromCab,trial}=place
@@ -384,6 +397,10 @@ export class Simulation {
       const yaw=heading(at(this.walker),place.face)
       this.walker.yaw=this.camera.yaw=yaw
       this.camera.pitch=place.pitch??.07
+      if(this.view===0){
+        if(place.activity==='manu')this.camera.court=this.city.adela
+        if(place.activity==='partido')this.camera.court=this.city.pickup
+      }
       if(place.id===carrefour.id)this.parkAtShop(place)
       if(place.platform){
         const d=place.departure||place.platform.departures[0]
@@ -408,7 +425,7 @@ export class Simulation {
     if(variant==='Atardecer')this.hour=19.36
     if(!drive && trial){
       const track=place.id===70?this.city.campra:this.city.track
-      if(track)runningTrial(this,track,trial)
+      if(track && runningTrial(this,track,trial))this.sports.update(this)
     }
     const laneRide=(place.id===4 || place.id===19 || place.id===43 || variant==='PatineteEstadio') && this.city.survey && variant?.startsWith('Patinete')
     if(!drive && (place.id===76 || laneRide) && this.toggleScooter())this.camera.pitch=this.view===2?.282:place.pitch
@@ -728,7 +745,8 @@ export class Simulation {
   target(place){
     if(this.training && place)leaveTrack(this)
     this.tour=null
-    this.goal=this.resolve(place)
+    // El GPS conserva el punto elegido aunque Antonio siga dando vueltas.
+    this.goal=place?.activity?{...place}:this.resolve(place)
     const work=this.car.work
     if(this.car.bus && !this.goal?.busStop && work)work.assist=false
     if(this.drive && work?.kind==='taxi' && work.customer && place){
@@ -849,7 +867,7 @@ export class Simulation {
       })
     } else if(!training){
       slide(this.city,p,p.vx*dt,p.vz*dt,(x,z)=>this.city.collision(x,z,.318,p.jump) ||
-        this.touchCar(x,z) || this.friends.blocks(x,z) || this.traffic?.hitCar(x,z,1.08) || this.traffic?.hitPerson(x,z,.238))
+        this.touchCar(x,z) || this.friends.blocks(x,z,.32,p) || this.traffic?.hitCar(x,z,1.08) || this.traffic?.hitPerson(x,z,.238,p))
     }
     const target=p.onDeck?deckAt(p.x,p.z,this.city.cable).y:this.groundY(p.x,p.z)
     const belt=onBelt || conveyor?.(...this.room.local(p.x,p.z))
@@ -865,6 +883,7 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
+    this.sports.update(this)
     advanceGates(this,dt)
     washZone(this)
     if(this.drive && this.car.bus)serviceBus(this,input,dt)
@@ -882,6 +901,10 @@ export class Simulation {
     this.camera.manual-=dt
     if(input.forward || input.right || Math.abs(this.car.speed)>.15)this.camera.framed=null
     if (input.turn || input.lookY || input.lookX) this.look((input.turn+input.lookX)*dt*2.28,input.lookY*dt*1.55)
+    if(this.camera.court){
+      if(input.forward || input.right || input.back || this.camera.manual>0 || this.walker.jump)this.camera.leaving??=this.time
+      if(this.camera.leaving!=null && this.time-this.camera.leaving>.52)this.camera.court=null
+    }
     if(this.passenger){
       this.friends.reset()
       this.traffic.step(dt,this.walker,this.car,this.time)
@@ -937,6 +960,7 @@ export class Simulation {
     view.emptyDock=this.scooter?.dock??this.parkedRide?.dock
     view.parkedRide=this.parkedRide
     view.time=this.time
+    if(this.camera.court && !this.lookBack)return courtView(view,this,aspect)
     return this.friends.view(view,aspect)
   }
   currentView(dt,aspect) {

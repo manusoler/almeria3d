@@ -470,6 +470,11 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 
 .stopRow svg {color:#81dceb}
 .frontRow svg {color:#6be4bd;flex-shrink:0}
+.sportRow svg {color:#77dcff}
+@media(max-width:750px){
+  .sportRow {padding-block:5px}
+  .sportRow div {gap:2px}
+}
 .frontRow span,#selectedName {overflow-wrap:anywhere}
 #selectedDistance {overflow-wrap:anywhere}
 #servicePlan {display:flex;gap:8px;align-items:center;margin-top:12px;width:365px;max-width:100%}
