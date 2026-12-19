@@ -264,6 +264,8 @@ export class Hud {
       el.hidden=!lit && !manual
       el.classList.toggle('off',!lit)
     }
+    byId('hazardTouch').hidden=!manual
+    byId('hazardTouch').classList.toggle('off',!(car.hazards && flash))
     if (this.slow<=0 || force) {
       this.slow=.15
       const {area,name}=sim.location

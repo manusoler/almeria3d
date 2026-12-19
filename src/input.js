@@ -7,7 +7,7 @@ const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','Ar
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
-  [11,'lights'],[12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
+  [10,'hazards'],[11,'lights'],[12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
 export const firstPad=pads=>{
   const live=[...(pads||[])].filter(p=>p?.connected)
   return live.find(p=>p.mapping==='standard')||live[0]

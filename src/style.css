@@ -83,6 +83,9 @@ body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 #turnLeft,#turnRight {position:absolute;top:21%;color:#70edb0;font-size:calc(var(--meter)*.11);line-height:1;text-shadow:0 0 9px #27ce68}
 #turnLeft {left:32%}
 #turnLeft.off,#turnRight.off {color:#c3ccd2;opacity:.5;text-shadow:none}
+#hazardTouch {position:absolute;top:7%;left:50%;transform:translateX(-50%);color:#ff6a55;font-size:calc(var(--meter)*.13);line-height:1;padding:8px;margin:-8px;pointer-events:auto;text-shadow:0 0 9px #e2452f}
+#hazardTouch.off {color:#c3ccd2;opacity:.75;text-shadow:none}
+body.cockpit #hazardTouch {position:static;transform:none;font-size:17px}
 #turnRight {right:32%}
 body.cockpit #turnLeft,body.cockpit #turnRight {position:static;font-size:17px}
 body.cockpit #turnLeft {order:-1}
