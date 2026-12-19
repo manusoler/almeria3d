@@ -97,6 +97,7 @@ body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 }
 #turnLeft,#turnRight {position:absolute;top:21%;color:#70edb0;font-size:calc(var(--meter)*.11);line-height:1;text-shadow:0 0 9px #27ce68}
 #turnLeft {left:32%}
+#turnLeft.off,#turnRight.off {color:#c3ccd2;opacity:.5;text-shadow:none}
 #turnRight {right:32%}
 body.cockpit #turnLeft,body.cockpit #turnRight {position:static;font-size:17px}
 body.cockpit #turnLeft {order:-1}
@@ -813,6 +814,11 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}
   .prefs label.touchOnly,.prefs label.padOnly {display:flex}
+  #turnLeft,#turnRight {pointer-events:auto;padding:9px;margin:-9px;font-size:calc(var(--meter)*.17);top:31%}
+  #turnLeft {left:13%}
+  #turnRight {right:13%}
+  #turnLeft.off,#turnRight.off {opacity:.8}
+  body.cockpit #turnLeft,body.cockpit #turnRight {font-size:22px}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }
 </style>
@@ -918,8 +924,8 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
         <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
         <span id="gear">N</span>
         <button data-icon="beam" data-action="lights" id="riderLight" aria-label="Luz del patinete" title="Luz del patinete (L)" hidden></button>
-        <span id="turnLeft" aria-label="Intermitente izquierdo" hidden>⬅</span>
-        <span id="turnRight" aria-label="Intermitente derecho" hidden>➡</span>
+        <span id="turnLeft" data-action="leftSignal" role="button" aria-label="Intermitente izquierdo" hidden>⬅</span>
+        <span id="turnRight" data-action="rightSignal" role="button" aria-label="Intermitente derecho" hidden>➡</span>
       </div>
       <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
       <div id="credit"></div>
@@ -1157,8 +1163,8 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-5ef5b9de75e740.js"></script>
-<script id="game-code" src="recursos/juego-b11d451e78181f.js"></script>
+  <script src="recursos/datos-b28471f28d8f1a.js"></script>
+<script id="game-code" src="recursos/juego-f3c0ddb84b8152.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
