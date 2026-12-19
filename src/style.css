@@ -797,6 +797,6 @@ body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .opti
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}
-  .prefs label.touchOnly {display:flex}
+  .prefs label.touchOnly,.prefs label.padOnly {display:flex}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }

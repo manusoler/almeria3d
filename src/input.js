@@ -40,6 +40,7 @@ export class Input {
     // Touch option: the lever also accelerates and brakes while driving.
     this.stickDrive=false
     this.vibration=true
+    this.handheld=globalThis.matchMedia?.('(hover:none) and (pointer:coarse)')
     this.gesture=null
     document.addEventListener('keydown',e=>{
       if (e.ctrlKey || e.metaKey || e.altKey || !controls.has(e.code)) return
@@ -103,10 +104,15 @@ export class Input {
     window.addEventListener('blur',()=>this.clear())
   }
   // Shake the pad in use. Nothing happens with keys, touch or a pad without motors.
+  // A phone buzzes on impacts only, and never while a pad is the active device.
   rumble(name,value){
-    if(!this.vibration || !this.padMode)return
+    if(!this.vibration)return
     const effect=rumbleFor(name,value)
     if(!effect)return
+    if(!this.padMode){
+      if(effect.strong && this.handheld?.matches)try {navigator.vibrate?.(Math.round(effect.ms*.45))}catch{}
+      return
+    }
     try {
       firstPad(navigator.getGamepads?.())?.vibrationActuator?.playEffect('dual-rumble',
         {duration:effect.ms,strongMagnitude:effect.strong,weakMagnitude:effect.weak})?.catch?.(()=>{})
