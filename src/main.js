@@ -304,7 +304,11 @@ async function fullscreen(){
   try{
     if(document.fullscreenElement)await document.exitFullscreen()
     else await document.documentElement.requestFullscreen()
-  }catch{hud.note('Pantalla completa no disponible en este navegador')}
+  }catch{
+    // Safari on the iPhone has no full screen for pages, only for home-screen apps.
+    const phone=/iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone
+    hud.note(phone?'En iPhone: Compartir → Añadir a pantalla de inicio para jugar a pantalla completa':'Pantalla completa no disponible en este navegador',phone?5200:undefined)
+  }
 }
 function setSound(enable){
   prefs.sound=enable;save()
