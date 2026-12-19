@@ -17,11 +17,17 @@ export const tours=[
   ['Los campos del barrio',[57,44,51,61,62,36,9]],
   ['Del Estadio a la Feria',[9,38,63,64,65]],
   ['Por la avenida del Mediterráneo',[43,67,68,69,12,15]],
-  ['De Ciudad Jardín a El Zapillo',[70,71,72,12,15,4]]
+  ['De Ciudad Jardín a El Zapillo',[70,71,72,12,15,4]],
+  ['Del Paseo a la Estación',[2,6,27,8,1]],
+  ['La Hoya y San Cristóbal',[7,29,10,2]],
+  ['Hasta el faro de San Telmo',[13,28,20,17]],
+  ['Por Torrecárdenas',[23,26,24,25]]
 ].map(([name,ids],id)=>({name,id,ids}))
 
 const short={
-  0:'Alcazaba',2:'Purchena',3:'Catedral',4:'Zapillo',5:'Rambla',9:'Estadio',
+  0:'Alcazaba',1:'El Cable',2:'Purchena',6:'Paseo',8:'Estación',10:'San Cristóbal',17:'Faro',
+  23:'C. C. Mediterráneo',24:'Hospital',25:'C. C. Torrecárdenas',27:'Pl. Barcelona',29:'La Hoya',
+  3:'Catedral',4:'Zapillo',5:'Rambla',9:'Estadio',
   11:'Plaza de Toros',12:'Las Familias',13:'N. Salmerón',14:'Mercado',15:'Auditorio',
   16:'Las Velas',18:'Casa del Cine',19:'Universidad',21:'Andarax',22:'La Cañada',
   26:'Juan Rojas',28:'Pavía',30:'Carrefour',31:'La Vela',32:'Los Peces',
