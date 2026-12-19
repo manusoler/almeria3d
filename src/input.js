@@ -12,6 +12,8 @@ export const firstPad=pads=>{
   const live=[...(pads||[])].filter(p=>p?.connected)
   return live.find(p=>p.mapping==='standard')||live[0]
 }
+// Milliseconds a stick click must last to count as a press.
+export const heldPress=350
 const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 // How hard and how long the pad shakes for a game event, or null.
@@ -149,6 +151,15 @@ export class Input {
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
       brake=press(1);sprint=press(4);back=press(5)
       for (const [i,name] of padActions) {
+        // The left stick is easy to click while steering hard, so its
+        // action waits for a deliberate hold.
+        if(i===10){
+          const now=performance.now()
+          if(!press(i))this.padState[i]=0
+          else if(!this.padState[i])this.padState[i]=now
+          else if(this.padState[i]>0 && now-this.padState[i]>=heldPress){this.act(name);this.padState[i]=-1}
+          continue
+        }
         if(press(i) && !this.padState[i])this.act(name)
         this.padState[i]=press(i)
       }
