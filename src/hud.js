@@ -4,7 +4,7 @@ import { asDistance, at } from './simulation.js'
 import { nextTurn } from './network.js'
 import { trialTime } from './cronometro.js'
 import { destination } from './almeria.js'
-import { touchNotice } from './choices.js'
+import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
 
 export const byId=id=>document.getElementById(id)
@@ -126,7 +126,7 @@ export class Hud {
   note(message,duration=2700) {
     clearTimeout(this.timer)
     const el=byId('toast')
-    write(el,this.touch?.matches?touchNotice(message):message)
+    write(el,this.pad?padNotice(message):this.touch?.matches?touchNotice(message):message)
     el.hidden=false
     this.timer=setTimeout(()=>el.hidden=true,duration)
   }

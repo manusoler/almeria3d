@@ -37,6 +37,18 @@ export const touchNotice=message=>{
   const [first,...rest]=String(message).split(' · ')
   return [first,...rest.filter(part=>!keyHint.test(part))].join(' · ')
 }
+// The same notice for a gamepad, with each key replaced by its button.
+// «Noria · V para cambiar de vista · F para bajar» names Y and A instead.
+const padNames={F:'A',R:'X',V:'Y',G:'✚↑',B:'✚↓',Y:'✚←',U:'✚→'}
+export const padNotice=message=>{
+  const [first,...rest]=String(message).split(' · ')
+  const parts=[first]
+  for(const part of rest){
+    if(!keyHint.test(part))parts.push(part)
+    else if(!/(^|\s)(?:[MW]|A y D)(\s|$)/.test(part))parts.push(part.replace(/(^|\s)([BFGRUVY])(?=\s|$)/g,(all,gap,key)=>gap+padNames[key]))
+  }
+  return parts.join(' · ')
+}
 export const choiceTitle=sim=>{
   const offer=sim.boarding
   if(sim.drive)return sim.car.bus?'Surbus · L'+sim.car.line:'Taxi'

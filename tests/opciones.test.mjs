@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopChoices, choiceTitle, touchNotice } from '../src/choices.js'
+import { stopChoices, choiceTitle, touchNotice, padNotice } from '../src/choices.js'
 
 const walker=boarding=>({car:{},boarding})
 
@@ -58,4 +58,14 @@ test('al volante de un Surbus o un taxi parado reúne las teclas de servicio', (
   assert.deepEqual(stopChoices(taxi).map(o=>o.id),['board','recover'])
   assert.equal(choiceTitle(taxi),'Taxi')
   assert.deepEqual(stopChoices({...taxi,car:{speed:0,work:{kind:'taxi',exchange:true}}}),[])
+})
+
+test('con mando los avisos nombran sus botones', () => {
+  assert.equal(padNotice('Noria · V para cambiar de vista · F para bajar'),'Noria · Y para cambiar de vista · A para bajar')
+  assert.equal(padNotice('Dirección manual · U para volver a la línea'),'Dirección manual · ✚→ para volver a la línea')
+  assert.equal(padNotice('Detén el taxi · Y para dejar al pasajero'),'Detén el taxi · ✚← para dejar al pasajero')
+  assert.equal(padNotice('Patinete eléctrico · B timbre · F bajar'),'Patinete eléctrico · ✚↓ timbre · A bajar')
+  assert.equal(padNotice('Fin del recorrido · R vuelve al inicio'),'Fin del recorrido · X vuelve al inicio')
+  assert.equal(padNotice('Carrefour Almería · 1 de 79'),'Carrefour Almería · 1 de 79')
+  assert.equal(padNotice('Sigues donde lo dejaste · Avenida del Mediterráneo'),'Sigues donde lo dejaste · Avenida del Mediterráneo')
 })
