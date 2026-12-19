@@ -36,7 +36,9 @@ const visiting=!!entry || ['amigo','pista','buscar','garaje','vuelo'].some(key=>
 let resumed=false,resumedAt=-1e9,savedGame=''
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
-calmMotion.addEventListener?.('change',()=>{if(sim)sim.calm=calmMotion.matches})
+// The pause option overrides it once the player has chosen.
+const steady=()=>typeof prefs.calm==='boolean'?prefs.calm:calmMotion.matches
+calmMotion.addEventListener?.('change',()=>{if(sim)sim.calm=steady()})
 function keepGame(){
   if(!sim || busy || visiting)return
   // With the day and night cycle on, the clock goes on from where it stopped.
@@ -183,7 +185,7 @@ async function chooseCity(data) {
   game.hour=sim?.hour??prefs.hour
   game.cycle=prefs.cycle
   game.found=new Set(prefs.found.filter(i=>places[i]))
-  game.calm=calmMotion.matches
+  game.calm=steady()
   game.toursDone=new Set((Array.isArray(prefs.tours)?prefs.tours:[]).filter(i=>tours[i]))
   const visited=readSetting(streetKey,[])
   if(Array.isArray(visited))game.visited=new Set(visited.filter(name=>city.net.names.has(name)))
@@ -455,6 +457,8 @@ function action(name,direct=false){
 function settings(){
   input.stickDrive=prefs.stickDrive
   input.vibration=prefs.vibration
+  byId('calm').checked=steady()
+  byId('calm').onchange=e=>{prefs.calm=sim.calm=e.target.checked;save()}
   hud.audio(prefs.sound)
   for(const key of ['cycle','traffic','sound','busVoice','gpsVoice','parkTones','stickDrive','vibration']){
     const el=byId(key)
