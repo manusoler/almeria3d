@@ -32,7 +32,7 @@ const entry=galleryEntry(options)
 // A link to a place, a friend or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
 const visiting=!!entry || ['amigo','pista','buscar','garaje','vuelo'].some(key=>options.has(key))
-let resumed=false,savedGame=''
+let resumed=false,resumedAt=-1e9,savedGame=''
 function keepGame(){
   if(!sim || busy || visiting)return
   // With the day and night cycle on, the clock goes on from where it stopped.
@@ -161,7 +161,8 @@ async function chooseCity(data) {
     if(name==='street')saveSetting(streetKey,[...game.visited])
     if(name==='discover'){
       prefs.found=[...game.found];save()
-      if(!game.goal && !game.room && !game.passenger && !game.boarding && !game.training) {
+      // A place found on the spot must not hide the notice of a resumed game.
+      if(!game.goal && !game.room && !game.passenger && !game.boarding && !game.training && performance.now()-resumedAt>3600) {
         const info=game.drive || (value.id===9 && game.location.name===value.name)?value.name:tip(value,game.player)
         if(info!==value.name)hud.note(info,3800)
         else hud.note(value.name+' · '+game.found.size+' de '+places.length,1900)
@@ -985,7 +986,7 @@ async function start(){
   await step()
   byId('loading').hidden=true;busy=false
   requestAnimationFrame(frame)
-  if(resumed)hud.note('Sigues donde lo dejaste · '+sim.location.name,3600)
+  if(resumed){resumedAt=performance.now();hud.note('Sigues donde lo dejaste · '+sim.location.name,3600)}
   keepAwake()
   if(options.has('garaje')){
     show('garage')
