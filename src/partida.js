@@ -1,8 +1,9 @@
 // Where the player left off, kept between visits. Only plain situations
 // are recorded: on foot in the street or at the wheel of the personal car.
-// Inside a building the street door is kept and a passenger is left on
-// foot beside the vehicle. At the wheel of a Surbus or a taxi, or on the
-// Ferris wheel, the last plain situation stays.
+// Inside a building the street door is kept. A passenger, or the driver of
+// a Surbus or a taxi, is left on foot beside the vehicle. A driver finds
+// their own car where the service vehicle stood. On the Ferris wheel or
+// the viaduct deck the last plain situation stays.
 import { places } from './almeria.js'
 import { tours } from './tours.js'
 
@@ -15,10 +16,11 @@ const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Ma
 
 export function snapshot(sim){
   const {car,walker}=sim
-  if(sim.ride || car.bus || car.work || walker.onDeck)return null
-  const drive=!!sim.drive && !sim.passenger
+  if(sim.ride || walker.onDeck)return null
+  const service=!!(car.bus || car.work)
+  const drive=!!sim.drive && !sim.passenger && !service
   // On the scooter the player is saved on foot at the same point.
-  const ride=sim.passenger?.vehicle
+  const ride=sim.passenger?.vehicle||(service && sim.drive?car:null)
   // A passenger steps out to the right, onto the pavement, when it is free.
   let kerb=ride && {x:ride.x+Math.cos(ride.yaw)*3.6,z:ride.z+Math.sin(ride.yaw)*3.6,yaw:ride.yaw}
   if(kerb && sim.city.collision?.(kerb.x,kerb.z,.36))kerb={x:ride.x,z:ride.z,yaw:ride.yaw}
@@ -26,7 +28,7 @@ export function snapshot(sim){
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
-  const gps=sim.tour?{tour:sim.tour.id,stop:sim.tour.index}:
+  const gps=service?null:sim.tour?{tour:sim.tour.id,stop:sim.tour.index}:
     !goal || goal.parked || goal.activity?null:
     Number.isInteger(goal.id)?{place:goal.id}:
     goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null

@@ -34,10 +34,19 @@ test('de pasajero se guarda a pie junto al vehículo', () => {
   assert.deepEqual(saved.car,{x:10.12,z:-20.46,yaw:.5,lights:true})
 })
 
-test('no se guarda en la noria o con un vehículo de servicio', () => {
+test('al volante de un Surbus o un taxi se guarda a pie junto al vehículo', () => {
+  const bus=snapshot(game({drive:true,goal:{id:9,p:[1,2]},car:{x:1,z:2,yaw:0,bus:true,work:{kind:'bus'}}}))
+  assert.equal(bus.drive,false)
+  assert.deepEqual(bus.walker,{x:4.6,z:2,yaw:0})
+  assert.deepEqual(bus.car,{x:1,z:2,yaw:0,lights:false})
+  assert.equal(bus.gps,undefined)
+  // Parked and left on foot, the player stays where they walked to.
+  const taxi=snapshot(game({car:{x:1,z:2,yaw:0,work:{kind:'taxi'}}}))
+  assert.deepEqual(taxi.walker,{x:30,z:40,yaw:1.25})
+})
+
+test('no se guarda en la noria ni en el mirador', () => {
   assert.equal(snapshot(game({ride:{}})),null)
-  assert.equal(snapshot(game({car:{x:1,z:2,yaw:0,bus:true}})),null)
-  assert.equal(snapshot(game({car:{x:1,z:2,yaw:0,work:{kind:'taxi'}}})),null)
   assert.equal(snapshot(game({walker:{x:1,z:2,yaw:0,onDeck:true}})),null)
   assert.equal(snapshot(game({walker:{x:NaN,z:2,yaw:0}})),null)
 })
