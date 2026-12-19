@@ -25,8 +25,11 @@ test('dentro de un edificio se guarda la puerta de la calle', () => {
 })
 
 test('de pasajero se guarda a pie junto al vehículo', () => {
-  const saved=snapshot(game({passenger:{vehicle:{x:70,z:80,yaw:.25,bus:true}}}))
-  assert.deepEqual(saved.walker,{x:70,z:80,yaw:.25})
+  const ride={passenger:{vehicle:{x:70,z:80,yaw:0,bus:true}}}
+  // Heading north, the pavement on the right is to the east.
+  assert.deepEqual(snapshot(game(ride)).walker,{x:73.6,z:80,yaw:0})
+  const saved=snapshot(game({...ride,city:{map,collision:()=>true}}))
+  assert.deepEqual(saved.walker,{x:70,z:80,yaw:0})
   assert.equal(saved.drive,false)
   assert.deepEqual(saved.car,{x:10.12,z:-20.46,yaw:.5,lights:true})
 })

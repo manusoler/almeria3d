@@ -16,7 +16,10 @@ export function snapshot(sim){
   const drive=!!sim.drive && !sim.passenger
   // On the scooter the player is saved on foot at the same point.
   const ride=sim.passenger?.vehicle
-  const foot=ride?{x:ride.x,z:ride.z,yaw:ride.yaw}:sim.room?sim.outside||walker:walker
+  // A passenger steps out to the right, onto the pavement, when it is free.
+  let kerb=ride && {x:ride.x+Math.cos(ride.yaw)*3.6,z:ride.z+Math.sin(ride.yaw)*3.6,yaw:ride.yaw}
+  if(kerb && sim.city.collision?.(kerb.x,kerb.z,.36))kerb={x:ride.x,z:ride.z,yaw:ride.yaw}
+  const foot=ride?kerb:sim.room?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
