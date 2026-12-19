@@ -793,7 +793,7 @@ body:has(#friendTalk.speaking) #locality .placeText{display:none}
 body.padInput .prefs label.padOnly {display:flex}
 body.padInput kbd[data-pad] {font-size:0;border-radius:12px}
 body.padInput kbd[data-pad]::after {content:attr(data-pad);font-size:12px}
-body.padInput kbd[data-pad=""],body.padInput #choiceList kbd {display:none}
+body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .options kbd {display:none}
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#friendTalk kbd {display:none}

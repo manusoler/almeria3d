@@ -90,6 +90,7 @@ export class Hud {
     this.silent=false
     this.timer=0
     this.hidden=false
+    addEventListener('resize',()=>this.fitStreet())
     byId('tips').addEventListener('click',e=>{
       const button=e.target.closest('button')
       if (button)act(button.dataset.hint)
@@ -108,6 +109,15 @@ export class Hud {
     this.pad=pad
     document.body.classList.toggle('padInput',pad)
     this.labels()
+    this.fitStreet()
+  }
+  // A long street name wraps before it runs under the hint bar beside it.
+  fitStreet(){
+    const street=byId('street'),tips=byId('tips').getBoundingClientRect(),box=byId('locality').getBoundingClientRect()
+    street.style.maxWidth=''
+    const left=street.getBoundingClientRect().left
+    if(tips.width && left<tips.left && box.bottom>tips.top && box.top<tips.bottom)
+      street.style.maxWidth=Math.max(110,tips.left-left-14)+'px'
   }
   labels(){
     labelKeys(byId('hud'),!!this.pad)
@@ -326,7 +336,7 @@ export class Hud {
         (walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
         (canUse?controls('G','Patinete','scooter'):scooter?controls('B','Timbre','horn'):'')+
         controls('V','Cámara','view')+controls('M','Mapa','map')
-      if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint}
+      if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint;this.fitStreet()}
       byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
       if(this.pad)this.labels()
       const nav=byId('navigation')
