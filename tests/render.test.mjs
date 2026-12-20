@@ -205,7 +205,15 @@ test('All destinations generate complete near and distant scenery with valid ver
     assert.ok(sim.visit({...places[id],indoor:true},false))
     assert.equal(sim.room,room)
     const scene=world.visible(sim.viewpoint(.5),Infinity)
-    assert.equal(scene.length,2)
+    const moving=scene.filter(piece=>piece.model)
+    assert.equal(scene.length-moving.length,room.polished?3:2) // sala, cubierta y posible suelo pulido
+    if(room.railway){
+      // Agujas, palanca, cuatro coches, ocho ejes, enganches y bielas.
+      assert.equal(moving.length,4+1+4+8+3+2)
+      assert.ok(moving.every(piece=>piece.model.every(Number.isFinite)))
+      assert.ok(new Set(moving.map(piece=>piece.mesh)).size<moving.length)
+    }else assert.equal(moving.length,0)
+    assert.ok(scene.every(piece=>piece.mesh.count>0))
     assert.ok(scene[0].mesh.count>6000)
     assert.equal(renderer.hall,room)
     assert.equal(world.pending,0)
