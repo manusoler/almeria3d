@@ -843,6 +843,73 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
   body.cockpit #turnLeft,body.cockpit #turnRight {font-size:22px}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }
+
+/* La guitarra ocupa el centro y deja libres las dos bandas de controles. */
+body.playing #hud>:not(#instrument,.utilities,#credit),
+body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
+#instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
+#instrument .glass {border-radius:13px}
+#instrument .leaveMusic,#instrument .chordSelect {
+  position:absolute;top:calc(var(--edge)*.83);display:flex;align-items:center;height:var(--b)
+}
+.leaveMusic {left:var(--edge);padding:0 14px}
+.chordSelect {left:50%;transform:translateX(-50%);overflow:hidden}
+.chordSelect button {width:var(--b);height:100%}
+.chordSelect button:hover,.playBar>button:hover,.leaveMusic:hover {background:#182f39}
+#chordName {color:var(--accent);width:clamp(108px,13vw,162px);font-size:clamp(17px,1.56vw,22px)}
+#pluckArea {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,128vh);
+  height:min(34vh,56vw);touch-action:none;pointer-events:auto;cursor:row-resize
+}
+.playBar {
+  display:grid;grid-template-columns:1fr minmax(308px,2.7fr) 1fr;gap:9px;justify-items:stretch;
+  position:absolute;left:50%;transform:translateX(-50%);width:min(94vw,776px);bottom:max(25px,var(--bottom))
+}
+.playBar .playHelp {grid-column:1/-1;text-align:center;text-shadow:0 1px 5px #000;font-size:14px}
+.playBar>button {gap:8px;font-size:14px}
+#strings {grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(6,1fr);padding:5px;gap:4px;touch-action:none;pointer-events:auto}
+#strings button {border-radius:9px;background:#ffffff0b;height:var(--b);flex-direction:column;gap:2px;touch-action:none;font-size:17px}
+#strings small {font-size:11px;color:var(--quiet)}
+#strings button[aria-disabled=true] {opacity:.48;cursor:default}
+#strings button.plucked {background:var(--accent);color:#182330;transition:none}
+#strings button.plucked small {color:inherit}
+.padInput #strings button.cursor {outline:2px solid #97ffdb;outline-offset:-2px}
+.keyCap,.padCap {font-size:12px;line-height:22px;border-radius:5px;min-width:24px;padding:0 5px;border:1px solid #ffffff53}
+.padCap {border-radius:50%}
+.padInput .keyCap,body:not(.padInput) :is(.padCap,.padHelp),.padInput .pickHelp {display:none}
+@media(pointer:coarse){#instrument .keyCap {display:none}}
+@media(max-width:720px),(max-height:430px){
+  #instrument {font-size:13px;--b:40px}
+  #instrument .leaveMusic {padding:0 10px;gap:5px}
+  body.playing #screen {display:none}
+  .playBar {gap:5px;bottom:22px}
+  .playBar .playHelp {font-size:12px}
+  .playBar>button {gap:3px;flex-direction:column;font-size:13px}
+  .playBar :is(.keyCap,.padCap) {line-height:16px;min-width:18px;font-size:10px}
+}
+@media(max-width:530px){
+  #instrument .leaveMusic .keyCap {display:none}
+  .playBar {width:min(94vw,401px);grid-template-columns:repeat(2,1fr)}
+  #strings {grid-column:1/-1;gap:2px;padding:3px}
+  .playBar>button {flex-direction:row;gap:6px;min-height:40px}
+}
+@media(max-width:470px){
+  #instrument .leaveMusic {font-size:0;width:40px;left:8px;gap:0}
+  #instrument .leaveMusic .padCap {display:none}
+  body.playing .utilities {right:8px}
+  #instrument .chordSelect {left:calc(50% - 16px)}
+  #chordName {width:clamp(84px,26vw,108px);font-size:16px}
+  .playBar .playHelp {font-size:12px}
+}
+@media(max-height:460px){
+  #instrument .playHelp {display:none}
+  #strings {grid-row:1}
+  #instrument .chordSelect,#instrument .leaveMusic,body.playing .utilities {top:8px}
+}
+@media(max-width:470px) and (max-height:460px){
+  .playBar {gap:3px}
+  #strings button,.playBar>button {height:35px;min-height:35px}
+}
 </style>
 <link rel="preload" as="fetch" href="recursos/ciudad-d7751c69659c46.bin" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="recursos/relieve-63481671296a70.bin" crossorigin="anonymous">
@@ -881,6 +948,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
     <symbol id="i-bench" viewBox="0 0 24 24"><path d="M4 5h16v6H4zM2 14h20v3H2zM6 17v3m12-3v3M7 11v3m10-3v3M4 8h16"/></symbol>
     <symbol id="i-swing" viewBox="0 0 24 24"><path d="M2 4h20M6 4 2 21M18 4l4 17M9 4v11m6-11v11M7 15h10v3H7z"/></symbol>
     <symbol id="i-valve" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7M4.2 7.5l6.1 3.5m3.4 2 6.1 3.5M4.2 16.5l6.1-3.5m3.4-2 6.1-3.5"/></symbol>
+    <symbol id="i-guitar" viewBox="0 0 24 24"><path d="m13 8 6-6 3 3-6 6c1 3-1 5-3 5-1 6-6 7-10 4-3-4-1-9 5-10 0-2 2-4 5-2Z"/><circle cx="10.5" cy="13.5" r="2"/><path d="m5 16 3 3m4-7 7-7"/></symbol>
     <symbol id="i-scope" viewBox="0 0 24 24"><circle cx="6" cy="16" r="4.3"/><circle cx="18" cy="16" r="4.3"/><path d="m2 14 3-9h4l1.3 11m11.7-2-3-9h-4l-1.3 11m-4-7h4.6M10 14h4"/></symbol>
     <symbol id="i-beam" viewBox="0 0 24 24"><path d="M12 5Q22 5 22 12T12 19Q8 12 12 5ZM2 10l5-2M2 14l5-2M2 18l5-2"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0M12 2v1"/></symbol>
@@ -906,6 +974,24 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="instrument" role="group" aria-label="Guitarra española" hidden>
+        <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+        <div class="glass chordSelect">
+          <button data-icon="left" data-action="chordPrev" aria-label="Acorde anterior" title="Acorde anterior (←)"></button>
+          <button id="chordName" data-action="silence" aria-live="polite" title="Apagar las cuerdas (Retroceso)"></button>
+          <button data-icon="right" data-action="chordNext" aria-label="Acorde siguiente" title="Acorde siguiente (→)"></button>
+        </div>
+        <div id="pluckArea" aria-hidden="true"></div>
+        <div class="playBar">
+          <div class="playHelp">
+            <span class="pickHelp">Desliza sobre las cuerdas o pulsa una nota</span>
+            <span class="padHelp">↑ ↓ Cuerda · A Tocar · ← → Acorde</span>
+          </div>
+          <div id="strings" class="glass" role="group" aria-label="Cuerdas de grave a aguda"></div>
+          <button data-action="strum" class="glass" title="Rasguear (Espacio o ↓)"><span class="keyCap">Espacio</span><span class="padCap">X</span>Rasgueo</button>
+          <button data-action="arpeggio" class="glass" title="Arpegio (R)"><span class="keyCap">R</span><span class="padCap">Y</span>Arpegio</button>
+        </div>
+      </div>
       <div id="optics" hidden>
         <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M7 35h53m20 0h53M70 8v17m0 20v17M20 31v8m10-6v4m10-6v8m10-6v4m40-4v4m10-6v8m10-6v4m10-6v8"/><circle cx="70" cy="35" r="2"/></svg>
         <button class="glass" data-action="view" title="Cambiar aumentos" aria-label="Cambiar aumentos de los prismáticos"></button>
@@ -1188,8 +1274,8 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-d3df87d438af3b.js"></script>
-<script id="game-code" src="recursos/juego-1da70f228983c4.js"></script>
+  <script src="recursos/datos-62eb58a8bbada3.js"></script>
+<script id="game-code" src="recursos/juego-bf3840fc422940.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
