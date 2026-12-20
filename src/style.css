@@ -828,3 +828,70 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
   body.cockpit #turnLeft,body.cockpit #turnRight {font-size:22px}
   #touchHelp {display:block;font-size:13px;color:var(--quiet);line-height:1.45;border-top:1px solid var(--line);margin-top:25px;padding-top:19px}
 }
+
+/* La guitarra ocupa el centro y deja libres las dos bandas de controles. */
+body.playing #hud>:not(#instrument,.utilities,#credit),
+body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
+#instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
+#instrument .glass {border-radius:13px}
+#instrument .leaveMusic,#instrument .chordSelect {
+  position:absolute;top:calc(var(--edge)*.83);display:flex;align-items:center;height:var(--b)
+}
+.leaveMusic {left:var(--edge);padding:0 14px}
+.chordSelect {left:50%;transform:translateX(-50%);overflow:hidden}
+.chordSelect button {width:var(--b);height:100%}
+.chordSelect button:hover,.playBar>button:hover,.leaveMusic:hover {background:#182f39}
+#chordName {color:var(--accent);width:clamp(108px,13vw,162px);font-size:clamp(17px,1.56vw,22px)}
+#pluckArea {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,128vh);
+  height:min(34vh,56vw);touch-action:none;pointer-events:auto;cursor:row-resize
+}
+.playBar {
+  display:grid;grid-template-columns:1fr minmax(308px,2.7fr) 1fr;gap:9px;justify-items:stretch;
+  position:absolute;left:50%;transform:translateX(-50%);width:min(94vw,776px);bottom:max(25px,var(--bottom))
+}
+.playBar .playHelp {grid-column:1/-1;text-align:center;text-shadow:0 1px 5px #000;font-size:14px}
+.playBar>button {gap:8px;font-size:14px}
+#strings {grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(6,1fr);padding:5px;gap:4px;touch-action:none;pointer-events:auto}
+#strings button {border-radius:9px;background:#ffffff0b;height:var(--b);flex-direction:column;gap:2px;touch-action:none;font-size:17px}
+#strings small {font-size:11px;color:var(--quiet)}
+#strings button[aria-disabled=true] {opacity:.48;cursor:default}
+#strings button.plucked {background:var(--accent);color:#182330;transition:none}
+#strings button.plucked small {color:inherit}
+.padInput #strings button.cursor {outline:2px solid #97ffdb;outline-offset:-2px}
+.keyCap,.padCap {font-size:12px;line-height:22px;border-radius:5px;min-width:24px;padding:0 5px;border:1px solid #ffffff53}
+.padCap {border-radius:50%}
+.padInput .keyCap,body:not(.padInput) :is(.padCap,.padHelp),.padInput .pickHelp {display:none}
+@media(pointer:coarse){#instrument .keyCap {display:none}}
+@media(max-width:720px),(max-height:430px){
+  #instrument {font-size:13px;--b:40px}
+  #instrument .leaveMusic {padding:0 10px;gap:5px}
+  body.playing #screen {display:none}
+  .playBar {gap:5px;bottom:22px}
+  .playBar .playHelp {font-size:12px}
+  .playBar>button {gap:3px;flex-direction:column;font-size:13px}
+  .playBar :is(.keyCap,.padCap) {line-height:16px;min-width:18px;font-size:10px}
+}
+@media(max-width:530px){
+  #instrument .leaveMusic .keyCap {display:none}
+  .playBar {width:min(94vw,401px);grid-template-columns:repeat(2,1fr)}
+  #strings {grid-column:1/-1;gap:2px;padding:3px}
+  .playBar>button {flex-direction:row;gap:6px;min-height:40px}
+}
+@media(max-width:470px){
+  #instrument .leaveMusic {font-size:0;width:40px;left:8px;gap:0}
+  #instrument .leaveMusic .padCap {display:none}
+  body.playing .utilities {right:8px}
+  #instrument .chordSelect {left:calc(50% - 16px)}
+  #chordName {width:clamp(84px,26vw,108px);font-size:16px}
+  .playBar .playHelp {font-size:12px}
+}
+@media(max-height:460px){
+  #instrument .playHelp {display:none}
+  #strings {grid-row:1}
+  #instrument .chordSelect,#instrument .leaveMusic,body.playing .utilities {top:8px}
+}
+@media(max-width:470px) and (max-height:460px){
+  .playBar {gap:3px}
+  #strings button,.playBar>button {height:35px;min-height:35px}
+}

@@ -1,4 +1,6 @@
 import { guitar, rosette } from './guitarra.js'
+import { instrument, musicStand } from './cuerdas.js'
+import { addStrings } from './diapason.js'
 import { letters } from './lettering.js'
 import { pose, TAU } from './math.js'
 import { M, Mesh, tint } from './mesh.js'
@@ -157,7 +159,7 @@ function recital(m,r){
 }
 
 function tryout(m,r){
-  const z=-2.36
+  const {stand:z}=instrument
   r.storey=0
   r.block(0,z,3.48,.861,2.57)
   m.at(pose(0,0,z),()=>{
@@ -172,7 +174,7 @@ function tryout(m,r){
       for(let j=0;j<6;j++)m.box((1.056+j*.079)*s,1.688,.13,.023,1.541,.044,brass,M.metal)
     }
     m.box(0,1.566,.124,1.598,.772,.051,0x102c2d,M.plaster)
-    m.at(pose(.49,1.563,.226,0,0,Math.PI/2),()=>guitar(m,{detail:true}))
+    m.at(pose(instrument.x,instrument.y,instrument.z-z,0,0,Math.PI/2),()=>guitar(m,{detail:true,strings:false}))
     letters(m,'SEIS CUERDAS',[0,2.19,.137],[1,0],1.848,.176,ivory)
     letters(m,'GUITARRA ESPAÑOLA',[0,.522,.434],[1,0],2.797,.246,ivory)
   })
@@ -226,6 +228,7 @@ function draw(m,r,roof,tiles,glass){
   plan.galleries(m,r,glass)
   installation(m,r)
   tryout(m,r)
+  addStrings(r)
   workshop(m,r)
   recital(m,r)
   for(const s of [-1,1]){
@@ -249,8 +252,9 @@ export function guitarRoom(city,{point,yaw,y},name){
   registerRoom(city,districtRooms.guitar,[...point(0,-d),1,yaw],y,{
     name,label:'Museo',title:'Guitarra española',w,d,h:11.693,stacked:true,polished:true,
     doors:[[0,d+1.486,3.263]],entry:[-1.024,5.346,.137,-.334],exit:[0,d-.158],
-    arrivals:{Taller:[-1.383,-9.173,.338,.41,rise]},
+    arrivals:{Taller:[-1.383,-9.173,.338,.41,rise],Tocar:[0,-.743,0,-.038]},
+    playAt:'Tocar',
     exitAt:(x,z,y)=>y<.08 && z>d-2.332 && Math.abs(x)<2.646?0:null,exitLabels:['Salir a la ronda'],
-    level,ceiling,drawPlan,draw
+    ...musicStand,level,ceiling,drawPlan,draw
   })
 }

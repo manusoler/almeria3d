@@ -189,7 +189,7 @@ export class Simulation {
     return this.room?.exitAt?.(...this.room.local(this.walker.x,this.walker.z),this.room.deck)
   }
   get roomAction(){
-    return this.room?.action?.(this.roomState,...this.room.local(this.walker.x,this.walker.z))
+    return this.room?.action?.(this.roomState,...this.room.local(this.walker.x,this.walker.z),this.room.deck)
   }
   leaveRoom(){
     if(!this.room)return false
@@ -501,7 +501,8 @@ export class Simulation {
           this.placeWalker(door[0],door[1],room.approach)
           this.camera.yaw=room.approach
         }
-        this.enterRoom(room,room.arrivals?.[insideAt])
+        if(this.enterRoom(room,room.arrivals?.[insideAt]) && room.playAt && room.playAt===insideAt && this.roomAction)
+          this.interact()
       }
     }
     return true
@@ -647,7 +648,8 @@ export class Simulation {
     if(this.canRide)return startWheel(this)
     if(this.room){
       if(!this.roomAction)return this.leaveRoom()
-      this.announce(this.room.operate(this.roomState))
+      const message=this.room.operate(this.roomState,this)
+      if(message)this.announce(message)
       this.event('click',1)
       return true
     }
@@ -711,6 +713,7 @@ export class Simulation {
     return false
   }
   jump() {
+    if(this.roomState?.playing)return
     if(putAway(this))return true
     if(this.walker.bench)return rise(this.walker)
     if(this.ride||this.passenger||this.scooter)return
@@ -718,6 +721,7 @@ export class Simulation {
     if(!this.drive)takeOff(this.walker)
   }
   look(dx,dy){
+    if(this.roomState?.playing)return
     if(this.camera.scope)return aim(this,dx,dy)
     if(this.neighbours.contact && (Math.abs(dx)+Math.abs(dy))>.001)this.neighbours.override=true
     this.camera.framed=null
@@ -884,6 +888,10 @@ export class Simulation {
   }
   updateWalk(dt,input){
     const p=this.walker
+    if(this.roomState?.playing){
+      p.vx=p.vz=0
+      input=noInput
+    }
     if(this.camera.scope)return aim(this,input.right*dt*1.63,-input.forward*dt)
     if(p.bench)return benchStep(this,dt,input)
     const dir=this.camera.yaw
@@ -1005,6 +1013,7 @@ export class Simulation {
     return this.neighbours.view(view,aspect)
   }
   currentView(dt,aspect) {
+    if(this.roomState?.playing)return this.room.playView(this.hour,aspect)
     if(this.camera.scope)return scopeView(this)
     const c=this.camera,drive=this.drive,first=this.view===2
     // Desde fuera el encuadre se apoya en el travesaño. Seguir el vaivén

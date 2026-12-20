@@ -4,6 +4,11 @@ const actions={KeyO:'air',KeyI:'garage',KeyU:'assist',KeyY:'service',KeyZ:'leftS
   Escape:'pause',KeyP:'pause',KeyH:'hud',KeyN:'sound',KeyK:'photo',KeyB:'horn',KeyT:'time',KeyL:'lights',Space:'jump'}
 const controls=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
   'ShiftLeft','ShiftRight','KeyQ','Space',...Object.keys(actions)])
+const guitarKeys={ArrowLeft:'chordPrev',ArrowRight:'chordNext',ArrowUp:'strumUp',ArrowDown:'strum',
+  Space:'strum',KeyR:'arpeggio',Backspace:'silence'}
+for(let i=1;i<=6;i++)guitarKeys['Digit'+i]=guitarKeys['Numpad'+i]='string'+i
+const guitarPad={enter:'pluck',jump:'enter',reset:'strum',view:'arpeggio',
+  scooter:'cursorUp',horn:'cursorDown',service:'chordPrev',assist:'chordNext'}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
@@ -29,12 +34,12 @@ export function rumbleFor(name,value){
   return null
 }
 export class Input {
-  constructor({act,look,unlock,active,drive,menu,device,scroll}) {
+  constructor({act,look,unlock,active,drive,menu,device,scroll,playing}) {
     this.keys=new Set()
     this.stick=[0,0]
     this.padState=[]
     this.act=act;this.active=active;this.drive=drive
-    this.menu=menu;this.padMenu=new PadMenu()
+    this.menu=menu;this.padMenu=new PadMenu();this.playing=playing
     this.scroll=scroll
     // Tells the interface which hints to show: pad buttons or keys.
     this.padMode=false
@@ -46,7 +51,9 @@ export class Input {
     this.handheld=globalThis.matchMedia?.('(hover:none) and (pointer:coarse)')
     this.gesture=null
     document.addEventListener('keydown',e=>{
-      if (e.ctrlKey || e.metaKey || e.altKey || !controls.has(e.code)) return
+      if(e.ctrlKey || e.metaKey || e.altKey)return
+      const command=playing?.() && guitarKeys[e.code]
+      if(!command && !controls.has(e.code))return
       keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
       if(e.code==='Space' && e.target.matches('button') && !active())return
@@ -54,6 +61,7 @@ export class Input {
       e.preventDefault()
       if (e.repeat) return
       if(e.isTrusted)unlock()
+      if(command){act(command);return}
       this.keys.add(e.code)
       if(actions[e.code])act(actions[e.code])
     })
@@ -62,7 +70,7 @@ export class Input {
       if(e.isTrusted)unlock()
       document.body.classList.remove('padNav')
       keys()
-    },{passive:true})
+    },{passive:true,capture:true})
     for(const btn of document.querySelectorAll('[data-action]'))btn.onclick=()=>act(btn.dataset.action,true)
     for(const scene of document.querySelectorAll('#scene,#planB')){
       scene.addEventListener('pointerdown',e=>{
@@ -164,7 +172,7 @@ export class Input {
           else if(this.padState[i]>0 && now-this.padState[i]>=heldPress){this.act(name);this.padState[i]=-1}
           continue
         }
-        if(press(i) && !this.padState[i])this.act(name)
+        if(press(i) && !this.padState[i])this.act(this.playing?.() && guitarPad[name] || name)
         this.padState[i]=press(i)
       }
     }

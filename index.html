@@ -49,6 +49,7 @@
     <symbol id="i-bench" viewBox="0 0 24 24"><path d="M4 5h16v6H4zM2 14h20v3H2zM6 17v3m12-3v3M7 11v3m10-3v3M4 8h16"/></symbol>
     <symbol id="i-swing" viewBox="0 0 24 24"><path d="M2 4h20M6 4 2 21M18 4l4 17M9 4v11m6-11v11M7 15h10v3H7z"/></symbol>
     <symbol id="i-valve" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7m0 4v7M4.2 7.5l6.1 3.5m3.4 2 6.1 3.5M4.2 16.5l6.1-3.5m3.4-2 6.1-3.5"/></symbol>
+    <symbol id="i-guitar" viewBox="0 0 24 24"><path d="m13 8 6-6 3 3-6 6c1 3-1 5-3 5-1 6-6 7-10 4-3-4-1-9 5-10 0-2 2-4 5-2Z"/><circle cx="10.5" cy="13.5" r="2"/><path d="m5 16 3 3m4-7 7-7"/></symbol>
     <symbol id="i-scope" viewBox="0 0 24 24"><circle cx="6" cy="16" r="4.3"/><circle cx="18" cy="16" r="4.3"/><path d="m2 14 3-9h4l1.3 11m11.7-2-3-9h-4l-1.3 11m-4-7h4.6M10 14h4"/></symbol>
     <symbol id="i-beam" viewBox="0 0 24 24"><path d="M12 5Q22 5 22 12T12 19Q8 12 12 5ZM2 10l5-2M2 14l5-2M2 18l5-2"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5zM10 20a2 2 0 0 0 4 0M12 2v1"/></symbol>
@@ -74,6 +75,24 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="instrument" role="group" aria-label="Guitarra española" hidden>
+        <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+        <div class="glass chordSelect">
+          <button data-icon="left" data-action="chordPrev" aria-label="Acorde anterior" title="Acorde anterior (←)"></button>
+          <button id="chordName" data-action="silence" aria-live="polite" title="Apagar las cuerdas (Retroceso)"></button>
+          <button data-icon="right" data-action="chordNext" aria-label="Acorde siguiente" title="Acorde siguiente (→)"></button>
+        </div>
+        <div id="pluckArea" aria-hidden="true"></div>
+        <div class="playBar">
+          <div class="playHelp">
+            <span class="pickHelp">Desliza sobre las cuerdas o pulsa una nota</span>
+            <span class="padHelp">↑ ↓ Cuerda · A Tocar · ← → Acorde</span>
+          </div>
+          <div id="strings" class="glass" role="group" aria-label="Cuerdas de grave a aguda"></div>
+          <button data-action="strum" class="glass" title="Rasguear (Espacio o ↓)"><span class="keyCap">Espacio</span><span class="padCap">X</span>Rasgueo</button>
+          <button data-action="arpeggio" class="glass" title="Arpegio (R)"><span class="keyCap">R</span><span class="padCap">Y</span>Arpegio</button>
+        </div>
+      </div>
       <div id="optics" hidden>
         <svg viewBox="0 0 140 70" aria-hidden="true"><path d="M7 35h53m20 0h53M70 8v17m0 20v17M20 31v8m10-6v4m10-6v8m10-6v4m40-4v4m10-6v8m10-6v4m10-6v8"/><circle cx="70" cy="35" r="2"/></svg>
         <button class="glass" data-action="view" title="Cambiar aumentos" aria-label="Cambiar aumentos de los prismáticos"></button>

@@ -43,6 +43,16 @@ export function rosette(m,r,detail=true){
   }
 }
 
+// Las dos mitades llevan la misma veta. Las coordenadas de cada vértice
+// siguen la madera, incluso cuando la tira se estrecha al borde de la boca.
+function plate(m,z,color,a,b,c,d,direction=Math.sign(z)){
+  const normal=[0,0,direction],i=m.n
+  for(const [x,y] of [a,b,c,d])
+    m.vertex([x,y,z],normal,color,M.soundboard,x,y,1-.054*Math.abs(x)/.186)
+  m.index(i,i+1,i+2)
+  m.index(i,i+2,i+3)
+}
+
 function body(m,top,back,detail,bare){
   const path=profile(detail?14:7)
   const half=y=>{
@@ -59,19 +69,19 @@ function body(m,top,back,detail,bare){
     const a=slices[j-1],b=slices[j]
     if(b-a<.000001)continue
     const l=half(a),h=half(b)
-    m.quad([-l,a,-face],[-h,b,-face],[h,b,-face],[l,a,-face],back,M.iroko,
-      [0,a*1.8,1,b*1.8],[0,0,-1])
-    if(bare)m.quad([-l,a,-.047],[l,a,-.047],[h,b,-.047],[-h,b,-.047],0xc48749,M.iroko,
-      [0,a,1,b],[0,0,1])
+    plate(m,-face,back,[-l,a],[-h,b],[h,b],[l,a])
+    if(bare)plate(m,-.047,0xc48749,[-l,a],[l,a],[h,b],[-h,b],1)
     for(const s of [-1,1]){
       const x=l*s,v=h*s
       m.quad([x,a,-face],[x,a,face],[v,b,face],[v,b,-face],back,M.iroko,[0,0,.54,.27])
       if(bare)continue
       const u=open(a)*s,q=open(b)*s
-      m.quad([u,a,face],[x,a,face],[v,b,face],[q,b,face],top,M.iroko,
-        [.5+u,.5+a*.81,.5+x,.5+b*.81],[0,0,1])
+      plate(m,face,top,[u,a],[x,a],[v,b],[q,b])
       if(q || u)m.quad([u,a,face],[u,a,.038],[q,b,.038],[q,b,face],rose,M.iroko)
-      if(detail)m.quad([x*.974,a,.0503],[x,a,.0503],[v,b,.0503],[v*.974,b,.0503],rose,M.plaster,undefined,[0,0,1])
+      if(detail){
+        m.quad([x*.974,a,.0503],[x,a,.0503],[v,b,.0503],[v*.974,b,.0503],rose,M.plaster,undefined,[0,0,1])
+        m.quad([x*.964,a,.0503],[x*.974,a,.0503],[v*.974,b,.0503],[v*.964,b,.0503],ivory,M.plaster,undefined,[0,0,1])
+      }
     }
   }
   m.box(0,.4855,0,.049,.001,.1,back,M.iroko)
@@ -112,8 +122,8 @@ export function guitar(m,{top=0xffc26e,back=rose,detail=false,bare=false,strings
       }
     }
   })
-  if(strings)for(let i=0;i<6;i++){
+  for(let i=0;i<6;i++){
     const a=stringX(i,bridge),b=stringX(i,nut)
-    m.tube([a,bridge-.012,stringsZ],[b,nut,stringsZ],.00093,.00093,i<3?brass:ivory,M.metal,4,false)
+    m.tube([a,bridge-.012,stringsZ],strings?[b,nut,stringsZ]:[a,bridge,stringsZ],.00093,.00093,i<3?brass:ivory,M.metal,4,false)
   }
 }

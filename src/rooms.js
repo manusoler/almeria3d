@@ -116,8 +116,8 @@ class Interior {
           this.reflection={...roof,model}
         }
       }
-      if(this.mobiles)for(const {mesh,motion} of this.mobiles)
-        this.handle.push({mesh:renderer.upload(mesh),cast:true,motion})
+      if(this.mobiles)for(const {mesh,motion,copies} of this.mobiles)
+        this.handle.push({mesh:renderer.upload(mesh),cast:true,motion,copies})
       if(this.tiles?.count)this.handle.push({mesh:renderer.upload(this.tiles),blend:!!renderer.gl})
       if(this.glazing?.count)this.handle.push({mesh:renderer.upload(this.glazing),blend:true})
       this.mesh=this.roof=this.tiles=this.glazing=null
@@ -125,7 +125,9 @@ class Interior {
     }
     const items=[]
     for(const item of this.handle){
-      if(!item.motion)items.push(item)
+      if(item.copies){
+        for(const model of item.copies(time,state))items.push({...item,model})
+      }else if(!item.motion)items.push(item)
       else {
         const model=item.motion(time,state)
         if(model)items.push({...item,model})

@@ -12,6 +12,7 @@ import { riderGap } from '../src/bus-traffic.js'
 import { places } from '../src/almeria.js'
 import { distance,along,heading,offset } from '../src/math.js'
 import { districtEntry } from '../src/rincones.js'
+import { playGuitar } from '../src/cuerdas.js'
 import { districtRooms } from '../src/rooms.js'
 import { point as meson, level as terraceLevel } from '../src/meson-plan.js'
 import { galleryEntry,otherViews } from '../src/arrivals.js'
@@ -1483,7 +1484,7 @@ verify('Los interiores de barrio admiten entrada desde la calle, vistas animadas
       assert.ok(room.blocked(...room.point(7,0),.32))
       assert.ok(!room.blocked(...room.point(0,0),.32))
     }else{
-      const motions=room.mobiles||room.handle.filter(o=>o.motion)
+      const motions=(room.mobiles||room.handle).filter(o=>o.motion)
       assert.ok(motions.length>=7)
       let moving=0
       for(const {motion} of motions){
@@ -1537,6 +1538,42 @@ verify('En El Puche la compuerta actúa por proximidad y no comparte el giro ent
   assert.ok(sim.interact() && !sim.room && !sim.roomState)
   assert.ok(other.visit(districtEntry(name,'Acequia'),false))
   assert.ok(!other.room && !other.roomState)
+})
+
+verify('La guitarra se toca en la planta baja sin mover al visitante ni cambiar de cámara al volver',()=>{
+  const sim=new Simulation(city)
+  assert.ok(sim.visit(districtEntry('Casco histórico','Interior'),false))
+  const room=sim.room
+  assert.ok(!sim.roomAction)
+  tick(sim,3,{forward:1})
+  assert.equal(sim.roomAction,'Tocar la guitarra')
+  const [x,z]=at(sim.walker),before={yaw:sim.camera.yaw,pitch:sim.camera.pitch}
+  assert.ok(sim.interact() && sim.roomState.playing)
+  const eye=sim.viewpoint(0).eye
+  sim.jump()
+  sim.look(1.02,.16)
+  tick(sim,1.5,{forward:1,right:-1,run:true,turn:.614})
+  assert.deepEqual(at(sim.walker),[x,z])
+  assert.deepEqual(sim.viewpoint(0).eye,eye)
+  assert.equal(sim.walker.jump,0)
+  assert.ok(playGuitar(sim,'chordNext') && playGuitar(sim,'strum'))
+  const camera=sim.viewpoint(0)
+  const segments=(room.mobiles||room.handle).filter(o=>o.copies)
+  const parts=()=>segments.flatMap(m=>m.copies(camera.time+.224,camera.roomState))
+  const result=parts()
+  assert.ok(result.length>=44 && result.every(m=>m.every(Number.isFinite)))
+  assert.ok(sim.interact() && !sim.roomState.playing)
+  assert.deepEqual(parts(),result)
+  assert.equal(sim.camera.yaw,before.yaw)
+  assert.equal(sim.camera.pitch,before.pitch)
+  tick(sim,1.71,{forward:-1})
+  assert.ok(!sim.roomAction && sim.interact() && !sim.room)
+  assert.ok(sim.visit(districtEntry('Casco histórico','Tocar'),false))
+  assert.ok(sim.roomState.playing && sim.roomState.chord===0)
+  assert.ok(sim.visit(districtEntry('Casco histórico','Taller'),false))
+  assert.ok(!sim.roomAction && !sim.roomState.playing)
+  assert.ok(sim.visit(places[30],false))
+  assert.ok(!sim.roomState && !playGuitar(sim,'strum'))
 })
 
 verify('Escaleras y pisos superpuestos del teatro y los museos en los dos sentidos',()=>{

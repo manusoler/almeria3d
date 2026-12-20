@@ -3,6 +3,7 @@ import { coastZ } from './almeria.js'
 
 import { personal } from './body-spec.js'
 import { Announcements } from './announcements.js'
+import { GuitarSound } from './pulsacion.js'
 
 // Procedural effects, plus on-demand Spanish announcements. AudioContext
 // is created after the first key or pointer gesture.
@@ -26,6 +27,7 @@ export class Sound {
     const master=this.master=ctx.createGain(), compressor=ctx.createDynamicsCompressor()
     master.gain.value=0
     master.connect(compressor).connect(ctx.destination)
+    this.guitar=new GuitarSound(ctx,master)
     compressor.threshold.value=-16;compressor.ratio.value=5
     const noise=this.noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
     const data=noise.getChannelData(0),r=random(3819)
@@ -62,7 +64,7 @@ export class Sound {
   mute(value) {
     this.enabled=!value
     if(this.enabled)this.unlock()
-    else this.voice.stop(true)
+    else {this.voice.stop(true);this.guitar?.silence()}
     this.volume()
   }
   volume() {
@@ -70,7 +72,7 @@ export class Sound {
   }
   togglePause(pause){
     this.paused=pause
-    if(pause)this.voice.stop(true)
+    if(pause){this.voice.stop(true);this.guitar?.silence()}
     this.volume()
   }
   hit(freq,level,duration,noise=false,type='sine',drop=1,delay=0){
@@ -93,6 +95,12 @@ export class Sound {
   }
   effect(name,value=0) {
     switch(name) {
+      case 'pluck':
+        if(this.enabled && !this.paused)this.guitar?.play(value)
+        break
+      case 'dampStrings':
+        this.guitar?.silence()
+        break
       case 'startRun':
         this.hit(679,.093,.162)
         this.hit(1318,.109,.33,false,'sine',1,.092)

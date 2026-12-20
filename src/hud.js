@@ -7,6 +7,7 @@ import { destination } from './almeria.js'
 import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
 import { scopeReading } from './prismaticos.js'
+import { GuitarPanel } from './tocar.js'
 
 export const byId=id=>document.getElementById(id)
 export function formatTime(t){
@@ -91,6 +92,7 @@ export class Hud {
     this.silent=false
     this.timer=0
     this.hidden=false
+    this.instrument=new GuitarPanel(byId('instrument'),act)
     addEventListener('resize',()=>this.fitStreet())
     byId('tips').addEventListener('click',e=>{
       const button=e.target.closest('button')
@@ -169,6 +171,7 @@ export class Hud {
   update(dt,force=false) {
     if(this.hidden&&!force) return
     const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
+    this.instrument.update(sim)
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
     if(optic.hidden===looking)optic.hidden=!looking
@@ -324,7 +327,7 @@ export class Hud {
       else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
-      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':seat?.swing?'swing':bench?'bench':lever?'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':seat?.swing?'swing':bench?'bench':lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':sim.walker.bench?.seat.swing?'swing':sim.walker.bench?'bench':'walk')
       byId('enterTouch').setAttribute('aria-label',use||'Subir o bajar')
       const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'

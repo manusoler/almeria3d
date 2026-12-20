@@ -595,6 +595,15 @@ void main() {
       }
     }
     if(kind==16) alb*=vec3(.84+.19*macro,1.,1.);
+  } else if(kind==124){
+    // Corte simétrico de las dos hojas de la tapa armónica, sin juntas.
+    float u=abs(vUV.x),v=vUV.y;
+    float k=u+.0026*noise(vec2(u*19.,v*3.1));
+    float fine=1.-smoothstep(.0008,.0038,fwidth(k));
+    float grain=noise(vec2(94.*k,v*1.62));
+    float streak=noise(vec2(612.*k,v*6.4))-.5;
+    alb*=vec3(.866,.822,.789)+.232*grain+fine*.178*streak;
+    power=68.;gloss=.18;reflectivity=.032;
   } else if(kind==63){
     vec2 planks=abs(vUV.y)<.71?vUV.yx:vUV.xy;
     if(uRoom!=0)planks=vec2(vUV.x*1.77,vUV.y*1.66);
