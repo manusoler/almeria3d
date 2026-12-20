@@ -178,11 +178,51 @@ export function checkDistricts(check,city,world,plan){
     }
   })
 
+  check(plan+' · La grúa de Ribera I apoya en el muelle y se puede subir y bajar a pie',()=>{
+    const sim=new Simulation(city)
+    const {point:p,base,yaw,deck,bottom,axis,half,depth,span}=city.ribera
+    const name='Puerto de Almería'
+    for(const s of [-1,1]){
+      for(const t of [-1,1])assert.ok(!city.land.water(...p(s*3.017,t*2.941)))
+      for(let x=-half;x<=half;x+=.194)
+        assert.ok(city.collision(...p(x,s*depth),.318))
+      for(let x=bottom;x<=-half;x+=.168)
+        assert.ok(city.collision(...p(x,axis+s*span/2),.318))
+    }
+    for(const hz of [20,60,120]){
+      assert.ok(sim.visit(districtEntry(name,'Escalera'),false))
+      const walker=sim.walker
+      for(const sign of [1,-1]){
+        sim.camera.yaw=yaw+sign*Math.PI/2
+        const target=p(sign>0?-3.71:bottom-.984,axis)
+        const steps=new Set()
+        for(let i=0;i<10*hz && distance(at(walker),target)>.07;i++){
+          sim.update(1/hz,{forward:1})
+          const y=city.stepAt(walker.x,walker.z)
+          if(y!=null && y>base)steps.add(y)
+        }
+        assert.equal(steps.size,44)
+        assert.ok(distance(at(walker),target)<.071)
+        tick(sim,1,{},hz)
+        close(walker.y,sign>0?base+deck:sim.groundY(...at(walker)))
+        assert.equal(walker.airY,null)
+      }
+    }
+    for(const key of ['Mirador','Prismaticos']){
+      assert.ok(sim.visit(districtEntry(name,key),false))
+      close(sim.walker.y,base+deck)
+      const copy=new Simulation(city)
+      copy.resumeFrom(restorable(snapshot(sim),city.map))
+      close(copy.walker.y,base+deck)
+      if(key==='Prismaticos')assert.ok(copy.nearbyScope)
+    }
+  })
+
   check(plan+' · Los prismáticos fijan los pies, acotan el giro y restituyen la cámara',()=>{
     const sim=new Simulation(city)
     const views=orderedPlaces('districts',sim).flatMap(place=>otherViews(place,city))
       .filter(q=>q.place.corner==='Prismaticos')
-    assert.equal(views.length,city.survey?2:1)
+    assert.equal(views.length,city.survey?3:2)
     for(const {place} of views){
       sim.view=2
       assert.ok(sim.visit(place,false))

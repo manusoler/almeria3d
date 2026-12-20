@@ -1,3 +1,4 @@
+import { ribera } from './ribera.js'
 import { prepareBay } from './bahia.js'
 import { costacabana } from './costacabana.js'
 import { sandLife } from './playas.js'
@@ -329,7 +330,7 @@ export function* addLandmarks(world){
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
     auditorium,streetCourts,velas,fountains)
   yield [72,'Trazando el puerto y las playas…']
-  yield* group(harbour,port)
+  yield* group(ribera,harbour,port)
   yield* bridges(world)
   platforms(world)
   if(world.city.survey)yield* group(paseoMaritimo,lifeguards,refreshments,sandLife,costacabana)
