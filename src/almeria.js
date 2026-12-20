@@ -311,7 +311,9 @@ export function fallbackMap() {
   polygon('plaza',[[624,372],[621,298],[716,298],[696,352],[675,373],[654,380]])
   polygon('plaza',[[624,534],[894,425],[994,524],[725,673]])
   // The cut-and-cover section of the rail approach is not a surface track.
-  data.rail.push([[718,610],[985,494],[1168,426],[1267,385]],[[2859,-454],[3216,-836],[3420,-1595],[3388,-3072]])
+  const approach=[[-25,17.42],[33,17.42],[72,16.27],[143,11.315]]
+    .map(([u,v])=>offset([704,612],u,v,-.371))
+  data.rail.push([...approach,[985,494],[1168,426],[1267,385]],[[2859,-454],[3216,-836],[3420,-1595],[3388,-3072]])
 
   // Barrios al norte y al este
   const aisle=p=>way('',p,6.8,{highway:'service',service:'parking_aisle'})

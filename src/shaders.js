@@ -506,6 +506,11 @@ void main() {
     vec3 tex=texture(uTexture,vec3(vUV,float(kind-30))).rgb;
     alb*=tex;
     if(kind==40) reflectivity=.17*(1.-smoothstep(.2,.52,tex.r));
+    if(kind==42){
+      float pane=smoothstep(.03,.24,tex.b-tex.r+.046)*smoothstep(.21,.62,tex.g);
+      reflectivity=.139*pane;
+      emissive=.537*pane*night;
+    }
   } else if(kind>=1 && kind<=9) {
     vec4 tex=texture(uTexture,vec3(vUV,float(kind-1)));
     if(foliage){

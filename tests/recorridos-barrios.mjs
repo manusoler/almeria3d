@@ -179,6 +179,43 @@ export function checkDistricts(check,city,world,plan){
     }
   })
 
+  check(plan+' · Los dos relojes de la estación quedan sobre la vidriera y el andén permite recorrer ambas bandas',()=>{
+    const sim=new Simulation(city)
+    const {x,y,z,point:p,yaw,scale,front,back}=city.station
+    const hands=world.hands.filter(h=>Math.hypot(h.x-x,h.z-z)<9)
+    assert.equal(hands.length,4)
+    for(const [v,sign] of [[-front,-1],[back,1]]){
+      const panel=p(0,v)
+      assert.ok(city.collision(...panel,.32))
+      const pair=hands.filter(h=>distance([h.x,h.z],panel)<.497)
+      assert.equal(pair.length,2)
+      assert.notEqual(pair[0].minute,pair[1].minute)
+      for(const h of pair){
+        close(distance([h.x,h.z],p(0,v+sign*.464)),0)
+        close(h.y,y+8.086*scale)
+      }
+    }
+    for(const key of ['Anden','Reloj']){
+      const {place}=otherViews(places[8],city).find(o=>o.place.variant===key)
+      assert.ok(sim.visit(place,false))
+      close(distance(at(sim.player),city.entrances.get(8).views[key].access),0,.01)
+      assert.ok(sim.routeTo(places[30]))
+    }
+    for(const v of [9.566,10.543,13.245]){
+      for(let u=-26;u<=26;u+=.16){
+        const q=p(u,v)
+        assert.ok(!city.collision(...q,.346))
+        close(sim.groundY(...q),city.land.base(...q)-.014)
+      }
+      for(const hz of [20,60,120]){
+        sim.placeWalker(...p(-25,v),yaw+Math.PI/2)
+        sim.resetCamera()
+        tick(sim,9,{forward:1,run:true},hz)
+        close(distance(at(sim.walker),p(-25,v)),51.385,.004)
+      }
+    }
+  })
+
   check(plan+' · La grúa de Ribera I apoya en el muelle y se puede subir y bajar a pie',()=>{
     const sim=new Simulation(city)
     const {point:p,base,yaw,deck,bottom,axis,half,depth,span}=city.ribera

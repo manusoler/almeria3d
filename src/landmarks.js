@@ -46,8 +46,8 @@ import { stadium } from './stadium.js'
 import { auditorium } from './auditorium.js'
 import { streetCourts } from './courts.js'
 import { fortBelt } from './fortress-plan.js'
-import { fitPlot,entrance } from './plots.js'
-import { fitMesh,masonry } from './architecture.js'
+import { station } from './estacion.js'
+import { masonry } from './architecture.js'
 import { cathedral } from './cathedral.js'
 import { cloister } from './claustro.js'
 import { port, platforms } from './port.js'
@@ -65,21 +65,10 @@ import { memorial } from './memorial.js'
 import { cable } from './cable.js'
 import { TAU, along, area, bounds, clamp, distance, len2, mix, offset, pose, random, unit } from './math.js'
 
-const stone=0xffeed1, cream=0xf9e2bf, limestone=0xe5ca9d, bronze=0x5c6358, iron=0x72432d
+const stone=0xffeed1, cream=0xf9e2bf, limestone=0xe5ca9d, bronze=0x5c6358
 function merlons(m,x,y,z,len,w,d,c,step=1.49) {
   const count=Math.floor(len/step)
   for(let i=0;i<count;i++) m.box(x+(i-(count-1)*.5)*len/count,y+.53,z,w,1.06,d,c,M.plaster,false)
-}
-function arch(m,x,y,z,w,h,fill=0x382921,trim=cream) {
-  const r=w*.5, top=y+h-r
-  m.quad([x-r,y,z],[x+r,y,z],[x+r,top,z],[x-r,top,z],fill,M.plaster)
-  for(let s of [-1,1]) m.box(x+s*r,top*.5+y*.5,z,.23,top-y,.32,trim,M.plaster)
-  for(let i=0;i<14;i++){
-    const t=i*Math.PI/14,u=(i+1)*Math.PI/14
-    const a=[x+Math.cos(t)*r,top+Math.sin(t)*r,z],b=[x+Math.cos(u)*r,top+Math.sin(u)*r,z]
-    m.tri([x,top,z],a,b,fill)
-    m.tube(a,b,.136,.136,trim,M.plaster,5,false)
-  }
 }
 function shadowSide(m,x,y,z,w,h,depth) {
   m.box(x,y+h*.5,z,w,h,depth,0x382d24,M.rubber)
@@ -193,45 +182,6 @@ function alcazaba(world) {
   m.tube([-401,sy+12,-269],[-403.6,sy+13,-269],.64,.27,0xd7d1c6,M.plaster)
   m.tube([-401,sy+12,-269],[-398.4,sy+13,-269],.64,.27,0xd7d1c6,M.plaster)
   world.attachLandmark(-652,-99,m,363,2950,.85)
-}
-
-function station(world) {
-  const {city}=world, m=new LandmarkMesh(), site=fitPlot(city,704,612,87,16,-.371,/estaci[oó]n|ferrocarril/i)
-  if(!site)return
-  const [x,z,scale,yaw]=site
-  entrance(city,8,[704,612,-.371],site)
-  city.solid(x,z,86*scale,15*scale,yaw,15*scale)
-  m.at(pose(x,city.land.base(x,z)-.51,z,yaw),()=>{
-    const wall=0xca7352, structure=0x8c4d39
-    for(const s of [-1,1]) {
-      const a=s*28
-      masonry(m,a,0,0,30,10.61,15,wall,M.plaster)
-      for(const t of [0,4.9,9.97]) m.box(a,t+.35,0,30.82,.38,15.36,cream,M.plaster)
-      for(const u of [-11.4,-5.7,0,5.7,11.4]){
-        for(const v of [-7.56,7.56]){
-          arch(m,a+u,.4,v,2.47,3.77,0x36404a)
-          arch(m,a+u,5.65,v,2.22,3.31,0x33404a)
-          m.box(a+u,5.57,v,3.18,.27,.54,limestone,M.plaster)
-        }
-      }
-      for(const u of [-13.9,13.9]) m.box(a+u,5.44,-7.59,.88,10.88,.8,cream,M.plaster)
-      m.box(a,10.85,0,30.35,.55,15.5,structure,M.plaster)
-      m.box(a,11.35,0,27,.56,12.73,0x5e645d,M.metal)
-    }
-    m.box(0,7.8,0,26,15.6,15,structure,M.plaster)
-    for(const s of [-1,1]){
-      const zz=s*7.58
-      m.quad([-12.9*s,.16,zz],[12.9*s,.16,zz],[12.9*s,15.6,zz],[-12.9*s,15.6,zz],0xffffff,M.station)
-      for(const i of [-13,-9,9,13]) m.post(i,0,zz,16,.22,iron,M.metal,8)
-      m.tri([-13,15.6,zz],[13,15.6,zz],[0,18.2,zz],0x52636c,M.glass)
-      for(let i=-12;i<=12;i++) m.box(i,15.6+(13-Math.abs(i))*.096,zz,.096,(13-Math.abs(i))*.192,.23,iron,M.metal)
-      m.quad([s*13,15.66,7.87],[s*13,15.66,-7.87],[0,18.2,-7.87],[0,18.2,7.87],0x7d7b6f,M.metal)
-    }
-    m.box(0,5.81,-7.75,8.35,1.15,.42,cream,M.plaster)
-    m.quad([4,5.29,-7.97],[-4,5.29,-7.97],[-4,6.29,-7.97],[4,6.29,-7.97],0xffffff,M.decal,[0,.879,1,.999])
-  })
-  fitMesh(m,x,city.land.base(x,z),z,scale)
-  world.attachLandmark(x,z,m)
 }
 
 function fountains(world) {
