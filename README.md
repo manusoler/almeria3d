@@ -24,6 +24,20 @@ Para servir `https://midominio/almeria/` desde Git consulta [Cómo subirlo a tu 
 
 Empiezas junto al coche en Carrefour. Mantén **Q** para verte de frente o arrastra el ratón alrededor del personaje. Con **Mayús + W** aumenta progresivamente la zancada. Al saltar con **Espacio** se mantiene el impulso. La altura de los apoyos se ajusta a pendientes y peldaños.
 
+## Paseos por los 34 barrios
+
+Abre **M → Lugares** y cambia «Todos los lugares» por **Barrios**. Selecciona uno para ver la distancia, pedir una ruta GPS o viajar a pie o en coche. Cuando haya varias vistas, elige una y pulsa **Ir**. Cada barrio tiene un banco con vistas. Si vas andando, acércate por delante a un banco libre y pulsa **F** para sentarte. Para levantarte, vuelve a pulsar **F** o empieza a caminar.
+
+[![El escenario del Teatro Cervantes visto desde el palco](docs/capturas/galPalco.jpg)](Almeria.html?real&offline&barrio=Centro&vista=Palco)
+
+En el mapa incluido puedes probar estos recorridos desde la [galería de los barrios](docs/galeria.html#barrios).
+
+- **Centro, Altamira y Barrio Alto.** Entra en el [Teatro Cervantes](Almeria.html?real&offline&barrio=Centro&vista=Interior) y sube por la escalera lateral hasta los palcos. La función dura 32 segundos y se repite. En el [Museo de Almería](Almeria.html?real&offline&barrio=Altamira&vista=Interior) rodea la columna de estratos y cambia de lado en la primera planta para seguir subiendo. En los [Depósitos de Santa Isabel](Almeria.html?real&offline&barrio=Barrio%20Alto&vista=Interior) puedes caminar entre las bóvedas por la pasarela central.
+- **La Chanca y Barranco Caballar.** Sube al [Mesón Gitano](Almeria.html?real&offline&barrio=La%20Chanca&vista=Escalera) o sigue la [escalinata del faro](Almeria.html?real&offline&barrio=Barranco%20Caballar&vista=Subida). En los dos miradores hay prismáticos. Pulsa **F** detrás del visor, apunta con el ratón, el dedo o el mando y cambia entre **2×, 4× y 8×** con **V** o tocando el indicador. Pulsa **F** para salir.
+- **Del puerto a la playa.** Observa los [pesqueros de Pescadería](Almeria.html?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](Almeria.html?real&offline&lugar=33&vista=Bahia). En [San Miguel](Almeria.html?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En [Costacabana](Almeria.html?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
+
+Los enlaces de esta sección y de la galería dejan a salvo tu posición guardada. El [plano aproximado](Almeria.html?local&offline) también ofrece una llegada y un banco por barrio. Las ubicaciones se adaptan al trazado disponible. La lista de descubrimientos sigue teniendo 79 lugares.
+
 ## Primer paseo
 
 1. Pulsa **F** al lado del coche. Avanza con **W** y gira con **A** y **D**. Mantén **S** para frenar y dar marcha atrás. Pulsa **V** dos veces para ver el salpicadero.
@@ -123,13 +137,13 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | W, A, S, D | Caminar, acelerar, frenar, dar marcha atrás y girar |
 | Flechas | Avanzar y retroceder. A pie, las laterales giran la vista |
 | Mayús | Correr |
-| F o E | Entrar y salir, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
+| F o E | Entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
 | G | Sacar o guardar el patinete |
 | I | Garaje y elección de coche |
 | O | Cámara aérea del lugar actual o de la selección del mapa |
 | Espacio | Saltar a pie, frenar o acelerar el tiempo como pasajero |
 | R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación |
-| V o C | Cambiar entre tres cámaras, incluida la primera persona |
+| V o C | Cambiar entre tres cámaras, incluida la primera persona, o ajustar los aumentos de los prismáticos |
 | Arrastrar con el ratón o el dedo | Mirar alrededor |
 | Q | Mirar atrás |
 | M | Abrir o cerrar el mapa |
@@ -213,7 +227,7 @@ npm run build
 El comando `mapa` guarda una copia compacta en `assets/almeria.json.gz` y actualiza `Almeria.html` si ya existe. Para modificar y volver a compilar el proyecto se utiliza esbuild.
 
 ```sh
-npm install
+npm ci
 npm test
 npm run build
 npm start

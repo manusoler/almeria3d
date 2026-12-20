@@ -73,6 +73,7 @@ footer p{max-width:99ch}footer a{color:var(--sun)}
 <h1>Elige dónde empezar</h1>
 <p>Haz clic en una foto para ampliarla o pulsa «Jugar» para ir allí. En el juego, abre el mapa con <kbd>M</kbd>, sube al coche con <kbd>F</kbd>, usa el patinete con <kbd>G</kbd> y cambia de cámara con <kbd>V</kbd>.</p>
 <a class="btn" href="../Almeria.html?lugar=9">Ir al Estadio →</a>
+<a class="btn watch" href="#barrios">Pasear por los barrios</a>
 <button class="btn watch" id="watchMob"><span aria-hidden="true">▶</span> Vehículos · 1:39</button>
 <button class="btn watch" id="watch"><span aria-hidden="true">▶</span> Barrios · 1:25</button>
 </div>
@@ -205,19 +206,55 @@ const groups=[
   [43,"En patinete al Rafael Florido","PatineteGeneralife"]
  ]]
 ]
+// Los destinos numéricos conservan su número de lugar. Los demás son
+// accesos de barrio y no necesitan un número de descubrimiento.
+const walks=[
+  ['Centro','Teatro Cervantes','Cervantes'],
+  ['Centro','El escenario desde un palco','Palco','Palco'],
+  [2,'Casa de las Mariposas','Mariposas'],
+  ['Altamira','Museo de Almería','Museo','Interior'],
+  ['Barrio Alto','Depósitos de Santa Isabel','Aljibes','Interior'],
+  ['El Quemadero','Puestos del mercado','Mercado'],
+  ['Los Ángeles','Observatorio Geofísico','Observatorio'],
+  ['Araceli','Bajo las pérgolas de Araceli','Pergola','Banco'],
+  ['Piedras Redondas','Iglesia de San Ignacio','SanIgnacio'],
+  ['Piedras Redondas','Parque y columpios','Parque','Parque'],
+  ['La Chanca','Cuevas del Mesón Gitano','Meson'],
+  ['Pescadería','Pesqueros junto a la lonja','Flota','Flota'],
+  ['Barranco Caballar','Subida al faro','Subida','Subida'],
+  ['Barranco Caballar','Mirador de San Telmo','SanTelmo'],
+  [33,'Vista de la bahía','Bahia','Bahia'],
+  ['San Miguel','Terraza frente al mar','Delfin','Terraza'],
+  ['La Cañada','Plaza e iglesia de San Urbano','SanUrbano'],
+  ['Costacabana','Espigón de poniente','Costa','Espigon']
+]
+groups.push(['Paseos por los barrios','Barrios',walks])
 const el=s=>document.querySelector(s),viewer=el('dialog'),mode=el('#mode'),list=groups.flatMap(g=>g[2])
 const src=id=>'capturas/gal'+id+'.jpg'
-const garageImages=new Map(list.filter(v=>v[3]!=null).map(([id,,name,c])=>[name,'../Almeria.html?garaje='+id+'&color='+c]))
+const walking=new Map(walks.map(([id,,name,angle])=>[name,{id,angle}]))
+const garageImages=new Map(list.filter(v=>Number.isInteger(v[3])).map(([id,,name,c])=>[name,'../Almeria.html?garaje='+id+'&color='+c]))
 const shops=new Map(Object.entries({"Telepizza":"Telepizza Manuel Azaña","Portal127":"Manuel Azaña 127"}))
-const href=(id,image=id)=>shops.has(image)?'../Almeria.html?buscar='+encodeURIComponent(shops.get(image))+(mode.checked?'&coche':''):
-  garageImages.get(image)||'../Almeria.html?lugar='+id+(mode.checked?'&coche':String(image)===String(id)?'':'&vista='+encodeURIComponent(image==='Interior'+id?'Interior':image))
+function href(id,image=id){
+  if(garageImages.has(image))return garageImages.get(image)
+  const car=mode.checked?'&coche':''
+  if(shops.has(image))return '../Almeria.html?buscar='+encodeURIComponent(shops.get(image))+car
+  const stop=walking.get(image)
+  if(stop){
+    const key=Number.isInteger(stop.id)?'lugar':'barrio'
+    const view=car||(!stop.angle?'':'&vista='+encodeURIComponent(stop.angle))
+    return '../Almeria.html?real&offline&'+key+'='+encodeURIComponent(stop.id)+view
+  }
+  const angle=image==='Interior'+id?'Interior':image
+  return '../Almeria.html?lugar='+id+(car||(String(image)===String(id)?'':'&vista='+encodeURIComponent(angle)))
+}
 let current=0
 groups.forEach(([title,label,items],i)=>{
   const link=document.createElement('a')
-  link.textContent=label;link.href='#grupo'+i
+  const anchor=items===walks?'barrios':'grupo'+i
+  link.textContent=label;link.href='#'+anchor
   el('nav').insertBefore(link,el('nav label'))
   const section=document.createElement('section')
-  section.id='grupo'+i
+  section.id=anchor
   section.innerHTML='<h2>'+title+'</h2><div class="grid">'+items.map(([id,text,image=id])=>
     '<article><button data-stop="'+image+'" class="zoom" aria-label="Ampliar '+text+'"><img loading="lazy" src="'+src(image)+'" alt="'+text+'"></button>'+
     '<a href="'+href(id,image)+'" data-visit="'+id+'" data-image="'+image+'">'+text+'<b>Jugar →</b></a></article>').join('')+'</div>'
