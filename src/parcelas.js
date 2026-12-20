@@ -24,7 +24,10 @@ export function mappedBlock(world,x,z,name,options,facade){
     const rows=b.facades?.get(i)
     m.at(pose(mid[0],base,mid[1],yaw),()=>{
       const bottom=Math.min(level(-w/2),level(w/2),level(0))-.87
-      m.quad([-w/2,bottom,0],[w/2,bottom,0],[w/2,height,0],[-w/2,height,0],
+      // En un soportal cerrado la reja queda en la línea de la fachada
+      // y el paño al fondo. La huella que bloquea el paso no cambia.
+      const v=rows?0:-(options.recess?.(w,yaw)||0)
+      m.quad([-w/2,bottom,v],[w/2,bottom,v],[w/2,height,v],[-w/2,height,v],
         color,material,[0,0,w/4,(height-bottom)/4],[0,0,1],[.71,.71,1,1])
       if(!rows)facade({city,m,w,level,point,tree,yaw,base,height})
     })

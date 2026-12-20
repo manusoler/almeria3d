@@ -1459,6 +1459,33 @@ verify('El claustro permite dar la vuelta por las cuatro galerías y regresar a 
   }
 })
 
+verify('En Ciudad Jardín el pórtico continúa las aceras y permite subir los tres peldaños por los lados',()=>{
+  const sim=new Simulation(city)
+  const angle=.27286287,origin=[947.02,875.9]
+  const point=(x,z)=>offset(origin,x,z,angle)
+  assert.ok(city.bells && distance([city.bells.x,city.bells.z],point(-6,-4))<1)
+  const options=otherViews(districtEntry('Ciudad Jardín'),city)
+  assert.ok(options.some(q=>q.place.corner==='Portico'))
+  for(const hz of [20,60,120]){
+    for(const [x,z,turn] of [[-13,5.786,0],[2.43,5.68,0],[13,5.786,0],[-14.68,1.56,Math.PI/2],[15.27,1.633,-Math.PI/2]]){
+      sim.visit(districtEntry('Ciudad Jardín'),false)
+      sim.placeWalker(...point(x,z),angle+turn)
+      sim.resetCamera()
+      const high=new Set()
+      for(let i=0;i<2*hz;i++){
+        const pos=at(sim.walker)
+        high.add(city.stepAt(...pos))
+        assert.ok(!city.collision(...pos,.31))
+        sim.update(1/hz,{forward:1,run:true})
+      }
+      assert.equal(high.size,4)
+      const heights=[...high]
+      for(let i=1;i<4;i++)assert.ok(Math.abs(heights[i]-heights[i-1]-.151)<.001)
+      assert.ok(distance(at(sim.walker),point(x,z))>(turn?8:5.23))
+    }
+  }
+})
+
 verify('Los interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
   const sim=new Simulation(city)
   for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],

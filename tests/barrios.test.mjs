@@ -12,9 +12,59 @@ import { Grid, offset, point } from '../src/math.js'
 import { M, Mesh } from '../src/mesh.js'
 import { cafeTable, seatHeight } from '../src/mobiliario.js'
 import { millDrive } from '../src/molienda.js'
+import { bellPose, chimes, hangBells, pealPeriod } from '../src/repique.js'
 import { benchActor, sitPosture } from '../src/sentarse.js'
 
 const close=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
+
+test('El repique conserva los golpes en ambos extremos a distintas frecuencias y se atenúa al alejarse',()=>{
+  const sim={city:{bells:{x:0,z:0}},player:{x:0,z:0}}
+  for(const hz of [5,20,60,120]){
+    const hits=[[],[]]
+    const sound={hit(hz,level){
+      if(hz===314 || hz===418)hits[hz===314?0:1].push([sim.time,level])
+    }}
+    for(let i=1;i<=hz*pealPeriod*2;i++){
+      sim.time=i/hz
+      sim.player.x=sim.time>pealPeriod?105:0
+      chimes(sound,sim,(i-1)/hz)
+      chimes(sound,sim,sim.time)
+    }
+    for(const [i,[start,interval,count]] of [[0,[1.72,1.069,10]],[1,[3.296,.875,12]]]){
+      assert.equal(hits[i].length,count*2)
+      for(let j=0;j<count;j++){
+        const t=start+interval*j
+        close(hits[i][j][0],t,1/hz+1e-8)
+        const a=bellPose(i,t).angle
+        assert.ok(Math.abs(a)>.34 && (j%2?a<0:a>0))
+        for(const dt of [-.01,.01])assert.ok(Math.abs(bellPose(i,t+dt).angle)<Math.abs(a))
+        assert.ok(hits[i][j][1]>hits[i][j+count][1])
+      }
+    }
+  }
+  const quiet={hit:()=>assert.fail('Golpe fuera de la plaza o del intervalo de reproducción')}
+  sim.time=1.73
+  sim.player.x=180
+  chimes(quiet,sim,1.68)
+  sim.player.x=0
+  chimes(quiet,sim,.2)
+  sim.room={}
+  chimes(quiet,sim,1.68)
+})
+
+test('Los badajos comparten malla y conservan la unión con cada yugo durante el balanceo',()=>{
+  const parts=[]
+  const world={city:{},movingPart(m,x,z,d,...motions){parts.push(motions)}}
+  hangBells(world,[[0,15,0,.36],[2,15,-2,-1.47]])
+  assert.equal(parts[2].length,2)
+  for(let n=0;n<2;n++)for(let t=0;t<16;t+=.027){
+    const pivot=point(parts[n][0](t),[0,-.33,0]),rod=point(parts[2][n](t),[0,0,0])
+    for(let i=0;i<3;i++)close(pivot[i],rod[i])
+    const pose=bellPose(n,t),repeat=bellPose(n,t+pealPeriod)
+    close(pose.angle,repeat.angle)
+    close(pose.tilt,repeat.tilt)
+  }
+})
 
 test('La cuchara sigue a las poleas, cierra en la bodega y sólo vierte sobre la tolva',()=>{
   const coincide=(a,b)=>a.forEach((v,i)=>close(v,b[i],.0001))

@@ -4,6 +4,7 @@ import { coastZ } from './almeria.js'
 import { personal } from './body-spec.js'
 import { Announcements } from './announcements.js'
 import { GuitarSound } from './pulsacion.js'
+import { chimes } from './repique.js'
 
 // Procedural effects, plus on-demand Spanish announcements. AudioContext
 // is created after the first key or pointer gesture.
@@ -201,6 +202,10 @@ export class Sound {
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
     this.voice.update(this,sim)
+    if(sim.city?.bells){
+      chimes(this,sim,this.heardAt)
+      this.heardAt=sim.time
+    }
     if(sim.room?.score){
       const pulse=Math.floor(sim.time*3)
       if(this.pulse!==pulse)sim.room.score(this,pulse)

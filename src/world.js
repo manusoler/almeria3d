@@ -11,6 +11,7 @@ import { observatory } from './sismologica.js'
 import { santaIsabel } from './santa-isabel.js'
 import { molino } from './molino.js'
 import { sanIgnacio } from './san-ignacio.js'
+import { sanAntonio } from './san-antonio.js'
 import { araceli } from './araceli.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
 import { stopEntrances } from './arrivals.js'
@@ -99,6 +100,8 @@ export class World {
       molino(this)
       yield
       yield* sanIgnacio(this)
+      yield
+      sanAntonio(this)
       yield
       yield* araceli(this)
     }
