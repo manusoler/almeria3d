@@ -332,7 +332,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 }
 @media(max-height:550px) {
   :root {--radar:92px;--meter:104px;--edge:13px;--bottom:14px}
-  .placeHeading,.placeText .zone {display:none}
+  .placeText .zone {display:none}
   .placeText strong {font-size:13px}
   #joystick {height:97px;width:97px}
   .keys {grid-template-columns:1fr 1fr}
@@ -400,12 +400,34 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 }
 @media(max-width:580px) and (max-height:630px){
   .places {max-height:54%;gap:7px;padding:10px 12px}
-  .placeHeading,#scale {display:none}
+  #scale {display:none}
   .place {padding-block:7px}
   #map:not(.chosen) .mapTools {top:auto;bottom:35px;transform:none}
   #map.chosen .mapTools {top:45%}
   .mapTools button {height:37px;width:38px}
   #map:not(.chosen) #stopRoute {bottom:35px}
+}
+/* El filtro también es la entrada a los barrios. En horizontal se
+   conserva su zona táctil y se desplaza únicamente la lista de abajo. */
+@media(max-height:550px),(max-width:750px){
+  #placeOrder {min-height:32px;margin:0;padding:4px 6px;border-radius:8px;background-color:#ffffff0b}
+  .placeHeading {flex:none}
+  #matches {margin-top:-3px}
+}
+@media(max-height:550px),(max-width:580px) and (max-height:630px){
+  .placeHeading:has(#placeOrder[hidden]) {display:none}
+}
+@media(max-width:750px) and (min-height:551px){
+  #map:not(.chosen) .places {max-height:clamp(351px,52%,490px)}
+}
+@media(max-width:580px) and (max-height:550px){
+  #map:not(.chosen) .places {max-height:min(350px,calc(100% - 88px))}
+}
+@media(max-height:375px){
+  .places {gap:5px}
+  .places .search {height:35px}
+  #map .mapStatus {padding-top:4px}
+  #map #matches {margin-top:0}
 }
 @media(max-width:400px), (min-width:581px) and (max-width:665px) and (max-height:550px){
   .go button span {display:none}
@@ -960,7 +982,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
           <button data-tab="tours" aria-pressed="false">Rutas</button>
         </div>
         <div class="placeHeading"><h3 id="matchesTitle">Lugares de interés</h3>
-          <select id="placeOrder" aria-label="Ordenar o filtrar lugares">
+          <select id="placeOrder" aria-label="Ordenar o filtrar lugares" data-pad-focus="#matches button">
             <option value="all">Todos los lugares</option>
             <option value="districts">Barrios</option>
             <option value="near">Por cercanía</option>
@@ -979,18 +1001,18 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
             <option value="heritage">Cultura y patrimonio</option>
             <option value="parks">Parques y costa</option>
           </select><span id="placesCount"></span></div>
-        <div id="matches"></div>
+        <div id="matches" data-pad-list></div>
         <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
         <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
       </aside>
       <div id="selection" class="glass" hidden>
         <div class="row"><span data-icon="pin"></span><div class="grow"><h2 id="selectedName"></h2><p><span id="selectedDistance"></span> <button id="fitRoute">Ver ruta</button></p></div><button id="airMap" aria-label="Ver desde el aire" title="Ver desde el aire (O)" data-icon="flight"></button><button id="clearPick" data-icon="close" aria-label="Quitar selección"></button></div>
         <div id="viewOptions" hidden>
-          <select id="entryOptions" aria-label="Otros accesos y viajes" hidden></select>
+          <select id="entryOptions" aria-label="Otros accesos y viajes" data-pad-confirm="#otherView" hidden></select>
           <button id="otherView"><span data-icon="door"></span><span></span></button>
         </div>
         <div id="servicePlan" hidden>
-          <select id="serviceLine" aria-label="Línea y sentido"></select>
+          <select id="serviceLine" aria-label="Línea y sentido" data-pad-confirm="#wholeLine"></select>
           <button id="wholeLine">Ver línea</button>
         </div>
         <p id="tourStops" hidden></p>
@@ -1164,8 +1186,8 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
   </main>
-  <script src="recursos/datos-d8cc5b6acd80dd.js"></script>
-<script id="game-code" src="recursos/juego-a41700c6250f7e.js"></script>
+  <script src="recursos/datos-22941132e4f494.js"></script>
+<script id="game-code" src="recursos/juego-8fb6d179ef16c2.js"></script>
 <script type="text/plain" id="license-face">
 Modified face topology · MediaPipe · Copyright The MediaPipe Authors
                                  Apache License
