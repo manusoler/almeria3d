@@ -2,6 +2,7 @@ import { M, Mesh, UP } from './mesh.js'
 import { pose, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { flag } from './brisa.js'
+import { hold } from './descarga.js'
 
 const white=0xf5f2e7,cream=0xe6e4d8,navy=0x143755,glass=0x1d394d,steel=0x969fa1
 const red=0xb1382b,gold=0xf9bc46,orange=0xeb601e
@@ -297,6 +298,63 @@ export function trawler(detail,color){
     }
     m.post(0,1.888,-7.41,.821,.217,steel,M.metal,7)
     flag(m,0,9.874,-2.253,1.23,.721,[red,gold,red],{stripe:.25})
+  }
+  return m
+}
+
+// Granelero a flote. Las brazolas quedan abiertas y cada bodega recibe
+// una cuchara. El puente y la chimenea se sitúan a popa de las dos.
+export function bulkCarrier(detail){
+  const m=new Mesh(),teal=0x155257,paint=0x407d76,rust=0xa44932
+  const stations=[[-64,.232,8],[-59,5.849,4],[-49,9.33,1.9],[-37,10.43,0],
+    [35,10.43,0],[52,9.66,-3],[59,8.17,-5.7],[63,6.11,-9]]
+  hull(m,stations,[[-4.18,.783],[.812,.953,rust],[1.146,.967,white],
+    [6.579,.998,teal],[6.951,1,paint]],0x787263)
+  for(const s of [-1,1]){
+    const z=s*hold
+    m.box(0,7.36,z,15.683,.906,30.23,0xba945a,M.plaster,false)
+    m.ellipsoid(.19,7.604,z,7.44,1.427,14.864,0xd4ac69,M.plaster,detail?17:9,5)
+    for(const d of [-1,1]){
+      m.box(d*7.936,8.143,z,.476,2.411,31.29,paint,M.metal)
+      m.box(0,8.143,z+d*15.361,16.28,2.415,.466,teal,M.metal)
+      m.box(d*7.936,9.337,z,.856,.142,31.43,cream,M.metal)
+      if(detail)for(let k=-6;k<=6;k++)
+        m.box(d*8.34,8.07,z+2.455*k,.366,2.26,.17,0x29605e,M.metal)
+    }
+    // Paños de las tapas de escotilla plegados a los extremos.
+    for(let i=0;i<3;i++)m.box(0,9.418,z+s*(16.109+i*.567),15.367,4.862,.383,paint,M.metal)
+    m.box(0,11.882,z+s*16.72,15.639,.121,1.721,cream,M.metal)
+    m.box(0,7.622,z+s*19.435,15.936,1.322,2.477,teal,M.metal)
+    if(detail){
+      railing(m,s*10.221,6.959,0,72)
+      letters(m,'MAREAL',[s*10.449,4.153,0],[0,-s],19.672,2.323,white)
+      for(let j=-4;j<=4;j++){
+        const z=8.074*j
+        panel(m,s*10.451,1.851,z,1.099,.266,cream)
+        m.post(s*9.471,6.941,z,.384,.23,navy,M.metal,7)
+      }
+      for(let i=0;i<6;i++)panel(m,s*10.445,1.141+i*.463,35.776,.639,.109,white)
+      m.box(s*6.66,11.242,48.131,2.036,3.717,5.116,orange,M.metal)
+      m.post(s*8.294,6.91,-45.543,2.436,.421,cream,M.metal,8)
+      m.post(s*8.294,9.31,-45.543,.414,.43,s>0?0x32e992:0xff5541,M.lamp,8)
+    }
+  }
+  m.box(0,7.92,-49.28,14.632,2.078,11.736,teal,M.metal)
+  m.post(0,8.81,-53.67,8.491,.208,white,M.metal,8,.112)
+  m.box(0,15.88,-53.67,5.361,.171,.218,white,M.metal)
+  m.post(0,17.274,-53.67,.37,.163,0xffd999,M.lamp)
+  for(let i=0;i<3;i++)deckhouse(m,6.959+i*2.85,42.15,54.44,6.254,detail,i)
+  deckhouse(m,15.509,41.663,48.21,9.135,detail,3)
+  m.box(0,18.403,44.844,19.715,.21,7.493,white,M.metal)
+  m.box(0,17.116,52.377,5.342,5.428,3.963,rust,M.metal)
+  m.box(0,20.511,52.377,5.362,1.387,3.978,navy,M.metal)
+  m.box(0,18.931,52.377,5.369,.592,3.994,cream,M.metal)
+  m.post(0,18.493,44.697,6.379,.242,white,M.metal,8,.111)
+  if(detail){
+    m.box(0,21.911,44.697,5.641,.113,.318,cream,M.metal)
+    for(const s of [-1,1])m.post(s*6.358,18.476,44.723,4.091,.056,white,M.metal)
+    m.post(0,6.913,60.444,6.475,.081,white,M.metal)
+    flag(m,0,13.314,60.444,2.438,1.497,[red,gold,red],{stripe:.25})
   }
   return m
 }

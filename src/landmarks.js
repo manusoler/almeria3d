@@ -248,25 +248,6 @@ function fountains(world) {
   world.attachLandmark(95,194,m,700)
 }
 
-function* harbour(world){
-  const m=new LandmarkMesh(),r=random(173)
-  for(const [x,z] of [[-853,707],[-768,695],[-369,872],[-1448,515],[-1247,508]]){
-    m.at(pose(x,0,z,r()),()=>{
-      for(let s of [-1,1]){
-        m.tube([s*5,1.4,0],[s*2,27,0],.84,.62,0x3f6282,M.metal,6)
-        for(let i=0;i<8;i++){
-          m.tube([s*1.52,26+3*i,4-4*i],[s*1.52,29+3*i,-4*i],.44,.43,0xe7a449,M.metal,6)
-          m.tube([s*1.52,26+3*i,4-4*i],[-s*1.52,29+3*i,-4*i],.169,.167,0xe7a449,M.metal,5)
-        }
-      }
-      m.box(0,23,1,7,5.51,11.4,0x33557b)
-      m.tube([0,50,-28],[0,14,-28],.059,.063,0x363638,M.metal,5)
-    })
-  }
-  world.attachLandmark(-572,989,m,1000,3080,.26)
-  yield* prepareBay(world)
-}
-
 function waterfront(world) {
   const {city}=world, m=new LandmarkMesh(),r=random(2047)
   const umbrellas=[0xf9ead8,0xeeb15a,0x5ca9bc,0xde765b]
@@ -330,7 +311,7 @@ export function* addLandmarks(world){
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
     auditorium,streetCourts,velas,fountains)
   yield [72,'Trazando el puerto y las playas…']
-  yield* group(ribera,harbour,port)
+  yield* group(ribera,prepareBay,port)
   yield* bridges(world)
   platforms(world)
   if(world.city.survey)yield* group(paseoMaritimo,lifeguards,refreshments,sandLife,costacabana)

@@ -1,6 +1,7 @@
 import { offset, pose, mul, TAU, len2 } from './math.js'
 import { SURFACE } from './terrain.js'
-import { ferry, trawler, yacht, radar, wake, waterShadow } from './barcos.js'
+import { bulkCarrier, ferry, trawler, yacht, radar, wake, waterShadow } from './barcos.js'
+import { drawCranes, terminal } from './granel.js'
 
 // Las dos cartas tienen espigones y líneas de costa diferentes. Se comprueba
 // la manga y la eslora antes de fondear, también con un extracto propio.
@@ -41,6 +42,12 @@ function waterway(sea,r){
 export function* prepareBay(world){
   const sea=world.city.land
   const bay=world.bay={boats:[],models:new Map()}
+  const dock=terminal(world,afloat)
+  if(dock){
+    bay.cranes=dock.cranes
+    bay.boats.push(dock.boat)
+  }
+  yield
   function moor(x,z,yaw,kind,color=0){
     const ship=kind==='ferry',fishing=kind==='fishing'
     if(!afloat(sea,x,z,yaw,ship?29:fishing?8:6,ship?154:fishing?23:15))return
@@ -95,8 +102,9 @@ export function drawBay(world,list,{eye,time=0,zoom=1},dx,dz,cutoff){
     if(!models.has(key))models.set(key,renderer.upload(make()))
     return models.get(key)
   }
+  if(world.bay.cranes)drawCranes(world.bay.cranes,list,cached,eye,time,zoom,low,dx,dz,cutoff)
   for(const boat of boats){
-    const {kind,color,phase,route}=boat,ship=kind==='ferry',fishing=kind==='fishing'
+    const {kind,color,phase,route}=boat,bulk=kind==='bulk',ship=kind==='ferry'||bulk,fishing=kind==='fishing'
     const {x,z,yaw}=route?sailing(route,time):boat
     const u=x-eye[0],v=z-eye[2],dist=len2(u,v)
     const far=(ship?2800:route?1620:581)*(low?.76:1)*Math.min(zoom,1.73)
@@ -108,14 +116,18 @@ export function drawBay(world,list,{eye,time=0,zoom=1},dx,dz,cutoff){
     const roll=Math.sin(wave+.87)*(ship?.007:route?.043:.032)+(route?.111*Math.sin(yaw+.37):0)
     const model=pose(x,heave,z,yaw,pitch,roll)
     const key=kind+color+(detail?'near':'far')
-    const mesh=cached(key,()=>ship?ferry(detail,color):fishing?trawler(detail,color):yacht(detail,!!route,color))
+    const mesh=cached(key,()=>bulk?bulkCarrier(detail):ship?ferry(detail,color):fishing?trawler(detail,color):yacht(detail,!!route,color))
     list.push({mesh,model,cast:dist<(ship?219:107),far})
     if(ship && detail){
-      const base=pose(0,34.83,-36.64,time*1.97+phase)
+      const base=bulk?pose(0,24.844,44.697,time*1.673):pose(0,34.83,-36.64,time*1.97+phase)
       list.push({mesh:cached('radar',radar),model:mul(model,base),cast:dist<153})
     }
     if(route && dist<519)list.push({mesh:cached('wake',wake),model:pose(x,.058,z,yaw),far})
-    if(detail)list.push({mesh:cached(ship?'shipShade':fishing?'trawlerShade':'boatShade',()=>waterShadow(ship,fishing)),
-      model:pose(x,.067,z,yaw),blend:true})
+    if(detail){
+      const shade=pose(x,.067,z,yaw)
+      if(bulk)for(const i of [0,2,8,10])shade[i]*=.773
+      list.push({mesh:cached(ship?'shipShade':fishing?'trawlerShade':'boatShade',()=>waterShadow(ship,fishing)),
+        model:shade,blend:true})
+    }
   }
 }

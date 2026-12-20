@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { district, districts, destination, places } from '../src/almeria.js'
 import { otherViews } from '../src/arrivals.js'
-import { sailing } from '../src/bahia.js'
+import { drawBay, sailing } from '../src/bahia.js'
+import { bin, hold } from '../src/descarga.js'
 import { carCollision } from '../src/driving.js'
 import { orderedPlaces, districtMarkers, markerAt } from '../src/map-places.js'
 import { posture } from '../src/marcha.js'
@@ -360,6 +361,43 @@ export function checkDistricts(check,city,world,plan){
       assert.ok(sim.visit(places[30],false))
       assert.ok(!sim.swing && !sim.walker.bench)
     }
+  })
+
+  check(plan+' · El muelle deja libre la calzada y las dos cámaras comparten la misma descarga',()=>{
+    const sim=new Simulation(city)
+    const bay={...world.bay,models:new Map()}
+    const ship=bay.boats.find(q=>q.kind==='bulk')
+    assert.ok(ship && bay.cranes.length===2)
+    for(let x=-11;x<=11;x+=2)for(let z=-65;z<=65;z+=2)
+      assert.equal(city.land.type(...offset(at(ship),x,z,ship.yaw)),SURFACE.sea)
+    for(const crane of bay.cranes){
+      for(const s of [-1,1])for(const t of [-1,1]){
+        for(const [u,v] of [[s*5.68,t*4.74],[crane.side*(bin[0]-hold)+s*4.62,bin[1]+t*4.62]]){
+          const q=offset(at(crane),u,v,crane.yaw)
+          assert.ok(!city.land.water(...q) && !city.net.surface(...q,.92))
+          assert.equal(city.collision(...q,.3),'wall')
+        }
+      }
+    }
+    const renderer={quality:2,gl:{},upload(m){
+      assert.ok(m.n>0 && m.count>0)
+      for(let i=0;i<m.n;i++)for(const k of [0,1,2,5,6])assert.ok(Number.isFinite(m.floats[i*7+k]))
+      return {id:bay.models.size}
+    }}
+    const frames=[]
+    for(const key of ['Carga','Tolva']){
+      const visit=districtEntry('Puerto de Almería',key)
+      assert.equal(sim.resolve(visit).key,key)
+      assert.ok(sim.visit(visit,false))
+      const camera=sim.viewpoint(.1),scene=[]
+      const {yaw}=camera
+      drawBay({bay,renderer},scene,{...camera,time:9.9},Math.sin(yaw),-Math.cos(yaw),0)
+      assert.ok(scene.some(q=>q.mesh===bay.models.get('grain')))
+      assert.ok(scene.some(q=>q.mesh===bay.models.get('bulk0near')))
+      frames.push(scene.filter(q=>q.mesh===bay.models.get('crane') || q.mesh===bay.models.get('jaw')))
+    }
+    assert.equal(frames[0].length,6)
+    assert.deepEqual(frames[0],frames[1])
   })
 
   check(plan+' · Los barcos permanecen a flote incluso al virar y vuelven al origen sin saltos',()=>{

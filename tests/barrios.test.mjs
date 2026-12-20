@@ -4,6 +4,7 @@ import { benchPosture } from '../src/bancos.js'
 import { pigeon, startle } from '../src/bandadas.js'
 import { breeze, flag, linen } from '../src/brisa.js'
 import { restPose, restStep } from '../src/descanso.js'
+import { bin, craneMotion, head, hold, reach } from '../src/descarga.js'
 import { cue, cycle, musicBox } from '../src/escenario.js'
 import { groupBounds } from '../src/frustum.js'
 import { locomotion, posture } from '../src/marcha.js'
@@ -14,6 +15,37 @@ import { millDrive } from '../src/molienda.js'
 import { benchActor, sitPosture } from '../src/sentarse.js'
 
 const close=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
+
+test('La cuchara sigue a las poleas, cierra en la bodega y sólo vierte sobre la tolva',()=>{
+  const coincide=(a,b)=>a.forEach((v,i)=>close(v,b[i],.0001))
+  for(const side of [-1,1]){
+    const crane={x:side*hold,z:0,yaw:0,base:0,side}
+    let pickup=false,dump=false,previous=null
+    for(let i=0;i<80*30;i++){
+      const {tower,cable,grab,jaws,release}=craneMotion(crane,i/30)
+      const centre=point(grab,[0,0,0])
+      for(const x of [-.796,.796]){
+        coincide(point(cable,[x,0,0]),point(tower,[x,head,reach]))
+        coincide(point(cable,[x,-1,0]),point(grab,[x,2.477,0]))
+      }
+      for(const jaw of jaws)coincide(point(jaw,[0,0,0]),centre)
+      const [a,b]=jaws.map(jaw=>point(jaw,[0,-2.613,0]))
+      const aperture=Math.hypot(a[0]-b[0],a[2]-b[2])
+      if(centre[1]<10.091 && aperture<.001){
+        coincide(centre,[side*hold,centre[1],reach])
+        pickup=true
+      }
+      if(release>=0 && release<3.32){
+        coincide(centre,[side*bin[0],centre[1],bin[1]])
+        assert.ok(aperture>.1 && a[1]>12.4)
+        dump=true
+      }
+      if(previous)assert.ok(Math.hypot(...previous.map((v,k)=>v-centre[k]))<.32)
+      previous=centre
+    }
+    assert.ok(pickup && dump)
+  }
+})
 
 test('La muela conserva la inercia al cerrar o invertir la compuerta a distintas tasas de imagen',()=>{
   const {start,operate,advanceMotion}=millDrive
