@@ -933,6 +933,15 @@ void main() {
         illumination+=vec3(.846,.614,.343)*glass*(.39+.61*grille)*light;
         illumination+=vec3(.657,.403,.164)*glow*(1.-.74*lower);
         illumination+=vec3(.218,.356,.401)*glow*lower;
+      }else if(uRoom==1005){
+        // Lucernario, focos sobre los instrumentos y luz rasante de las vitrinas.
+        float atrium=(1.-smoothstep(3.55,5.04,abs(uv.x)))*(1.-smoothstep(6.31,7.23,abs(uv.y)));
+        float spot=length(vec2(uv.x,uv.y+2.36));
+        float caseLight=length(vec2(abs(uv.x)-3.84,min(abs(uv.y-2.145),abs(uv.y+4.417))));
+        float show=exp(-caseLight*1.44)*(1.-smoothstep(2.49,3.54,y));
+        float rear=smoothstep(7.84,10.36,-uv.y)*(.74+.26*cos(uv.x*2.35));
+        illumination+=vec3(.245,.321,.382)*atrium*(.43+.57*hemi);
+        illumination+=vec3(.631,.423,.249)*(show+rear*.82+exp(-spot*.653));
       }else if(uRoom==1001){
         // Lucernario del museo y luminarias bajo las dos pasarelas.
         float atrium=(1.-smoothstep(5.81,7.37,abs(uv.x)))*(1.-smoothstep(9.9,11.8,abs(uv.y)));

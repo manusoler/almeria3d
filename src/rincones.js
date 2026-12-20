@@ -72,13 +72,17 @@ const corners={
 const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:true}))
   .sort((a,b)=>a.name.localeCompare(b.name,'es'))
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
+const rooms=[
+  ['Centro','Palco','Ver desde el palco'],
+  ['Casco histórico','Taller','Subir al taller de guitarras']
+]
 
 export function districtEntry(name,variant){
   if(typeof name!=='string')return null
   const place=byName.get(streetKey(name))
   if(!place)return null
   if(variant==='Interior')return {...place,indoor:true}
-  if(variant==='Palco' && place.name==='Centro')return {...place,indoor:true,insideAt:variant}
+  if(rooms.some(([name,key])=>place.name===name && variant===key))return {...place,indoor:true,insideAt:variant}
   // Las vistas de barrio se resuelven en su propia ficha. Un parámetro
   // de otra galería nunca debe activar una atracción ni cambiar la hora.
   if(typeof variant==='string' && variant && variant.length<=40)return {...place,corner:variant}
@@ -118,8 +122,9 @@ export function districtOptions(item,city){
   if(view){
     if(view.roomId && city.rooms?.has(view.roomId)){
       options.push({name:'Visitar el interior',place:districtEntry(item.name,'Interior')})
-      if(city.rooms.get(view.roomId).arrivals?.Palco)
-        options.push({name:'Ver desde el palco',place:districtEntry(item.name,'Palco')})
+      for(const [district,key,name] of rooms)
+        if(district===item.name && city.rooms.get(view.roomId).arrivals?.[key])
+          options.push({name,place:districtEntry(item.name,key)})
     }
     for(const angle of view.angles||[])options.push({name:angle.description,place:districtEntry(item.name,angle.key)})
     const street=districtVisit(city,districtEntry(item.name,'Calle'))

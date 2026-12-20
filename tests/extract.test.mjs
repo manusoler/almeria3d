@@ -1461,6 +1461,7 @@ verify('El claustro permite dar la vuelta por las cuatro galerías y regresar a 
 verify('Los interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
   const sim=new Simulation(city)
   for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],
+    ['Casco histórico',districtRooms.guitar],
     ['Barrio Alto',districtRooms.cistern],['El Puche',districtRooms.mill]]){
     const visit=districtEntry(name),room=city.rooms.get(id)
     assert.ok(sim.visit(visit,false),name)
@@ -1538,16 +1539,17 @@ verify('En El Puche la compuerta actúa por proximidad y no comparte el giro ent
   assert.ok(!other.room && !other.roomState)
 })
 
-verify('Escaleras y pisos superpuestos del teatro y del museo en los dos sentidos',()=>{
+verify('Escaleras y pisos superpuestos del teatro y los museos en los dos sentidos',()=>{
   const sim=new Simulation(city)
-  for(const name of ['Centro','Altamira']){
+  for(const [name,step,axis,start] of [['Centro',3.44,11.42,5.88],['Altamira',4.32,8.5,8],
+    ['Casco histórico',3.78,6.416,6.342]]){
     const theatre=name==='Centro'
     assert.ok(sim.visit(districtEntry(name,'Interior'),false))
-    const room=sim.room,step=theatre?3.44:4.32,n=theatre?3:2
+    const room=sim.room,n=theatre?3:2
     for(const up of [true,false])for(let i=0;i<n;i++){
       const flight=up?i:n-1-i,sign=(theatre || !flight)===up?1:-1
-      const x=theatre?11.42:!flight?8.5:-8.5
-      const z=sign*(theatre?5.88:8)
+      const x=theatre || !flight?axis:-axis
+      const z=sign*start
       sim.placeWalker(...room.point(x,z),room.yaw+(sign>0?0:Math.PI))
       sim.resetCamera()
       for(let k=0;k<442;k++)sim.update(1/60,{forward:1})
@@ -1557,9 +1559,11 @@ verify('Escaleras y pisos superpuestos del teatro y del museo en los dos sentido
     }
     assert.ok(sim.leaveRoom())
   }
-  assert.ok(sim.visit(districtEntry('Centro','Palco'),false))
-  assert.ok(Math.abs(sim.room.deck-6.88)<.001)
-  assert.ok(sim.leaveRoom() && !city.collision(...at(sim.player),.36))
+  for(const [name,view,y] of [['Centro','Palco',6.88],['Casco histórico','Taller',3.78]]){
+    assert.ok(sim.visit(districtEntry(name,view),false))
+    assert.ok(Math.abs(sim.room.deck-y)<.001)
+    assert.ok(sim.leaveRoom() && !city.collision(...at(sim.player),.36))
+  }
 })
 
 verify('Se recorren la subida a San Telmo, las escaleras del Mesón Gitano y la terraza del paseo',()=>{

@@ -3,7 +3,9 @@ import { pose, random, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { panel } from './viviendas.js'
 import { districtRooms, registerRoom } from './rooms.js'
-import { depth, galleries, museumCeiling, museumHeight, museumPlan, rise, width } from './museo-plan.js'
+import { archaeology } from './museo-plan.js'
+
+const {depth,galleries,ceiling,level,drawPlan,rise,width}=archaeology
 
 const ivory=0xfffaeb,warm=0xe6d6ba,bronze=0x735640,wood=0xb88153,metal=0x334040
 const red=0x923c30,umber=0x625246,blue=0x256b76
@@ -211,6 +213,6 @@ export function museumRoom(city,point,y,yaw){
     name:'Museo de Almería',label:'Museo',title:'Arqueología',w:width,d:depth,h:15.01,stacked:true,polished:true,
     doors:[[-2.176,depth+1.62,4.42]],entry:[-1.27,6.55,.09,-.362],exit:[0,17.91],
     exitAt:(x,z,y)=>y<.08 && z>15.814 && Math.abs(x)<4.419?0:null,exitLabels:['Salir a la plaza'],
-    level:museumHeight,ceiling:museumCeiling,drawPlan:museumPlan,draw:visit
+    level,ceiling,drawPlan,draw:visit
   })
 }

@@ -1,5 +1,6 @@
 import { azanaStreet } from './azana.js'
 import { museum } from './museo.js'
+import { guitarMuseum } from './museo-guitarra.js'
 import { cervantes } from './cervantes.js'
 import { delfin } from './delfin.js'
 import { lookout } from './san-telmo.js'
@@ -83,6 +84,8 @@ export class World {
       yield* delfin(this)
       yield
       museum(this)
+      yield
+      guitarMuseum(this)
       yield
       quemadero(this)
       yield
