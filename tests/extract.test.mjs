@@ -1426,6 +1426,38 @@ verify('La migración del GPS elimina únicamente las etiquetas obsoletas de la 
 
 checkDistricts(verify,city,world,'Mapa incluido')
 
+verify('El claustro permite dar la vuelta por las cuatro galerías y regresar a la ronda',()=>{
+  const sim=new Simulation(city)
+  const {point:p,level,steps}=city.cloister
+  const entry=otherViews(places[3],city).find(q=>q.place.variant==='Claustro')
+  assert.ok(entry && sim.visit(entry.place,false))
+  assert.ok(distance(at(sim.player),entry.place.access)<.01)
+  assert.equal(sim.walker.y,level)
+  assert.ok(city.collision(...p(31.041,24.329),.35))
+  const path=[[0,28.17],[0,11.063],[-13.328,11.063],[-13.328,-19.646],
+    [13.17,-19.646],[13.17,19.561],[3.126,19.561],[3.126,11.063],[0,11.063],[0,27.452]]
+  for(const hz of [20,60]){
+    assert.ok(sim.travel(...p(...path[0]),false))
+    for(let i=1;i<path.length;i++){
+      const end=p(...path[i]),heights=new Set()
+      for(let j=0;j<20*hz && distance(at(sim.player),end)>.118;j++){
+        sim.camera.yaw=heading(at(sim.player),end)
+        sim.update(1/hz,{forward:1})
+        const y=city.stepAt(...at(sim.player))
+        if(y!=null){
+          heights.add(y)
+          assert.ok(y>city.land.triangleHeight(...at(sim.player)))
+        }
+        assert.ok(sim.viewpoint(1/hz).eye.every(Number.isFinite))
+      }
+      assert.ok(distance(at(sim.player),end)<.12)
+      for(let j=0;j<hz;j++)sim.update(1/hz,{})
+      if(i===1 || i===path.length-1)assert.equal(heights.size,steps)
+      else assert.deepEqual([...heights],[level])
+    }
+  }
+})
+
 verify('Los interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
   const sim=new Simulation(city)
   for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],

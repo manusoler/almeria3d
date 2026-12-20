@@ -49,6 +49,7 @@ import { fortBelt } from './fortress-plan.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh,masonry } from './architecture.js'
 import { cathedral } from './cathedral.js'
+import { cloister } from './claustro.js'
 import { port, platforms } from './port.js'
 import { heritage } from './heritage.js'
 import { shoppingPark } from './mediterraneo.js'
@@ -306,7 +307,7 @@ export function* addLandmarks(world){
   yield* group(heritage,alcazaba)
   if(local || world.city.survey)yield* group(hoya)
   if(local)yield* group(caves)
-  yield* group(cathedral,station,cable,memorial,bullring)
+  yield* group(cathedral,cloister,station,cable,memorial,bullring)
   yield [70,'Preparando el Estadio y el Palacio…']
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
     auditorium,streetCourts,velas,fountains)

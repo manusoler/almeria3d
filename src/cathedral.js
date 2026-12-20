@@ -14,7 +14,7 @@ function pinnacle(m,x,y,z,s=1){
   m.post(x,y+.493*s,z,.78*s,.254*s,sandstone,M.plaster,6,.086*s)
   m.ellipsoid(x,y+1.29*s,z,.145*s,.2*s,.145*s,trim,M.plaster,8,5)
 }
-function castleCorner(m,x,z,r,h){
+export function castleCorner(m,x,z,r,h){
   const n=28
   const p=(j,y)=>[x+r*Math.cos(TAU*j/n),y,z+r*Math.sin(TAU*j/n)]
   for(let i=0;i<n;i++){
