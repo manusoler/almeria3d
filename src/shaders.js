@@ -918,6 +918,21 @@ void main() {
         illumination+=vec3(.817,.54,.239)*(balcony*.719+.53*rosette);
         illumination+=vec3(.716,.558,.423)*stage*(.372+.92*beam+.62*foot);
         illumination+=vec3(.223,.278,.33)*spot*stage;
+      }else if(uRoom==1004){
+        // Luz que pasa entre los barrotes de los cinco ventanales.
+        float distanceToWall=7.682-uv.y;
+        float x=uv.x+distanceToWall*.298;
+        float h=y+distanceToWall*.877;
+        float jamb=min(min(abs(x+11.47),abs(x+7.04)),min(abs(x+2.678),min(abs(x-6.525),abs(x-11.06))));
+        float rim=max(1.122-h,length(vec2(jamb,max(0.,h-2.872)))-.761);
+        float grille=smoothstep(.011,.05,abs(mod(jamb+.08,.16)-.08));
+        float glass=1.-smoothstep(-.075,.127,rim);
+        float pool=length(vec2(abs(uv.x)-2.335,uv.y+3.284));
+        float glow=exp(-pool*.533);
+        float lower=1.-smoothstep(.97,1.31,y);
+        illumination+=vec3(.846,.614,.343)*glass*(.39+.61*grille)*light;
+        illumination+=vec3(.657,.403,.164)*glow*(1.-.74*lower);
+        illumination+=vec3(.218,.356,.401)*glow*lower;
       }else if(uRoom==1001){
         // Lucernario del museo y luminarias bajo las dos pasarelas.
         float atrium=(1.-smoothstep(5.81,7.37,abs(uv.x)))*(1.-smoothstep(9.9,11.8,abs(uv.y)));
@@ -1040,7 +1055,11 @@ void main() {
     if(kind==11)refl=mix(refl,vec3(dot(refl,vec3(.29,.57,.14))),.34);
     color=mix(color,refl,reflectivity*(.4+.55*f))+refl*reflectivity*.18;
   }
-  if(kind==15 || kind==32 || kind==49) color=ocean(V,dist);
+  if(kind==32 && uRoom==1004){
+    float ripple=noise(vPos.xz*4.21+uTime.x*.77)+noise(vPos.xz*9.38-uTime.x*.516);
+    float line=pow(max(0.,1.-abs(ripple-1.11)),8.);
+    color=color*.568+vec3(.032,.15,.142)*(.577+line)*(.452+.548*light);
+  }else if(kind==15 || kind==32 || kind==49) color=ocean(V,dist);
   if(kind==86)color=ocean(V,dist)*(.7+.3*light);
   float sunFacing=pow(max(0.,dot(-V,uSun)),6.);
   vec3 haze=uHaze+vec3(.17,.096,.041)*sunFacing*(1.-night);

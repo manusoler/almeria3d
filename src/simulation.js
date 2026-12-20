@@ -165,6 +165,7 @@ export class Simulation {
     if(room.blocked(x,z))return false
     this.outside={x:this.walker.x,z:this.walker.z,yaw:this.camera.yaw,approach:door?.[3]}
     this.room=room
+    this.roomState=room.start?.(this.time)
     this.placeWalker(x,z,room.yaw+a)
     this.resetCamera()
     this.camera.pitch=pitch
@@ -174,13 +175,16 @@ export class Simulation {
       this.event('discover',places[room.id])
     }
     if(!silent){
-      this.announce(room.title+' · F para salir')
+      this.announce(room.hint||room.title+' · F para salir')
       this.event('inside',room.id)
     }
     return true
   }
   get exitDoor(){
     return this.room?.exitAt?.(...this.room.local(this.walker.x,this.walker.z),this.room.deck)
+  }
+  get roomAction(){
+    return this.room?.action?.(this.roomState,...this.room.local(this.walker.x,this.walker.z))
   }
   leaveRoom(){
     if(!this.room)return false
@@ -196,7 +200,7 @@ export class Simulation {
       pos=p
     }
     const label=this.room.label
-    this.room=this.outside=null
+    this.room=this.roomState=this.outside=null
     const dir=label==='Carrefour' && distance(at(this.car),pos)<64?heading(pos,at(this.car)):a+Math.PI
     this.placeWalker(...pos,dir)
     this.resetCamera()
@@ -296,6 +300,7 @@ export class Simulation {
         const position=[...previous.room.local(walker.x,walker.z),camera.yaw-previous.room.yaw,camera.pitch,previous.room.deck]
         this.camera.yaw=outside.yaw+room.yaw-previous.room.yaw
         if(!this.enterRoom(room,position,true))this.enterRoom(room,null,true)
+        if(this.room && previous.roomState)this.roomState={...previous.roomState}
       }
     }
     if(previous.scooter && !this.drive && !this.room){
@@ -341,7 +346,7 @@ export class Simulation {
       this.fitCar()
     }
     releaseSeat(this)
-    this.taxiRank=this.chosenBus=this.ride=this.scooter=this.parkedRide=this.room=this.outside=null
+    this.taxiRank=this.chosenBus=this.ride=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
     this.dockTarget=null
     this.drive=drive
     if (!drive) {
@@ -514,7 +519,7 @@ export class Simulation {
     leaveTrack(this)
     this.walker.bench=null
     releaseSeat(this)
-    this.ride=this.scooter=this.room=this.outside=null
+    this.ride=this.scooter=this.room=this.roomState=this.outside=null
     this.drive=true
     this.exitRequested=false
     this.resetCamera()
@@ -632,7 +637,12 @@ export class Simulation {
     if(this.scooter)return this.toggleScooter()
     if(this.ride)return leaveWheel(this)
     if(this.canRide)return startWheel(this)
-    if(this.room)return this.leaveRoom()
+    if(this.room){
+      if(!this.roomAction)return this.leaveRoom()
+      this.announce(this.room.operate(this.roomState))
+      this.event('click',1)
+      return true
+    }
     if(this.doorway)return this.enterRoom()
     const offer=this.boarding
     if(offer?.taxi){
@@ -904,6 +914,7 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
+    this.room?.advanceMotion?.(this.roomState,dt)
     this.sports.update(this)
     advanceGates(this,dt)
     washZone(this)
@@ -972,7 +983,10 @@ export class Simulation {
   viewpoint(dt=1/60,aspect=1.78) {
     this.aspect=aspect
     const camera=this.passenger?passengerView(this,aspect):this.ride?wheelView(this):this.currentView(dt,aspect)
-    if(this.room)camera.room=this.room
+    if(this.room){
+      camera.room=this.room
+      if(this.roomState)camera.roomState={...this.roomState}
+    }
     if(this.scooter)camera.rider=scooterLamp(this.player,this.scooter)
     const view=this.transfer?transferView(this,camera):camera
     view.emptyDock=this.scooter?.dock??this.parkedRide?.dock

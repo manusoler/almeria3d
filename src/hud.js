@@ -279,7 +279,8 @@ export class Hud {
       const free=canUse && !pickup && !ride && !doorway && !offer && !sim.nearCar && !sim.canBoard
       const scope=looking?'Dejar prismáticos':free && sim.nearbyScope?'Usar prismáticos':''
       const bench=sim.walker.bench?'Levantarse':free && sim.nearbyBench?'Sentarse':''
-      const use=scope||bench
+      const lever=sim.roomAction
+      const use=scope||bench||lever
       const light=byId('riderLight')
       const lamp=scooter||(sim.drive?car:null)
       light.hidden=!lamp
@@ -322,7 +323,7 @@ export class Hud {
       else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
-      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':bench?'bench':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':bench?'bench':lever?'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':sim.walker.bench?'bench':'walk')
       byId('enterTouch').setAttribute('aria-label',use||'Subir o bajar')
       const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'

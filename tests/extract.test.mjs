@@ -1426,9 +1426,10 @@ verify('La migración del GPS elimina únicamente las etiquetas obsoletas de la 
 
 checkDistricts(verify,city,world,'Mapa incluido')
 
-verify('Los tres interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
+verify('Los interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
   const sim=new Simulation(city)
-  for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],['Barrio Alto',districtRooms.cistern]]){
+  for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],
+    ['Barrio Alto',districtRooms.cistern],['El Puche',districtRooms.mill]]){
     const visit=districtEntry(name),room=city.rooms.get(id)
     assert.ok(sim.visit(visit,false),name)
     assert.equal(sim.resolve(visit).roomId,id)
@@ -1464,6 +1465,45 @@ verify('Los tres interiores de barrio admiten entrada desde la calle, vistas ani
     assert.ok(sim.interact())
     assert.ok(!sim.room && !city.collision(...at(sim.player),.359),name)
   }
+})
+
+verify('En El Puche la compuerta actúa por proximidad y no comparte el giro entre partidas o cámaras',()=>{
+  const sim=new Simulation(city),other=new Simulation(city),name='El Puche'
+  const options=otherViews(districtEntry(name),city)
+  assert.ok(options.some(q=>q.place.corner==='Acequia'))
+  assert.ok(options.some(q=>q.place.corner==='Calle'))
+  assert.ok(sim.visit(districtEntry(name,'Interior'),false))
+  assert.equal(sim.roomAction,undefined)
+  for(let j=0;j<84;j++)sim.update(1/30,{forward:1})
+  const {room}=sim
+  assert.ok(room && !room.blocked(...at(sim.player)))
+  assert.equal(sim.roomAction,'Cerrar compuerta')
+  assert.ok(sim.interact())
+  for(let j=0;j<22;j++)sim.update(1/30,{})
+  assert.equal(sim.roomAction,'Abrir compuerta')
+  const camera=sim.viewpoint(0)
+  const models=c=>room.upload(world.renderer,c.time,c.roomState).map(item=>item.model)
+  const partial=models(camera)
+  other.resumeFrom(sim)
+  assert.deepEqual(other.roomState,sim.roomState)
+  assert.notEqual(other.roomState,sim.roomState)
+  assert.ok(other.interact())
+  for(let j=0;j<300;j++)sim.update(1/30,{})
+  assert.ok(!sim.roomState.speed && other.roomState.speed>0)
+  assert.ok(other.roomState.open && !sim.roomState.open)
+  const stopped=models(sim.viewpoint(0))
+  assert.ok(stopped.length<partial.length)
+  sim.update(.1,{})
+  assert.deepEqual(stopped,models(sim.viewpoint(0)))
+  assert.deepEqual(partial,models(camera))
+  assert.ok(sim.interact())
+  sim.update(.1,{})
+  assert.ok(sim.roomState.speed>0)
+  for(let j=0;j<44;j++)sim.update(1/30,{forward:-1})
+  assert.ok(!sim.roomAction)
+  assert.ok(sim.interact() && !sim.room && !sim.roomState)
+  assert.ok(other.visit(districtEntry(name,'Acequia'),false))
+  assert.ok(!other.room && !other.roomState)
 })
 
 verify('Escaleras y pisos superpuestos del teatro y del museo en los dos sentidos',()=>{

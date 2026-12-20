@@ -193,6 +193,14 @@ export class Sound {
       if(this.pulse!==pulse)sim.room.score(this,pulse)
       this.pulse=pulse
     }else this.pulse=null
+    const mill=sim.room?.mill?sim.roomState:null
+    // Golpe de la canaleta contra el eje, cuatro veces por vuelta.
+    const knock=mill?Math.floor(mill.runTime*sim.room.mill.rpm*4/60):null
+    if(mill && knock!==this.knock && this.knock!=null && mill.speed>.043){
+      this.hit(214,.041*mill.speed,.086,false,'triangle',.58)
+      this.hit(915,.027*mill.speed,.049,true)
+    }
+    this.knock=knock
     const ball=sim.sports?.balls[0]
     if(ball && !sim.room){
       const height=ball.y-ball.floor-ball.radius
@@ -232,7 +240,9 @@ export class Sound {
     }
     if(sim.room){
       set(this.master.gain,.58)
-      for(const bed of [this.engine.gain,this.skid.gain,this.surf.gain,this.road.gain])set(bed,0)
+      for(const bed of [this.engine.gain,this.skid.gain])set(bed,0)
+      set(this.surf.gain,mill?mill.flow*.136:0)
+      set(this.road.gain,mill?mill.speed*.061:0)
       set(this.wind.gain,sim.room.id===30?.048:.014)
       return
     }

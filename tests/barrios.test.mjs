@@ -10,9 +10,45 @@ import { locomotion, posture } from '../src/marcha.js'
 import { Grid, offset, point } from '../src/math.js'
 import { M, Mesh } from '../src/mesh.js'
 import { cafeTable, seatHeight } from '../src/mobiliario.js'
+import { millDrive } from '../src/molienda.js'
 import { benchActor, sitPosture } from '../src/sentarse.js'
 
 const close=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
+
+test('La muela conserva la inercia al cerrar o invertir la compuerta a distintas tasas de imagen',()=>{
+  const {start,operate,advanceMotion}=millDrive
+  const run=hz=>{
+    const s=start(),history=[]
+    const advance=seconds=>{
+      for(let j=0;j<Math.round(hz*seconds);j++){
+        const before=s.runTime
+        advanceMotion(s,1/hz)
+        assert.ok(s.runTime>=before && s.speed>=0 && s.speed<=1 && s.flow>=0 && s.flow<=1)
+      }
+      history.push({...s})
+    }
+    operate(s);advance(.6)
+    assert.ok(s.flow>0 && s.speed>s.flow)
+    operate(s);advance(.2)
+    assert.ok(s.flow>history[0].flow && s.speed<history[0].speed)
+    operate(s);advance(1)
+    assert.equal(s.flow,0)
+    assert.ok(s.speed>.15)
+    advance(9)
+    assert.equal(s.speed,0)
+    advance(.4)
+    assert.equal(s.runTime,history[3].runTime)
+    operate(s);advance(.4)
+    assert.ok(s.speed>0 && s.speed<s.flow)
+    advance(12)
+    assert.equal(s.speed,1)
+    return history
+  }
+  const sample=run(120)
+  for(const hz of [5,20,30,60])run(hz).forEach((value,i)=>{
+    for(const k of ['flow','speed','runTime'])close(value[k],sample[i][k],1e-10)
+  })
+})
 
 test('La taza sale del plato, gira cerca de la boca y vuelve a apoyarse sin desplazar a quien bebe',()=>{
   const seat={side:0,feet:[0,0],cafe:true,delay:0}

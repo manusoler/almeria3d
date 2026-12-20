@@ -8,6 +8,7 @@ import { meson } from './meson.js'
 import { fishMarket, quemadero } from './puestos.js'
 import { observatory } from './sismologica.js'
 import { santaIsabel } from './santa-isabel.js'
+import { molino } from './molino.js'
 import { sanIgnacio } from './san-ignacio.js'
 import { araceli } from './araceli.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
@@ -89,6 +90,8 @@ export class World {
       yield* observatory(this)
       yield
       santaIsabel(this)
+      yield
+      molino(this)
       yield
       yield* sanIgnacio(this)
       yield
@@ -294,7 +297,7 @@ export class World {
     if(camera.room){
       this.pending=0
       this.renderer.hall=camera.room
-      return camera.room.upload(this.renderer,camera.time)
+      return camera.room.upload(this.renderer,camera.time,camera.roomState)
     }
     const list=this.background.slice(), {eye,target,fov}=camera
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
