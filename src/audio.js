@@ -101,6 +101,11 @@ export class Sound {
       case 'dampStrings':
         this.guitar?.silence()
         break
+      case 'whistle':
+        this.hit(642,.088,.776,false,'sine',1.092)
+        this.hit(966,.034,.584,false,'sine',1.079,.024)
+        this.hit(1911,.056,.418,true)
+        break
       case 'startRun':
         this.hit(679,.093,.162)
         this.hit(1318,.109,.33,false,'sine',1,.092)
@@ -209,6 +214,16 @@ export class Sound {
       this.hit(915,.027*mill.speed,.049,true)
     }
     this.knock=knock
+    const train=sim.room?.railway?sim.roomState:null
+    const joint=train?Math.floor(train.distance/.234):null
+    if(train && joint!==this.joint && this.joint!=null && train.speed>.02){
+      const local=sim.room.local(sim.walker.x,sim.walker.z)
+      const gain=train.speed/(1+.3*Math.hypot(local[0]-sim.room.railway.axis,local[1]))
+      this.hit(216,.063*gain,.074,false,'triangle',.7)
+      this.hit(964,.113*gain,.107,true)
+      this.hit(771,.066*gain,.079,true,'sine',1,.082)
+    }
+    this.joint=joint
     const ball=sim.sports?.balls[0]
     if(ball && !sim.room){
       const height=ball.y-ball.floor-ball.radius

@@ -1,6 +1,7 @@
 import { fitMesh, masonry } from './architecture.js'
 import { places } from './almeria.js'
 import { platform } from './anden.js'
+import { vestibule } from './vestibulo.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { offset, pose, TAU } from './math.js'
@@ -119,7 +120,7 @@ function faceClock(m){
   })
 }
 
-function glassHall(m){
+function glassHall(m,exit){
   const w=2*bay
   m.quad([-bay,-.12,.018],[bay,-.12,.018],[bay,beam,.018],[-bay,beam,.018],0xffffff,M.station)
   for(const x of [-bay,-4.413,4.413,bay]){
@@ -143,7 +144,8 @@ function glassHall(m){
   faceClock(m)
   m.box(0,5.092,.131,5.634,.859,.232,red,M.metal)
   m.box(0,5.092,.264,5.448,.742,.065,0xfff6de,M.plaster)
-  letters(m,'ALMERÍA',[0,5.092,.303],[1,0],4.483,.576,indigo)
+  letters(m,exit||'ALMERÍA',[0,5.092,.303],[1,0],4.483,.576,indigo)
+  if(exit)return
   m.post(0,beam+2.054,.102,1.12,.086,iron,M.metal,7,.035)
   m.ellipsoid(0,beam+3.173,.102,.127,.144,.127,brass,M.metal,8,4)
 }
@@ -204,8 +206,10 @@ export function* station(world){
   if(!city.survey && city.map.source!=='local')return
   yield
   const entry=city.entrances.get(8)||{...places[8]}
-  entry.views={Reloj:{access:point(-6.204,-11.682),face:point(.327,-front),pitch:-.379}}
-  if(platform(world,city.station))
-    entry.views.Anden={access:point(-21.754,10.622),face:point(5.41,9.247),pitch:-.061}
+  entry.views={Reloj:{description:'Reloj de la estación',access:point(-6.204,-11.682),face:point(.327,-front),pitch:-.379}}
+  if(platform(world,city.station)){
+    entry.views.Anden={description:'Pasear por el andén',access:point(-21.754,10.622),face:point(5.41,9.247),pitch:-.061}
+    vestibule(city,city.station,{glassHall,bay,dial,radius,beam})
+  }
   city.entrances.set(8,entry)
 }

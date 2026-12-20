@@ -100,7 +100,7 @@ class Interior {
     }
     return this
   }
-  upload(renderer,time=0,state){
+  upload(renderer,time=0,state,hour){
     this.ensure()
     if(!this.handle) {
       this.handle=[{mesh:renderer.upload(this.mesh),cast:true}]
@@ -123,13 +123,13 @@ class Interior {
       this.mesh=this.roof=this.tiles=this.glazing=null
       this.mobiles=null
     }
-    const items=[]
+    const items=[],frame=this.frame?.(time,state,hour)
     for(const item of this.handle){
       if(item.copies){
-        for(const model of item.copies(time,state))items.push({...item,model})
+        for(const model of item.copies(time,state,frame))items.push({...item,model})
       }else if(!item.motion)items.push(item)
       else {
-        const model=item.motion(time,state)
+        const model=item.motion(time,state,frame)
         if(model)items.push({...item,model})
       }
     }

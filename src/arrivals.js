@@ -81,7 +81,8 @@ export function galleryEntry(options){
   if(p.id===33 && name==='Bahia')return {...p,variant:name,face:[-135,1056],pitch:.046}
   if(p.id===64 && name==='Noria')return {...p,variant:name}
   if(p.id===64 && name==='Cabina')return cabin()
-  if(name==='Interior' && [3,15,23,30].includes(p.id))return {...p,indoor:true}
+  if(name==='Interior' && [3,8,15,23,30].includes(p.id))return {...p,indoor:true}
+  if(p.id===8 && name==='Maqueta')return {...p,indoor:true,insideAt:name}
   if(p.id===23 && ['Cines','PlantaAlta','Tiendas'].includes(name))return {...p,indoor:true,insideAt:name}
   if(Object.hasOwn(angles,name)){
     const [where,,access,face,pitch,survey]=angles[name]
@@ -255,8 +256,9 @@ export function otherViews(item,city,traffic){
   }
   if(id===30 && city.survey && city.docks?.length)choices.push({name:'Coger patinete junto a los carros',place:pick('Recogida')})
   if(id===33)choices.push({name:'Ferri desde el mirador',place:pick('Bahia')})
-  if(id===8)for(const [key,name] of [['Reloj','Reloj de la estación'],['Anden','Pasear por el andén']])
-    if(city.entrances?.get(id)?.views?.[key])choices.push({name,place:pick(key)})
+  if(id===8)for(const [key,view] of Object.entries(city.entrances?.get(id)?.views||{}))
+    choices.push({name:view.description,place:pick(key)})
+  if(id===8 && city.rooms?.has(8))choices.push({name:'Tren en miniatura',place:pick('Maqueta')})
   if(id===23 && city.rooms?.has(23))for(const [key,name] of [['Cines','Taquillas de Kinépolis'],['Tiendas','Paseo por las tiendas'],['PlantaAlta','Planta de restauración']])choices.push({name,place:pick(key)})
   for(const [key,[where,name,,,,survey]] of Object.entries(angles)){
     if(where!==id || survey && !city.survey || city.map.source!=='local'&&!city.entrances.has(id))continue

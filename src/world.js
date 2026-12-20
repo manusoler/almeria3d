@@ -23,9 +23,9 @@ import { drawBay } from './bahia.js'
 import { placeFlocks } from './bandadas.js'
 import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
-import { along, clamp, len2, offset, pose, TAU } from './math.js'
+import { along, clamp, len2, offset, pose } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
-import { Mesh, M } from './mesh.js'
+import { Mesh } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { landscape, roadMesh, terrainMesh } from './ground.js'
 import { linkPortals } from './portales.js'
@@ -39,6 +39,7 @@ import { Horizon } from './horizon.js'
 import { coastalMesh } from './coast.js'
 import { scrub, riverBanks } from './nature.js'
 import { indexRail, railMesh } from './rail.js'
+import { clockHand, handAngle } from './relojes.js'
 
 const SIZE=96
 const key=(x,z)=>x+z*65536
@@ -139,8 +140,7 @@ export class World {
   clock(x,y,z,depth,yaw,radius){
     const [u,v]=offset([x,z],0,depth,yaw)
     for(const minute of [true,false]){
-      const m=new Mesh(32)
-      m.tube([0,-radius*.107,0],[0,radius*(minute?.851:.598),0],radius*.057,radius*.031,0x1d2324,M.metal,6)
+      const m=clockHand(radius,minute)
       this.hands.push({mesh:this.renderer.upload(m),x:u,y,z:v,yaw,minute})
     }
   }
@@ -302,7 +302,7 @@ export class World {
     if(camera.room){
       this.pending=0
       this.renderer.hall=camera.room
-      return camera.room.upload(this.renderer,camera.time,camera.roomState)
+      return camera.room.upload(this.renderer,camera.time,camera.roomState,camera.hour)
     }
     const list=this.background.slice(), {eye,target,fov}=camera
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
@@ -405,7 +405,7 @@ export class World {
     if(this.city.flocks)drawBirds(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)
     for(const h of this.hands)if(len2(h.x-eye[0],h.z-eye[2])<228){
-      const theta=-(camera.hour??17+10/60)*TAU/(h.minute?1:12)
+      const theta=handAngle(camera.hour,h.minute)
       list.push({mesh:h.mesh,model:pose(h.x,h.y,h.z,h.yaw,0,theta),far:250})
     }
     const limit=this.renderer.quality===0?62:154

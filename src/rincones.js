@@ -74,6 +74,7 @@ const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:tru
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
 const rooms=[
   ['Centro','Palco','Ver desde el palco'],
+  ['Oliveros','Maqueta','Tren en miniatura'],
   ['Casco histórico','Tocar','Tocar la guitarra'],
   ['Casco histórico','Taller','Subir al taller de guitarras']
 ]
@@ -106,8 +107,11 @@ export function districtVisit(city,item){
   const view=Array.isArray(pair)?pair[local?1:0]:pair
   if(Number.isInteger(view)){
     const ref=city.entrances?.get(view)||places[view]
+    const option=ref.views?.[item.corner]
+    if(option?.description)return {...item,...option,p:option.access}
     const {name,access,p,face,pitch,carAccess}=ref
-    return {...item,description:name.split(' · ').at(-1),p:access||p,access:access||p,face,pitch,carAccess}
+    const roomId=city.rooms?.has(view)?view:undefined
+    return {...item,description:name.split(' · ').at(-1),p:access||p,access:access||p,face,pitch,carAccess,roomId}
   }
   const [description,access,face,pitch,carAccess]=view
   return {...item,description,p:access,access,face,pitch,carAccess}
@@ -120,16 +124,21 @@ export function districtVisits(city){
 export function districtOptions(item,city){
   const options=[]
   const view=city.districtViews?.get(item.name)
+  const ref=corners[item.name]
+  const room=city.rooms?.get(view?view.roomId:ref)
+  if(room){
+    options.push({name:'Visitar el interior',place:districtEntry(item.name,'Interior')})
+    for(const [district,key,name] of rooms)
+      if(district===item.name && room.arrivals?.[key])
+        options.push({name,place:districtEntry(item.name,key)})
+  }
   if(view){
-    if(view.roomId && city.rooms?.has(view.roomId)){
-      options.push({name:'Visitar el interior',place:districtEntry(item.name,'Interior')})
-      for(const [district,key,name] of rooms)
-        if(district===item.name && city.rooms.get(view.roomId).arrivals?.[key])
-          options.push({name,place:districtEntry(item.name,key)})
-    }
     for(const angle of view.angles||[])options.push({name:angle.description,place:districtEntry(item.name,angle.key)})
     const street=districtVisit(city,districtEntry(item.name,'Calle'))
     options.push({name:street.description,place:street})
+  }else if(Number.isInteger(ref)){
+    for(const [key,angle] of Object.entries(city.entrances?.get(ref)?.views||{}))
+      if(angle.description)options.push({name:angle.description,place:districtEntry(item.name,key)})
   }
   if(city.restStops?.has(item.name))
     options.push({name:'Descansar en un banco',place:districtEntry(item.name,'Banco')})

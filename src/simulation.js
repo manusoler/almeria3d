@@ -180,7 +180,7 @@ export class Simulation {
       this.event('discover',places[room.id])
     }
     if(!silent){
-      this.announce(room.hint||room.title+' · F para salir')
+      this.announce(room.hint||(this.roomAction?room.title:room.title+' · F para salir'))
       this.event('inside',room.id)
     }
     return true

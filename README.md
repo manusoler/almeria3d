@@ -171,6 +171,8 @@ En **Pausa**, ajusta la hora, el ciclo de día y noche, el tráfico, la calidad 
 
 ## Visitas interiores
 
+En **Oliveros**, entra en el [vestíbulo de la estación](Almeria.html?real&offline&barrio=Oliveros&vista=Interior). Sigue recto y pulsa **F** junto a la otra puerta para pasar de la plaza al andén. A la derecha de la entrada de la plaza hay un [tren en miniatura](Almeria.html?real&offline&barrio=Oliveros&vista=Maqueta). Acércate a la palanca y pulsa **F**, **A** en el mando o el botón del tren en pantalla para pararlo o ponerlo en marcha. Con **V** puedes ver de cerca cómo giran las bielas.
+
 Puedes recorrer los pasillos y la frutería del [hipermercado](docs/capturas/galInterior30.jpg), ver el coro y la girola de la [Catedral](docs/capturas/galInterior3.jpg) o bajar por el pasillo de butacas hasta el escenario del [Auditorio](docs/capturas/galInterior15.jpg). El radar cambia al plano de la sala. El GPS de la calle se reanuda al salir.
 
 En [Centro Comercial Mediterráneo](Almeria.html?lugar=23&vista=Interior), sube por la cinta de la izquierda y baja por la de al lado. Si sueltas **W** sobre la cinta, ella te lleva. En la planta de arriba puedes ir hasta las [taquillas de Kinépolis](Almeria.html?lugar=23&vista=Cines). Para bajar al aparcamiento, busca los ascensores azules en cualquiera de las dos plantas y pulsa **F**. Junto a una puerta de calle, **F** sale por esa puerta. En el resto de la galería te devuelve al acceso de entrada. Hay [capturas de las tiendas, la plaza de Barcelona y la antigua estación de autobuses](docs/galeria.html#grupo12).

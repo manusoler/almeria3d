@@ -36,8 +36,14 @@ export const presets=[
   {name:'Ultra',far:940,near:238,shadow:3072,pixels:5300000}
 ]
 export function lighting(hour,room=null) {
+  const hourAngle=(hour-7)*Math.PI/13
+  const elevation=Math.sin(hourAngle)
+  const night=1-smooth(-.2,.1,elevation)
   if(room){
     const c=room.cos,s=room.sin,dim=room.id===15
+    if(room.id===8)return {night,warm:.07,sun:unit([c*.34-s*.71,1,c*.71+s*.34]),
+      ambient:[.567-.21*night,.548-.248*night,.529-.241*night],
+      direct:[.289-.046*night,.256-.091*night,.218-.117*night],haze:[.286,.211,.127]}
     if(room.id===1002)return {night:0,warm:.12,sun:unit([c*.28,1,s*.28]),
       ambient:[.406,.374,.327],direct:[.264,.234,.207],haze:[.13,.124,.12]}
     if(room.id===1003)return {night:0,warm:.16,sun:unit([c*.16-s*.24,1,c*.24+s*.16]),
@@ -52,9 +58,6 @@ export function lighting(hour,room=null) {
       direct:dim?[.29,.21,.17]:room.id===3?[.461,.449,.36]:[.258,.261,.246],
       haze:dim?[.19,.13,.11]:[.63,.651,.646]}
   }
-  const hourAngle=(hour-7)*Math.PI/13
-  const elevation=Math.sin(hourAngle)
-  const night=1-smooth(-.2,.1,elevation)
   const warm=(1-smooth(.03,.6,elevation))*(1-night)
   const sun=unit([Math.cos(hourAngle),Math.max(.15,elevation*.93),.45+.25*elevation])
   const color=(day,evening,dark)=>day.map((v,i)=>mix(mix(v,evening[i],warm),dark[i],night))

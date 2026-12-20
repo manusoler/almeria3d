@@ -509,7 +509,7 @@ void main() {
     if(kind==42){
       float pane=smoothstep(.03,.24,tex.b-tex.r+.046)*smoothstep(.21,.62,tex.g);
       reflectivity=.139*pane;
-      emissive=.537*pane*night;
+      if(uRoom!=8)emissive=.537*pane*night;
     }
   } else if(kind>=1 && kind<=9) {
     vec4 tex=texture(uTexture,vec3(vUV,float(kind-1)));
@@ -907,7 +907,18 @@ void main() {
       float ao=.82+.18*border;
       if(abs(n.y)<.2)ao*=.79+.21*smoothstep(-.1,1.4,y);
       illumination*=ao;
-      if(uRoom==1002){
+      if(uRoom==8){
+        float frame=abs(mod(uv.x+.576,1.152)-.576);
+        float ray=1.-smoothstep(.392,.521,frame);
+        float floorLight=1.-smoothstep(3.,4.7,abs(uv.y));
+        float glass=kind==42?.64:.23;
+        float table=1.-smoothstep(1.573,2.118,abs(uv.x-4.467));
+        illumination+=vec3(.385,.343,.285)*floorLight*(.42+.58*ray)*hemi*(1.-night);
+        illumination+=vec3(.839,.91,1.)*glass*(1.-floorLight)*(1.-.91*night);
+        vec2 lamp=abs(uv)-vec2(4.277,2.316);
+        illumination+=vec3(.572,.358,.173)*night*(1.-smoothstep(.0,4.1,length(lamp)));
+        illumination+=vec3(.331,.245,.152)*table*floorLight;
+      }else if(uRoom==1002){
         float ht=y<-.24?-y-.484:y;
         vec2 bay=mod(uv+vec2(0.,2.53),vec2(5.2,5.06))-vec2(2.6,2.53);
         float cone=1.-smoothstep(.15,max(.31,3.126-ht*.44),length(bay));

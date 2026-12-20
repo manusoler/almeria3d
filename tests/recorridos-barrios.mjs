@@ -216,6 +216,61 @@ export function checkDistricts(check,city,world,plan){
     }
   })
 
+  check(plan+' · El vestíbulo comunica la plaza con el andén sin mover el vehículo ni perder la ruta',()=>{
+    const room=city.rooms.get(8)
+    for(const hz of [20,60,120]){
+      const sim=new Simulation(city,{traffic:hz===60?new Traffic(city):null})
+      assert.ok(sim.visit(places[8],false))
+      const car=at(sim.car)
+      sim.target(places[9])
+      for(let i=0;i<hz*10 && !sim.doorway;i++)sim.update(1/hz,{forward:1,run:true})
+      for(const to of [1,0]){
+        assert.equal(sim.doorway,room)
+        assert.ok(sim.interact() && sim.room===room)
+        tick(sim,3,{forward:1,run:true},hz)
+        assert.equal(sim.exitDoor,to)
+        assert.ok(sim.interact() && !sim.room && !sim.roomState)
+        assert.ok(!city.collision(...at(sim.walker),.33))
+        assert.ok(distance(at(sim.walker),room.doors[to])<2.401)
+        assert.deepEqual(at(sim.car),car)
+        assert.ok(sim.goal.id===9 && sim.route.points.length>1)
+      }
+    }
+  })
+
+  check(plan+' · La maqueta se detiene junto a la palanca y los relojes siguen la hora de cada cámara',()=>{
+    const events=[]
+    const sim=new Simulation(city,{event:e=>events.push(e)})
+    const link=otherViews(places[8],city).find(o=>o.place.insideAt==='Maqueta')
+    assert.ok(sim.visit(link.place,false))
+    const {room}=sim
+    assert.equal(room.id,8)
+    assert.equal(sim.roomAction,'Parar la maqueta')
+    const frame=sim.viewpoint(0)
+    const draw=(c,hour=15.5)=>room.upload(world.renderer,c.time,c.roomState,hour).filter(t=>t.model).map(t=>t.model)
+    const moving=draw(frame)
+    assert.ok(moving.length>20 && moving.every(m=>m.every(Number.isFinite)))
+    assert.ok(sim.interact())
+    tick(sim,2)
+    assert.equal(sim.roomState.speed,0)
+    assert.equal(sim.roomAction,'Arrancar la maqueta')
+    const stopped=draw(sim.viewpoint(0))
+    assert.notDeepEqual(stopped,moving)
+    tick(sim,1)
+    assert.deepEqual(draw(sim.viewpoint(0)),stopped)
+    const later=draw(sim.viewpoint(0),16.25)
+    assert.equal(later.filter((m,i)=>m.some((v,k)=>stopped[i][k]!==v)).length,4)
+    assert.deepEqual(draw(frame),moving)
+    assert.ok(sim.interact())
+    tick(sim,.5)
+    assert.equal(events.filter(e=>e==='whistle').length,1)
+    assert.ok(sim.roomState.speed>0 && sim.roomState.speed<frame.roomState.speed)
+    assert.ok(sim.visit(districtEntry('Oliveros','Maqueta'),false))
+    assert.equal(sim.roomAction,'Parar la maqueta')
+    tick(sim,.93,{forward:-1})
+    assert.ok(!sim.roomAction && sim.interact() && !sim.room)
+  })
+
   check(plan+' · La grúa de Ribera I apoya en el muelle y se puede subir y bajar a pie',()=>{
     const sim=new Simulation(city)
     const {point:p,base,yaw,deck,bottom,axis,half,depth,span}=city.ribera
