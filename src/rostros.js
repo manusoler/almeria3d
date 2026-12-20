@@ -37,7 +37,7 @@ function front(m,id) {
     }
     faces.push(a,b,c)
   }
-  const mat=id===0?M.portrait:id<10?M.neighbor:id<14?M.friend:M.youth
+  const mat=id===0?M.portrait:id<10?M.neighbor:id<14?M.portraitB:M.portraitC
   for(let i=0;i<coords.length;i++)m.vertex(coords[i],unit(normals[i]),0xffffff,mat,...uv[i])
   for(let i=0;i<faces.length;i+=3)m.index(faces[i],faces[i+1],faces[i+2])
   return {coords,normals:normals.map(unit),uv,mat}

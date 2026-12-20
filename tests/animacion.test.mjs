@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
-import { Friends } from '../src/amigos.js'
+import { Neighbours } from '../src/vecindario.js'
 import { offset,len2,distance,point,pose,TAU } from '../src/math.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
@@ -216,17 +216,16 @@ test('Se evita el saludo a través de una fachada aun a poca distancia',()=>{
   const p=actor()
   const sim={city:{map:{source:'outside'},buildingAt:()=>closed,objectAt:()=>null},
     time:1,view:0,player:p,walker:p,camera:{yaw:0},event(){}}
-  const f=new Friends(sim)
+  const f=new Neighbours(sim)
   f.cast=[{...actor(),rest:0,turn:0,glance:0,nod:0,z:p.z-2,
-    entry:{friend:'paco',line:'Osti que tio mas loco no?',duration:1.04}}]
+    entry:{line:'Buenos días',duration:1.04}}]
   f.update(sim,.05)
   assert.equal(f.near,null)
   assert.equal(f.contact,null)
   assert.equal(f.message,null)
   closed=false
   f.update(sim,.05)
-  assert.equal(f.met.size,1)
-  assert.equal(f.message.who.entry.friend,'paco')
+  assert.equal(f.message.who,f.cast[0])
   closed=true
   f.update(sim,.05)
   assert.equal(f.message,null)

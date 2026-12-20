@@ -406,6 +406,8 @@ export class City {
   buildingAt(x,z,r=0,y=0) {
     for (const b of this.blocks.cell(x,z)) {
       if (b.height<y || x<b.x0-r || z<b.z0-r || x>b.x1+r || z>b.z1+r) continue
+      // Las terrazas a ras de ladera se cierran sólo con sus muros y petos.
+      if (b.walkableRoof) continue
       if (b.minHeight>y+(y>1?.25:1.9))continue
       if (b.passages && y<b.clearance-.28 && inPassage(b,x,z,r))continue
       const pts=b.points

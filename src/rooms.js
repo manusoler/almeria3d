@@ -1,6 +1,10 @@
 import { places } from './almeria.js'
-import { clamp, offset, pose } from './math.js'
+import { clamp, identity, offset, pose } from './math.js'
 import { Mesh } from './mesh.js'
+
+// Los recintos de barrio tienen su propio número de iluminación. No
+// ocupan posiciones en la lista de lugares descubiertos de la partida.
+export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003})
 
 // Interiors have their own collision space. They share the horizontal origin
 // and heading of the model on the street. On a smaller imported lot we still
@@ -10,7 +14,7 @@ class Interior {
     Object.assign(this,settings)
     const [x,z,scale,a]=site
     this.id=id
-    this.name=places[id].name
+    this.name=settings.name||places[id].name
     this.x=x;this.z=z;this.y=y;this.yaw=a+(this.rotate||0)
     this.cos=Math.cos(this.yaw);this.sin=Math.sin(this.yaw)
     // The entrance normally opens on the positive local z side.
@@ -87,7 +91,7 @@ class Interior {
       const m=this.mesh=new Mesh(32768)
       const roof=this.roof=new Mesh(8192)
       const frame=pose(this.x,this.y,this.z,this.yaw)
-      if(this.polished){
+      if(this.polished || this.pool!=null){
         const tiles=this.tiles=new Mesh(64)
         const glazing=this.glazing=new Mesh(2048)
         m.at(frame,()=>roof.at(frame,()=>tiles.at(frame,()=>glazing.at(frame,()=>this.draw(m,this,roof,tiles,glazing)))))
@@ -96,16 +100,32 @@ class Interior {
     }
     return this
   }
-  upload(renderer){
+  upload(renderer,time=0){
     this.ensure()
     if(!this.handle) {
       this.handle=[{mesh:renderer.upload(this.mesh),cast:true}]
-      if(this.roof.count)this.handle.push({mesh:renderer.upload(this.roof),cast:false})
+      if(this.roof.count){
+        const roof={mesh:renderer.upload(this.roof),cast:false}
+        this.handle.push(roof)
+        // En el agua solo se reflejan las bóvedas, por debajo de la pasarela.
+        // Los dos motores comparten la misma malla y la liberan una sola vez.
+        if(this.pool!=null){
+          const model=identity()
+          model[5]=-1
+          model[13]=2*(this.y+this.pool)
+          this.reflection={...roof,model}
+        }
+      }
+      if(this.mobiles)for(const {mesh,motion} of this.mobiles)
+        this.handle.push({mesh:renderer.upload(mesh),cast:true,motion})
       if(this.tiles?.count)this.handle.push({mesh:renderer.upload(this.tiles),blend:!!renderer.gl})
       if(this.glazing?.count)this.handle.push({mesh:renderer.upload(this.glazing),blend:true})
       this.mesh=this.roof=this.tiles=this.glazing=null
+      this.mobiles=null
     }
-    return this.handle.slice()
+    const items=this.handle.map(item=>item.motion?{...item,model:item.motion(time)}:item)
+    if(this.reflection)items.push(this.reflection)
+    return items
   }
   drawMap(g,size,sim){
     const [u,v]=this.local(sim.player.x,sim.player.z)

@@ -1,18 +1,13 @@
 import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
-import { terms } from './search.js'
 import { settleFeet } from './marcha.js'
 
-// Coordinates are metres on the city grid. The approach is several steps
-// away so that travelling from the map never counts as finding a friend.
+// El segundo punto indica la orientación en la acera. También permite
+// buscar un tramo despejado en el trazado del plano aproximado.
 const stops=[
-  ['paco','Paco','Av. de Santa Isabel con San Miguel Arcángel','Osti que tio mas loco no?',10,
-    [828.617,-843.59],[825.976,-837.972],1.042],
-  ['antonio','Antonio','Plaza Villa Pepita · El Zapillo',"Arrive a l'heure tu est en retard.",11,
-    [883.149,1220.04],[885.258,1214.231],2.667],
-  ['pedro','Pedro','Puerta de la Papelería La Cometa · Calle Pérez Galdós','Del Almeria desde los campos de tierra!!',12,
-    [1442.975,-244.039],[1448.919,-246.011],2.772],
-  ['lucas','Lucas','Puerta del IES Azcona · Padre Méndez','Josejo... lupas',13,
-    [1382.14,31.921],[1381.543,37.504],1.421]
+  [10,[828.617,-843.59],[825.976,-837.972],1.042,'¡Vaya forma de cruzar la calle!'],
+  [11,[883.149,1220.04],[885.258,1214.231],2.667,'Tú con tanta prisa y el mar aquí al lado.'],
+  [12,[1442.975,-244.039],[1448.919,-246.011],2.772,'¡Del Almería desde los campos de tierra!'],
+  [13,[1382.14,31.921],[1381.543,37.504],1.421,'¿Una vuelta más por el barrio?']
 ]
 const candidates=new WeakMap()
 
@@ -36,14 +31,11 @@ function locations(city){
   if(candidates.has(city))return candidates.get(city)
   const list=[]
   if(city.survey || city.map.source==='local'){
-    for(const [friend,name,description,line,style,raw,start,duration] of stops){
+    for(const [style,raw,start,duration,line] of stops){
       const pair=site(city,raw,start)
       if(!pair)continue
-      const [p,access]=pair
-      const road=city.net.nearest(...p,{drive:true,radius:118,filter:e=>!e.road.private})
-      const search=terms('amigos grupo '+name+' '+description+(friend==='antonio'?' villapepita edificios paseo maritimo plaza elena pezzi':'')).join(' ')
-      list.push({friend,name,description,line,style,search,p,access,duration,face:p,
-        carAccess:road?[road.x,road.z]:p,icon:'friends',pitch:friend==='lucas'?-.052:.047})
+      const [p,toward]=pair
+      list.push({style,p,toward,duration,line})
     }
   }
   candidates.set(city,list)
@@ -62,19 +54,17 @@ function clearSight(city,p,q,d){
   return true
 }
 
-function friendActor(sim,entry){
+function pedestrian(sim,entry){
   const [x,z]=entry.p
-  const rest=heading(entry.p,entry.access)+(entry.style%2?.98:-1.22)
+  const rest=heading(entry.p,entry.toward)+(entry.style%2?.98:-1.22)
   return {x,z,y:sim.groundY(x,z),yaw:rest,rest,phase:0,gait:0,speed:0,turn:0,
     style:entry.style,speech:0,gesture:0,glance:0,nod:0,entry}
 }
 
-export class Friends{
+export class Neighbours{
   constructor(sim){
     this.city=sim.city
-    this.list=locations(sim.city)
-    this.cast=this.list.map(q=>friendActor(sim,q))
-    this.met=new Set()
+    this.cast=locations(sim.city).map(q=>pedestrian(sim,q))
     this.reset()
   }
   reset(){
@@ -82,12 +72,6 @@ export class Friends{
     this.zoom=0
     this.still=0
     this.override=false
-  }
-  lookup(name){
-    return this.list.find(q=>q.friend===name?.trim().toLowerCase())
-  }
-  matches(words){
-    return this.list.filter(q=>words.every(w=>q.search.includes(w)))
   }
   blocks(x,z,r=.32,from=null){
     const d=r+.326
@@ -106,25 +90,22 @@ export class Friends{
   greet(sim,again=false){
     const a=this.contact
     if(!a || sim.room || sim.ride || sim.passenger || sim.training)return false
-    const {friend,line,duration,activity}=a.entry
-    // El saludo en la pista es independiente del encuentro de La Cometa.
-    const first=!activity && !this.met.has(friend)
-    if(first)this.met.add(friend)
-    this.message={who:a,start:sim.time,first,duration,until:sim.time+Math.max(4.93,3.54+.088*line.length)}
+    const {line,duration}=a.entry
+    this.message={who:a,start:sim.time,duration,until:sim.time+Math.max(4.93,3.54+.088*line.length)}
     if(again)this.override=false
-    sim.event(first?'meet':'greet',friend)
+    sim.event('greet')
     return true
   }
   atCourt(sim){
     const {sports,player:p}=sim
     if(!sports)return null
     for(const a of sports.actors){
-      if(a.entry.friend && a!==sports.pedro)continue
+      if(a.squad && !a.entry)continue
       const d=len2(p.x-a.x,p.z-a.z)
-      if(d>(a===sports.antonio?24:16) || Math.abs(a.y-p.y)>2 || !clearSight(sim.city,a,p,d))continue
+      if(d>(a===sports.runner?24:16) || Math.abs(a.y-p.y)>2 || !clearSight(sim.city,a,p,d))continue
       a.distance=d
-      if(a!==sports.pedro)return a
-      // La distancia al grupo mantiene el saludo activo mientras Pedro
+      if(!a.entry)return a
+      // La distancia al grupo mantiene el saludo activo aunque quien habla
       // cambia de posición. Hay que alejarse para dispararlo de nuevo.
       const [x,z]=a.entry.p
       const center=len2(p.x-x,p.z-z)
@@ -145,7 +126,7 @@ export class Friends{
   }
   update(sim,dt){
     const p=sim.player
-    if(sim.room || sim.training || sim.passenger || sim.ride || p.onDeck){
+    if(sim.room || sim.training || sim.passenger || sim.ride || sim.camera.scope || p.onDeck || p.bench){
       sim.walker.gesture=0
       this.reset()
       return

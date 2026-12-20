@@ -1,6 +1,6 @@
 # Publicar Almería · A tu aire
 
-Puedes alojar el juego como una página estática. Funciona en la raíz de un dominio o dentro de una carpeta. El servidor solo tiene que servir archivos por HTTP o HTTPS. El juego se ejecuta en el navegador de cada visitante. Cada jugador tiene su propia partida y los encuentros se recuerdan en su navegador.
+Puedes alojar el juego como una página estática. Funciona en la raíz de un dominio o dentro de una carpeta. El servidor solo tiene que servir archivos por HTTP o HTTPS. El juego se ejecuta en el navegador de cada visitante. Cada navegador guarda la partida y los ajustes de su jugador.
 
 ## Actualizar mediante Git en Linux
 
@@ -17,7 +17,7 @@ chmod +x "$HOME/actualizar-almeria.sh"
 ```
 
 3. Abre `https://midominio/almeria/`. Para actualizar, repite el segundo comando. El script crea la carpeta si falta. Si encuentra un índice de otra instalación, se detiene para conservarlo. En esa situación, guarda la carpeta anterior fuera de la web y usa una carpeta libre. Mantén las reglas de acceso de tu sitio.
-4. Si el dominio sirve una aplicación con reescritura de direcciones, reserva la ruta `/almeria/` y sus recursos estáticos. Comprueba que `/almeria` redirige a `/almeria/`, incluidas las consultas de amigos. Si tus páginas se sirven desde otro directorio, ajusta la ruta de disco, que puede diferir de la URL pública.
+4. Si el dominio sirve una aplicación con reescritura de direcciones, reserva la ruta `/almeria/` y sus recursos estáticos. Comprueba que `/almeria` redirige a `/almeria/`, conservando parámetros como `?barrio=Centro`. Si tus páginas se sirven desde otro directorio, ajusta la ruta de disco, que puede diferir de la URL pública.
 
 En la primera ejecución Git usa `https://git.msolm.es/manu/gta-almeria.git`. Para usar una clave de despliegue de solo lectura, fija `ALMERIA_REPO` con la URL SSH que te muestre el repositorio **antes del primer uso**. Las siguientes ejecuciones usan el origen de esa copia. Configura la autenticación con Git o el agente SSH. Mantén las credenciales fuera del script, las URL y la carpeta de la web.
 
@@ -62,14 +62,12 @@ Usa [Almeria-servidor.zip](Almeria-servidor.zip) si el alojamiento admite descom
 
 Elige una sola opción por carpeta. El `index.html` de la raíz del proyecto es para desarrollo y necesita otros archivos. No subas el proyecto entero, las carpetas de trabajo, las fotos originales ni las herramientas de compilación. No necesitas instalar Node.js en el alojamiento.
 
-## Acceso de los amigos
+## Acceso al juego
 
-El juego contiene los nombres, puntos de encuentro, frases y modelos de rostro. Las imágenes del juego se pueden guardar desde el navegador. Si solo quieres que acceda el grupo, activa la protección con contraseña de **toda la carpeta** desde el panel de tu alojamiento, incluyendo sus recursos, y usa HTTPS. La página pide a los buscadores que no la indexen. Cualquier visitante que tenga acceso puede descargar el juego.
+Cualquier visitante con acceso puede descargar los recursos del juego. Para limitar el acceso, activa la protección con contraseña de **toda la carpeta** desde el panel de tu alojamiento, incluyendo sus recursos, y usa HTTPS. La página pide a los buscadores que no la indexen.
 
-- En el enlace normal se empieza a pie en Carrefour. **WASD** para andar, **Mayús** para correr, **Espacio** para saltar y **F** para subir al coche o bajar. En móvil se usan la palanca y los botones de la pantalla.
-- Para buscar al grupo, pulsa **M** o toca el radar y elige **Todos los lugares → Amigos**. Elige un nombre, pulsa **Ir a pie** y avanza unos dos segundos. Se puede repetir la frase pulsando **B** o tocándola.
-- Para empezar cerca de un personaje añade al enlace `?amigo=paco`, `?amigo=antonio`, `?amigo=pedro` o `?amigo=lucas`. Por ejemplo, `https://tu-dominio/almeria/?amigo=antonio` te deja en la plaza Villa Pepita.
-- En **Pausa → Ajustes → Fotogramas**, **Automático** permite hasta 60 FPS al moverse y reduce el ritmo en reposo. **Ahorro** limita el juego a 30 FPS en movimiento y 15 en reposo. En **Gráficos** prueba **Fluido** si el móvil va lento. La versión web elige la resolución al cargar. Puedes forzar texturas pequeñas con `?ligero` o grandes con `?hd`, también en enlaces como `?amigo=lucas&ligero`.
+- La primera partida empieza a pie en Carrefour. Usa **WASD** para andar, **Mayús** para correr, **Espacio** para saltar y **F** para subir al coche o bajar. En móvil se usan la palanca y los botones de la pantalla.
+- En **Pausa → Ajustes → Fotogramas**, **Automático** permite hasta 60 FPS al moverse y reduce el ritmo en reposo. **Ahorro** limita el juego a 30 FPS en movimiento y 15 en reposo. En **Gráficos** prueba **Fluido** si el móvil va lento. La versión web elige la resolución al cargar. Puedes forzar texturas pequeñas con `?ligero` o grandes con `?hd`, también en enlaces como `?lugar=30&ligero`.
 
 ## Volver a generar las dos versiones
 

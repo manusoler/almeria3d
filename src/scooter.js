@@ -20,7 +20,7 @@ function obstructed(sim,x,z,yaw){
   for(const d of [0,axle,-axle]){
     const [u,v]=d?offset([x,z],0,d,yaw):[x,z]
     const r=d?.149:.32
-    if(sim.city.collision(u,v,r) || sim.touchCar(u,v) || sim.friends?.blocks(u,v,r) ||
+    if(sim.city.collision(u,v,r) || sim.touchCar(u,v) || sim.neighbours?.blocks(u,v,r) ||
       traffic?.hitCar(u,v,r+.72,r+.106) || traffic?.hitPerson(u,v,r*.81))return true
   }
   return false

@@ -345,7 +345,7 @@ export function roadMesh(city,parts,detail,mesh) {
   }
 }
 
-export function landscape(land) {
+export function landscape(land,webgl=false) {
   const m=new Mesh(8192), sea=new Mesh()
   // Separate rings keep the mountain ridges behind the dense city even from the hilltop.
   const rng=random(842)
@@ -394,6 +394,16 @@ export function landscape(land) {
     ridge(-4100,-3690,14500,0,-1030,-5200,144,36)
     ridge(7900,-5500,0,7460,3300,0,82,13)
   }
-  sea.floor(1250,0,4100,24000,17300,0xffffff,M.sea)
+  // En WebGL dos triángulos de 24 km que atraviesan el plano cercano
+  // pierden precisión al recortarse y pueden tapar una playa entera.
+  // El rasterizador por software recorta con doble precisión.
+  const nx=webgl?48:1,nz=webgl?35:1
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const k=sea.vertex([-10750+i*24000/nx,0,-4550+j*17300/nz],UP,0xffffff,M.sea,i/nx,j/nz)
+    if(i && j){
+      sea.index(k-1,k,k-nx-1)
+      sea.index(k-1,k-nx-1,k-nx-2)
+    }
+  }
   return [m,sea]
 }

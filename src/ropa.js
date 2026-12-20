@@ -3,7 +3,7 @@ import { curvedLine, interp, patch, sample } from './surface.js'
 import { M, tint } from './mesh.js'
 
 const white=0xffffff,gunmetal=0x5d5c58,kitWhite=0xf5f2ee
-// The two prints occupy the lower half of familia. Extend the plain
+// The two prints occupy the lower half of estampas. Extend the plain
 // margins towards the neck and hem without stretching the drawings.
 const tex=(tile,u,v)=>tile>=9?[(tile-9+.02+.96*u)/2,(1+clamp(v,.019,.981))/2]:
   [(tile%3+.022+.956*u)/3,(Math.floor(tile/3)+.022+.956*v)/3]
@@ -51,7 +51,7 @@ export function fabric(m,rings,n,front,back=front,wrinkle=.0021){
 
 export function buildLook(index,colors){
   const [shirt,trousers,skin,hair,shoes]=colors
-  // Pedro wears the red and white stripes of the local football club.
+  // Rayas rojiblancas de la equipación local.
   const rider=index===0,kit=index===12,polo=index===10
   const jacket=rider,long=jacket||index===11||index===4||index===9||index===15
   const detail=index===0||index>=10,slim=[2,5,7,9,13,14].includes(index)

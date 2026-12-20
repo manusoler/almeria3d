@@ -6,6 +6,7 @@ import { athletics } from './annex.js'
 import { pitch } from './stadium.js'
 import { ovalOnMap } from './sports-plan.js'
 import { campra } from './juventud-plan.js'
+import { flag } from './brisa.js'
 
 const stone=0xe6d6b8,ivory=0xfffaeb,grey=0x9c988e,white=0xf5f2e7
 const metal=0x9eacae,dark=0x3d4748,green=0x166a52,red=0xb43535
@@ -25,12 +26,8 @@ function column(m,x){
 function pennant(m,x,k){
   m.post(x,9.444,0,4.954,.037,0x646e6a,M.metal,6,.026)
   m.ellipsoid(x,14.427,0,.089,.092,.089,0xd7b376,M.metal)
-  const flag=(u,v)=>[x+2.119*u,14.296-v*1.221-.327*u+.088*Math.sin(8*u),u*(.21+.261*Math.sin(u*11+v*.49))]
-  for(let i=0;i<9;i++)for(let row=0;row<3;row++){
-    const a=i/9,b=(i+1)/9,t=k===1?.25:1/3,u=[0,t,1-t][row],v=[t,1-t,1][row]
-    const c=[[green,white,green],[red,0xffcf45,red],[0xb52536,0xedeeee,0xb52536]][k][row]
-    m.quad(flag(a,u),flag(b,u),flag(b,v),flag(a,v),c,M.cloth)
-  }
+  const colors=[[green,white,green],[red,0xffcf45,red],[0xb52536,0xedeeee,0xb52536]]
+  flag(m,x,14.296,0,2.119,1.221,colors[k],{stripe:k===1?.25:1/3})
 }
 
 function portico(site){

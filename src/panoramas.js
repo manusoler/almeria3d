@@ -1,5 +1,5 @@
 import { EXTENT } from './geo.js'
-import { angle, clamp, heading, inside, nearest, damp, offset } from './math.js'
+import { angle, clamp, inside, nearest, damp, offset } from './math.js'
 
 // Look-at point, yaw, horizontal distance, height above the subject.
 // Match the same landmarks as the on-foot entrances, but centre the
@@ -47,12 +47,6 @@ export const panoramas=new Map([
 
 export function airStart(sim,item){
   if(item && sim.city.survey && panoramas.has(item.id))return panoramas.get(item.id)
-  if(item?.activity){
-    const {p,access}=sim.sports.lookup(item.activity)||item
-    const yaw=heading(access,p)
-    if(item.activity==='antonio')return [...p,.81,yaw,5.6,2.41]
-    return [...p,1.65,yaw,item.activity==='manu'?10.8:11.5,4.35]
-  }
   const p=item?.p||item?.access||[sim.player.x,sim.player.z]
   return [...p,2.3,sim.camera.yaw,item?91:65,item?62:46]
 }

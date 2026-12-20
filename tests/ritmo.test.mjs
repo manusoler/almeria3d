@@ -43,13 +43,13 @@ test('El modo automático descansa por etapas y despierta al primer toque',()=>{
 })
 
 test('El viaje, un saludo y el movimiento de cámara mantienen la animación activa',()=>{
-  const sim={player:{speed:0},friends:{}}
+  const sim={player:{speed:0},neighbours:{}}
   assert.equal(inMotion(sim,{}),false)
   assert.ok(inMotion(sim,{lookX:.6}))
   assert.ok(inMotion({...sim,player:{speed:-1.3}},{}))
   assert.ok(inMotion({...sim,passenger:{}},{}))
   assert.ok(inMotion({...sim,training:{finish:false}},{}))
-  assert.ok(inMotion({...sim,friends:{message:{}}},{}))
-  assert.ok(inMotion({...sim,friends:{near:{sport:true}}},{}))
-  assert.equal(inMotion({...sim,friends:{near:{}}},{}),false)
+  assert.ok(inMotion({...sim,neighbours:{message:{}}},{}))
+  assert.ok(inMotion({...sim,neighbours:{near:{sport:true}}},{}))
+  assert.equal(inMotion({...sim,neighbours:{near:{}}},{}),false)
 })

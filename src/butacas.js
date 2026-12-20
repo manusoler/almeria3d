@@ -16,7 +16,7 @@ const rise=(x,z)=>{
 
 // Contoured backs, wood shell, velvet pad, arm rests and folding seat.
 // Separate curved strips keep the visible folds without thousands of boxes.
-function chair(m,x,y,z,a,c) {
+export function chair(m,x,y,z,a,c) {
   m.at(pose(x,y,z,a),()=>{
     const p=(u,v,d)=>[u,.318+.687*v-.056*(u/.261)**6,.115+.116*v-.049*(u/.261)**2+d]
     for(let i=0;i<4;i++){

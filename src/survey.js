@@ -8,6 +8,7 @@ import { torreParcel } from './torre-plan.js'
 import { hospitalPlot } from './hospital-plan.js'
 import { setLake,shore,bank } from './lago-plan.js'
 import { SURFACE } from './terrain.js'
+import { caveTerrace } from './meson-plan.js'
 import { mallPaving } from './mall-plan.js'
 import { len2, offset, nearest, smooth } from './math.js'
 
@@ -17,6 +18,19 @@ export const inAlmeria=map=>map.source==='osm' && map.roads.length>2000 &&
 export function precinctSurfaces(land){
   const plaza=p=>land.paint(p,SURFACE.plaza)
   const park=p=>land.paint(p,SURFACE.park)
+  plaza([[4963,-57],[4973,-83],[4999,-85],[4996,-61],[4981,-55]])
+  plaza([[-304,-697],[-280,-694],[-257,-674],[-282,-650],[-298,-676]])
+  plaza([[677,134],[693,107],[735,130],[722,162],[705,153]])
+  plaza([[-1781,535],[-1688,477],[-1666,513],[-1744,565]])
+  park([[396,-1414],[448,-1420],[443,-1360],[398,-1356]])
+  park([[1081,-2063],[1101,-2084],[1118,-2062],[1131,-2059],[1124,-2028],[1092,-2037]])
+  plaza([[1109,-2060],[1114,-2070],[1130,-2075],[1137,-2062],[1127,-2041],[1122,-2040]])
+  // El límite sur coincide con el perfil vectorial, incluidos los tres
+  // espigones de Costacabana. La avenida queda al otro lado del paseo.
+  const coast=land.coast.points.filter(([x])=>x>=6690 && x<=7320)
+  if(coast.length>15)land.paint(coast.concat([[7318,398],[7164,472],[7106,509],[7086,536],
+    [7041,558],[7034,555],[6908,625],[6869,651],[6838,672],[6766,728],[6750,734],[6704,769]]),SURFACE.sand)
+  caveTerrace(land)
   setLake(land)
   campusPaving(land,park,plaza)
   const mall=(u,v)=>offset([1485.7,-1562.87],u,v,.1122)
@@ -80,6 +94,7 @@ export function medianPools(x,z){
 }
 
 export function customGardens(x,z){
+  if(x>4972 && x<4997 && z> -89 && z< -60)return true
   if(medianPools(x,z) || beachWalk(x,z) || northPavement(x,z))return true
   if(generalifePlot(x,z)||academicPlot(x,z)||torreParcel(x,z)||hospitalPlot(x,z)||len2(x-1957.43,z+2392.86)<17.81)return true
   if(x>1576 && x<1737 && z> -2536 && z< -2353){
@@ -204,6 +219,12 @@ export function surveyRoads(map){
   }
   const trackControls=new WeakSet()
   const roads=map.roads.map(road=>{
+    // Los primeros metros de la subida a San Telmo quedan entre el pie
+    // de los escalones y un nodo de la carretera. Completar solo a pie.
+    if(road.hw==='steps' && road.points.length===27 && Math.hypot(road.points[0][0]+2579.05,road.points[0][1]-1220.6)<.04){
+      return {...road,climb:true,points:[[-2599.78,1208.11],[-2599.81,1213.94],...road.points,
+        [-2510.96,1274.904],[-2495.237,1274.904],[-2495.237,1282.382]]}
+    }
     // The paths within the Andarax enclosure are promenades. Keep cars
     // and taxi drop-offs at the public entrances on the outer streets.
     if(road.hw==='track' && road.points.every(([x,z])=>x>2843 && x<3182 && z>1381 && z<2046)){

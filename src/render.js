@@ -38,6 +38,10 @@ export const presets=[
 export function lighting(hour,room=null) {
   if(room){
     const c=room.cos,s=room.sin,dim=room.id===15
+    if(room.id===1002)return {night:0,warm:.12,sun:unit([c*.28,1,s*.28]),
+      ambient:[.406,.374,.327],direct:[.264,.234,.207],haze:[.13,.124,.12]}
+    if(room.id===1003)return {night:0,warm:.16,sun:unit([c*.16-s*.24,1,c*.24+s*.16]),
+      ambient:[.411,.342,.314],direct:[.32,.283,.237],haze:[.135,.098,.091]}
     return {night:0,warm:0,
       sun:unit([c*.34-s*.21,1,c*.21+s*.34]),
       ambient:dim?[.355,.295,.25]:room.id===3?[.54,.477,.4]:[.784,.821,.865],
@@ -372,12 +376,12 @@ export class Renderer {
     else g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image)
     g.generateMipmap(g.TEXTURE_2D)
   }
-  environment(program,time,light) {
+  environment(program,time,light,zoom=1) {
     program.vec3('uAmbient',light.ambient)
     program.vec3('uDirect',light.direct)
     program.vec3('uSun',light.sun)
     program.vec3('uHaze',light.haze)
-    program.vec4('uTime',time,light.warm,light.night,0)
+    program.vec4('uTime',time,light.warm,light.night,Math.min(.36,(zoom-1)*.088))
     program.int('uSky',1)
   }
   draw(items,program,planes,shadow=false) {
@@ -493,7 +497,9 @@ export class Renderer {
     const forward=unit(diff(target,eye)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward))
     // At 400 m a fixed 11 cm near plane loses the depth difference
     // between a pitch and the markings drawn just above it.
-    const near=camera.aerial?clamp((camera.altitude-26)*.096,.11,19.5):.11
+    // Al mirar por el ocular interesa separar las cubiertas del ferri
+    // a dos kilómetros, ya fuera del alcance de los objetos de mano.
+    const near=camera.zoom?Math.min(1.39,.609*camera.zoom):camera.aerial?clamp((camera.altitude-26)*.096,.11,19.5):.11
     const matrix=mul(perspective(fov,w/h,near,14000),viewAxes(forward,right,up))
     const tan=Math.tan(fov*.5)
     const dir=light.sun, size=this.profile.shadow
@@ -541,7 +547,7 @@ export class Renderer {
     this.bindTexture(6,this.backup?this.reverseBuffer.rgb:this.dash||this.decal)
     g.clear(g.DEPTH_BUFFER_BIT)
     this.scene.use()
-    this.environment(this.scene,time,light)
+    this.environment(this.scene,time,light,camera.zoom)
     this.scene.int('uTexture',0)
     this.scene.int('uDecal',2)
     this.scene.int('uShadow',3)

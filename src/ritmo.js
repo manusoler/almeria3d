@@ -30,5 +30,5 @@ export function inMotion(sim,keys){
   return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||
     keys.brake || keys.back || Math.abs(sim.player.speed)>.05 || sim.transfer ||
     sim.passenger || sim.ride || sim.training && !sim.training.finish ||
-    sim.friends.message || sim.friends.near?.sport)
+    sim.neighbours.message || sim.neighbours.near?.sport)
 }

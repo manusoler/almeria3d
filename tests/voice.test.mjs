@@ -26,20 +26,20 @@ test('Los avisos se decodifican por separado y las paradas homónimas comparten 
   assert.equal(stopClip({ref:57,name:'Otra ciudad'}),null)
 })
 
-test('La voz de la pista suena una vez por saludo y no acompaña a Pedro en La Cometa',()=>{
+test('La voz suena una vez por diálogo y se omite si solo hay texto',()=>{
   assert.ok(clips.fosforito[1]>1000)
   const voice=new Announcements({gpsVoice:false,busVoice:false}),spoken=[]
   voice.say=(_,bus,keys)=>spoken.push([bus,...keys])
-  const message={who:{entry:{friend:'pedro',voice:'fosforito'}},start:7}
-  const sim={time:7,friends:{message},car:{}}
+  const message={who:{entry:{voice:'fosforito'}},start:7}
+  const sim={time:7,neighbours:{message},car:{}}
   for(let i=0;i<30;i++){
     sim.time+=.033
     voice.update(null,sim)
   }
   assert.deepEqual(spoken,[[false,'fosforito']])
-  sim.friends.message={...message,start:sim.time}
+  sim.neighbours.message={...message,start:sim.time}
   voice.update(null,sim)
-  sim.friends.message={who:{entry:{friend:'pedro'}},start:sim.time}
+  sim.neighbours.message={who:{entry:{line:'Buenas tardes'}},start:sim.time}
   voice.update(null,sim)
   assert.deepEqual(spoken,[[false,'fosforito'],[false,'fosforito']])
 })

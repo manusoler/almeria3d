@@ -6,6 +6,7 @@ import { backing, backupView, guideColor } from './reverse.js'
 import { mirrorViews } from './mirrors.js'
 import { lighting } from './render.js'
 import { signalColor } from './network.js'
+import { breeze } from './brisa.js'
 
 const near=.115, levels=7, groupSize=64*3
 const profiles=[
@@ -57,13 +58,16 @@ function batchBounds(v,idx,colors) {
   for(let i=0;i<idx.length;i+=groupSize){
     let x0=1e7,x1=-1e7,y0=1e7,y1=-1e7,z0=1e7,z1=-1e7
     const end=Math.min(idx.length,i+groupSize)
+    let extra=0
     for(let j=i;j<end;j++){
       const k=idx[j]*7,x=v[k],y=v[k+1],z=v[k+2]
-      const floor=colors[k*4+15]===M.fountain?y-Math.max(0,v[k+6])*.81:y
+      const mat=colors[k*4+15]
+      const floor=mat===M.fountain?y-Math.max(0,v[k+6])*.81:y
+      if(mat===M.pennant || mat===M.linen)extra=Math.max(extra,.17*v[k+(mat===M.pennant?5:6)])
       x0=Math.min(x0,x);y0=Math.min(y0,floor);z0=Math.min(z0,z)
       x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,z)
     }
-    out.push((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,Math.hypot(x1-x0,y1-y0,z1-z0)*.5)
+    out.push((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,Math.hypot(x1-x0,y1-y0,z1-z0)*.5+extra)
   }
   return Float32Array.from(out)
 }
@@ -76,8 +80,8 @@ export class SoftwareRenderer {
     this.clouds=new Uint32Array(sky.buffer,sky.byteOffset,sky.byteLength/4)
     this.maps=[]
     for(let i=0;i<Math.min(14,surfaces.layers.length);i++)this.maps[i<9?i+1:i===13?M.purchena:i+30]=mips(surfaces.layers[i],surfaces.size)
-    for(let i=15;i<surfaces.layers.length;i++)this.maps[i===34?M.youth:i===33?M.jersey:i>=30?i+81:i>=27?i+74:i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36]=mips(surfaces.layers[i],surfaces.size)
-    this.maps[M.print]=this.maps[M.youth]
+    for(let i=15;i<surfaces.layers.length;i++)this.maps[i===34?M.portraitC:i===33?M.jersey:i>=30?i+81:i>=27?i+74:i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36]=mips(surfaces.layers[i],surfaces.size)
+    this.maps[M.print]=this.maps[M.portraitC]
     this.maps[M.showcase]=this.maps[M.retail]
     this.maps[M.scarf]=this.maps[M.leather]=this.maps[M.denim]=this.maps[M.jersey]
     this.maps[M.siding]=greyMap(128,(_,v)=>{
@@ -350,11 +354,18 @@ export class SoftwareRenderer {
           const index=idx[l]
           if(used[index]===serial)continue
           used[index]=serial
-          const k=index*7,i=index*8,x=v[k],z=v[k+2]
-          let y=v[k+1]
-          if(mesh.c[index*28+15]===M.fountain){
+          const k=index*7,i=index*8,mat=mesh.c[index*28+15]
+          let x=v[k],y=v[k+1],z=v[k+2]
+          if(mat===M.fountain){
             const wave=.5+.5*Math.sin(this.time*2.08-v[k+5]*.46)
             y-=v[k+6]*.81*(1-wave*wave)
+          }else if(mat===M.pennant || mat===M.linen){
+            const j=index*28,nx=mesh.s[j+12],ny=mesh.s[j+13],nz=mesh.s[j+14]
+            const worldX=x*m[0]+y*m[4]+z*m[8]+m[12],worldY=x*m[1]+y*m[5]+z*m[9]+m[13]
+            const worldZ=x*m[2]+y*m[6]+z*m[10]+m[14]
+            const wave=breeze(worldX,worldY,worldZ,this.time,v[k+(mat===M.pennant?5:6)])
+            const d=wave/Math.hypot(nx,ny,nz)
+            x+=nx*d;y+=ny*d+.157*wave;z+=nz*d
           }
           const d=x*t[8]+y*t[9]+z*t[10]+t[11]
           const u=x*t[0]+y*t[1]+z*t[2]+t[3], r=x*t[4]+y*t[5]+z*t[6]+t[7]
@@ -413,7 +424,7 @@ export class SoftwareRenderer {
     const accent=mat===M.shade?0:(1-col[i+19]/255)*night
     let power=accent*.72,shine=0
     if(accent>0){r*=1+accent*.22;bl*=1-accent*.34}
-    if(mat>=M.portrait && mat<=M.skin || mat===M.youth){
+    if(mat>=M.portrait && mat<=M.skin || mat===M.portraitC){
       power+=.215-.15*night
       sunlight*=.76
     }
@@ -496,6 +507,9 @@ export class SoftwareRenderer {
       if(front>0 && front<23)power+=night*smooth(1,5,front)*(1-smooth(5,23,front))*(1-smooth(front*.115,.33+front*.37,side))*1.26
     }
     if(mat===M.lake){r=76;g=127;bl=134;power=.21}
+    if(this.hall?.id===1002 && mat===M.balustrade){
+      power=.37+.097*Math.sin(this.time*.72+v[a*7]*2.61+v[a*7+2])
+    }
     if(mat===M.sea){r=34;g=125;bl=154;power=.38}
     if(mat===M.surf){r=116;g=184;bl=192;power=.32}
     if(mat===M.cliff){r=121;g=107;bl=98}

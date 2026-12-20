@@ -3,6 +3,7 @@ import { letters } from './lettering.js'
 import { offset, pose, TAU } from './math.js'
 import { seated } from './seated.js'
 import { beachBlock } from './paseo-mar.js'
+import { flag } from './brisa.js'
 
 const white=0xf5f4ed,cream=0xe6e1d2,slate=0x20333b,bronze=0xad8a68,glass=0x417888
 const scarlet=0xdf3126,green=0x3e9b64,gold=0xfccb29,steel=0xa7aeb1
@@ -100,7 +101,7 @@ function rescueStation(zone,u,v,a,label){
     rect(4.527,.043,1.792,3.328,1.22)
     const x=-6.791
     m.post(x,-.291,.744,7.838,.061,steel,M.metal,7,.044)
-    m.box(x+.464,6.947,.746,.916,.725,.035,green,M.cloth)
+    flag(m,x,7.31,.744,.916,.725,[green])
     m.box(x,5.477,.714,1.047,1.043,.093,white,M.plaster)
     m.box(x,5.477,.714,.221,.837,.103,scarlet,M.plaster)
     m.box(x,5.477,.714,.84,.221,.103,scarlet,M.plaster)
@@ -110,7 +111,7 @@ function rescueStation(zone,u,v,a,label){
   city.addCeiling(...p(u,v),14.38,6.571,.66+a,y+3.202)
 }
 
-function lookout(zone,u,v,a){
+export function lookout(zone,u,v,a){
   const {m,prop,at}=zone
   at(u,v,a,()=>{
     for(const s of [-1,1]){
@@ -130,14 +131,14 @@ function lookout(zone,u,v,a){
     m.box(0,4.21,0,2.17,.128,2.131,0xf9ebe6,M.plaster)
     m.box(0,4.318,0,2.228,.102,2.186,scarlet,M.metal)
     m.post(-.93,.155,.699,5.526,.038,steel,M.metal,6)
-    m.box(-.446,5.193,.701,1.023,.681,.021,green,M.cloth)
+    flag(m,-.93,5.534,.699,1.023,.681,[green])
     ring(m,0,1.466,.805)
     for(const d of [-1,1])for(const t of [-1,1])prop(...offset([u,v],.875*d,.885*t,a),.118,3.85)
   })
   zone.rect(...offset([u,v],0,-1.351,a),1.297,1.413,2.2,a)
 }
 
-function cabin(zone,u,v,w,d,a){
+export function cabin(zone,u,v,w,d,a){
   const {m,at}=zone
   at(u,v,a,()=>{
     m.box(0,1.071,0,w,3.33,d,white,M.plaster)

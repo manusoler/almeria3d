@@ -39,8 +39,8 @@ def load_points(files):
                 yield marks,tile
 def analyze():
     assets=root/"assets"
-    # La fila inferior de familia contiene los estampados de las camisetas.
-    atlas=[('protagonista',1,1),('vecinos',3,3),('amigos',2,2),('familia',2,1)]
+    # La fila inferior de estampas contiene los estampados de las camisetas.
+    atlas=[('protagonista',1,1),('vecinos',3,3),('retratos',2,2),('estampas',2,1)]
     return load_points([(assets/(f+'.webp'),n,rows) for f,n,rows in atlas])
 
 OBJ=base/'canonical_face_model.obj'

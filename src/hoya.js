@@ -1,7 +1,20 @@
 import { M, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
-import { pose, random, along, distance, offset, TAU } from './math.js'
+import { pose, random, along, distance, nearest, offset, TAU } from './math.js'
 import { agave } from './nature.js'
+import { path, plant } from './landscape.js'
+
+// Mantener un paso continuo por debajo de la muralla. Las acequias
+// terminan a ambos lados del camino incluso cuando se cruzan en diagonal.
+const paths=[
+  [[-440,-185],[-542,-150],3.54],
+  [[-516,-132],[-515,-206],2.65],
+  [[-474,-141],[-485,-205],2.43],
+  [[-533,-185],[-471,-182],2.52]
+]
+function onPath(city,x,z,pad){
+  return city.survey && paths.some(([a,b,w])=>nearest(x,z,a,b).d<w/2+pad)
+}
 
 // The agricultural terraces of La Hoya descend between two fortifications.
 // A low dry stone wall and its irrigation ditch follow each contour.
@@ -10,7 +23,7 @@ function terrace(m,city,r,a,b,irrigated){
   const yaw=Math.atan2(b[1]-a[1],b[0]-a[0])
   for(let i=0;i<n;i++){
     const p=along(a,b,(i+.5)/n)
-    if(city.net.surface(...p,1.35) || city.collision(...p,.41))continue
+    if(city.net.surface(...p,1.35) || city.collision(...p,.41) || onPath(city,...p,.726))continue
     const length=distance(a,b)/n+.023
     const y=city.land.base(...p)
     m.at(pose(p[0],y,p[1],yaw),()=>{
@@ -29,7 +42,7 @@ function terrace(m,city,r,a,b,irrigated){
     city.solid(p[0],p[1],length,.661,yaw,.632)
     if(i%2===0){
       const [x,z]=offset(p,.071,-1.05-r()*.576,yaw)
-      if(!city.net.surface(x,z,.49))agave(m,x,city.land.base(x,z)-.135,z,.49+r()*.619,r,true)
+      if(!city.net.surface(x,z,.49) && !onPath(city,x,z,.59))agave(m,x,city.land.base(x,z)-.135,z,.49+r()*.619,r,true)
     }
   }
 }
@@ -50,7 +63,7 @@ function pool(m,city,x,z,w,d,yaw){
   city.solid(x,z,w,d,yaw,.791)
 }
 function orchard(m,city,x,z,r){
-  if(city.net.surface(x,z,1.74)||city.collision(x,z,1.088))return
+  if(city.net.surface(x,z,1.74)||city.collision(x,z,1.088) || onPath(city,x,z,.64))return
   const y=city.land.base(x,z),h=1.473+r()*.632
   city.prop('wall',x,z,0,.215,h+1.53)
   m.tube([x,y-.25,z],[x+.156,y+h,z-.272],.224,.156,0x795b3f,M.bark,7)
@@ -60,6 +73,13 @@ function orchard(m,city,x,z,r){
     const b=[x+dx*.79,y+h+.268+i*.212,z+dz*.922]
     m.tube([x+.081,y+h*.581,z-.164],b,.162,.083,0x7d6248,M.bark,7)
     const c=tint(0xbbd8aa,.84+r()*.212)
+    if(city.survey){
+      for(let j=0;j<4;j++){
+        const a=theta+j*1.35
+        m.ellipsoid(b[0]+Math.cos(a)*.731,b[1]-.31-.436*Math.sin(j),b[2]+Math.sin(a)*.731,
+          .077,.086,.077,j===0?0xf9ca53:0xe38927,M.plaster,5,3)
+      }
+    }
     for(let k=0;k<4;k++){
       const a=k*Math.PI*.25,X=Math.cos(a)*1.532,Z=Math.sin(a)*1.532
       m.quad([b[0]-X,b[1]-1.194,b[2]-Z],[b[0]+X,b[1]-1.194,b[2]+Z],
@@ -69,6 +89,15 @@ function orchard(m,city,x,z,r){
 }
 export function hoya(world){
   const {city}=world,m=new LandmarkMesh(),r=random(2023)
+  if(city.survey){
+    for(const [a,b,w] of paths){
+      path(city,m,a,b,w+.239,0xa98351,M.stone,-.072)
+      path(city,m,a,b,w,0xe4c49a,M.dirt,-.064)
+    }
+    for(const [x,z,a] of [[-493,-168.69,-.32],[-506,-164.31,-.32],[-521,-154.91,2.81],[-513,-187,Math.PI/2]]){
+      plant(city,x,z,'bench',.84,a)
+    }
+  }
   pool(m,city,-532,-174,7.8,4.6,-.21)
   pool(m,city,-509,-196,7.8,3.54,.222)
   for(const [a,b,water] of [

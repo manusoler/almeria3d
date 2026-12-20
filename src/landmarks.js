@@ -1,3 +1,5 @@
+import { prepareBay } from './bahia.js'
+import { costacabana } from './costacabana.js'
 import { sandLife } from './playas.js'
 import { refreshments } from './merenderos.js'
 import { lifeguards } from './salvamento.js'
@@ -87,12 +89,16 @@ function alcazaba(world) {
   function tower(x,z,w,h,round=false){
     if(city.map.source!=='local' && city.net.surface(x,z,w*.61))return
     const y=land.base(x,z)
+    let foot=y-6
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      foot=Math.min(foot,land.triangleHeight(x+i*w*.5,z+j*w*.5)-.55)
+    }
     if (round) {
-      m.post(x,y-6,z,h+6,w/2,material,M.stone,18,w*.46)
+      m.post(x,foot,z,y+h-foot,w/2,material,M.stone,18,w*.46)
       m.post(x,y+h-.6,z,.6,w*.498,limestone,M.plaster,18)
       for(let i=0;i<18;i++) m.at(pose(x,y+h,z,TAU*i/18),()=>m.box(0,.66,w*.43,1,1.32,.93,cream,M.plaster,false))
     } else {
-      masonry(m,x,y-5,z,w,h+5,w,material)
+      masonry(m,x,foot,z,w,y+h-foot,w,material)
       m.box(x,y+h-.34,z,w+.22,.31,w+.22,0xd4ac76,M.plaster)
       for(const s of [-1,1]) {
         merlons(m,x,y+h,z+s*(w/2-.4),w,.8,.82,limestone)
@@ -154,7 +160,7 @@ function alcazaba(world) {
     tower(...a,i<3?14:9,i<3?17:12,i===0 || i===2 || i===11)
   }
   if(city.survey){
-    wall([-805,-184],[-810,-127],11.13)
+    wall([-811.94,-184.53],[-817.13,-123.81],11.13)
     for(const [x,z,r,h] of [[-857,-144,14,14],[-816,-171,13,16.3],[-821,-135,11,14],[-782,-155,16,15]])tower(x,z,r,h,true)
   }else{
     wall([-770,-193],[-756,-60],11)
@@ -241,29 +247,8 @@ function fountains(world) {
   world.attachLandmark(95,194,m,700)
 }
 
-function harbour(world){
-  const m=new LandmarkMesh(), sea=world.city.land, r=random(173)
-  for(const [x,z,yaw] of [[-561,935,.45],[-141,1060,.46],[-1097,1052,-1.34]]) {
-    if (!sea.water(x,z)) continue
-    m.at(pose(x,0,z,yaw),()=>{
-      m.box(0,2.1,0,24,5.2,125,0x243b4b,M.metal)
-      m.box(0,5.55,0,24.3,1.9,126,0x206b84,M.metal)
-      m.box(0,10.25,0,23.91,7.61,125.3,0xf1f0e2,M.plaster)
-      for (let s of [-1,1]) {
-        m.tri([s*12,6,-62],[s*12,14,-62],[0,14,-88],0xe8edeb)
-        m.tri([s*12,6,-62],[0,14,-88],[0,.21,-77],0x275674)
-        m.box(s*12,12,0,.2,1.3,114,0x475465,M.glass)
-        for(let i=0;i<11;i++)m.ellipsoid(s*11.83,15.3,-45+i*9,.96,1.28,3.54,0xe68c47,M.plaster,6,4)
-      }
-      for(let j=0;j<4;j++) {
-        m.box(0,15+j*2.7,-8,21,2.94,106-6*j,0xf8f8ef,M.plaster)
-        m.box(0,15.4+j*2.7,-8,21.2,1.11,106.27-6*j,0x344c5c,M.glass)
-      }
-      m.box(0,26,16,8,11,13,0x1d708b,M.plaster)
-      m.box(0,31,16,8.1,2.25,13.2,0x27323b,M.metal)
-      m.post(0,24,-33,12,.45,0xf5ebda,M.metal)
-    })
-  }
+function* harbour(world){
+  const m=new LandmarkMesh(),r=random(173)
   for(const [x,z] of [[-853,707],[-768,695],[-369,872],[-1448,515],[-1247,508]]){
     m.at(pose(x,0,z,r()),()=>{
       for(let s of [-1,1]){
@@ -278,26 +263,7 @@ function harbour(world){
     })
   }
   world.attachLandmark(-572,989,m,1000,3080,.26)
-  const boats=new LandmarkMesh()
-  for(let i=0;i<42;i++){
-    const x=535+r()*263,z=1119+r()*229
-    if(!sea.water(x,z)) continue
-    boats.at(pose(x,.13,z,.44+r()*.48),()=>{
-      boats.box(0,.27,0,2.8,1.01,8.3,0xe3e6e2,M.plaster)
-      boats.box(0,1.11,.1,2.17,.77,3.14,0xbecbcc,M.glass)
-      boats.post(0,.56,-.56,11+r()*4,.063,0xcac9b9,M.metal,5)
-      boats.tube([0,2.26,-.56],[0,2.26,3.05],.11,.11,0xf7eed4,M.cloth,5,false)
-    })
-  }
-  for(const [x,z,a] of [[-118,1793,1.36],[1477,2450,-1.5],[2400,2773,-2.4],[4660,2708,-1.6]]) {
-    boats.at(pose(x,.3,z,a),()=>{
-      boats.box(0,.27,0,3.7,1.65,13.1,0xedece3,M.plaster)
-      boats.post(0,.67,0,21,.11,0xccc8b7,M.metal,6)
-      boats.tri([0,20,0],[0,2.7,6.12],[0,2.7,0],0xf5f1da,M.cloth)
-      boats.tri([0,18,0],[0,1.37,-6.45],[0,2.68,-1],0xf7eed4,M.cloth)
-    })
-  }
-  world.attachLandmark(1100,1500,boats,925,3620,.09)
+  yield* prepareBay(world)
 }
 
 function waterfront(world) {
@@ -356,7 +322,8 @@ export function* addLandmarks(world){
   yield* group(campus,parks)
   yield [68,'Situando el centro histórico…']
   yield* group(heritage,alcazaba)
-  if(local)yield* group(hoya,caves)
+  if(local || world.city.survey)yield* group(hoya)
+  if(local)yield* group(caves)
   yield* group(cathedral,station,cable,memorial,bullring)
   yield [70,'Preparando el Estadio y el Palacio…']
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
@@ -365,6 +332,6 @@ export function* addLandmarks(world){
   yield* group(harbour,port)
   yield* bridges(world)
   platforms(world)
-  if(world.city.survey)yield* group(paseoMaritimo,lifeguards,refreshments,sandLife)
+  if(world.city.survey)yield* group(paseoMaritimo,lifeguards,refreshments,sandLife,costacabana)
   else waterfront(world)
 }

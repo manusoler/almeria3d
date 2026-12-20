@@ -1,14 +1,13 @@
 import { M, UP, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
-import { distance, pose, random, TAU } from './math.js'
-import { alongBeach, localBeach, promenadeOrigin, promenadeV } from './carmen-plan.js'
+import { distance, offset, pose, random, TAU } from './math.js'
+import { alongBeach, promenadeOrigin, promenadeV } from './carmen-plan.js'
 import { promenade } from './paseantes.js'
 import { plant } from './landscape.js'
 import { places } from './almeria.js'
 
 const white=0xf7f3e8,limestone=0xe6d6c3,silver=0xb6b8b2,slate=0x46525a,blue=0x1682a5
 const coral=0xc07869
-const turn=promenadeOrigin[2]
 
 // OSM shower and drinking water positions, measured along the path.
 const wash=[[-928.6,19.6],[-912.6,18.9],[-867.8,16.9],[-826.1,15.1],[-781.3,13.2],[-722.9,10.6],
@@ -22,9 +21,9 @@ export const accesses=[-940,-897.2,-831.8,-788.33,-704.11,-619.62,-574.3,-498.61
   -287.86,-222.58,-151.505,-92.54,-59.13,4.935,57.85,90.881,115.68,169.592,201.95,257.52,291.91,324.889,358,
   409.7,480.7,549.52,575.292,597.84,650.14,696.54,733.37,802.19,834.242,898.617,979.84,1009.43,1048,1112.93]
 
-export function beachBlock(world,start,end,draw,radius=0,range=511,light=.156){
+export function beachBlock(world,start,end,draw,radius=0,range=511,light=.156,origin=promenadeOrigin){
   const city=world.city,land=city.land,m=new LandmarkMesh()
-  const p=localBeach
+  const [x0,z0,turn]=origin,p=(u,v)=>offset(origin,u,v,turn)
   const y=(u,v)=>land.base(...p(u,v))
   const ground=(u,v)=>land.height(...p(u,v))-.094
   const loc=(u,v,h=0)=>[u,y(u,v)+h,v]
@@ -33,11 +32,11 @@ export function beachBlock(world,start,end,draw,radius=0,range=511,light=.156){
   const prop=(u,v,r,h)=>city.prop('wall',...p(u,v),turn,r,h)
   const rect=(u,v,w,d,h,a=0)=>city.solid(...p(u,v),w,d,a+turn,h)
   const clear=(u,v,r)=>!city.collision(...p(u,v),r) && !city.net.surface(...p(u,v),r)
-  const rng=random(Math.floor(start+8174))
+  const rng=random(Math.floor(start+8174+x0-1464))
   const contains=u=>u>=start && u<end
-  const zone={city,land,m,p,y,ground,loc,at,tree,prop,rect,clear,start,end,rng,contains}
-  m.at(pose(1464,0,1707,turn),()=>draw(zone))
-  const [x,z]=alongBeach((start+end)*.5)
+  const zone={city,land,m,p,y,ground,loc,at,tree,prop,rect,clear,start,end,rng,contains,turn}
+  m.at(pose(x0,0,z0,turn),()=>draw(zone))
+  const [x,z]=origin===promenadeOrigin?alongBeach((start+end)*.5):p((start+end)*.5,0)
   world.attachLandmark(x,z,m,radius||((end-start)*.5+17),range,light)
 }
 
@@ -84,7 +83,7 @@ function promenadeTiles(zone){
   }
 }
 
-function shower(zone,x,z,index){
+export function shower(zone,x,z,index){
   const {m,ground,clear,prop,at}=zone
   if(!clear(x,z,.284))return
   const rng=zone.rng
@@ -117,7 +116,7 @@ function shower(zone,x,z,index){
   prop(x,z,.159,2.47)
 }
 
-function fountain(zone,x,z){
+export function fountain(zone,x,z){
   const {m,at,clear,prop}=zone
   if(!clear(x,z,.319))return
   at(x,z,0,()=>{

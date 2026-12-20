@@ -1,0 +1,145 @@
+import { angle, clamp, distance, mix, offset, smooth } from './math.js'
+import { finishStep } from './marcha.js'
+import { seatHeight } from './mobiliario.js'
+
+// El punto de pie permanece delante del banco, a salvo del respaldo y de
+// su volumen de colisión. Sirve también al GPS y a la partida guardada.
+const duration=1.23,sole=-.445
+function blocked(sim,x,z){
+  return sim.city.collision(x,z,.318) || sim.touchCar(x,z) || sim.neighbours.blocks(x,z,.32,sim.walker) ||
+    sim.traffic?.hitCar(x,z,1.08) || sim.traffic?.hitPerson(x,z,.238,sim.walker)
+}
+
+export function availableBench(sim){
+  const p=sim.walker
+  if(sim.drive || sim.scooter || sim.passenger || sim.ride || sim.room || sim.transfer || sim.training ||
+     sim.neighbours.contact || p.onDeck || p.bench || p.airY!=null || p.speed>2.65)return
+  let best=2.14,offer
+  for(const seat of sim.city.obstacles.cell(p.x,p.z)){
+    if(seat.type!=='bench' || !Number.isFinite(seat.y) || seat.occupied && sim.traffic?.enabled)continue
+    const {x,z,y,yaw}=seat
+    const [u,v]=offset([0,0],p.x-x,p.z-z,-yaw)
+    const d=Math.hypot(u,v)
+    if(d>=best || Math.abs(u)>1.286 || v>-.414 || Math.abs(p.y-y)>.282)continue
+    const origin=[x,z],gap=Math.max(.854,seat.radius+.381)
+    const stand=offset(origin,0,-gap,yaw)
+    const feet=[-1,1].map(s=>sim.groundY(...offset(origin,s*.126,sole,yaw))-y)
+    if(feet.some(h=>Math.abs(h)>.084) || Math.abs(sim.groundY(...stand)-y)>.149 ||
+       sim.city.net.surface(...stand,.336,true))continue
+    // Comprobar el trayecto completo impide cruzar un alcorque o una valla.
+    const n=Math.max(1,Math.ceil(distance([p.x,p.z],stand)/.173))
+    let safe=true
+    for(let i=1;i<=n;i++){
+      const a=mix(p.x,stand[0],i/n),b=mix(p.z,stand[1],i/n)
+      if(blocked(sim,a,b) || Math.abs(sim.groundY(a,b)-p.y)>.24){safe=false;break}
+    }
+    if(!safe)continue
+    best=d
+    const startFeet=[-1,1].map(s=>sim.groundY(...offset(stand,s*.119,s*.037,yaw))-y)
+    offer={seat,gap,stand,feet,startFeet}
+  }
+  return offer
+}
+
+export function sitDown(sim,offer){
+  if(!offer)return false
+  const p=sim.walker,{x,z,yaw}=p
+  const approach=.447+distance([x,z],offer.stand)*.648
+  p.bench={...offer,approach,x,z,yaw,view:sim.camera.yaw,elapsed:0,t:0,rising:false}
+  if(p.motion)p.motion.restTime=p.motion.restWeight=0
+  sim.camera.framed=null
+  return true
+}
+
+export function rise(p){
+  if(!p.bench)return
+  if(!p.bench.t)p.bench=null
+  else p.bench.rising=true
+  return true
+}
+
+export function benchStep(sim,dt,input){
+  if(dt<=0)return
+  const p=sim.walker,b=p.bench
+  b.elapsed+=dt
+  if(b.elapsed>.325 && Math.hypot(input.forward,input.right)>.13){
+    rise(p)
+    if(!p.bench)return
+  }
+  if(b.elapsed<=b.approach || !b.aligned){
+    const t=Math.min(1,b.elapsed/b.approach)
+    const u=smooth(0,.84,t)
+    const x=mix(b.x,b.stand[0],u),z=mix(b.z,b.stand[1],u)
+    if(blocked(sim,x,z)){
+      p.bench=null
+      p.vx=p.vz=0
+      return
+    }
+    const dx=x-p.x,dz=z-p.z
+    p.x=x;p.z=z
+    p.vx=dx/dt;p.vz=dz/dt
+    const turn=smooth(.138,.989,t)
+    const dir=b.yaw+angle(b.seat.yaw-b.yaw)*turn
+    if(sim.view===2 && sim.camera.manual<=0)
+      sim.camera.yaw=b.view+angle(b.seat.yaw-b.view)*turn
+    sim.distanceWalked+=finishStep(p,dt,dx,dz,sim.groundY(x,z),dir,dir,true,false,false,false,sim.walkSound)
+    if(t===1){
+      b.aligned=true
+      p.stance=p.motion=null
+      p.speed=p.gait=p.vx=p.vz=0
+      p.y=sim.groundY(x,z)
+    }else return
+    dt=b.elapsed-b.approach
+  }
+  b.t=clamp(b.t+dt*(b.rising?-1.27:1),0,duration)
+  if(b.rising && b.t===0)p.bench=null
+}
+
+// El origen de dibujo sigue la pelvis. Durante los pasos hacia atrás
+// cada pie tiene su propia fase, después ambos quedan anclados al suelo.
+export function benchActor(p){
+  const b=p.bench
+  if(!b?.t)return p
+  const {seat,t,gap}=b
+  const shift=[smooth(0,.275,t),smooth(.28,.564,t)]
+  const bend=smooth(.423,1.171,t)
+  const move=(shift[0]+shift[1])/2
+  const v=mix(mix(-gap,sole,move),-.031,smooth(.483,1.146,t))
+  const [x,z]=offset([seat.x,seat.z],0,v,seat.yaw)
+  const y=mix(p.y,seat.y,move)
+  return {...p,x,y,z,settle:{shift,bend,move,v,base:seat.y-y}}
+}
+
+export function sitPosture(body,p,time){
+  const {feet,startFeet,gap,elapsed}=p.bench
+  const {shift,bend,move,v,base}=p.settle
+  const rocking=Math.sin(Math.PI*bend),step=Math.sin(Math.PI*move)
+  const sway=-.051*step*Math.sin(move*Math.PI*2)
+  body.sway=body.sway*(1-move)+sway
+  body.sit=bend
+  body.height=mix(.963-.043*step,seatHeight+.114,bend)
+  for(const [i,f] of body.feet.entries()){
+    const s=i?1:-1,k=shift[i]
+    f.hip=[body.sway+s*.094,body.height,0]
+    f.x=s*mix(.119,.126,k)
+    f.z=mix(-gap+s*.037,sole,k)-v
+    f.floor=base+mix(startFeet[i],feet[i],k)
+    f.clearance=.087*Math.sin(k*Math.PI)
+    f.y=f.floor+.087+f.clearance
+    f.yaw=s*.097
+    f.pitch=f.incline=0
+    // Con el talón de atrás más bajo, flexiona también la pierna de apoyo.
+    // El límite coincide con el de la marcha y evita arrastrar la zapatilla.
+    const horizontal=(f.x-f.hip[0])**2+f.z*f.z
+    body.height=Math.min(body.height,f.y+Math.sqrt(Math.max(.064,.893**2-horizontal)))
+  }
+  for(const foot of body.feet)foot.hip[1]=body.height
+  const relax=smooth(2.93,4.117,elapsed)*bend
+  const reach=relax*smooth(.28,.934,Math.sin(.412*elapsed))
+  const hands=[-1,1].map(s=>({
+    pos:[s*(.169+(s===1?.147:0)*reach),.127+.034*rocking+.116*reach,-.231-.131*rocking+.107*reach*s],
+    pole:[s*.92,-.83,.41],weight:smooth(.115,.657,move),up:[-s*.146,-.236,-1],shape:'loose'
+  }))
+  return {twist:-.108*reach,lean:-.384*rocking+.021*bend+.016*bend*Math.sin(2.25*time),
+    tilt:.036*reach,nod:-.085*rocking+.055*bend,glance:relax*.434*Math.sin(.527*elapsed),hands}
+}

@@ -5,6 +5,7 @@
 // their own car where the service vehicle stood. The Ferris wheel keeps the
 // spot where the player boarded.
 import { places } from './almeria.js'
+import { districtEntry } from './rincones.js'
 import { tours } from './tours.js'
 
 export const gameKey='almeria.partida.v1'
@@ -13,6 +14,16 @@ export const gameKey='almeria.partida.v1'
 export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
+
+// Las partidas anteriores guardaban algunos destinos que ya no están en
+// el plano. Comparar a la precisión del GPS evita borrar una calle próxima.
+export function cleanRoute(data,sim){
+  const p=data?.gps?.p
+  if(data?.map!==mapId(sim.city.map) || !Array.isArray(p) || typeof data.gps.name!=='string')return data
+  if(!sim.neighbours.cast.some(({x,z})=>Math.round(x*10)/10===p[0] && Math.round(z*10)/10===p[1]))return data
+  const {gps,...rest}=data
+  return rest
+}
 
 export function snapshot(sim){
   const {car,walker}=sim
@@ -28,8 +39,9 @@ export function snapshot(sim){
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
   const gps=service?null:sim.tour?{tour:sim.tour.id,stop:sim.tour.index}:
-    !goal || goal.parked || goal.activity?null:
+    !goal || goal.parked?null:
     Number.isInteger(goal.id)?{place:goal.id}:
+    goal.district?{district:goal.name,...(goal.corner && {corner:goal.corner})}:
     goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null
   return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && !sim.ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
     driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0)}
@@ -51,6 +63,7 @@ export function restorable(data,map,color=0){
   const gps=data.gps && typeof data.gps==='object'?data.gps:{}
   const tour=tours[gps.tour] && Number.isInteger(gps.stop) && gps.stop>=0 && gps.stop<tours[gps.tour].ids.length?{id:gps.tour,index:gps.stop}:null
   const goal=tour?null:Number.isInteger(gps.place) && places[gps.place]?{id:gps.place}:
+    gps.district?districtEntry(gps.district,gps.corner):
     typeof gps.name==='string' && gps.name.length<120 && Array.isArray(gps.p) && gps.p.length===2 && gps.p.every(v=>Number.isFinite(v) && Math.abs(v)<20000)?{name:gps.name,p:[gps.p[0],gps.p[1]]}:null
   return {car,walker,player,drive,goal,tour,deck,camera:{yaw:player.yaw,pitch:drive?.203:.15},
     view:[0,1,2].includes(data.view)?data.view:0,time:0,

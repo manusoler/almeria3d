@@ -2,6 +2,7 @@ import { bodySpec } from './body-spec.js'
 import { rollWheels } from './chassis.js'
 import { cadence } from './marcha.js'
 import { drawStrollers, Strollers } from './paseantes.js'
+import { drawNeighbours } from './bancos.js'
 import { giveWay,clearCrossing } from './crossing.js'
 import { avoidParked, lanePoint, alongCurb, checkLane } from './lane-space.js'
 import { taxiDriving, taxiMerge } from './taxi-ride.js'
@@ -232,7 +233,7 @@ export class Traffic {
         const d=len2(x-u,z-v)
         if (d<(first?(walk?9:24):80) || d>(walk?115:169)) continue
         if (group.some(o=>len2(o.x-u,o.z-v)<(walk?4.8:o.bus && agent.bus?47:agent.articulated || o.articulated?18.22:13.5))) continue
-        if(walk && this.friends?.blocks(u,v,.341))continue
+        if(walk && this.neighbours?.blocks(u,v,.341))continue
         if(this.city.collision(u,v,walk?.29:agent.bus?1.22:.92)) continue
         if(agent.bus){
           const samples=agent.line===1?[-3.29,3.29]:agent.articulated?[-4.7,3.456,6.874,9.43,11.633]:[-5.21,4.981]
@@ -257,7 +258,7 @@ export class Traffic {
     })
   }
   hitPerson(x,z,radius,from){
-    if(this.friends?.blocks(x,z,radius,from))return true
+    if(this.neighbours?.blocks(x,z,radius,from))return true
     if(!this.enabled)return false
     const r2=(radius+.285)**2
     return this.strollers.hit(x,z,radius) || this.peds.some(p=>(p.x-x)**2+(p.z-z)**2<r2) ||
@@ -504,7 +505,7 @@ export class Traffic {
       a.gait=0
       return true
     }
-    if(walk && this.friends?.blocks(x,z,.338)){
+    if(walk && this.neighbours?.blocks(x,z,.338)){
       a.reverse=!a.reverse;a.dist=a.e.len-a.dist
       a.speed=0;a.gait=0
       return true
@@ -630,6 +631,7 @@ export class TrafficView {
       this.people.draw(items,a,a.style,time)
     }
     drawStrollers(this,items,traffic,player,time,nx,nz)
+    drawNeighbours(this,items,traffic.city,camera,time,player.bench?.seat)
     for(const track of [traffic.city.track,traffic.city.campra]){
       if(!track || len2(track.x-player.x,track.z-player.z)>=195)continue
       if(traffic.training?.track===track){

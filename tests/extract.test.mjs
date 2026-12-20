@@ -1,3 +1,4 @@
+import { checkDistricts } from './recorridos-barrios.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync,readFileSync } from 'node:fs'
@@ -8,7 +9,10 @@ import { City } from '../src/city.js'
 import { World } from '../src/world.js'
 import { Traffic } from '../src/traffic.js'
 import { places } from '../src/almeria.js'
-import { distance,along,offset } from '../src/math.js'
+import { distance,along,heading,offset } from '../src/math.js'
+import { districtEntry } from '../src/rincones.js'
+import { districtRooms } from '../src/rooms.js'
+import { point as meson, level as terraceLevel } from '../src/meson-plan.js'
 import { galleryEntry,otherViews } from '../src/arrivals.js'
 import { AirCamera,panoramas,airStart,roofLevel } from '../src/panoramas.js'
 import { AirPanel } from '../src/vuelo.js'
@@ -19,7 +23,7 @@ const map=existsSync(url)?await readData(readFileSync(url)):null
 const regional=map && inAlmeria(map)
 const verify=(title,fn)=>test(title,{skip:regional?false:'Esta prueba requiere el extracto de Almería'},fn)
 const city=regional?new City(map):null
-if(city)new World(city,{upload:()=>0,free(){}})
+const world=city && new World(city,{upload:()=>0,free(){}})
 const game=()=>{
   const traffic=new Traffic(city)
   traffic.quality=1
@@ -1230,165 +1234,299 @@ verify('Los tiempos de la recta y de la vuelta se miden desde el primer paso y s
   assert.equal(trialTime(60.938),'1:00,94')
 })
 
-verify('La vista aérea enseña la jugada desde otro barrio sin mover la partida ni activar un saludo',()=>{
+import { courtPoint } from '../src/baloncesto.js'
+import { cleanRoute, snapshot, restorable } from '../src/partida.js'
+
+verify('La vista aérea congela la jugada sin mover la partida ni activar el diálogo',()=>{
   const sim=game()
   tick(sim,1.8)
   const start=[...at(sim.player),sim.time],panel=Object.create(AirPanel.prototype)
   panel.sim=sim
-  for(const entry of sim.sports.list){
-    panel.camera=new AirCamera(city,airStart(sim,entry),sim.hour)
+  for(const [spot,count,balls] of [[city.adela,1,1],[city.pickup,4,1],[sim.sports.runner,1,0]]){
+    const p=at(spot)
+    panel.camera=new AirCamera(city,airStart(sim,{p}),sim.hour)
     const {eye,target}=panel.camera.viewpoint(.48)
     assert.ok(eye[1]>roofLevel(city,eye[0],eye[2]))
-    assert.deepEqual([target[0],target[2]],entry.p)
+    assert.deepEqual([target[0],target[2]],p)
     const {near,sports}=panel.context()
     assert.ok(!near)
     assert.notEqual(sports,sim.sports)
-    assert.equal(sports.actors.length,entry.activity==='partido'?4:1)
-    assert.ok(sports.actors.every(a=>a.entry.activity===entry.activity))
-    assert.equal(sports.balls.length,entry.activity==='antonio'?0:1)
+    assert.equal(sports.actors.length,count)
+    assert.equal(sports.balls.length,balls)
     assert.deepEqual([...at(sim.player),sim.time],start)
     assert.equal(sim.sports.actors.length,0)
-    assert.equal(sim.friends.message,null)
+    assert.equal(sim.neighbours.message,null)
   }
 })
 
-verify('Antonio recorre 400 m en la primera calle y el viaje a pie lo encuentra también en las curvas',()=>{
-  const sim=new Simulation(city),s=sim.sports,a=s.antonio
+verify('La animación de carrera recorre 400 m y deja libre la calle al cronometrar una vuelta',()=>{
+  const sim=new Simulation(city),s=sim.sports,a=s.runner
   const start=at(a),period=400/a.speed
-  sim.target(a.entry)
-  const gps=sim.goal.access.slice()
+  sim.target(places[36])
+  const gps=sim.goal
   let length=0,previous=start
   for(let i=1;i<=2000;i++){
     sim.time=i*period/2000
     s.update(sim)
     const q=racePose(city.track,400,a.meters)
     assert.ok(distance(at(q),at(a))<.0001)
-    assert.ok(distance(a.entry.p,at(a))<.001)
     assert.ok(!city.collision(a.x,a.z,.24))
-    assert.ok(!city.collision(...a.entry.access,.36))
-    assert.deepEqual(sim.goal.access,gps)
+    assert.equal(sim.goal,gps)
     length+=distance(previous,at(a))
     previous=at(a)
   }
   assert.ok(Math.abs(length-400)<.005)
   assert.ok(distance(at(a),start)<.0001)
-  sim.time=period*1.5
-  s.update(sim)
-  assert.ok(distance(sim.goal.access,a.entry.access)>60)
-  assert.ok(sim.visit(sim.goal,false))
-  assert.ok(distance(at(sim.player),at(a))<7)
   for(let i=0;i<32;i++){
     sim.time=i*period/32
     s.update(sim)
-    assert.ok(sim.visit(a.entry,false))
-    assert.ok(distance(at(sim.player),a.entry.access)<.01)
+    assert.ok(sim.travel(...offset(at(a),2.25,0,a.yaw),false))
     sim.update(1/60)
-    assert.equal(sim.friends.near,a)
-    assert.equal(sim.friends.contact,null)
+    assert.equal(sim.neighbours.near,a)
+    assert.equal(sim.neighbours.contact,null)
+    assert.equal(sim.neighbours.message,null)
   }
   sim.visit(tripFromMap(36,'Vuelta'),false)
   assert.ok(!s.actors.includes(a))
   sim.update(.03)
   assert.ok(!s.actors.includes(a))
-  assert.ok(sim.visit(a.entry,false))
+  assert.ok(sim.visit(places[36],false))
   assert.ok(s.actors.includes(a))
 })
 
-verify('El partido reúne a los cuatro amigos y Pedro saluda una sola vez por acercamiento sin alterar La Cometa',()=>{
-  const heard=[],sim=new Simulation(city,{event:(name,id)=>{
-    if(name==='meet'||name==='greet')heard.push([name,id])
+verify('El diálogo de la cancha se activa al acercarse y se repite al volver desde la banda',()=>{
+  const heard=[],sim=new Simulation(city,{event:(...args)=>{
+    if(args[0]==='greet')heard.push(args)
   }})
-  const {sports:s,friends:f}=sim
+  const {sports:s,neighbours:f}=sim
   assert.equal(city.courts.filter(c=>c.kind==='street').length,2)
-  assert.ok(sim.visit(s.lookup('manu'),false))
-  assert.equal(s.manu.y,sim.groundY(s.manu.x,s.manu.z))
-  assert.ok(distance(at(s.manu),[1081,-14])<40)
-  assert.deepEqual(s.team.map(a=>a.entry.name),['Pedro','Paco','Antonio','Lucas'])
-  for(const a of s.team)assert.equal(a.style,f.lookup(a.entry.friend).style)
-  const place=s.lookup('partido')
-  assert.ok(place.p[1]>places[12].p[1] && place.p[1]<places[15].p[1])
-  assert.ok(sim.visit(place,false))
+  assert.ok(sim.travel(...courtPoint(city.adela,4.18,7),false))
+  assert.equal(s.shooter.y,sim.groundY(s.shooter.x,s.shooter.z))
+  assert.ok(distance(at(s.shooter),at(city.adela))<40)
+  assert.equal(s.team.length,4)
+  assert.equal(new Set(s.team.map(a=>a.style)).size,4)
+  const p=courtPoint(city.pickup,4.18,9)
+  assert.ok(sim.visit({p,face:courtPoint(city.pickup,3.68,0)},false))
   tick(sim,.1)
-  assert.equal(f.near,s.pedro)
+  assert.equal(f.near,s.team[0])
   assert.equal(f.message,null)
   tick(sim,2,{forward:1})
   tick(sim,.35)
-  assert.equal(f.contact,s.pedro)
-  assert.equal(f.message.who.entry.line,'Veo fosforito!')
+  assert.equal(f.contact,s.team[0])
+  assert.ok(f.message.who.entry.voice)
   assert.equal(f.zoom,0)
   assert.match(sim.location.name,/ferial/)
   tick(sim,21)
-  assert.deepEqual(heard,[['greet','pedro']])
+  assert.deepEqual(heard,[['greet']])
   assert.equal(f.message,null)
   assert.ok(f.greet(sim,true))
-  assert.equal(f.message.who.entry.line,'Veo fosforito!')
+  assert.equal(f.message.who,s.team[0])
   tick(sim,3,{forward:-1})
   assert.equal(f.contact,null)
   tick(sim,3,{forward:1})
-  assert.equal(f.message?.who,s.pedro)
+  assert.equal(f.message?.who,s.team[0])
   assert.equal(heard.length,3)
-  assert.equal(f.met.size,0)
-  sim.visit(f.lookup('pedro'),false)
-  tick(sim,2,{forward:1})
-  assert.equal(f.message.who.entry.line,'Del Almeria desde los campos de tierra!!')
-  assert.deepEqual([...f.met],['pedro'])
 })
 
-verify('Los cuatro encuentros tienen acceso peatonal, saludo automático y repetición sin duplicar visitas',()=>{
-  const heard=[],sim=new Simulation(city,{event:(name,id)=>{
-    if(name==='meet'||name==='greet')heard.push([name,id])
+verify('Una conversación en la acera permite repetir la frase y no genera una ficha ni un destino',()=>{
+  const heard=[],sim=new Simulation(city,{event:(...args)=>{
+    if(args[0]==='greet')heard.push(args)
   }})
-  const cast=[
-    ['paco',828.617,-843.59,'Osti que tio mas loco no?','isabel'],
-    ['antonio',883.149,1220.04,"Arrive a l'heure tu est en retard.",'pepita'],
-    ['pedro',1442.975,-244.039,'Del Almeria desde los campos de tierra!!','cometa'],
-    ['lucas',1382.14,31.921,'Josejo... lupas','azcona']
-  ]
-  assert.equal(sim.friends.list.length,4)
+  const f=sim.neighbours
   assert.equal(sim.walker.gesture,0)
   const ids=new Set()
-  for(const [key,x,z,text,term] of cast){
-    const who=sim.friends.lookup(key)
-    assert.ok(sim.friends.matches([term]).includes(who))
-    assert.ok(distance([x,z],who.p)<.025)
-    assert.ok(!city.collision(x,z,.312),key)
-    assert.ok(!city.collision(...who.access,.32),key)
-    assert.ok(distance(who.p,who.access)>5.2)
-    assert.ok(!ids.has(who.style))
-    ids.add(who.style)
-    assert.ok(sim.visit(who,false))
+  for(const a of f.cast){
+    const {p,toward,line,style}=a.entry
+    assert.ok(!city.collision(...p,.312))
+    assert.ok(!city.collision(...toward,.32))
+    assert.ok(distance(p,toward)>5.2)
+    assert.ok(!ids.has(style))
+    ids.add(style)
+    assert.ok(sim.visit({p:toward,face:p},false))
     tick(sim,.1)
-    assert.equal(sim.friends.near?.entry,who)
-    assert.equal(sim.friends.contact,null)
-    assert.equal(sim.friends.greet(sim,true),false)
+    assert.equal(f.near,a)
+    assert.equal(f.contact,null)
+    assert.equal(f.greet(sim,true),false)
     tick(sim,2,{forward:1})
     tick(sim,.647)
-    const {friends:f}=sim
-    assert.equal(f.contact?.entry,who)
-    assert.equal(f.message?.who.entry.line,text)
-    assert.equal(f.message.first,true)
-    assert.deepEqual(heard.at(-1),['meet',key])
+    assert.equal(f.contact,a)
+    assert.ok(line)
+    assert.equal(f.message.who.entry.line,line)
+    assert.equal(f.message.who.entry.name,undefined)
+    assert.deepEqual(heard.at(-1),['greet'])
     assert.ok(f.contact.gesture>.45)
     assert.ok(sim.viewpoint(.016,1.77).talking)
     assert.equal(f.greet(sim,true),true)
-    assert.equal(f.message.first,false)
-    assert.deepEqual(heard.at(-1),['greet',key])
+    assert.deepEqual(heard.at(-1),['greet'])
+    assert.equal(snapshot(sim).gps,undefined)
+    assert.equal(sim.goal,null)
     tick(sim,7.2)
     assert.equal(f.message,null)
     assert.equal(f.contact.gesture,0)
     assert.equal(sim.walker.gesture,0)
     tick(sim,1.6,{forward:1})
-    assert.ok(distance(at(sim.player),who.p)>.641)
-    assert.ok(sim.friends.contact)
+    assert.ok(distance(at(sim.player),p)>.641)
+    assert.equal(f.contact,a)
     tick(sim,3.8,{forward:-1})
     assert.equal(f.contact,null)
     assert.equal(f.greet(sim,true),false)
-    assert.equal(f.met.size,ids.size)
   }
-  assert.equal(heard.length,8)
+  assert.equal(ids.size,4)
+  assert.equal(heard.length,2*ids.size)
   sim.visit(places[30],false)
   tick(sim,.1)
-  assert.equal(sim.friends.near,null)
-  assert.equal(sim.friends.message,null)
+  assert.equal(f.near,null)
+  assert.equal(f.message,null)
   assert.ok(sim.nearCar)
+})
+
+verify('La migración del GPS elimina únicamente las etiquetas obsoletas de la partida anterior',()=>{
+  const sim=game()
+  sim.distanceWalked=35
+  sim.distanceDriven=488
+  const original=snapshot(sim)
+  for(const p of sim.neighbours.cast){
+    sim.goal={p:at(p),name:'Destino antiguo'}
+    const saved=snapshot(sim)
+    assert.ok(saved.gps)
+    assert.deepEqual(cleanRoute(saved,sim),original)
+    const restored=restorable(cleanRoute(saved,sim),city.map)
+    assert.equal(restored.goal,null)
+    assert.deepEqual(at(restored.walker),at(original.walker))
+    assert.equal(restored.distanceWalked,35)
+    assert.equal(restored.distanceDriven,488)
+  }
+  for(const goal of [{p:[10,20],name:'Calle Real'},places[36],null]){
+    sim.goal=goal
+    const saved=snapshot(sim)
+    assert.equal(cleanRoute(saved,sim),saved)
+  }
+})
+
+checkDistricts(verify,city,world,'Mapa incluido')
+
+verify('Los tres interiores de barrio admiten entrada desde la calle, vistas animadas y salida a pie',()=>{
+  const sim=new Simulation(city)
+  for(const [name,id] of [['Centro',districtRooms.theatre],['Altamira',districtRooms.museum],['Barrio Alto',districtRooms.cistern]]){
+    const visit=districtEntry(name),room=city.rooms.get(id)
+    assert.ok(sim.visit(visit,false),name)
+    assert.equal(sim.resolve(visit).roomId,id)
+    for(let i=0;i<600 && !sim.doorway;i++)sim.update(1/60,{forward:1,run:true})
+    assert.equal(sim.doorway,room,name)
+    assert.ok(sim.interact())
+    assert.equal(sim.room,room)
+    assert.ok(!sim.found.has(id))
+    for(const mesh of [room.mesh,room.roof,room.glazing,room.tiles,...(room.mobiles||[]).map(o=>o.mesh)]){
+      if(!mesh)continue
+      for(let j=0;j<mesh.n;j++){
+        const k=j*7,f=mesh.floats
+        if(![f[k],f[k+1],f[k+2],f[k+5],f[k+6]].every(Number.isFinite))assert.fail(name+' · vértice '+j)
+      }
+    }
+    if(id===districtRooms.cistern){
+      assert.ok(room.pool<0)
+      assert.ok(room.blocked(...room.point(7,0),.32))
+      assert.ok(!room.blocked(...room.point(0,0),.32))
+    }else{
+      const motions=room.mobiles||room.handle.filter(o=>o.motion)
+      assert.ok(motions.length>=7)
+      let moving=0
+      for(const {motion} of motions){
+        const a=motion(3.43)
+        assert.ok(a.every(Number.isFinite))
+        const b=motion(23.37)
+        if(a.some((v,i)=>Math.abs(v-b[i])>.0001))moving++
+        assert.deepEqual(motion(3.43),a)
+      }
+      assert.ok(moving>2)
+    }
+    assert.ok(sim.interact())
+    assert.ok(!sim.room && !city.collision(...at(sim.player),.359),name)
+  }
+})
+
+verify('Escaleras y pisos superpuestos del teatro y del museo en los dos sentidos',()=>{
+  const sim=new Simulation(city)
+  for(const name of ['Centro','Altamira']){
+    const theatre=name==='Centro'
+    assert.ok(sim.visit(districtEntry(name,'Interior'),false))
+    const room=sim.room,step=theatre?3.44:4.32,n=theatre?3:2
+    for(const up of [true,false])for(let i=0;i<n;i++){
+      const flight=up?i:n-1-i,sign=(theatre || !flight)===up?1:-1
+      const x=theatre?11.42:!flight?8.5:-8.5
+      const z=sign*(theatre?5.88:8)
+      sim.placeWalker(...room.point(x,z),room.yaw+(sign>0?0:Math.PI))
+      sim.resetCamera()
+      for(let k=0;k<442;k++)sim.update(1/60,{forward:1})
+      assert.ok(Math.abs(room.deck-step*(up?i+1:n-1-i))<.001,name)
+      assert.ok(Math.abs(sim.walker.y-room.y-room.deck)<.001)
+      assert.ok(sim.viewpoint(.01).eye.every(Number.isFinite))
+    }
+    assert.ok(sim.leaveRoom())
+  }
+  assert.ok(sim.visit(districtEntry('Centro','Palco'),false))
+  assert.ok(Math.abs(sim.room.deck-6.88)<.001)
+  assert.ok(sim.leaveRoom() && !city.collision(...at(sim.player),.36))
+})
+
+verify('Se recorren la subida a San Telmo, las escaleras del Mesón Gitano y la terraza del paseo',()=>{
+  const sim=new Simulation(city)
+  const points=city.net.edges.find(e=>e.road.climb).road.points
+  const view=(name,key)=>sim.resolve(districtEntry(name,key))
+  const terrace=view('San Miguel','Terraza')
+  const downhill=offset(terrace.access,0,-8.07,heading(terrace.access,terrace.face))
+  const climbs=[
+    [...points,view('Barranco Caballar').access],
+    [view('La Chanca','Escalera').access,meson(39.41,-8.4)],
+    [downhill,terrace.access]
+  ]
+  for(const path of climbs){
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],n=Math.ceil(distance(a,b)/.058)
+      let height=sim.groundY(...a)
+      for(let j=1;j<=n;j++){
+        const p=along(a,b,j/n),current=sim.groundY(...p)
+        assert.ok(!city.collision(...p,.338),String(p))
+        assert.ok(Math.abs(current-height)<.21,p+' · '+height+' → '+current)
+        height=current
+      }
+    }
+    for(const [hz,route] of [[20,path],[60,path.slice().reverse()]]){
+      assert.ok(sim.travel(...route[0],false))
+      for(let i=1;i<route.length;i++){
+        const end=route[i],limit=(distance(route[i-1],end)/1.44+1.6)*hz
+        for(let k=0;k<limit && distance(at(sim.player),end)>.18;k++){
+          sim.camera.yaw=heading(at(sim.player),end)
+          sim.update(1/hz,{forward:1})
+        }
+        assert.ok(distance(at(sim.player),end)<.19,String(end))
+      }
+    }
+  }
+  assert.equal(sim.groundY(...meson(39.41,-8.4)),terraceLevel)
+})
+
+verify('Costacabana conserva sus siete bajadas a la arena y el eje transitable de los cuatro espigones',()=>{
+  const sim=new Simulation(city)
+  const sites=[...new Set(city.steps.scan(6750,415,7410,822))]
+  const boards=sites.filter(s=>s.profile && s.w<1.1 && s.d>8)
+  const arms=sites.filter(s=>!s.profile && s.d>2 && s.d<2.1 && s.w>14)
+  assert.equal(boards.length,7)
+  assert.equal(arms.length,4)
+  for(const s of boards){
+    const at=v=>[s.x-v*s.s,s.z+v*s.c]
+    let prev=sim.groundY(...at(-s.d-2.7))
+    for(let v=-s.d-2.7;v<s.d;v+=.117){
+      const p=at(v),y=sim.groundY(...p)
+      assert.ok(!city.collision(...p,.338) && !city.land.water(...p))
+      assert.ok(Math.abs(y-prev)<.125,String(p))
+      prev=y
+    }
+    assert.ok(prev<sim.groundY(...at(-s.d)))
+  }
+  for(const s of arms)for(let u=-s.w+.42;u<s.w-.42;u+=.25){
+    const p=[s.x+u*s.c,s.z+u*s.s]
+    assert.ok(!city.collision(...p,.331))
+    assert.ok(sim.groundY(...p)>.212)
+  }
 })

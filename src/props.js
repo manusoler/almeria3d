@@ -3,6 +3,7 @@ import { planting } from './paseo.js'
 import { bodySpec } from './body-spec.js'
 import { passengerCar } from './vehicles.js'
 import { cypress } from './nature.js'
+import { avenueLight, bench, lantern, streetFinish } from './mobiliario.js'
 import { letters,streetLabel } from './lettering.js'
 import { M, UP, tint } from './mesh.js'
 import { clamp, offset, pick, pose, random, TAU, unit } from './math.js'
@@ -138,11 +139,11 @@ function roadSign(m,obj){
 
 export function drawProp(m,shade,city,obj,detail){
   const {x,z,type,variant,seed,yaw,height:h}=obj
-  if (!detail && !['palm','tree','lamp','signal','parked','cypress'].includes(type)) return
+  if (!detail && !['palm','tree','lamp','signal','parked','cypress','bench'].includes(type)) return
   if(type==='bikeStand')return m.at(pose(x,obj.y,z,yaw),()=>drawStand(m,obj))
   const hard=city.net.surface(x,z,4.2,true)
   const ground=hard?city.land.base(x,z):city.land.height(x,z)
-  const y=ground+(hard?(type==='parked'&&detail?.017:.086):-.104)
+  const y=type==='bench' && obj.y!=null?obj.y:ground+(hard?(type==='parked'&&detail?.017:.086):-.104)
   const r=random(seed)
   m.at(pose(x,y,z,yaw),()=>{
     if(type==='taxiBay'){
@@ -222,14 +223,12 @@ export function drawProp(m,shade,city,obj,detail){
       m.at(pose(0,0,0,0,pitch),()=>simpleVehicle(m,vehiclePaints[variant],variant,detail))
     }
     if (type==='lamp') {
-      const c=0x536267
-      m.post(0,-.22,0,h+.25,.091,c,M.metal,detail?7:4,.052)
+      const finish=streetFinish(x,z),c=finish.paint
+      m.post(0,-.22,0,h+(h<=6?-.04:.25),.091,c,M.metal,detail?7:4,.052)
       if (detail) m.post(0,0,0,.74,.147,0x384549,M.metal,7,.132)
-      if (h>6) {
-        m.tube([0,h,0],[0,h+.38,-1.48],.062,.043,c,M.metal,5,false)
-        m.box(0,h+.349,-1.61,.39,.135,.89,c,M.metal)
-        m.box(0,h+.26,-1.61,.344,.073,.701,0xffebbe,M.lamp)
-      } else {
+      if(h>6)avenueLight(m,h,finish,detail)
+      else if(detail)lantern(m,h,finish)
+      else {
         m.post(0,h-.39,0,.41,.154,0xffebbd,M.lamp,7,.31)
         m.post(0,h,0,.145,.36,c,M.metal,7,.056)
       }
@@ -243,11 +242,7 @@ export function drawProp(m,shade,city,obj,detail){
       m.box(0,v,0,w-.048,.289,.092,0x175986,M.plain,false)
       letters(m,text,[0,v,.049],[1,0],w-.117,.246)
     }
-    if(type==='bench'){
-      for(const s of [-1,1]) m.box(s*.66,.23,0,.111,.49,.5,0x273432,M.metal)
-      for(let j=0;j<4;j++) m.box(0,.49,-.23+.151*j,1.91,.083,.121,0x976441,M.cloth)
-      for(let j=0;j<3;j++) m.box(0,.611+.145*j,.259,1.91,.126,.069,0x966345,M.cloth)
-    }
+    if(type==='bench')bench(m,streetFinish(x,z),detail,obj.neighbourhood)
   })
   if (detail && ['tree','palm','parked','bench'].includes(type)) {
     const car=type==='parked',s=type==='tree'?4:type==='palm'?1.91:1.48

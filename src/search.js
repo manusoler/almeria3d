@@ -95,25 +95,25 @@ const areas=districts.filter(([name])=>!places.some(item=>item.name===name || it
   item:{name,icon:'pin',p:[x,z],district:true},base:terms(name).join(' '),extra:'barrio'
 }))
 
-export function landmarksFor(words) {
+export function landmarksFor(words,city=null) {
   if(!words.length)return places.slice()
   const q=words.join(' ')
   const results=[]
   for(const entry of landmarks.concat(areas)){
     const {item,base,extra}=entry
-    const text=base+' '+extra
+    const view=item.district && city?.districtViews?.get(item.name)
+    const aliases=view?plain(view.description+' '+(view.aliases||'')):''
+    const text=base+' '+extra+' '+aliases
     if(!words.every(w=>text.includes(w)))continue
-    const rank=base===q?0:base.startsWith(q)?1:base.includes(q)?2:words.every(w=>base.includes(w))?3:4
+    const rank=base===q?0:base.startsWith(q)?1:base.includes(q)||aliases.startsWith(q)?2:words.every(w=>base.includes(w))?3:4
     results.push({item,rank})
   }
   return results.sort((a,b)=>a.rank-b.rank).map(r=>r.item)
 }
 
 export function tip(item,player=null){
-  if(item.activity==='manu')return 'Manu practica el tiro a canasta en el Adela Díaz'
-  if(item.activity==='antonio')return 'Antonio corre por la calle 1 · 400 m por vuelta'
-  if(item.activity==='partido')return 'Acércate a los jugadores para saludar a Pedro'
-  if(item.friend)return 'Acércate a '+item.name+' para saludar'
+  if(item.district && item.roomId)return item.description+' · Acércate a la puerta para entrar'
+  if(item.district && item.description)return item.name+' · '+item.description
   if(item.dock!=null)return 'F para coger el patinete junto al soporte'
   if(item.id===70)return 'Cruza el pórtico para llegar a la pista azul'
   if(item.id===73)return 'F para subir · L3 a Torrecárdenas y L11 a la Rambla'

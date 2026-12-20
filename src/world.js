@@ -1,4 +1,15 @@
 import { azanaStreet } from './azana.js'
+import { museum } from './museo.js'
+import { cervantes } from './cervantes.js'
+import { delfin } from './delfin.js'
+import { lookout } from './san-telmo.js'
+import { ascent } from './subida.js'
+import { meson } from './meson.js'
+import { fishMarket, quemadero } from './puestos.js'
+import { observatory } from './sismologica.js'
+import { santaIsabel } from './santa-isabel.js'
+import { sanIgnacio } from './san-ignacio.js'
+import { araceli } from './araceli.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
 import { stopEntrances } from './arrivals.js'
 import { addBays, addTaxiRanks, ParkedCars } from './parking.js'
@@ -6,6 +17,9 @@ import { Fairground } from './feria.js'
 import { drawWasher } from './tunnel.js'
 import { drawGates } from './parking-gates.js'
 import { drawDucks } from './andarax.js'
+import { drawBay } from './bahia.js'
+import { placeFlocks } from './bandadas.js'
+import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
 import { along, clamp, len2, offset, pose, TAU } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
@@ -15,6 +29,7 @@ import { landscape, roadMesh, terrainMesh } from './ground.js'
 import { linkPortals } from './portales.js'
 import { drawBuilding } from './buildings.js'
 import { drawProp } from './props.js'
+import { seatNeighbours } from './bancos.js'
 import { clearEntrances } from './plots.js'
 import { addLandmarks } from './landmarks.js'
 import { Horizon } from './horizon.js'
@@ -38,10 +53,11 @@ export class World {
     this.reflectionTiles=new Map()
     this.frame=0
     this.bytes=0
-    this.background=landscape(city.land).map(m=>({mesh:renderer.upload(m)}))
+    this.background=landscape(city.land,!!renderer.gl).map(m=>({mesh:renderer.upload(m)}))
     this.landmarks=[]
     this.resident=0
     this.hands=[]
+    this.movingParts=[]
     yield [64,'Preparando Carrefour y los barrios…']
     yield* addLandmarks(this)
     this.fair=new Fairground(this)
@@ -52,7 +68,32 @@ export class World {
     city.restoreBuildings()
     yield [75,'Situando los portales y los comercios…']
     yield* linkPortals(city)
-    if(city.survey)azanaStreet(this)
+    lookout(this)
+    yield
+    if(city.survey){
+      yield* ascent(this)
+      azanaStreet(this)
+      yield
+      yield* cervantes(this)
+      yield
+      yield* meson(this)
+      yield
+      yield* delfin(this)
+      yield
+      museum(this)
+      yield
+      quemadero(this)
+      yield
+      fishMarket(this)
+      yield
+      yield* observatory(this)
+      yield
+      santaIsabel(this)
+      yield
+      yield* sanIgnacio(this)
+      yield
+      yield* araceli(this)
+    }
     yield
     addTaxiRanks(city)
     stopEntrances(city)
@@ -61,6 +102,8 @@ export class World {
     yield* addBays(city)
     yield
     addCycleParking(city)
+    yield* seatNeighbours(city)
+    yield* placeFlocks(city)
     yield [77,'Preparando el tráfico…']
     this.cars=new ParkedCars(renderer,city)
     this.horizon=new Horizon(city,renderer)
@@ -92,6 +135,11 @@ export class World {
       m.tube([0,-radius*.107,0],[0,radius*(minute?.851:.598),0],radius*.057,radius*.031,0x1d2324,M.metal,6)
       this.hands.push({mesh:this.renderer.upload(m),x:u,y,z:v,yaw,minute})
     }
+  }
+  // Pequeños mecanismos del paisaje con una o varias copias articuladas.
+  // La simulación proporciona el tiempo, cada cámara reconstruye las poses.
+  movingPart(mesh,x,z,range,...motions){
+    this.movingParts.push({mesh:this.renderer.upload(mesh),x,z,range,motions})
   }
   lamps(x,z){
     if(this.cachedLights && len2(x-this.cachedLights.x,z-this.cachedLights.z)<23)return this.cachedLights.lamps
@@ -188,13 +236,15 @@ export class World {
   }
   dispose() {
     for (const k of this.cache.keys()) this.evict(k)
-    for (const obj of this.background.concat(this.landmarks,this.hands)) if(obj.mesh)this.renderer.free(obj.mesh)
+    for (const obj of this.background.concat(this.landmarks,this.hands,this.movingParts)) if(obj.mesh)this.renderer.free(obj.mesh)
     this.fair.dispose()
     this.cars.dispose()
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
     if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
     if(this.boom)this.renderer.free(this.boom)
     if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
+    if(this.bay)for(const mesh of this.bay.models.values())this.renderer.free(mesh)
+    disposeBirds(this)
     if(this.wheel)for(const obj of [this.wheel.rim,...this.wheel.cars])this.renderer.free(obj.mesh)
     for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)
     this.reflectionTiles.clear()
@@ -244,7 +294,7 @@ export class World {
     if(camera.room){
       this.pending=0
       this.renderer.hall=camera.room
-      return camera.room.upload(this.renderer)
+      return camera.room.upload(this.renderer,camera.time)
     }
     const list=this.background.slice(), {eye,target,fov}=camera
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
@@ -340,6 +390,11 @@ export class World {
     if(this.washer)drawWasher(this,list,camera)
     if(this.boom)drawGates(this,list,camera)
     if(this.ducks)drawDucks(this.ducks,list,camera)
+    if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)
+    for(const part of this.movingParts)if(len2(part.x-eye[0],part.z-eye[2])<part.range){
+      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0),cast:true})
+    }
+    if(this.city.flocks)drawBirds(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)
     for(const h of this.hands)if(len2(h.x-eye[0],h.z-eye[2])<228){
       const theta=-(camera.hour??17+10/60)*TAU/(h.minute?1:12)

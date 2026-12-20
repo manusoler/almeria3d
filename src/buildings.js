@@ -9,6 +9,8 @@ import { historic, inPassage } from './city.js'
 import { elevationType, elevationUV, residentialDetails } from './balcones.js'
 import { drawFronts } from './tiendas.js'
 import { letters } from './lettering.js'
+import { lobby, mirador, smallHouses, streetSide, warehouse } from './fachadas.js'
+import { streetFinish } from './mobiliario.js'
 
 const plaster=[0xfffffa,0xfffcf5,0xfffffd,0xf4f1ed,0xeee9e5,0xffe6c6,0xffedd6,0xfff9f0,0xedd3b6,0xe2ddd3,0xffdfae]
 const pastels=[0xffd69a,0xfffbee,0xdbe4df,0xacf1ee,0x72b9dc,0xf7b997,0xe6c2a9,0xfff8ea,0xf0af6e]
@@ -37,6 +39,7 @@ function pitchedRoof(mesh,pts,b,y,trim){
 }
 
 export function drawBuilding(mesh,b,city,detail) {
+  if(b.modelled)return
   if(b.type==='greenhouse' && !b.passages && !b.minHeight)return greenhouse(mesh,b,city.land,detail)
   const rand=random(b.seed),{cx:x,cz:z}=b,height=b.height-(b.rise||0)
   const outer=b.outer||(area(b.points)>0?b.points.slice().reverse():b.points)
@@ -60,6 +63,7 @@ export function drawBuilding(mesh,b,city,detail) {
   const trim=pick(rand,[0xe6ded0,0xece9df,0xd2cabc,0xd3c2a5,0xebe6d9])
   const shift=Math.floor(rand()*7)
   const lively=old || z>1100 || (x<540 && z>0)
+  let finish
   for (const p of rings)for (let i=0;i<p.length;i++){
     const shopType=lively?pick(rand,[0,1,1,1,2,3,1,3]):pick(rand,[0,1,1,1,1,1,3,1,1])
     const a=p[i],f=p[(i+1)%p.length],length=distance(a,f)
@@ -183,6 +187,19 @@ export function drawBuilding(mesh,b,city,detail) {
       frontage(mesh,b,detail,length,pos,panel,ya,yb,top,i,b.party||isRegiones(x,z)||molinosLow(x,z))
       continue
     }
+    const seed=Math.abs(b.seed+43501*i)
+    if(!rows && !raised && p===outer && length>4.3 && Math.abs(ya-yb)<1.17){
+      const clear=top-Math.max(ya,yb)
+      if(industrial && clear>2.66 && streetSide(city,pos,length)){
+        warehouse(mesh,pos,length,ya,yb,top,seed,finish??=streetFinish(x,z),detail)
+        continue
+      }
+      if(facade===M.barrio && !b.rise && floors<=2 && length<35.5 && clear>2.56*floors &&
+          clear<4.67*floors && streetSide(city,pos,length)){
+        smallHouses(mesh,pos,length,ya,yb,top,floors,seed,finish??=streetFinish(x,z),detail)
+        continue
+      }
+    }
     const ground=!raised && (!!rows || shops && p===outer && hasWindows && top>Math.max(ya,yb)+(b.plinth?2.54:4.2))
     const y0=ground?Math.min(top,base+floorH+.21):bottomA
     const y1=ground?y0:bottomB
@@ -191,6 +208,8 @@ export function drawBuilding(mesh,b,city,detail) {
     const uv=elevationUV(mat,length,levels,shift)
     const w=uv[2]-uv[0]
     const bottom=ground?.82:.61
+    const street=detail && p===outer && ground && length>6 && streetSide(city,pos,length)
+    if(street)finish??=streetFinish(x,z)
     if(!ground || levels)mesh.quad(pos(0,y0,0),pos(length,y1,0),pos(length,top,0),pos(0,top,0),
       mat===M.plaster?trim:shade,mat,uv,n,[bottom,bottom,1,1])
     if (ground && !rows) {
@@ -202,6 +221,8 @@ export function drawBuilding(mesh,b,city,detail) {
         const base=u=>bottomA+(bottomB-bottomA)*u/length
         mesh.quad(pos(l,base(l),0),pos(r,base(r),0),pos(r,y1,0),pos(l,y0,0),
           shade,M.shops,uv,n,[.68,.68,.94,.94])
+        if(street && shop===1 && (seed+j)%3!==0 && Math.abs(ya-yb)<.74)
+          lobby(mesh,pos,l,r,base((l+r)*.5)+.277,y0,finish.paint,seed+j)
         if(detail && (shop===3 || shop===2 && b.seed%2===0)){
           const names=shop===3?['AZAHAR','LINO','MAR DE ALBORÁN','ÍNDALO','LAS CONCHAS','MODA SUR','MIRADOR']:
             ['LA ESPIGA','PAN Y DULCE','EL HORNO','LA TAHONA','MIGA']
@@ -235,7 +256,7 @@ export function drawBuilding(mesh,b,city,detail) {
     }
     if(p===outer && !industrial && hasWindows && length>3.1 && (ground || raised) &&
       !city.buildingAt?.((a[0]+f[0])*.5-dz*1.04,(a[1]+f[1])*.5+dx*1.04,.02,Math.min(height-.5,raised+4.41))){
-      residentialDetails(mesh,b,i,length,mat,uv,pos,top,y0,levels,detail)
+      residentialDetails(mesh,b,i,length,mat,uv,pos,top,y0,levels,detail,street?finish:null)
     }
     if (mat===M.levante || mat===M.centro || mat===M.vega) {
       for (let k=0;k<levels;k++) {
@@ -247,6 +268,11 @@ export function drawBuilding(mesh,b,city,detail) {
               const u=length*(j+.5)/count, span=Math.min(.99,length/count*.36)
               const l=u-span,r=u+span,f=.35
               const yb=y+.27
+              const band=(top-y0)/levels
+              if(street && count>=3 && seed%4!==2 && k<2 && j===1+seed%(count-2) && band>2.673){
+                mirador(mesh,pos,u,yb,span*1.117,band-.212,finish.paint,seed)
+                continue
+              }
               mesh.quad(pos(l,yb,0),pos(r,yb,0),pos(r,yb,f),pos(l,yb,f),trim)
               panel(l,r,yb-.08,yb+.048,f,trim)
               panel(l,r,yb+.69,yb+.729,f,0x303134,M.metal)

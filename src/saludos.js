@@ -71,7 +71,7 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const lift=.12+.072*run+.019*idle+(.426-.283*rise)*jump+.169*land+.225*brace
   const shoulder=[rig.shoulder*s,.428+.006*Math.sin(phase+.122)*gait+.009*run*swing,.004]
   const goal=p.hands?.[k]
-  const move=sit?null:goal||gesture(p,s)
+  const move=body.hands?.[k] || (sit?null:goal||gesture(p,s))
   const normal=pose(...shoulder,-.115*s*(1-run),pitch,s*lift)
   const fore=mul(normal,pose(0,-.29,0,-s*.134*run,bend))
   let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
@@ -82,7 +82,7 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
     // El bote está medido desde el suelo. Deshacer el giro del pecho
     // evita que la inclinación o la flexión de rodillas desvíe las manos.
     let dest=move.pos
-    if(goal){
+    if(goal || move.absolute){
       const v=diff(dest,[chest[12],chest[13],chest[14]])
       dest=[0,4,8].map(i=>chest[i]*v[0]+chest[i+1]*v[1]+chest[i+2]*v[2])
     }
@@ -102,6 +102,7 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   draw(rig.hands[shape][k],mul(torso,wrist))
   if(detail && s<0 && rig.hands.wrist){
     const wristOffset=rig.look.long?-.251:-.248
-    draw(rig.hands.wrist,mul(torso,mul(lower,pose(0,wristOffset,0,move?.watch?1.641:.57))))
+    const dial=move?.watch?mix(.57,sign===0?Math.PI:1.641,move.weight):.57
+    draw(rig.hands.wrist,mul(torso,mul(lower,pose(0,wristOffset,0,dial))))
   }
 }

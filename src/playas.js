@@ -38,12 +38,12 @@ function chair(m,c,id){
   if(id)seated(m,0,.317,0,id)
 }
 
-function summer(zone){
+export function summer(zone,access=accesses,frontAt=promenadeV){
   const {m,p,land,ground,start,end,prop,rect,clear,rng}=zone
   for(let u=start+3;u<end;u+=6.38+rng()*6.01){
     // Leave the boardwalks and rescue access routes completely open.
-    if(rng()<.152 || accesses.some(x=>Math.abs(u-x)<3.732))continue
-    const front=promenadeV(u)
+    if(rng()<.152 || access.some(x=>Math.abs(u-x)<3.732))continue
+    const front=frontAt(u)
     let d=15
     while(d<124 && !land.water(...p(u,front+d)))d+=1.17
     if(d<26||d>119)continue

@@ -3,8 +3,10 @@ import { M, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh } from './architecture.js'
-import { pose, TAU, random, offset } from './math.js'
+import { pose, TAU, random, offset, inside } from './math.js'
+import { pathLevel } from './cycleways.js'
 import { letters } from './lettering.js'
+import { flag } from './brisa.js'
 
 const ivory=0xffeed3,stone=0xe6c39c,warm=0xefd5b2,slate=0x3c545a,black=0x273337
 const facades=(m,span,depth,h,bays)=>{
@@ -50,6 +52,8 @@ function butterflies(world) {
   if(!site)return
   const [x,z,s=1,yaw=0]=site,m=new LandmarkMesh(),y=city.land.base(x,z)-.23
   if(!local)entrance(city,2,[8,-223,0],site)
+  if(city.survey)Object.assign(city.entrances.get(2),{access:[6.72,-190.16],
+    face:offset([x,z],-6.99*s,8.05*s,yaw),pitch:-.191})
   const [a,b]=offset([x,z],0,-2.5,yaw)
   city.solid(...offset([x,z],0,-2.5*s,yaw),23.64*s,20.87*s,yaw,18*s)
   city.prop('wall',...offset([x,z],-6.99*s,8.05*s,yaw),0,4.35*s,25*s)
@@ -60,11 +64,22 @@ function butterflies(world) {
       [22.9,19.65,h+.54,.801,warm]])m.box(0,y0,0,w,thick,d,c,M.plaster)
     m.at(pose(-6.99,0,10.55),()=>{
       // A circular corner bay with two open lantern tiers above the eaves.
-      m.post(0,-.8,0,h+.89,4.26,0xf2d6ad,M.plaster,32)
+      // Doce paños planos. La apotema del núcleo debe quedar detrás de
+      // los huecos incluso en el centro de cada balcón.
+      m.at(pose(0,0,0,Math.PI/12),()=>m.post(0,-.8,0,h+.89,4.278,0xf2d6ad,M.plaster,12))
       for(let j=0;j<12;j++){
         m.at(pose(0,0,0,j*TAU/12),()=>{
           m.quad([-1.12,-.32,4.18],[1.12,-.32,4.18],[1.12,h,4.18],[-1.12,h,4.18],ivory,M.purchena,[0,.004,.25,.996])
           m.post(-1.098,-.22,4.21,h+.37,.11,ivory,M.plaster,5,.086)
+          for(let k=0;k<4;k++){
+            const y=k*h/4
+            m.box(0,y+3.871,4.217,1.88,.117,.235,ivory,M.plaster)
+            for(const s of [-1,1])m.box(.865*s,y+1.93,4.214,.073,3.719,.113,stone,M.plaster)
+            if(k){
+              m.box(0,y+.142,4.241,1.94,.127,.218,warm,M.plaster)
+              m.box(0,y+3.985,4.244,.263,.375,.327,ivory,M.plaster)
+            }
+          }
         })
       }
       for(let f=1;f<=4;f++){
@@ -92,9 +107,12 @@ function butterflies(world) {
           if(!i){
             for(const s of [-1,1]){
               const q=(u,v)=>[u*s,1.93+v,r-.016]
-              m.tri(q(0,0),q(.35,.422),q(.472,.117),0xd79347,M.metal)
-              m.tri(q(0,0),q(.33,-.28),q(.4,.055),0x6ab2c0,M.metal)
+              m.tri(q(0,0),q(.303,.488),q(.552,.353),0xd79347,M.metal)
+              m.tri(q(0,0),q(.552,.353),q(.416,.052),0xf3bd59,M.metal)
+              m.tri(q(0,0),q(.275,-.309),q(.4,.055),0x6ab2c0,M.metal)
+              m.tube(q(0,.154),q(.157,.426),.021,.009,black,M.metal,4,false)
             }
+            m.post(0,1.714,r,.546,.064,black,M.metal,6)
           }
         })
       }
@@ -194,10 +212,8 @@ function townHall(world){
         m.tube([i*3.4,6.84,5.41],[i*3.4,10.63,5.41],.07,.06,stone,M.metal,6)
         const u=i*3.68
         m.tube([u,6.3,5.76],[u,10,7.77],.044,.03,black,M.metal,6)
-        for(let j=0;j<3;j++){
-          const color=[[0x176545,0xf4efe7,0x176545],[0xb32e28,0xffc635,0xb32e28],[0x233885,0x233885,0x233885]][i+1][j]
-          m.quad([u,9.9-j*.472,7.71],[u+2.46,9.81-j*.472,8.06],[u+2.46,9.34-j*.472,8.06],[u,9.43-j*.472,7.71],color,M.cloth)
-        }
+        const colors=[[0x176545,0xf4efe7,0x176545],[0xb32e28,0xffc635,0xb32e28],[0x233885]]
+        flag(m,u,9.9,7.716,2.46,1.416,colors[i+1],{stripe:i===0?.25:1/3,slope:2.01/3.7})
       }
       m.box(0,11.86,5.444,11.18,1.126,.04,0xeed4b5,M.plaster)
       letters(m,'AYUNTAMIENTO',[0,11.84,5.493],[1,0],9.15,.88,0x453222)
@@ -326,6 +342,12 @@ export function heritage(world) {
 function laConstitucion(city,m){
   const ring=[[-330.18,-50.32],[-281.94,-68.86],[-257.37,-37.49],[-318.92,10.06]]
   const centre=[-299,-35],r=random(3118)
+  const marble=-.073
+  city.addStep(-294,-29,74,81,0,0,(u,v)=>{
+    const x=u-294,z=v-29
+    if(!inside(x,z,ring))return null
+    return city.land.base(x,z)+Math.max(marble,pathLevel(city.net,x,z)??marble)
+  })
   const inset=(i,t)=>[ring[i][0]+(centre[0]-ring[i][0])*t,ring[i][1]+(centre[1]-ring[i][1])*t]
   for(let i=0;i<4;i++){
     const j=(i+1)%4
@@ -341,7 +363,7 @@ function laConstitucion(city,m){
       const rect=(l,r,h,col,mat)=>{
         m.quad(p(k/n,r,h),p((k+1)/n,r,h),p((k+1)/n,l,h),p(k/n,l,h),col,mat,[0,0,1.3,1],[0,1,0])
       }
-      for(let j=0;j<12;j++)rect(j/12,(j+1)/12,-.073,tint(0xf0e4d3,.962+.038*r()),M.marble)
+      for(let j=0;j<12;j++)rect(j/12,(j+1)/12,marble,tint(0xf0e4d3,.962+.038*r()),M.marble)
       for(const q of [.058,.078,.28,.291,.84])rect(q,q+.005,-.054,0xb17e65,M.tile)
     }
     const count=[5,4,7,5][i]

@@ -1,0 +1,186 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { benchPosture } from '../src/bancos.js'
+import { pigeon, startle } from '../src/bandadas.js'
+import { breeze, flag, linen } from '../src/brisa.js'
+import { restPose, restStep } from '../src/descanso.js'
+import { cue, cycle, musicBox } from '../src/escenario.js'
+import { groupBounds } from '../src/frustum.js'
+import { locomotion, posture } from '../src/marcha.js'
+import { Grid, offset, point } from '../src/math.js'
+import { M, Mesh } from '../src/mesh.js'
+import { cafeTable, seatHeight } from '../src/mobiliario.js'
+import { benchActor, sitPosture } from '../src/sentarse.js'
+
+const close=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
+
+test('La taza sale del plato, gira cerca de la boca y vuelve a apoyarse sin desplazar a quien bebe',()=>{
+  const seat={side:0,feet:[0,0],cafe:true,delay:0}
+  const at=t=>benchPosture(posture({},t,null,1),seat,t)
+  const floor=cafeTable.surface+cafeTable.plate
+  for(const t of [0,2.52,6.65,11.53]){
+    const {cup}=at(t)
+    close(cup[12],cafeTable.x)
+    close(cup[13],floor)
+    close(cup[14],cafeTable.z-cafeTable.chair)
+    close(cup[5],1)
+  }
+  const high=at(4.69)
+  assert.ok(high.cup[13]>floor+.24 && high.cup[5]<.88)
+  assert.deepEqual(high,at(4.69))
+  let prev=at(2.5).cup
+  for(let i=1;i<=480;i++){
+    const {hands,cup}=at(2.5+i/120)
+    assert.ok(cup[13]>=floor-.00001)
+    const grip=point(cup,[.151,.06,.073])
+    grip.forEach((v,j)=>close(v,hands[1].pos[j]))
+    for(let j=12;j<15;j++)assert.ok(Math.abs(prev[j]-cup[j])<.009)
+    prev=cup
+  }
+})
+
+test('El telón y los dieciséis compases completan juntos el ciclo del escenario',()=>{
+  close(cue(0).open,1)
+  close(cue(26).open,0)
+  assert.ok(cue(22).open>cue(23).open && cue(30).open>cue(29).open)
+  const hits=pulse=>{
+    const notes=[]
+    musicBox({hit:(...args)=>notes.push(args)},pulse)
+    return notes
+  }
+  assert.ok(hits(0).length>=2)
+  assert.equal(hits(78).length,0)
+  for(let i=0;i<cycle*3;i++){
+    close(cue(i/3).open,cue(cycle+i/3).open)
+    assert.deepEqual(hits(i),hits(i+cycle*3))
+    for(const note of hits(i))assert.ok(note.slice(0,3).every(n=>Number.isFinite(n) && n>0))
+  }
+})
+
+test('El descanso depende del esfuerzo y de la luz, se funde con la marcha y no cambia al dibujar otra cámara',()=>{
+  function step(hz,sunny){
+    const p={x:0,y:0,z:0},m=locomotion(p)
+    m.run=1
+    for(let i=0;i<hz*4;i++)restStep(p,1/hz,false,sunny)
+    m.run=0
+    const frames=[]
+    for(let i=1;i<=hz*15;i++){
+      restStep(p,1/hz,true,sunny)
+      if([1,5,13,15].includes(i/hz)){
+        const before=structuredClone(p)
+        const rest=restPose(p)
+        assert.deepEqual(restPose(p),rest)
+        assert.deepEqual(p,before)
+        frames.push(rest)
+      }
+    }
+    p.gesture=.8
+    assert.equal(restPose(p),undefined)
+    p.gesture=0
+    for(let i=0;i<hz;i++)restStep(p,1/hz,false,sunny)
+    assert.equal(restPose(p),undefined)
+    return frames
+  }
+  const [recover,shade,check,normal]=step(30,true)
+  assert.ok(recover.lean<-.1 && recover.hands[0].weight>.7)
+  assert.equal(shade.hands[1].shape,'open')
+  assert.equal(check.hands[0].watch,true)
+  assert.equal(normal.hands.length,0)
+  assert.equal(step(30,false)[1].hands.length,0)
+  const other=step(120,true)
+  for(const [i,f] of [recover,shade,check,normal].entries()){
+    for(const k of ['lean','tilt','twist','glance','nod'])close(f[k],other[i][k])
+  }
+})
+
+test('El libro gira la hoja alrededor del lomo, la mano la acompaña y los pies no resbalan',()=>{
+  const pose=t=>{
+    const seat={feet:[.035,-.028],reader:true,delay:0,side:0}
+    const body=posture({},t,null,1)
+    const rest=benchPosture(body,seat,t)
+    close(body.height,seatHeight+.114)
+    for(const [i,f] of body.feet.entries()){
+      close(f.y-.087,seat.feet[i])
+      close(f.z,-.414)
+      close(f.hip[1],body.height)
+    }
+    return rest
+  }
+  const a=pose(8),b=pose(8.43),c=pose(8.98)
+  assert.ok(a.angle<b.angle && b.angle<c.angle)
+  for(const {angle,book,hands} of [a,b,c]){
+    const q=point(book,[.12*Math.cos(angle),.12*Math.sin(angle)+.016,.046])
+    for(let i=0;i<3;i++)close(hands[1].pos[i],q[i])
+  }
+  assert.deepEqual(pose(8.43),b)
+})
+
+test('Al sentarse en pendiente hay siempre un apoyo y la pelvis se mantiene dentro del alcance de cada pierna',()=>{
+  const bench={seat:{x:14,y:4,z:6,yaw:.726},elapsed:5,gap:.86,feet:[-.034,.019],startFeet:[.105,.111]}
+  const p={y:4.108,yaw:bench.seat.yaw,bench}
+  let previous
+  for(let i=1;i<=150;i++){
+    bench.t=i/120
+    const actor=benchActor(p),body=posture(actor,1)
+    sitPosture(body,actor,1)
+    const contacts=body.feet.map(f=>{
+      assert.ok(Math.hypot(f.x-f.hip[0],f.y-f.hip[1],f.z-f.hip[2])<=.893001)
+      if(f.clearance<.000001)return offset([actor.x,actor.z],f.x,f.z,actor.yaw)
+    })
+    assert.ok(contacts.some(Boolean))
+    for(let j=0;j<2;j++)if(contacts[j] && previous?.[j]){
+      close(contacts[j][0],previous[j][0])
+      close(contacts[j][1],previous[j][1])
+    }
+    previous=contacts
+  }
+  assert.ok(previous.every(Boolean))
+})
+
+test('Las costuras de la ropa y los mástiles quedan fijos, y las cajas de recorte contienen la tela al viento',()=>{
+  for(const [material,build,free,span] of [
+    [M.pennant,m=>flag(m,0,3,0,2.4,1,[1,2,3]),5,2.4],
+    [M.pennant,m=>flag(m,0,3,0,1.71,.9,[1],{pointed:true}),5,1.71],
+    [M.linen,m=>linen(m,[1,2,3],[2,2.06,4],.94,1),6,.94]
+  ]){
+    const m=new Mesh()
+    build(m)
+    const boxes=groupBounds(m)
+    let pinned=0,tips=0
+    for(let i=0;i<m.n;i++){
+      const n=i*7
+      assert.equal(m.bytes[4*n+15],material)
+      const [x,y,z]=m.floats.subarray(n,n+3),d=m.floats[n+free]
+      const a=breeze(x,y,z,1.28,d),b=breeze(x,y,z,2.4,d)
+      assert.ok(Math.abs(a)<=boxes[6] && Math.abs(b)<=boxes[6])
+      if(!d){close(a,0);close(b,0);pinned++}
+      if(Math.abs(d-span)<.001 && Math.abs(a-b)>.005)tips++
+    }
+    assert.ok(pinned && tips)
+    assert.ok(m.indices.subarray(0,m.count).every(index=>index<m.n))
+  }
+})
+
+test('Una bandada remonta sin saltos al volver al final del aterrizaje y deja intacta la otra partida',()=>{
+  const g={x:2,z:5,y:1,period:4.4}
+  const b={...g,seed:.3,height:3.85,side:-1,yaw:.17,rest:-1,delay:.013,radius:4.2}
+  const flocks=new Grid(48)
+  flocks.insert(g,{x0:g.x,z0:g.z,x1:g.x,z1:g.z},9)
+  const sim={city:{flocks},flights:new Map(),player:{x:g.x,y:g.y,z:g.z}}
+  startle(sim,2)
+  const flight=sim.flights.get(g)
+  const state=pigeon(b,g,flight,2)
+  assert.equal(state.lift,0)
+  const air=pigeon(b,g,flight,3.8)
+  assert.ok(air.y>4.5 && air.open===1)
+  assert.deepEqual(air,pigeon(b,g,flight,3.8))
+  const t=flight.end-.081
+  const down=pigeon(b,g,flight,t)
+  startle(sim,t)
+  const up=pigeon(b,g,flight,t)
+  for(const k of ['x','y','z','yaw','open','bank','pitch','lift'])close(down[k],up[k])
+  assert.ok(pigeon(b,g,flight,t+1).y>4)
+  const end=pigeon(b,g,flight,flight.end+.15)
+  for(const k of ['x','y','z','yaw','open','lift'])close(state[k],end[k])
+  assert.equal(pigeon(b,g,null,t+1).y,g.y)
+})

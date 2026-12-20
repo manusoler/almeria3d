@@ -1,5 +1,6 @@
 import { M, tint, UP } from './mesh.js'
 import { clamp, pick, random, TAU } from './math.js'
+import { linen } from './brisa.js'
 
 // Cues from the popular architecture of Pescadería and La Chanca. Split
 // long frontages into low, separately painted houses sharing party walls.
@@ -119,8 +120,9 @@ export function frontage(m,b,detail,length,pos,panel,ya,yb,top,face,regiones=fal
       const a=pos(u+.48,cap-.446,.415),b=pos(v-.48,cap-.465,.415)
       m.tube(a,b,.012,.013,iron,M.metal,4,false)
       for(let j=0;j<5;j++){
-        const left=u+.72+j*(w-1.42)/5,d=cap-.46,t=.47+.61*r()
-        panel(left,left+.62,d-t,d,.422,pick(r,[0xf1eddb,white,0xffc149,0x3c5177,0xeacebd]),M.cloth)
+        const left=u+.72+j*(w-1.42)/5,t=.47+.61*r()
+        const hook=x=>pos(x,cap-.446-.019*(x-u-.48)/(w-.96),.415)
+        linen(m,hook(left),hook(left+.62),t,pick(r,[0xf1eddb,white,0xffc149,0x3c5177,0xeacebd]))
       }
     }
   }

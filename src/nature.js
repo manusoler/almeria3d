@@ -42,7 +42,7 @@ export function scrub(city,x0,z0,size,lod,m){
   for(let i=0;i<n;i++){
     const x=x0+rng()*size,z=z0+rng()*size,t=land.type(x,z)
     if(t!==SURFACE.rock && (t!==SURFACE.town || fort && land.base(x,z)<23))continue
-    if(city.net.surface(x,z,3.8) || city.buildingAt(x,z,1.9) || city.objectAt(x,z,.55))continue
+    if(city.stepAt(x,z)!=null || city.net.surface(x,z,3.8) || city.buildingAt(x,z,1.9) || city.objectAt(x,z,.55))continue
     const patch=Math.sin(x*.042-z*.037)+Math.sin(z*.036+x*.094)+Math.cos(x*.033-z*.055)
     if(patch>.96 && i>18)continue
     const y=land.height(x,z)-.135

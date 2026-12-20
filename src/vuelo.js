@@ -224,6 +224,8 @@ export class AirPanel{
       if(input.turn||input.tilt)this.update()
     }
     const view=air.viewpoint(aspect,dt)
+    view.time=this.sim.time
+    view.flights=this.sim.flights
     if(performance.now()>this.until)el('Message').hidden=true
     const direction=(Math.round(air.yaw*4/Math.PI)%8+8)%8
     write(el('Cardinal'),compass[direction])
@@ -241,7 +243,7 @@ export class AirPanel{
       this.remote.quality=this.sim.traffic.quality
       this.remote.reset(this.street)
       // Congela la jugada en el instante en que se abrió el mapa, sin
-      // trasladar al protagonista ni cambiar sus encuentros o colisiones.
+      // trasladar al protagonista ni cambiar las colisiones.
       this.sports??=new Sports(this.sim)
       this.sports.update(this.sim,this.street)
     }

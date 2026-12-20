@@ -182,17 +182,17 @@ export class Sound {
       case 'arrived':
         if(this.ctx && this.enabled && !this.paused)this.voice.arrive(this)
         this.hit(698,.18,.39);this.hit(880,.173,.45,false,'sine',1,.15);this.hit(1046,.15,.46,false,'sine',1,.31);break
-      case 'meet':
-        this.hit(525,.142,.49,false,'sine',1)
-        this.hit(660,.116,.42,false,'sine',1,.097)
-        this.hit(787,.097,.526,false,'sine',1,.193)
-        break
       case 'discover':this.hit(622,.079,.52);this.hit(831,.088,.67,false,'sine',1,.125);break
     }
   }
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
     this.voice.update(this,sim)
+    if(sim.room?.score){
+      const pulse=Math.floor(sim.time*3)
+      if(this.pulse!==pulse)sim.room.score(this,pulse)
+      this.pulse=pulse
+    }else this.pulse=null
     const ball=sim.sports?.balls[0]
     if(ball && !sim.room){
       const height=ball.y-ball.floor-ball.radius

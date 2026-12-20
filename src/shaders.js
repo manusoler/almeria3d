@@ -14,6 +14,7 @@ flat out int kind;
 void main(){
   kind=int(normalMaterial.w);
   vec4 p=uModel*vec4(position,1.);
+  vNormal=mat3(uModel)*(normalMaterial.xyz/127.);
   if(kind==8 || kind==9){
     float amp=kind==8?uv.x:(1.-uv.y);
     p.xz+=vec2(.068,.034)*amp*amp*sin(uTime.x*1.72+p.z*.96+p.x*.39);
@@ -25,9 +26,14 @@ void main(){
   } else if(kind==55) {
     p.y+=.086*sin(p.x*3.+uTime.x*5.+p.z*6.4);
     p.xz+=vec2(.032,.026)*cos(8.*uTime.x+p.y*5.7+p.z*.39);
+  } else if(kind==122 || kind==123){
+    float s=kind==122?uv.x:uv.y;
+    float a=uTime.x*4.32+p.x*.245+p.z*.168+p.y*.43-s*4.67;
+    float wave=s*(.112*sin(a)+.028*sin(a*1.7+.3*uTime.x));
+    p.xyz+=normalize(vNormal)*wave;
+    p.y+=.157*wave;
   }
   vPos=p.xyz;
-  vNormal=mat3(uModel)*(normalMaterial.xyz/127.);
   vUV=uv;
   vColor=color.rgb;
   vAccent=1.-color.a;
@@ -433,8 +439,18 @@ void main() {
     alb*=mix(vec3(.71,.64,.59),vec3(1.,1.43,1.08),blink);
   } else if(kind==79){
     float angle=1.-abs(dot(n,V));
-    alpha=.39+.46*angle*angle;
-    reflectivity=.69;gloss=.7;power=113.;
+    if(uRoom==1002){
+      // Bajo la pasarela se refleja la geometría real de las bóvedas.
+      vec2 p=vUV*vec2(4.41,12.);
+      float ripple=noise(p+uTime.x*.54)+noise(p*1.6-uTime.x*.793);
+      float line=pow(max(0.,1.-abs(ripple-1.11)),14.);
+      alb=mix(vec3(.023,.132,.136),vec3(.18,.58,.5),line);
+      alpha=.48+.126*ripple-.18*angle;
+      reflectivity=.11;gloss=.55;power=92.;emissive=.33+.22*line;
+    }else{
+      alpha=.39+.46*angle*angle;
+      reflectivity=.69;gloss=.7;power=113.;
+    }
   } else if(kind==57){
     alb*=texture(uTexture,vec3(vUV,19.)).rgb;
     emissive=.14+.72*night;reflectivity=.27-.17*night;gloss=.66;power=87.;
@@ -669,7 +685,11 @@ void main() {
     alb*=1.+weave*(kind==118?.043:.079)*(1.-smoothstep(.29,1.4,length(fwidth(uv))));
     gloss=kind==118?.21:.041;
     power=kind==118?34.:17.;
-  } else if(kind==20 || kind==21) {
+  } else if(kind==20 || kind==21 || kind==122 || kind==123) {
+    if(kind==122 || kind==123){
+      vec3 fold=normalize(cross(dFdx(vPos),dFdy(vPos)));
+      n=normalize(n+(dot(fold,V)<0.?-fold:fold)*1.6);
+    }
     alb*=.88+.29*texture(uTexture,vec3(vUV*2.,0)).r;
     gloss=.018;
   } else if(kind==23 || kind==83 || kind==84) {
@@ -873,7 +893,40 @@ void main() {
       float ao=.82+.18*border;
       if(abs(n.y)<.2)ao*=.79+.21*smoothstep(-.1,1.4,y);
       illumination*=ao;
-      if(uRoom==30){
+      if(uRoom==1002){
+        float ht=y<-.24?-y-.484:y;
+        vec2 bay=mod(uv+vec2(0.,2.53),vec2(5.2,5.06))-vec2(2.6,2.53);
+        float cone=1.-smoothstep(.15,max(.31,3.126-ht*.44),length(bay));
+        float arch=1.-smoothstep(.12,1.377,2.53-abs(bay.y));
+        float pools=smoothstep(1.46,4.23,abs(uv.x))*(1.-smoothstep(8.61,12.7,abs(uv.y)));
+        float water=noise(uv*1.81+uTime.x*.34+ht*1.23)+noise(uv*4.9-uTime.x*.61);
+        float wave=pow(max(0.,1.-abs(water-1.04)),7.)*pools;
+        illumination+=vec3(.284,.421,.489)*cone*(.57+.4*hemi);
+        illumination+=vec3(.491,.26,.094)*arch*(.35+.65*(1.-hemi));
+        illumination+=vec3(.074,.312,.27)*(.36*pools+.73*wave);
+        if(y<-.26)illumination*=vec3(.64,.83,.814);
+      }else if(uRoom==1003){
+        float stage=1.-smoothstep(-9.,-5.8,uv.y);
+        float tier=.5+.5*cos((y-.59)*1.8265074);
+        float rim=length(vec2(uv.x,max(0.,uv.y-4.2)));
+        float balcony=exp(-abs(rim-7.65)*1.013)*tier;
+        float rosette=exp(-length(uv-vec2(0.,1.4))*.133)*smoothstep(4.,14.,y);
+        float beam=1.-smoothstep(4.,8.,length(vec2(uv.x,(y-4.7)*.683)));
+        float follow=2.894*sin(.392699082*uTime.x+.294);
+        float spot=1.-smoothstep(.715,2.77,length(vec2(uv.x-follow,y-4.01)));
+        float foot=pow(.5+.5*cos(uv.x*6.72),4.)*exp(-abs(y-1.11)*.747);
+        illumination+=vec3(.817,.54,.239)*(balcony*.719+.53*rosette);
+        illumination+=vec3(.716,.558,.423)*stage*(.372+.92*beam+.62*foot);
+        illumination+=vec3(.223,.278,.33)*spot*stage;
+      }else if(uRoom==1001){
+        // Lucernario del museo y luminarias bajo las dos pasarelas.
+        float atrium=(1.-smoothstep(5.81,7.37,abs(uv.x)))*(1.-smoothstep(9.9,11.8,abs(uv.y)));
+        float edgeLight=exp(-abs(min(edge.x,edge.y)-1.76)*.92);
+        float beam=.5+.5*cos(uv.y*2.184);
+        illumination*=.78+.18*atrium+.04*beam;
+        illumination+=vec3(.27,.30,.34)*atrium*(.23+.6*hemi)*(.32+.68*light);
+        illumination+=vec3(.39,.26,.16)*edgeLight*(.32+.68*beam);
+      }else if(uRoom==30){
         float band=.5+.5*cos(uv.x*1.57079633);
         illumination+=vec3(.194,.204,.218)*(.22+.78*band)*(.76+.24*cos(uv.y*1.1219974));
         if(kind==68){
@@ -999,6 +1052,7 @@ void main() {
     if(distance(vPos.xz,uEye.xz)<uNearTiles.z || distance(vPos.xz,uNearTiles.xy)<uNearTiles.w)discard;
     fog=mix(fog,1.,smoothstep(uFar*.72,uFar,dist));
   } else fog=mix(fog,.61,smoothstep(uFar*.86,uFar*1.11,dist)*.21);
+  fog*=1.-uTime.w*(1.-smoothstep(.72,.99,fog));
   color=mix(color,haze,clamp(fog,0.,1.));
   frag=vec4(color,alpha);
 }`

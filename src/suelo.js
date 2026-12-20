@@ -1,5 +1,24 @@
 import { M, UP } from './mesh.js'
-import { along, distance, mix } from './math.js'
+import { along, distance, len2, mix, offset } from './math.js'
+import { pathLevel } from './cycleways.js'
+
+// Suelo pisable que comparten peatones, bancos y aves fuera de los interiores.
+export function walkLevel(city,x,z){
+  if(city.map.source==='local' && Math.abs(x+299)<36 && z>=135 && z<=171)return city.land.base(x,z)-.024
+  const stair=city.stepAt(x,z)
+  if(stair!=null)return stair
+  const hall=city.hallAt(x,z)
+  if(hall && hall.floor!=null)return hall.y+hall.floor
+  const track=city.track
+  if(track && Math.abs(x-track.x)<120 && Math.abs(z-track.z)<120){
+    const [u,v]=offset([0,0],x-track.x,z-track.z,-track.yaw)
+    if(len2(u,Math.max(0,Math.abs(v)-42.195))<48.5)return track.y+.018
+  }
+  if(x<-1850 && z>195 && !city.net.surface(x,z,0))return city.land.triangleHeight(x,z)-.103
+  const h=pathLevel(city.net,x,z)
+  if(h!=null)return city.land.base(x,z)+h
+  return city.land.height(x,z)-.1
+}
 
 // Fill the actual outline of a paved or planted area, including islands.
 // Work in a site's local coordinates. Intersect each slab with the edges,

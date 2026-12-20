@@ -1,6 +1,7 @@
 import { M, tint } from './mesh.js'
 import { pose, random } from './math.js'
-import { compressor, coolingShade, panel } from './viviendas.js'
+import { compressor, coolingShade, diamondRail, panel } from './viviendas.js'
+import { linen } from './brisa.js'
 
 const rails=[0x414442,0x3c3935,0xbfb8ab,0x475550,0x345054,0xc0beb7]
 const canvas=[0x407465,0xe9ded2,0xa0593b,0x376661,0xc0ad83,0x8e613b]
@@ -27,11 +28,11 @@ export function elevationType(b,r,old,newArea){
 
 export function elevationUV(mat,w,stories,seed){
   if(mat===M.barrio){
-    // The whitewashed house occupies the central half of the source
-    // image. One-storey cottages use the lower row with the doors.
+    // barrio.webp ocupa toda la capa. Las casas de una planta toman
+    // sólo la fila de abajo, incluyendo umbrales y zócalo de azulejos.
     const n=Math.max(1,Math.round(w/2.664))
     const u=n<5 && seed%2?(5-n)/5:0
-    return [u,stories===1?.494:.252,u+n/5,.747]
+    return [u,stories===1?.466:.003,u+n/5,.997]
   }
   const modules=mat===M.vega || mat===M.veranda?2:mat===M.lime?3:mat===M.zapillo?5:4
   const floors=mat===M.lime || mat===M.centro?3:4
@@ -41,7 +42,7 @@ export function elevationUV(mat,w,stories,seed){
   return [u,v,u+count/modules,v+stories/floors]
 }
 
-function planter(m,x,y,d,w,seed){
+export function planter(m,x,y,d,w,seed){
   m.box(x,y+.122,d,w,.221,.247,seed%2?0xa35b39:0xd9c8ac,M.plaster)
   m.box(x,y+.222,d,w+.036,.055,.284,0xbb7750,M.plaster)
   const c=seed%3===0?0xc34b6e:seed%2?0xc72d31:0xe8bcd1
@@ -61,7 +62,7 @@ function laundry(m,u,y,d,width,r){
   for(let i=0;i<n;i++){
     const x=u+width*((i+.5)/n-.5),w=.836*width/n,h=.378+.291*r()
     const c=colors[Math.floor(r()*colors.length)]
-    m.quad([x-w*.44,y-h,d+.087],[x+w*.48,y-h+.026,d+.092],[x+w*.5,y+.016,d],[x-w*.5,y+.015,d],c,M.cloth)
+    linen(m,[x-w*.5,y+.015,d],[x+w*.5,y+.016,d],h,c)
     panel(m,x,y-.02,d+.017,w,.042,tint(c,.835),M.cloth)
     for(const s of [-1,1])panel(m,x+s*w*.343,y-.018,d+.031,.021,.065,0xe2c383)
   }
@@ -89,7 +90,7 @@ function balcony(m,u,y,width,depth,paint,bar,seed,r){
 }
 
 const porcelain=0xf5efe4
-export function residentialDetails(m,b,edge,length,mat,uv,pos,high,bottom,levels,detail){
+export function residentialDetails(m,b,edge,length,mat,uv,pos,high,bottom,levels,detail,finish){
   if(!detail || length<3.12 || !levels || high-bottom<2.61)return
   const brick=mat===M.exposed,terrace=mat===M.veranda,sliding=mat===M.lime
   if(!brick && !terrace && !sliding && mat!==M.zapillo && mat!==M.levante && mat!==M.vega)return
@@ -99,7 +100,7 @@ export function residentialDetails(m,b,edge,length,mat,uv,pos,high,bottom,levels
   if(w<1.78 || h<2.073 || h>5.139)return
   const start=pos(0,bottom,0),end=pos(length,bottom,0)
   const yaw=Math.atan2(end[2]-start[2],end[0]-start[0])
-  const color=rails[seed%rails.length],paint=plaster[(seed>>>2)%4]
+  const color=finish && seed%3?finish.paint:rails[seed%rails.length],paint=plaster[(seed>>>2)%4]
   m.at(pose(...start,yaw),()=>{
     for(let i=0;i<levels;i++){
       const y=i*h
@@ -110,6 +111,18 @@ export function residentialDetails(m,b,edge,length,mat,uv,pos,high,bottom,levels
       for(let j=0;j<bays;j++){
         const u=(j+.5)*w,k=Math.floor(r()*152347)
         const broad=w*.932
+        if(finish?.family==='costa' && !brick && !sliding && (seed+j)%3===0 && i<6){
+          const span=Math.min(5.77,broad),d=1.124
+          m.box(u,y-.074,d*.5,span+.066,.173,d,porcelain,M.plaster)
+          diamondRail(m,u,y+.086,d,span,.941,color)
+          for(const s of [-1,1]){
+            const x=u+s*span*.5
+            m.quad([x,y,.013],[x,y,d],[x,y+.964,d],[x,y+.964,.013],porcelain,M.plaster)
+          }
+          if(k%3===0)coolingShade(m,u,y+h*.94,.058,span,color,d+.177)
+          else if(k%4===0)planter(m,u-w*.179,y+.021,d-.183,w*.23,k)
+          continue
+        }
         if(terrace){
           if(!i)m.box(u-w*.5,(high-bottom)*.5,.043,.144,high-bottom,.119,paint,M.plaster)
           if(k%7===1)coolingShade(m,u,y+h*.924,.053,broad,canvas[k%6],1.027)

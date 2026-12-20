@@ -50,7 +50,7 @@ function pediment(m,x,y,z,r,rise,c,t){
 
 // A party-wall chapel. Real openings under the bell and a shallow projecting
 // pediment keep the façade legible from across the square.
-function antonio({m,block,part,tree}){
+function chapel({m,block,part,tree}){
   const half=4.63,d=7.188
   block(0,0,half*2,d*2,8.094)
   m.box(0,3.535,0,half*2,7.99,d*2,lime,M.plaster)
@@ -115,7 +115,7 @@ export function historicMolinos(world){
   else precinct(world,[2242,-556,2.52],[23,19],[0,0,9.135,8.243],/escuela|molinos/i,null,escuela)
   if(world.city.survey)powderMagazine(world)
   else precinct(world,castillo,[48,48],[0,0,40.48,40.48],/castillo|polvor[ií]n|diezmo/i,59,diezmo,{distance:657})
-  precinct(world,fatima,[27,26],[0,0,9.26,14.376],/antonio|ermita|f[aá]tima/i,53,antonio,{distance:686,survey:[2208.125,-551.92,.936,-2.33],margin:6})
+  precinct(world,fatima,[27,26],[0,0,9.26,14.376],/san antonio|ermita|f[aá]tima/i,53,chapel,{distance:686,survey:[2208.125,-551.92,.936,-2.33],margin:6})
   if(world.city.survey){
     const p=world.city.entrances.get(53)
     Object.assign(p,{access:[2221.07,-564.17],face:[2210,-553.742],pitch:-.158,carAccess:[2199.27,-596.916],

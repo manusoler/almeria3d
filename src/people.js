@@ -5,6 +5,9 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose, TAU } from './math.js'
 import { posture } from './marcha.js'
+import { restPose } from './descanso.js'
+import { benchActor, sitPosture } from './sentarse.js'
+import { benchPosture, coffeeCup, drawBook } from './bancos.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
 import { buildLook, torso, thigh, shin as lowerLeg, sneaker, sleeve, forearm as lowerArm } from './ropa.js'
@@ -13,8 +16,7 @@ import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
 import { lightRig } from './peatones.js'
 
-// Top, trousers, complexion, hair, footwear, head. The four friends
-// have independent silhouettes and materials, reserved for encounters.
+// Top, trousers, complexion, hair, footwear, head.
 const outfits=[
   [0x303036,0x293d53,0xc99477,0x312726,0x49332b,0],
   [0x286171,0x2d303c,0xbd845e,0x31201b,0xeee7d7,1],
@@ -65,8 +67,7 @@ function buildRig(index,renderer) {
     lowerArm(m,look)
     m.ellipsoid(0,-.256,0,.026,.027,.031,skin,M.skin,12,6)
   })
-  // Only the player and named friends have unique outfits. Crowds can
-  // share an outfit in the same frame and use instanced rigid segments.
+  // Las prendas compartidas por una multitud usan segmentos rígidos instanciados.
   const limbs=look.detail && renderer.update?{
     trouser:flexible(renderer,m=>thigh(m,look,true),.451,.124),
     sleeve:flexible(renderer,m=>sleeve(m,look,true),.29,.096),
@@ -140,7 +141,7 @@ export class People {
     this.eye=camera.eye
     const ground=(x,z)=>sim.groundY(x,z)
     if(!sim.room && sim.sports)this.drawSports(items,sim.sports,camera,sim.time)
-    if(!sim.room)for(const a of sim.friends?.cast||[]){
+    if(!sim.room)for(const a of sim.neighbours?.cast||[]){
       const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
       if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null)
     }
@@ -153,7 +154,7 @@ export class People {
     else if(sim.scooter)this.drawScooter(items,sim.walker,sim.scooter,0,sim.time,camera.inside,camera.hideActor)
     else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
     else if((sim.transfer||sim.drive) && !camera.inside && !camera.hideActor)drawTransfer(items,sim,this.rigs[0],this.shadow)
-    else if(!sim.drive)this.draw(items,sim.walker,0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground)
+    else if(!sim.drive)this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground)
   }
   drawScooter(items,p,s,style,time,inside=false,hidden=false){
     this.scooters.draw(items,this.rigAt(p,style),this.shadow,p,s,style,time,inside,hidden)
@@ -164,17 +165,24 @@ export class People {
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
     const body=posture(p,time,ground,Number(seated))
     const {jump}=body
-    const [twist,lean,dip,tilt]=greetingPosture(p)
+    const rest=p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
+    const [twist,lean,dip,tilt]=rest?[rest.twist,rest.lean,rest.nod,rest.tilt]:greetingPosture(p)
+    if(rest){
+      body.look+=rest.glance
+      body.hands=rest.hands
+    }
     const chest=pose(body.sway,body.height,0,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     const torso=mul(root,chest)
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
     draw(rig.chest,torso)
+    if(rest?.book)drawBook(this,draw,torso,rest)
+    if(rest?.cup)draw(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
     if(rig.head.cap)draw(rig.head.cap,head)
-    draw(rig.head.animated(time,p.speech),head)
+    draw(rig.head.animated(time,rest?.speech??p.speech),head)
     if(!hidden && !seated){
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
       const model=scaled(pose(p.x,p.y-(p.jump||0),p.z,p.yaw,incline),p.size)

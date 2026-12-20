@@ -1,5 +1,6 @@
 import { addressEntry } from './map-fronts.js'
 import { galleryEntry } from './arrivals.js'
+import { districtEntry } from './rincones.js'
 import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
 import { Simulation, asDistance, deckAt } from './simulation.js'
@@ -12,7 +13,7 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { gameKey, gameKeyFor, snapshot, restorable } from './partida.js'
+import { cleanRoute, gameKey, gameKeyFor, snapshot, restorable } from './partida.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { Input } from './input.js'
@@ -29,10 +30,10 @@ import { portableGame } from './pack.js'
 import { tip } from './search.js'
 
 const options=new URLSearchParams(location.search)
-const entry=galleryEntry(options)
-// A link to a place, a friend or an address starts there and leaves the
+const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.get('vista'))
+// A link to a place or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
-const visiting=!!entry || ['amigo','pista','buscar','garaje','vuelo'].some(key=>options.has(key))
+const visiting=!!entry || ['buscar','garaje','vuelo'].some(key=>options.has(key))
 let resumed=false,resumedAt=-1e9,savedGame=''
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -55,6 +56,10 @@ if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
 if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
 if(!Array.isArray(prefs.found))prefs.found=[]
 const save=()=>saveSetting(settingsKey,prefs)
+if(Object.hasOwn(prefs,'met')){
+  delete prefs.met
+  save()
+}
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
 const pace=new FramePacer()
@@ -168,9 +173,6 @@ async function chooseCity(data) {
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
     sound.effect(name,value)
     input.rumble(name,value)
-    if(name==='meet'){
-      prefs.met=[...game.friends.met];save()
-    }
     if(name==='street')saveSetting(streetKey,[...game.visited])
     if(name==='tour'){
       prefs.tours=[...game.toursDone];save()
@@ -185,8 +187,6 @@ async function chooseCity(data) {
       }
     }
   }})
-  const friends=game.friends
-  if(Array.isArray(prefs.met))for(const id of prefs.met)if(friends.list.some(e=>e.friend===id))friends.met.add(id)
   game.parkTones=prefs.parkTones
   game.skipBudget=11
   game.hour=sim?.hour??prefs.hour
@@ -199,9 +199,13 @@ async function chooseCity(data) {
   game.car.color=prefs.color
   game.car.garage=prefs.garage
   game.fitCar()
+  const savedGames=[gameKeyFor(data),gameKey].map(key=>{
+    const previous=readSetting(key,null)
+    const current=cleanRoute(previous,game)
+    if(current!==previous)saveSetting(key,current)
+    return current
+  })
   if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted))game.resumeFrom(sim)
-  else if(friends.lookup(options.get('amigo')))game.visit(friends.lookup(options.get('amigo')),options.has('coche'))
-  else if(game.sports.lookup(options.get('pista')))game.visit(game.sports.lookup(options.get('pista')),options.has('coche'))
   else if(entry){
     game.visit(entry,options.has('coche'))
     if(game.drive && options.get('vista')==='Conductor'){
@@ -212,12 +216,12 @@ async function chooseCity(data) {
   }
   else if(options.has('buscar')){
     const query=options.get('buscar')
-    const dest=friends.lookup(query)||game.sports.lookup(query)||addressEntry(city,query,[game.player.x,game.player.z])
+    const dest=addressEntry(city,query,[game.player.x,game.player.z])
     if(dest)game.visit(dest,options.has('coche'))
   }
   else if(!sim && !visiting && !options.has('inicio')){
     // Continue where the last visit ended, on the same map.
-    const saved=restorable(readSetting(gameKeyFor(data),null),data,prefs.color)||restorable(readSetting(gameKey,null),data,prefs.color)
+    const saved=restorable(savedGames[0],data,prefs.color)||restorable(savedGames[1],data,prefs.color)
     if(saved){
       if(saved.deck){
         // Back on the Cable Inglés deck only if the point is still on it.
@@ -275,10 +279,8 @@ function show(name,place=null) {
   if(name==='pause') {
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
-    const friends=new Set(sim.friends.list.map(e=>e.friend).filter(Boolean))
     // Each row opens the map on the list that shows what is left to do.
     const rows=[['Lugares',sim.found.size,places.length,'places','pending'],['Vías con nombre',sim.visited.size,sim.city.net.streets.length,'new'],
-      ['Amigos saludados',[...friends].filter(id=>sim.friends.met.has(id)).length,friends.size,'places','friends'],
       ['Rutas completadas',sim.toursDone.size,tours.length,'tours']].filter(row=>row[2]>0)
     byId('progressBars').replaceChildren(...rows.map(([name,done,total,tab,order])=>{
       const row=document.createElement('button'),label=document.createElement('span'),count=document.createElement('b'),bar=document.createElement('i')
@@ -439,9 +441,9 @@ function action(name,direct=false){
       if(name==='hazards')sim.indicate(0)
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
-      if(name==='talk')sim.friends.greet(sim,true)
+      if(name==='talk')sim.neighbours.greet(sim,true)
       if(name==='horn'){
-        if(!sim.drive && !sim.scooter && sim.friends.greet(sim,true))break
+        if(!sim.drive && !sim.scooter && sim.neighbours.greet(sim,true))break
         if(sim.scooter)sim.traffic?.riders.bell(sim.player,sim.car)
         if(sim.drive||sim.scooter)sound.effect(sim.scooter?'bell':'horn')
         else if(sim.switchLine()){changed=true;hud.update(0,true)}
@@ -820,7 +822,7 @@ function draw(dt,budget,preview=null) {
   if(!preview || context.near)people.drawPlayer(items,sim,camera)
   else people.drawSports(items,context.sports,camera,sim.time)
   trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
-  if(!preview)hud.encounter(camera)
+  if(!preview)hud.encounter()
   renderer.render(items,camera,sim.car,sim.time,preview?camera.hour:sim.hour)
   dirty=false
   if(takingPhoto){

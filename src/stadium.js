@@ -6,6 +6,7 @@ import { bounds, len2, mix, pose, TAU, offset } from './math.js'
 import { letters } from './lettering.js'
 import { entrance as registerGate } from './plots.js'
 import { fitMesh } from './architecture.js'
+import { flag } from './brisa.js'
 
 const pearl=0xf5f2e9, red=0xd71f2a, wine=0x8e121f, steel=0x82919b, dark=0x303a42
 const x=2545, z=-4, N=sections, inc=TAU/N
@@ -80,8 +81,7 @@ export function pitch(m,city,s,gl,at=null,layout='regular'){
       const a=Math.atan2(-j,-d)
       arc(j*A,d*B,1,a-TAU/8,a+TAU/8,9)
       m.post(j*A,0,d*B,1.55,.026,pearl,M.metal,6)
-      const p=[A*j,1.55,B*d]
-      m.tri(p,[p[0],1.27,p[2]],[p[0]+.37,1.37,p[2]-.16],0xff7623,M.cloth)
+      flag(m,j*A,1.55,d*B,.384,.28,[0xff7623],{pointed:true})
     }
     m.at(pose(0,0,d*B,d<0?Math.PI:0),()=>{
       const net=(a,b)=>m.tube(a,b,.011,.011,0xd1d4cf,M.cloth,3,false)

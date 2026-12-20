@@ -193,7 +193,10 @@ function approach(world){
       m.tube([0,8.291,0],[1.536,8.291,0],.041,.041,steel,M.metal,6)
       const point=(j,k)=>[.061+1.406*j+.126*k*k,8.237-4.45*k,.088*Math.sin(10*j-k*4)+.193*k*k]
       for(let j=0;j<9;j++)for(let k=0;k<4;k++){
-        m.quad(point(j/9,k/4),point((j+1)/9,k/4),point((j+1)/9,(k+1)/4),point(j/9,(k+1)/4),k>1 && (j===2||j===3||j===6||j===7)?ivory:scarlet,M.cloth)
+        const color=k>1 && (j===2||j===3||j===6||j===7)?ivory:scarlet
+        // El travesaño bajo las letras sujeta la parte superior del paño.
+        m.quad(point(j/9,(k+1)/4),point((j+1)/9,(k+1)/4),point((j+1)/9,k/4),point(j/9,k/4),
+          color,M.linen,[j/9,Math.max(0,k-2),(j+1)/9,Math.max(0,k-1)],[0,0,1])
       }
       letters(m,'UDA',[.789,7.39,.167],[1,0],1.372,.759)
       m.box(.76,6.781,.146,1.218,.041,.046,ivory,M.cloth)

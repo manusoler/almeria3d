@@ -40,6 +40,8 @@ export function groupBounds(mesh){
         extra=Math.max(extra,.068*amp*amp)
       }else if(material===M.fountain)extra=Math.max(extra,Math.abs(floats[n+6]))
       else if(material===M.jet)extra=Math.max(extra,.086)
+      else if(material===M.pennant || material===M.linen)
+        extra=Math.max(extra,.17*floats[n+(material===M.pennant?5:6)])
     }
     boxes[k++]=(x0+x1)*.5;boxes[k++]=(y0+y1)*.5;boxes[k++]=(z0+z1)*.5
     boxes[k++]=(x1-x0)*.5;boxes[k++]=(y1-y0)*.5;boxes[k++]=(z1-z0)*.5

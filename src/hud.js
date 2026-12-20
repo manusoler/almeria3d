@@ -1,4 +1,4 @@
-import { clamp, angle, heading, unit, diff, cross, dot } from './math.js'
+import { clamp, angle, heading } from './math.js'
 import { icon } from './map.js'
 import { asDistance, at } from './simulation.js'
 import { nextTurn } from './network.js'
@@ -6,6 +6,7 @@ import { trialTime } from './cronometro.js'
 import { destination } from './almeria.js'
 import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
+import { scopeReading } from './prismaticos.js'
 
 export const byId=id=>document.getElementById(id)
 export function formatTime(t){
@@ -135,42 +136,19 @@ export class Hud {
     document.body.classList.toggle('clean',this.hidden)
     if(this.hidden) byId('toast').hidden=true
   }
-  encounter(camera){
+  encounter(){
     if(this.hidden)return
-    const f=this.sim.friends,who=f.contact,near=f.near,dialog=f.message
-    const balloon=byId('friendTalk'),mark=byId('friendPin')
-    const visible=!!(who || dialog)
+    const {contact,message}=this.sim.neighbours
+    const balloon=byId('dialogue')
+    const visible=!!(contact || message)
     if(balloon.hidden===visible)balloon.hidden=!visible
-    if(visible && (this.lastTalk!==dialog || this.lastFriend!==who)){
-      const a=dialog?.who||who
-      const {name,line,friend}=a.entry
-      write(byId('speaker'),name)
-      write(byId('words'),dialog?line:'Saludar otra vez')
-      byId('words').lang=dialog && friend==='antonio'?'fr':'es'
-      write(byId('friendCount'),a.sport?'2 contra 2':(dialog?.first?'Nuevo · ':'')+f.met.size+' / '+f.list.length)
-      balloon.classList.toggle('speaking',!!dialog)
-      balloon.title='Volver a saludar a '+name+' (B a pie)'
+    if(visible && (this.lastTalk!==message || this.lastContact!==contact)){
+      write(byId('words'),message?message.who.entry.line:'Saludar otra vez')
+      balloon.classList.toggle('speaking',!!message)
+      balloon.title='Volver a saludar (B a pie)'
     }
-    this.lastTalk=dialog;this.lastFriend=who
-    let label=false
-    if(near && !visible){
-      const fw=unit(diff(camera.target,camera.eye)),right=unit(cross(fw,[0,1,0])),up=cross(right,fw)
-      const delta=diff([near.x,near.y+1.75*(near.size||1)+.16,near.z],camera.eye)
-      const dist=dot(delta,fw)
-      const scale=dist*Math.tan(camera.fov*.5)
-      const u=.5+dot(delta,right)/scale*.5*innerHeight/innerWidth
-      const v=.5-dot(delta,up)/scale*.5
-      if(dist>.3 && u>.061 && u<.939 && v>.123 && v<.842){
-        const {name,friend}=near.entry
-        label=true
-        const margin=Math.min(.46,(near.meters!=null?84:66)/innerWidth)
-        mark.style.left=(100*clamp(u,margin,1-margin))+'%'
-        mark.style.top=(100*v)+'%'
-        mark.classList.toggle('met',f.met.has(friend))
-        write(mark,near.meters!=null?'Antonio · '+Math.floor(near.meters)+' / 400 m':name)
-      }
-    }
-    mark.hidden=!label
+    this.lastTalk=message
+    this.lastContact=contact
   }
   bind(sim,atlas) {
     this.sim=sim;this.atlas=atlas
@@ -192,6 +170,9 @@ export class Hud {
     if(this.hidden&&!force) return
     const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
     const passenger=sim.passenger
+    const looking=!!sim.camera.scope,optic=byId('optics')
+    if(optic.hidden===looking)optic.hidden=!looking
+    if(looking)write(optic.lastElementChild,scopeReading(sim.camera))
     const training=sim.training,panel=byId('runPanel')
     if(panel.hidden===!!training)panel.hidden=!training
     if(training){
@@ -287,14 +268,18 @@ export class Hud {
         write(byId('walked'),Math.round(speed*3.6)+' km/h')
       }else if(walking){
         byId('doorHint').classList.remove('requested')
-        write(byId('walkMode'),sim.ride?'Noria':sim.walker.jump>0?'Saltando':speed>3.1?'Corriendo':'A pie')
+        write(byId('walkMode'),sim.ride?'Noria':looking?'Prismáticos':sim.walker.bench?'Descansando':sim.walker.jump>0?'Saltando':speed>3.1?'Corriendo':'A pie')
         write(byId('walked'),sim.ride?Math.ceil(sim.ride.until-sim.time)+' s':asDistance(sim.distanceWalked))
       }
       const doorway=sim.doorway,door=byId('doorHint')
       const ride=sim.canRide || !!sim.ride
-      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking
       byId('scooterTouch').hidden=!canUse
       const pickup=canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
+      const free=canUse && !pickup && !ride && !doorway && !offer && !sim.nearCar && !sim.canBoard
+      const scope=looking?'Dejar prismáticos':free && sim.nearbyScope?'Usar prismáticos':''
+      const bench=sim.walker.bench?'Levantarse':free && sim.nearbyBench?'Sentarse':''
+      const use=scope||bench
       const light=byId('riderLight')
       const lamp=scooter||(sim.drive?car:null)
       light.hidden=!lamp
@@ -326,8 +311,9 @@ export class Hud {
       door.dataset.action=service?'service':'enter'
       write(door.firstElementChild,service?'Y':'F')
       const exit=sim.room?.exitLabels?.[sim.exitDoor]
-      door.hidden=!exit && !doorway && !ride && !offer && !passenger && !service && !pickup
-      if(service){
+      door.hidden=!exit && !doorway && !ride && !offer && !passenger && !service && !pickup && !use
+      if(use)write(door.lastElementChild,use)
+      else if(service){
         write(door.lastElementChild,service)
         door.classList.toggle('requested',!!car.work?.due || !!car.work?.waiting)
       }else if(passenger)write(door.lastElementChild,!passenger.bus?(passenger.called?'Continuar':'Bajar del taxi'):passenger.wait?'Bajar aquí':passenger.called?'Cancelar aviso':'Pedir parada')
@@ -336,19 +322,20 @@ export class Hud {
       else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
-      if(walking)htmlIcon(byId('enterTouch'),passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
-      if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':'walk')
+      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':bench?'bench':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':sim.walker.bench?'bench':'walk')
+      byId('enterTouch').setAttribute('aria-label',use||'Subir o bajar')
       const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
-      const hint=passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':controls('WASD',walking?'Caminar':'Conducir','info'))+
-        (walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
+      const hint=passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':controls('WASD',looking?'Apuntar':walking?'Caminar':'Conducir','info'))+
+        (use?controls('F',use,'enter'):walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
         (canUse?controls('G','Patinete','scooter'):scooter?controls('B','Timbre','horn'):'')+
-        controls('V','Cámara','view')+controls('M','Mapa','map')
+        controls('V',looking?'Aumentos':'Cámara','view')+controls('M','Mapa','map')
       if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint;this.fitStreet()}
       byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
       if(this.pad)this.labels()
       const nav=byId('navigation')
-      nav.hidden=!sim.goal || !!sim.room || !!sim.ride || !!passenger
-      if(sim.goal && !sim.room && !sim.ride && !passenger){
+      nav.hidden=!sim.goal || !!sim.room || !!sim.ride || !!passenger || looking
+      if(!nav.hidden){
         const route=sim.route,turn=nextTurn(route)
         const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
         const rotation=turn?turn.angle:angle(heading(at(sim.player),point)-sim.camera.yaw)

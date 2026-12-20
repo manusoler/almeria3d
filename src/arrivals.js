@@ -1,4 +1,5 @@
 import { places } from './almeria.js'
+import { districtOptions } from './rincones.js'
 
 // The gallery can point to an additional view in a square or a sports hall.
 // Each one is tied to a known destination. Cars still use the public road.
@@ -76,6 +77,7 @@ export function galleryEntry(options){
   if(!p || options.has('coche') && !(p.id===9 && ['Barrera','ParkingEstadio'].includes(name)))return p||null
   if((p.id===36 || p.id===70) && (name==='Cien' || name==='Vuelta'))return {...p,trial:name==='Vuelta'?400:100}
   if(p.id===30 && name==='Recogida')return {...p,variant:name}
+  if(p.id===33 && name==='Bahia')return {...p,variant:name,face:[-135,1056],pitch:.046}
   if(p.id===64 && name==='Noria')return {...p,variant:name}
   if(p.id===64 && name==='Cabina')return cabin()
   if(name==='Interior' && [3,15,23,30].includes(p.id))return {...p,indoor:true}
@@ -238,6 +240,7 @@ function quickEntry(id,key){
   return {...item,quickRide:!!ride,quickDrive:!!drive,taxiTo:goal,driver}
 }
 export function otherViews(item,city,traffic){
+  if(item?.district)return districtOptions(item,city)
   const id=item?.id
   if(!Number.isInteger(id))return []
   const primary=otherView(item,city),choices=primary?[primary]:[]
@@ -248,6 +251,7 @@ export function otherViews(item,city,traffic){
       {name:'400 m · Vuelta con cronómetro',place:pick('Vuelta')})
   }
   if(id===30 && city.survey && city.docks?.length)choices.push({name:'Coger patinete junto a los carros',place:pick('Recogida')})
+  if(id===33)choices.push({name:'Ferri desde el mirador',place:pick('Bahia')})
   if(id===23 && city.rooms?.has(23))for(const [key,name] of [['Cines','Taquillas de Kinépolis'],['Tiendas','Paseo por las tiendas'],['PlantaAlta','Planta de restauración']])choices.push({name,place:pick(key)})
   for(const [key,[where,name,,,,survey]] of Object.entries(angles)){
     if(where!==id || survey && !city.survey || city.map.source!=='local'&&!city.entrances.has(id))continue

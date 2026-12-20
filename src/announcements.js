@@ -82,7 +82,7 @@ export class Announcements {
     const p=sim.passenger,c=sim.car
     const driver=sim.drive && c.bus && c.work
     const bus=p?.bus?p:driver
-    const dialog=sim.friends?.message
+    const dialog=sim.neighbours?.message
     const voice=dialog?.who.entry.voice
     const active=bus?this.busVoice:this.gpsVoice && !p && !sim.room && !sim.ride && (sim.drive || sim.scooter)
     const source=voice?dialog:active && (bus || sim.scooter || c)

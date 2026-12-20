@@ -4,7 +4,7 @@ import { paintBusLine, upcoming, lineMatches, stopMarkers, busSymbol, setService
 import { shore as lake,island,bridge } from './lago-plan.js'
 import { paintSports, venueAt } from './map-sports.js'
 import { otherViews } from './arrivals.js'
-import { markerAt, orderedPlaces, visiblePlaces } from './map-places.js'
+import { districtMarkers, markerAt, orderedPlaces, visiblePlaces } from './map-places.js'
 import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
@@ -209,28 +209,14 @@ export class Atlas {
         if(boxes.some(([u,v,a,b])=>Math.abs(x0-u)<(a+ww)*.5+7 && Math.abs(y0-v)<(b+hh)*.5+4))return false
         boxes.push([x0,y0,ww,hh]);return true
       }
-      const marks=stopMarkers(sim,xy,w,h,scale,selected,busLayer)
-      const other=visiblePlaces(sim,xy,w,h,scale,selected)
-      hits=marks.concat(other.filter(q=>!marks.some(s=>len2(q.u-s.u,q.v-s.v)<17)))
-      if(localLayer==='friends' || localLayer==='pistas' || !localLayer && (scale>=.36 || selected?.activity)){
-        const group=localLayer==='friends'?sim.friends:sim.sports
-        for(const item of group.list){
-          const [u,v]=xy(item.p)
-          if(u<0 || v<0 || u>w || v>h)continue
-          if(!localLayer && selected?.activity!==item.activity && hits.some(q=>(q.u-u)**2+(q.v-v)**2<21**2))continue
-          hits=hits.filter(q=>(q.u-u)**2+(q.v-v)**2>21**2)
-          hits.unshift({u,v,item,text:item.name})
-        }
-      }else localMarkers(this.city,xy,hits,w,h,scale,localLayer,selected)
+      if(localLayer==='districts')hits=districtMarkers(sim,xy,w,h,selected)
+      else{
+        const marks=stopMarkers(sim,xy,w,h,scale,selected,busLayer)
+        const other=visiblePlaces(sim,xy,w,h,scale,selected)
+        hits=marks.concat(other.filter(q=>!marks.some(s=>len2(q.u-s.u,q.v-s.v)<17)))
+      }
+      if(localLayer!=='districts')localMarkers(this.city,xy,hits,w,h,scale,localLayer,selected)
       for(const {item,u,v} of hits){
-        if(item.friend || item.activity){
-          boxes.push([u,v,21,21])
-          circle(g,u,v,10,'#14212b')
-          const hue=item.activity?'#77dcff':sim.friends.met.has(item.friend)?'#78e5bc':accent
-          circle(g,u,v-2.6,2.52,hue)
-          g.fillStyle=hue;g.beginPath();g.arc(u,v+4,4.7,Math.PI,0);g.fill()
-          continue
-        }
         if(item.premise || item.dock!=null){
           boxes.push([u,v,10,10])
           circle(g,u,v,5.1,'#15222d')
@@ -263,7 +249,7 @@ export class Atlas {
           break
         }
       }
-      if(scale<.7)for(const [name,X,Z] of districts){
+      if(scale<.7 && localLayer!=='districts')for(const [name,X,Z] of districts){
         const [u,v]=xy([X,Z])
         if(u<0||v<0||u>w||v>h || names.has(name.toUpperCase()))continue
         if(free(u,v,name.length*8,18)) label(g,name.toUpperCase(),u,v,'bold 12px Arial','#c8d8e6')
@@ -289,12 +275,6 @@ export class Atlas {
         if (len2(u-w*.5,v-h*.5)>w*.45)continue
         circle(g,u,v,4,'#19252e')
         circle(g,u,v,2.7,sim.found.has(p.id)?'#67e1be':accent)
-      }
-      for(const entry of sim.sports.list){
-        const [u,v]=xy(entry.p)
-        if(len2(u-w*.5,v-h*.5)>w*.45)continue
-        circle(g,u,v,4.7,'#14212b')
-        circle(g,u,v,3.2,'#77dcff')
       }
     }
     if(!sim.drive){
@@ -455,8 +435,6 @@ export class BigMap {
   open(){
     const booking=!!this.sim.taxiRank
     const trip=ridingLine(this.sim.passenger)
-    this.order.querySelector('[value="friends"]').hidden=!this.sim.friends.list.length
-    this.order.querySelector('[value="pistas"]').hidden=!this.sim.sports.list.length
     this.order.querySelector('[value="scooters"]').hidden=!this.sim.city.docks?.length
     for(const mode of ['shops','doors'])this.order.querySelector('[value="'+mode+'"]').hidden=!this.sim.city.frontage?.some(t=>(t.kind==='door')===(mode==='doors'))
     this.order.querySelector('[value="platforms"]').hidden=!this.sim.city.services?.length
@@ -494,7 +472,7 @@ export class BigMap {
   }
   get localMode(){
     const mode=this.order.value
-    return this.tab==='places' && ['shops','doors','scooters','friends','pistas'].includes(mode)?mode:null
+    return this.tab==='places' && ['districts','shops','doors','scooters'].includes(mode)?mode:null
   }
   redraw(){
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
@@ -547,16 +525,11 @@ export class BigMap {
     const platforms=this.tab==='places' && this.order.value==='platforms'
     const trip=this.tab==='places' && this.order.value==='trip'
     const locals=this.localMode
-    const {friends,sports}=this.sim
-    const candidates=locals==='pistas'?sports.matches(term):locals==='friends'?friends.matches(term):
+    const candidates=locals==='districts'?orderedPlaces(locals,this.sim).filter(p=>match(terms(p.name+' '+p.description+' '+(p.aliases||'')).join(' '))):
       locals?localMatches(this.sim.city,term,here,locals):trip?upcoming(this.sim.passenger).filter(p=>match(p.search)):
       platforms?lineMatches(this.sim.city,term,here):roads?[]:
-      term.length?landmarksFor(term).map(item=>this.sim.resolve(item)):orderedPlaces(this.order.value,this.sim)
+      term.length?landmarksFor(term,this.sim.city).map(item=>this.sim.resolve(item)):orderedPlaces(this.order.value,this.sim)
     if(!locals && !trip && !platforms && (roads || term.length)) {
-      if(!roads && term.length){
-        candidates.unshift(...sports.matches(term))
-        candidates.push(...friends.matches(term))
-      }
       if(!roads && term.some(t=>/^l\d+$|^(bus|surbus|parada)$/.test(t)))candidates.push(...lineMatches(this.sim.city,term,here))
       const streets=this.atlas.names.filter(i=>match(i.search) && (!unseen || !this.sim.visited.has(i.name)))
       if(unseen)streets.sort((a,b)=>distance(here,a.p)-distance(here,b.p))
@@ -574,11 +547,7 @@ export class BigMap {
     count.textContent=term.length?candidates.length:unseen?candidates.length+' pendientes':roads?this.sim.visited.size+' / '+this.atlas.names.length:this.sim.found.size+' / '+places.length
     if(!this.order.hidden)count.textContent=locals||platforms||trip||this.order.value==='pending'?String(candidates.length):
       candidates.filter(p=>this.sim.found.has(p.id)).length+' / '+candidates.length
-    if(locals==='pistas')heading.textContent='En las pistas'
-    if(locals==='friends'){
-      heading.textContent='Amigos'
-      count.textContent=friends.met.size+' / '+friends.list.length
-    }
+    if(locals==='districts')heading.textContent='Barrios'
     if(!candidates.length) {
       const line=document.createElement('p');line.className='empty'
       line.textContent=unseen && !term.length?'Ya has visitado todas las vías con nombre de este plano.':'Sin resultados en este mapa. Prueba otro nombre o elige un punto en el plano.'
@@ -588,12 +557,9 @@ export class BigMap {
     const add=(item)=>{
       const button=document.createElement('button')
       button.type='button';button.className='place'
-      if(item.friend || item.activity || item.premise || item.dock!=null){
-        const met=item.friend && friends.met.has(item.friend)
-        if(met)button.classList.add('found')
+      if(item.district || item.premise || item.dock!=null){
         button.classList.add('tourRow','frontRow')
-        if(item.activity)button.classList.add('sportRow')
-        button.innerHTML=icon(item.friend || item.activity?(met?'check':'friends'):item.dock!=null?'scooter':item.door?'portal':'store',19)+'<div><span></span><small></small></div>'
+        button.innerHTML=icon(item.district?'pin':item.dock!=null?'scooter':item.door?'portal':'store',19)+'<div><span></span><small></small></div>'
         button.querySelector('span').textContent=item.name
         button.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+item.description
         button.onclick=()=>{this.select(item,true);this.input.blur()}
@@ -705,7 +671,7 @@ export class BigMap {
     if(item) {
       if(center) {
         this.focus=destination(item,this.sim.drive).slice()
-        this.scale=Math.max(item.friend || item.activity?3.14:item.premise||item.dock!=null?1.688:.82,this.scale)
+        this.scale=Math.max(item.premise||item.dock!=null?1.688:.82,this.scale)
       }
       document.getElementById('selectedName').textContent=item.name
       if(item.reach){
@@ -723,7 +689,7 @@ export class BigMap {
       if(booking)plan.disabled=!route
       if(guided)plan.lastChild.textContent='Continuar'
       const desc=route?asDistance(guided?this.sim.remaining:route.total)+(booking?' en taxi':this.sim.drive?' en coche':this.sim.scooter?' en patinete':' a pie')+(route.approach?' · acceso cercano':''):booking?'Elige otro destino para el taxi':'Sin ruta continua'
-      document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.friend || item.activity || item.premise && !item.door || item.dock!=null?' · '+item.description:'')
+      document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.district || item.premise && !item.door || item.dock!=null?' · '+item.description:'')
       document.getElementById('fitRoute').hidden=!route
       document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'
       document.getElementById('goFoot').hidden=!!item.parked

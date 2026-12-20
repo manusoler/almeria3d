@@ -86,7 +86,7 @@ export const arrivalView=place=>place.roadside || roadside.get(place.id) || (pla
 export const districts = [
   ['Centro',27,47], ['Casco histórico',-318,75], ['La Chanca',-1100,96],
   ['Pescadería',-1470,235], ['El Quemadero',-370,-827],['Plaza de Toros',100,-760],
-  ['Barrio Alto',760,-570], ['Los Ángeles',350,-1570], ['Piedras Redondas',365,-2290],
+  ['Barrio Alto',760,-570], ['Los Ángeles',350,-1570], ['Piedras Redondas',1236,-2137],
   ['Torrecárdenas',1550,-2570], ['San Luis',1335,-905],['Regiones Devastadas',1200,-446],
   ['Nueva Andalucía',1327,16], ['Los Molinos',2261,-886],['El Diezmo',1661,-481],
   ['La Goleta',2500,350], ['Vega de Acá',2440,1190],['Cortijo Grande',1680,651],
@@ -94,7 +94,7 @@ export const districts = [
   ['Oliveros',437,412],['Puerto de Almería',-550,904],['Las Almadrabillas',380,936],
   ['San Miguel',851,1360],['La Cañada',5068,110],['Universidad',5310,1240],
   ['Costacabana',7050,1000],['Barranco Caballar',-2490,680],['El Puche',2960,-795],
-  ['Araceli',1067,-1952],['Altamira',601,42],['La Hoya',-489,-183],['La Loma',2206,-2184]
+  ['Araceli',1013,-1578],['Altamira',601,42],['La Hoya',-489,-183],['La Loma',2206,-2184]
 ]
 export function district(x,z) {
   let nearest=Infinity, name='Almería'
