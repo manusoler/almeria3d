@@ -28,6 +28,8 @@ Empiezas junto al coche en Carrefour. Mantén **Q** para verte de frente o arras
 
 Abre **M → Lugares** y cambia «Todos los lugares» por **Barrios**. Selecciona uno para ver la distancia, pedir una ruta GPS o viajar a pie o en coche. Cuando haya varias vistas, elige una y pulsa **Ir**. Cada barrio tiene un banco con vistas. Si vas andando, acércate por delante a un banco libre y pulsa **F** para sentarte. Para levantarte, vuelve a pulsar **F** o empieza a caminar.
 
+Con el mando, baja hasta «Todos los lugares» y pulsa a la derecha para elegir **Barrios**. Pulsa **A** para entrar en la lista, usa arriba y abajo para recorrerla y confirma el barrio con **A**. Con izquierda y derecha cambias la vista y con **A** viajas a ella.
+
 [![El escenario del Teatro Cervantes visto desde el palco](docs/capturas/galPalco.jpg)](Almeria.html?real&offline&barrio=Centro&vista=Palco)
 
 En el mapa incluido puedes probar estos recorridos desde la [galería de los barrios](docs/galeria.html#barrios).

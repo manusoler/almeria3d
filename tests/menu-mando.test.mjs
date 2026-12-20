@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { nearest } from '../src/pad-menu.js'
+import { nearest, PadMenu } from '../src/pad-menu.js'
 
 const box=(x,y,width=100,height=30)=>({x,y,width,height})
 
@@ -25,6 +25,42 @@ test('una lista larga se recorre en orden aunque haya botones al lado', () => {
   for(let i=1;i<8;i++){at=nearest(all,all[at],0,1);assert.equal(at,i)}
   assert.equal(nearest(all,all[3],1,0),9)
   assert.equal(nearest(all,all[8],-1,0),0)
+})
+
+test('el filtro con cruceta salta las opciones ocultas o inactivas en ambos sentidos',()=>{
+  const menu=new PadMenu(),changes=[]
+  const filter={matches:s=>s==='select',selectedIndex:0,
+    options:[{},{hidden:true},{disabled:true},{},{hidden:true}],
+    dispatchEvent:e=>changes.push([e.type,e.bubbles,filter.selectedIndex])}
+  for(const dx of [-1,1,1,-1,-1])assert.ok(menu.adjust(filter,dx))
+  assert.deepEqual(changes,[['change',true,3],['change',true,0]])
+})
+
+test('A abre la lista, la cruceta cruza su borde y A confirma solo una acción visible',()=>{
+  const menu=new PadMenu(),calls=[]
+  const doc={body:{classList:{add(){}}}}
+  const list={hasAttribute:key=>key==='data-pad-list'}
+  const control=(name,dataset={},parentElement=null)=>({
+    name,dataset,parentElement,ownerDocument:doc,tabIndex:0,
+    getClientRects:()=>[box(0,0)],closest:()=>null,
+    focus(){doc.activeElement=this},
+    scrollIntoView(){calls.push('ver '+name)},
+    click(){calls.push('pulsar '+name)}
+  })
+  const first=control('primero',{},list),last=control('último',{},list)
+  first.nextElementSibling=last
+  last.previousElementSibling=first
+  const go=control('ir')
+  const root={ownerDocument:doc,contains:()=>true,querySelector:s=>({'#lista button':first,'#ir':go})[s]}
+  control('filtro',{padFocus:'#lista button'}).focus()
+  menu.press(root)
+  for(const y of [1,-1])menu.move({buttons:[],axes:[0,y]},root,0)
+  assert.equal(doc.activeElement,first)
+  control('vistas',{padConfirm:'#ir'}).focus()
+  menu.press(root)
+  go.getClientRects=()=>[]
+  menu.press(root)
+  assert.deepEqual(calls,['ver primero','ver último','ver primero','pulsar ir'])
 })
 
 test('cada ayuda de teclado tiene su botón de mando', async () => {

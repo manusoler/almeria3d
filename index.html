@@ -150,7 +150,7 @@
           <button data-tab="tours" aria-pressed="false">Rutas</button>
         </div>
         <div class="placeHeading"><h3 id="matchesTitle">Lugares de interés</h3>
-          <select id="placeOrder" aria-label="Ordenar o filtrar lugares">
+          <select id="placeOrder" aria-label="Ordenar o filtrar lugares" data-pad-focus="#matches button">
             <option value="all">Todos los lugares</option>
             <option value="districts">Barrios</option>
             <option value="near">Por cercanía</option>
@@ -169,18 +169,18 @@
             <option value="heritage">Cultura y patrimonio</option>
             <option value="parks">Parques y costa</option>
           </select><span id="placesCount"></span></div>
-        <div id="matches"></div>
+        <div id="matches" data-pad-list></div>
         <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
         <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
       </aside>
       <div id="selection" class="glass" hidden>
         <div class="row"><span data-icon="pin"></span><div class="grow"><h2 id="selectedName"></h2><p><span id="selectedDistance"></span> <button id="fitRoute">Ver ruta</button></p></div><button id="airMap" aria-label="Ver desde el aire" title="Ver desde el aire (O)" data-icon="flight"></button><button id="clearPick" data-icon="close" aria-label="Quitar selección"></button></div>
         <div id="viewOptions" hidden>
-          <select id="entryOptions" aria-label="Otros accesos y viajes" hidden></select>
+          <select id="entryOptions" aria-label="Otros accesos y viajes" data-pad-confirm="#otherView" hidden></select>
           <button id="otherView"><span data-icon="door"></span><span></span></button>
         </div>
         <div id="servicePlan" hidden>
-          <select id="serviceLine" aria-label="Línea y sentido"></select>
+          <select id="serviceLine" aria-label="Línea y sentido" data-pad-confirm="#wholeLine"></select>
           <button id="wholeLine">Ver línea</button>
         </div>
         <p id="tourStops" hidden></p>

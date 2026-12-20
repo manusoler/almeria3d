@@ -41,6 +41,19 @@ const direction=pad=>{
   return null
 }
 const visible=el=>!el.disabled && el.tabIndex>=0 && el.getClientRects().length>0 && !el.closest('[hidden]')
+function inPanel(el){
+  if(!visible(el))return false
+  const list=el.parentElement
+  if(!list?.hasAttribute('data-pad-list'))return true
+  const r=el.getBoundingClientRect(),clip=list.getBoundingClientRect()
+  return r.bottom>clip.top && r.top<clip.bottom
+}
+function focusControl(target){
+  if(!target)return
+  target.ownerDocument.body.classList.add('padNav')
+  target.focus({preventScroll:true})
+  target.scrollIntoView?.({block:'nearest',inline:'nearest'})
+}
 
 export class PadMenu {
   constructor(){this.last=null;this.next=0}
@@ -53,25 +66,37 @@ export class PadMenu {
     if(this.last===key && now<this.next)return true
     this.next=now+(this.last===key?130:380)
     this.last=key
-    const [dx,dy]=dir,current=root.contains(document.activeElement)?document.activeElement:null
+    const [dx,dy]=dir,active=root.ownerDocument.activeElement
+    const current=root.contains(active)?active:null
     if(current && dx && this.adjust(current,dx))return true
-    const items=[...root.querySelectorAll(focusable)].filter(visible)
+    // Al llegar al borde de la lista, sigue en la siguiente fila aunque
+    // esté fuera del área desplazable y haya un botón justo debajo.
+    if(dy && current?.parentElement?.hasAttribute('data-pad-list')){
+      const step=dy>0?'nextElementSibling':'previousElementSibling'
+      for(let el=current[step];el;el=el[step]){
+        if(!visible(el))continue
+        focusControl(el)
+        return true
+      }
+    }
+    const items=[...root.querySelectorAll(focusable)].filter(inPanel)
     if(!items.length)return true
     let target
     if(!current || !items.includes(current))target=items.find(el=>el.matches('.primary'))||items.find(el=>!el.matches('.close'))||items[0]
     else target=items[nearest(items.map(el=>el.getBoundingClientRect()),current.getBoundingClientRect(),dx,dy)]
-    if(target){
-      document.body.classList.add('padNav')
-      target.focus()
-      target.scrollIntoView?.({block:'nearest',inline:'nearest'})
-    }
+    focusControl(target)
     return true
   }
   // Left and right change a list or a slider in place.
   adjust(el,dx){
     if(el.matches('select')){
-      const i=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+dx))
-      if(i!==el.selectedIndex){el.selectedIndex=i;el.dispatchEvent(new Event('change',{bubbles:true}))}
+      for(let i=el.selectedIndex+dx;i>=0 && i<el.options.length;i+=dx){
+        const option=el.options[i]
+        if(option.hidden || option.disabled)continue
+        el.selectedIndex=i
+        el.dispatchEvent(new Event('change',{bubbles:true}))
+        break
+      }
       return true
     }
     if(el.matches('input[type=range]')){
@@ -86,7 +111,12 @@ export class PadMenu {
     return false
   }
   press(root){
-    const el=document.activeElement
-    if(el && el!==document.body && root.contains(el))el.click()
+    const el=root.ownerDocument.activeElement
+    if(!el || !root.contains(el) || !visible(el))return
+    const {padFocus,padConfirm}=el.dataset
+    const target=padFocus || padConfirm?root.querySelector(padFocus || padConfirm):el
+    if(!target || !visible(target))return
+    if(padFocus)focusControl(target)
+    else target.click()
   }
 }

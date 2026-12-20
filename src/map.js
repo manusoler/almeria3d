@@ -347,7 +347,9 @@ export class BigMap {
     this.alt=document.getElementById('otherView')
     this.options=document.getElementById('viewOptions')
     this.entry=document.getElementById('entryOptions')
-    this.entry.onchange=()=>this.entry.blur()
+    // La cruceta emite cambios consecutivos y necesita conservar el foco.
+    const finishChange=e=>{if(e.isTrusted)e.target.blur()}
+    this.entry.onchange=finishChange
     this.alt.onclick=()=>{
       const view=this.views?.[this.entry.selectedIndex]
       if(view && this.sim.visit(view.place,false)){
@@ -361,13 +363,13 @@ export class BigMap {
     document.getElementById('serviceLine').onchange=e=>{
       const item=this.selected
       if(item?.platform)this.select({...item,departure:item.platform.departures[+e.target.value]})
-      e.target.blur()
+      finishChange(e)
     }
     document.getElementById('wholeLine').onclick=()=>{
       const route=lineTrace(this.selected?.departure)
       if(route)this.overview(route)
     }
-    this.order.onchange=()=>{this.select(null);this.results();this.order.blur()}
+    this.order.onchange=e=>{this.select(null);this.results();finishChange(e)}
     this.hits=[]
     this.tabs=document.querySelectorAll('#mapTabs button')
     for (const btn of this.tabs)btn.onclick=()=>{
@@ -668,6 +670,10 @@ export class BigMap {
     this.preview=null
     this.selection.hidden=!item
     document.getElementById('map').classList.toggle('chosen',!!item)
+    if(center && item?.district && this.views.length && document.body.classList.contains('padNav')){
+      const control=this.entry.hidden?this.alt:this.entry
+      control.focus({preventScroll:true})
+    }
     if(item) {
       if(center) {
         this.focus=destination(item,this.sim.drive).slice()
