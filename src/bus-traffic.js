@@ -1,6 +1,8 @@
 import { articulated, design, pivot, tow, trailer } from './bus-types.js'
 import { turn } from './math.js'
 import { busHit, trailerPose, towRear } from './surbus.js'
+import { bodySpec } from './body-spec.js'
+import { delantera, rueda, trasera } from './pedaleo.js'
 
 const saloon={start:-2.216,end:2.167,width:1.824}
 
@@ -36,6 +38,19 @@ export function vehicleGap(bus,v){
     if(tail)d=Math.min(d,gap(tail,rearBody,rear,rearBody))
   }
   return d
+}
+const bicycle={width:.726,start:delantera-rueda,end:trasera+rueda}
+const scooter={width:.671,start:-.583,end:.583}
+const trafficBodies=[]
+export function riderGap(v,p){
+  const id=v.modelId??v.style
+  if(!v.bus && !trafficBodies[id]){
+    const {w,n}=bodySpec(id)
+    trafficBodies[id]={width:w*2,start:-n,end:n}
+  }
+  const other=p.cycle?bicycle:scooter
+  const d=gap(v,v.bus?housing(v):trafficBodies[id],p,other)
+  return v.articulated?Math.min(d,gap(trailerPose(v),rearBody,p,other)):d
 }
 export function crowded(traffic,candidate,previous){
   if(!traffic?.enabled)return false
@@ -132,7 +147,7 @@ export function clearCoach(traffic,c,p,dt,bike=false){
     p.speed=Math.hypot(dx,dz)/dt
     p.gait=1;p.stuck=0
     p.y=traffic.city.land.base(px,pz)+.086
-    if(bike){p.spin-=p.speed*dt/.123;p.lean*=.82}
+    if(bike)p.lean*=.82
     else p.phase+=p.speed*dt*4.12
     return true
   }

@@ -8,6 +8,7 @@ import { Simulation,at } from '../src/simulation.js'
 import { City } from '../src/city.js'
 import { World } from '../src/world.js'
 import { Traffic } from '../src/traffic.js'
+import { riderGap } from '../src/bus-traffic.js'
 import { places } from '../src/almeria.js'
 import { distance,along,heading,offset } from '../src/math.js'
 import { districtEntry } from '../src/rincones.js'
@@ -865,6 +866,26 @@ verify('La dirección del patinete sigue el carril del Zapillo y cede al mando d
   s.interact()
   tick(s,2.1)
   assert.ok(!s.scooter && !s.viewpoint(0).rider)
+})
+
+verify('En la plaza de Barcelona la bici deja terminar el giro del coche y sigue por su carril',()=>{
+  const sim=game()
+  sim.traffic.quality=2
+  sim.visit(places[27],false)
+  let stopped=false,passed=false,where,turning
+  for(let i=0;i<30*18;i++){
+    sim.update(1/30,{})
+    for(const a of sim.traffic.riders.list)if(a.cycle){
+      for(const v of sim.traffic.cars)if(distance(at(a),at(v))<(v.bus?14:5)){
+        assert.ok(riderGap(v,a)>.09,'Espacio para terminar la maniobra en '+at(a))
+      }
+      if(!stopped && a.cycle.apoyo>.965 && (a.crossing || a.waitFor)){
+        stopped=true;turning=a;where=at(a)
+      }
+      if(a===turning && a.speed>3 && a.cycle.apoyo<.02 && distance(where,at(a))>8)passed=true
+    }
+  }
+  assert.ok(stopped && passed)
 })
 
 verify('El patinete asistido frena al final del carril sin circular marcha atrás',()=>{

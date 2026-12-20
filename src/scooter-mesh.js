@@ -185,13 +185,20 @@ export class ScooterView{
     this.parts=[]
     this.digits=[]
   }
+  get helmet(){
+    if(!this.shell){
+      const m=new Mesh()
+      helmet(m)
+      this.shell=this.r.upload(m)
+    }
+    return this.shell
+  }
   load(style){
     const id=style%3
     if(this.parts[id])return this.parts[id]
     const color=scooterColors[id]
     const create=fn=>{const m=new Mesh();fn(m);return this.r.upload(m)}
     this.tyre??=create(tyreMesh)
-    this.helmet??=create(helmet)
     return this.parts[id]={body:create(m=>deck(m,color)),fork:create(m=>steering(m,color))}
   }
   draw(items,rig,shadow,p,s,style=0,time=0,inside=false,hidden=false){

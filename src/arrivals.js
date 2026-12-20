@@ -134,6 +134,7 @@ const angles={
   PatineteOeste:[4,'Patinete hacia San Miguel',[1414.671,1664.33],[1216.983,1510.058],0.047,true],
   PatineteLuz:[4,'Patinete de noche · Carril asistido',[1414.671,1664.33],[1216.983,1510.058],.047,true],
   PatineteKraus:[4,'Patinete junto al Auditorio',[1464.036,1697.965],[1533.879,1752.336],0.035,true],
+  Carril:[4,'A pie junto al carril bici',[1225.119,1513.72],[1220.377,1513.344],.142,true],
   Arena:[4,'Pasarela a la arena',[1508.944,1743.444],[1481.498,1778.808],0.106,true],
   Voley:[4,'Vóley playa',[1498.007,1758.621],[1474.215,1757.333],-0.001,true],
   Salvamento:[4,'Socorrismo del Palmeral',[1456.924,1700.769],[1448.519,1706.357],-0.075,true],

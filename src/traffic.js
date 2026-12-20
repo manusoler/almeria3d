@@ -7,9 +7,10 @@ import { giveWay,clearCrossing } from './crossing.js'
 import { avoidParked, lanePoint, alongCurb, checkLane } from './lane-space.js'
 import { taxiDriving, taxiMerge } from './taxi-ride.js'
 import { pathLevel } from './cycleways.js'
-import { clearCoach, makeRoom, vehicleGap, yieldToCoach } from './bus-traffic.js'
+import { clearCoach, makeRoom, riderGap, vehicleGap, yieldToCoach } from './bus-traffic.js'
 import { design,isArticulated } from './bus-types.js'
 import { Riders } from './riders.js'
+import { CycleView } from './ciclistas.js'
 import { fleet } from './fleet.js'
 import { athletes } from './cronometro.js'
 import { runningPosition } from './sports-plan.js'
@@ -518,16 +519,30 @@ export class Traffic {
           a.side*=-1
           a.reverse=!a.reverse;a.dist=a.e.len-a.dist
         }
+        x=a.x;z=a.z
       } else {
         const adjusted=alongCurb(this.city,a,x,z)
         if(!adjusted)return false
-        a.x=adjusted[0];a.z=adjusted[1]
+        x=adjusted[0];z=adjusted[1]
       }
-    } else {
-      a.x=x; a.z=z
     }
     const previous=a.yaw
-    a.yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt)
+    const yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt)
+    // El barrido lateral en una curva puede alcanzar el carril bici
+    // incluso al terminar de frenar. Comprueba la pose que se va a dibujar.
+    if(!walk)for(const p of this.riders.list){
+      if((x-p.x)**2+(z-p.z)**2>(a.bus?196:25))continue
+      const next={x,z,yaw,bus:a.bus,line:a.line,articulated:a.articulated,busAngle:a.busAngle,
+        style:a.style,modelId:a.modelId}
+      const gap=riderGap(next,p)
+      if(gap<.158 && gap<riderGap(a,p)){
+        giveWay(a,p,next)
+        a.dist=Math.max(0,a.dist-a.speed*dt)
+        a.braking=true;a.speed=0
+        return true
+      }
+    }
+    a.x=x;a.z=z;a.yaw=yaw
     if(!walk){
       const yawRate=angle(a.yaw-previous)/Math.max(.0001,dt)
       const b=a.bus?design(a):wheelSpecs[a.modelId??a.style]||wheelSpecs[9]
@@ -570,6 +585,7 @@ export class Traffic {
 export class TrafficView {
   constructor(renderer,people){
     this.people=people
+    this.cycles=new CycleView(people)
     this.fleet=fleet(renderer)
     this.r=renderer
     this.bodies=vehiclePaints.map((col,i)=>{
@@ -624,7 +640,8 @@ export class TrafficView {
     }
     for(const a of traffic.riders.list){
       if(len2(player.x-a.x,player.z-a.z)>69 || nx*(a.x-player.x)+nz*(a.z-player.z)<-11)continue
-      this.people.drawScooter(items,a,a,a.style,time)
+      if(a.cycle)this.cycles.draw(items,a,time)
+      else this.people.drawScooter(items,a,a,a.style,time)
     }
     for (const a of traffic.peds) {
       if (len2(player.x-a.x,player.z-a.z)>84 || nx*(a.x-player.x)+nz*(a.z-player.z)<-14) continue

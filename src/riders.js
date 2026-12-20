@@ -1,11 +1,12 @@
 import { clearCoach } from './bus-traffic.js'
 import { busHit } from './surbus.js'
-import { clearCrossing } from './crossing.js'
+import { clearCrossing,holdCrossing } from './crossing.js'
 import { angle,clamp,damp,len2,mix,offset,random,smooth,turn } from './math.js'
-import { pathLevel,trackHeight } from './cycleways.js'
+import { pathLevel } from './cycleways.js'
 import { newScooter,scooterRadius,wheelbase } from './scooter.js'
 import { balance } from './equilibrio.js'
-import { bike, continuation, direction, laneOffset } from './carril.js'
+import { ciclo, delantera, pedalear, rueda, trasera } from './pedaleo.js'
+import { bike, continuation, direction, laneOffset, trackNear } from './carril.js'
 
 // At short links the front wheel is already on the following segment.
 // Ease the angle into the bend so neither wheel jumps over the centre line.
@@ -17,7 +18,38 @@ function spot(e,reverse,d,next){
   const guess=yaw+(next?.turn||0)*ease*.44
   const width=laneOffset(e)
   const [x,z]=offset(point,width,0,guess)
-  return {x,z,yaw:guess,h:trackHeight(e,t/e.len)}
+  return {x,z,yaw:guess}
+}
+
+// En un cruce una rueda puede seguir en el carril elevado mientras
+// la otra ya rueda por la calzada. Apoya las dos sobre su propio suelo.
+function fit(city,a){
+  const front=a.cycle?delantera:-wheelbase*.5,rear=a.cycle?trasera:wheelbase*.5
+  const at=d=>{
+    const [x,z]=offset([a.x,a.z],0,d,a.yaw)
+    return city.land.base(x,z)+(pathLevel(city.net,x,z)??-.028)
+  }
+  const u=at(front),v=at(rear)
+  a.pitch=clamp(Math.atan2(u-v,rear-front),-.327,.327)
+  a.y=mix(u,v,-front/(rear-front))
+}
+
+// Incluye los metros que se recorren al dejar paso o salir del carril.
+function roll(city,a,dist,dt,front=dist/Math.cos(a.steer)){
+  fit(city,a)
+  const radius=a.cycle?rueda:scooterRadius
+  a.spin-=dist/radius
+  a.frontSpin-=front/radius
+  if(a.cycle)pedalear(a,dist,dt)
+  else balance(a,a,dt)
+}
+
+// La rueda trasera describe una semicircunferencia hasta el otro lado
+// del carril. El centro del cuadro queda por delante del eje trasero.
+function arc(turn,theta){
+  const yaw=turn.yaw-theta
+  const [x,z]=offset(turn.center,turn.radius,-turn.rear,yaw)
+  return {x,z,yaw}
 }
 
 export class Riders{
@@ -25,11 +57,12 @@ export class Riders{
     this.traffic=traffic
     this.city=traffic.city
     this.list=[]
-    this.rng=random(12)
+    this.reset()
   }
   reset(){
     this.list.length=0
     this.rng=random(12)
+    this.serial=0
   }
   populate(edges,player,first,q){
     const paths=edges.filter(e=>bike(e) && e.len>3.6)
@@ -40,14 +73,16 @@ export class Riders{
       const reverse=!e.road.oneway && rng()<.5
       const d=rng()*e.len
       const next=continuation(e,reverse)
-      const {x,z,yaw,h}=spot(e,reverse,d,next)
+      const {x,z,yaw}=spot(e,reverse,d,next)
       const length=len2(x-player.x,z-player.z)
       if(length<(first?12.68:77) || length>126 || !next && e.len-d<10)continue
       if(this.list.some(a=>len2(x-a.x,z-a.z)<18.82) || this.city.collision(x,z,.45) ||
         this.traffic.hitCar(x,z,1.59) || this.traffic.hitPerson(x,z,.625))continue
       const speed=3.92+rng()*1.64
-      const a={...newScooter(),x,z,yaw,y:this.city.land.base(x,z)+h+.004,
+      const a={...newScooter(),x,z,yaw,
         speed,base:speed,crouch:1,dist:d,e,reverse,next,stuck:0,style:1+Math.floor(rng()*7)}
+      if(this.serial++%2===0)a.cycle=ciclo(angle(d))
+      fit(this.city,a)
       this.list.push(a)
     }
   }
@@ -55,7 +90,7 @@ export class Riders{
   // Leave the track clear while resting, instead of queuing in its centre.
   pullOver(a,player,car,side=1){
     const traffic=this.traffic
-    if(a.rest)return
+    if(a.rest || a.turning)return
     for(const extra of [.436,1.346,2.74,3.38])for(const s of [side,-side]){
       const [x,z]=offset([a.x,a.z],s*(a.e.road.width*.5+extra)-laneOffset(a.e),-.284,a.yaw)
       if((extra>1.5 && a.next) || this.city.collision(x,z,.51) || this.city.net.surface(x,z,.12,true) ||
@@ -109,18 +144,78 @@ export class Riders{
     a.x=u;a.z=v;a.yaw=turn(a.yaw,heading,6.6,dt)
     a.speed=0;a.steer=damp(a.steer,0,9,dt);a.lean=damp(a.lean,0,11.54,dt)
     a.crouch=damp(a.crouch,0,7.44,dt)
-    a.y=this.city.land.base(u,v)+(pathLevel(this.city.net,u,v)??.025)
-    a.spin-=step/scooterRadius;a.stuck+=dt;a.brake=dist>.02
-    a.frontSpin-=step/(scooterRadius*Math.cos(a.steer))
-    balance(a,a,dt)
+    a.stuck+=dt;a.brake=dist>.02
+    roll(this.city,a,step,dt)
+    return true
+  }
+  turnClear(a,p,player,car){
+    if(len2(p.x-player.x,p.z-player.z)<1.17 || len2(p.x-car.x,p.z-car.z)<2.78 ||
+      this.traffic.hitCar(p.x,p.z,1.16) || this.city.collision(p.x,p.z,.305) ||
+      this.traffic.peds.some(b=>len2(p.x-b.x,p.z-b.z)<.87) ||
+      this.list.some(b=>b!==a && len2(p.x-b.x,p.z-b.z)<1.73))return false
+    for(const z of a.cycle?[delantera,trasera]:[-wheelbase*.5,wheelbase*.5]){
+      const [x,v]=offset([p.x,p.z],0,z,p.yaw)
+      if(this.city.collision(x,v,.168) || this.traffic.hitCar(x,v,1.01))return false
+    }
+    return true
+  }
+  turnBack(a,dt,player,car){
+    if(!a.turning){
+      const radius=laneOffset(a.e),rear=a.cycle?trasera:wheelbase*.5
+      const center=offset([a.x,a.z],-radius,rear,a.yaw)
+      const move={radius,rear,center,yaw:a.yaw,t:0,theta:0}
+      for(let i=1;i<=12;i++)if(!this.turnClear(a,arc(move,Math.PI*i/12),player,car))return false
+      a.turning=move
+      a.stuck=0
+    }
+    const move=a.turning,t=Math.min(1,move.t+dt/3.15)
+    const theta=Math.PI*smooth(0,1,t),p=arc(move,theta)
+    if(!this.turnClear(a,p,player,car)){
+      a.speed=0;a.brake=true;a.stuck+=dt
+      roll(this.city,a,0,dt)
+      return true
+    }
+    const delta=theta-move.theta,span=a.cycle?trasera-delantera:wheelbase
+    move.t=t;move.theta=theta
+    Object.assign(a,p)
+    a.speed=move.radius*delta/Math.max(.001,dt)
+    a.steer=-Math.min(1.069,Math.atan2(span,move.radius))*smooth(0,.18,Math.min(t,1-t))
+    a.lean=Math.atan2(a.speed*a.speed,9.81*move.radius)
+    a.brake=false;a.stuck=0
+    roll(this.city,a,move.radius*delta,dt,Math.hypot(span,move.radius)*delta)
+    if(t===1){
+      a.turning=null
+      a.reverse=!a.reverse
+      a.dist=a.e.len-a.dist+2*move.rear
+      a.next=continuation(a.e,a.reverse)
+    }
     return true
   }
   step(dt,player,car,scooter=null){
     this.list=this.list.filter(a=>{
       const near=len2(a.x-player.x,a.z-player.z)
       if(near>143 || a.stuck>4.5 && near>32)return false
-      if(clearCoach(this.traffic,car,a,dt,true))return true
-      if(clearCrossing(this.traffic,a,dt,true))return true
+      const startX=a.x,startZ=a.z,crossing=a.crossing
+      if(clearCoach(this.traffic,car,a,dt,true) || clearCrossing(this.traffic,a,dt,true)){
+        a.turning=null
+        const dx=a.x-startX,dz=a.z-startZ
+        const sign=dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw)<0?-1:1
+        roll(this.city,a,sign*len2(dx,dz),dt)
+        return true
+      }
+      if(crossing){
+        const match=trackNear({city:this.city,walker:a})
+        if(match){
+          const {e,reverse,t}=match
+          Object.assign(a,{e,reverse,dist:t*e.len,next:continuation(e,reverse)})
+        }
+      }
+      if(a.waitFor && holdCrossing(this.traffic,a,dt)){
+        a.speed=0;a.brake=true;a.stuck=0
+        roll(this.city,a,0,dt)
+        return true
+      }
+      if(a.turning)return this.turnBack(a,dt,player,car)
       if(!a.next && a.e.road.oneway && a.stuck>.342 && a.e.len-a.dist<4.64)this.pullOver(a,player,car)
       // A slow group at walking pace can occupy a shared lane for
       // hundreds of metres. Let the following rider pass at a free verge.
@@ -160,12 +255,7 @@ export class Riders{
       a.accel=damp(a.accel,dv/Math.max(.001,dt),8.2,dt)
       a.crouch=damp(a.crouch,smooth(.002,4.2,a.speed),7.92,dt)
       a.stuck=a.speed<.096?a.stuck+dt:0
-      if(a.stuck>2.91 && !a.e.road.oneway){
-        a.reverse=!a.reverse
-        a.dist=a.e.len-a.dist
-        a.next=continuation(a.e,a.reverse)
-        a.stuck=0
-      }
+      if(a.stuck>2.91 && !a.e.road.oneway && this.turnBack(a,dt,player,car))return true
       let e=a.e,d=a.dist+a.speed*dt,rev=a.reverse,next=a.next
       for(let i=0;i<7 && next && d>=e.len;i++){
         d-=e.len
@@ -173,7 +263,7 @@ export class Riders{
         next=continuation(e,rev)
       }
       d=Math.min(e.len,d)
-      let {x,z,yaw,h}=spot(e,rev,d,next)
+      let {x,z,yaw}=spot(e,rev,d,next)
       const reach=len2(x-a.x,z-a.z)
       const maxStep=Math.max(2.85,a.speed*1.22)*dt
       if(reach>maxStep){
@@ -182,29 +272,26 @@ export class Riders{
       }
       // In a queue allow room for both axles even if a rider is coming
       // out of a bend and the forward look-ahead missed the rear wheel.
-      if(scooter && near<1.53 && len2(x-player.x,z-player.z)<Math.min(1.039,near)){
+      if(scooter && near<1.53 && len2(x-player.x,z-player.z)<Math.min(a.cycle?1.47:1.039,near)){
         a.brake=true
         a.speed=0
+        roll(this.city,a,0,dt)
         return true
       }
       const delta=angle(yaw-a.yaw)
       a.yaw=turn(a.yaw,yaw,9.96,dt)
       a.steer=damp(a.steer,clamp(delta*.744,-.51,.51),12.2,dt)
-      a.lean=damp(a.lean,clamp(-a.speed*a.speed*Math.tan(a.steer)/(9.81*wheelbase),-.28,.28),8,dt)
+      const span=a.cycle?trasera-delantera:wheelbase
+      a.lean=damp(a.lean,clamp(-a.speed*a.speed*Math.tan(a.steer)/(9.81*span),-.28,.28),8,dt)
       if(car.bus && busHit(car,x,z,.731) || this.city.collision(x,z,.224) || this.traffic.hitCar(x,z,1.16)){
         a.speed=0
+        roll(this.city,a,0,dt)
         return true
       }
-      const base=this.city.land.base(x,z)
-      const incline=this.city.land.base(x+nx,z+nz)-base
-      a.pitch=damp(a.pitch,Math.atan(incline),13.3,dt)
       const step=len2(a.x-x,a.z-z)
       a.push+=step*3.85
-      a.spin-=step/scooterRadius
-      a.frontSpin-=step/(scooterRadius*Math.cos(a.steer))
-      a.y=mix(a.y,base+h+.011,clamp(dt*39,0,1))
       Object.assign(a,{x,z,e,reverse:rev,dist:d,next})
-      balance(a,a,dt)
+      roll(this.city,a,step,dt)
       return true
     })
   }

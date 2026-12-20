@@ -91,7 +91,21 @@ test('Meshes for traffic, animated people, dashboard and car have valid position
     }
   }
   const people=new People(r)
-  new TrafficView(r,people)
+  const traffic=new TrafficView(r,people)
+  const rider={x:0,y:.4,z:0,yaw:1.55,steer:.25,lean:-.22,pitch:.012,style:2,
+    spin:-3,frontSpin:-3.2,cycle:{t:.68,impulso:.8,apoyo:0}}
+  const before=structuredClone(rider)
+  for(const z of [1,54]){
+    people.eye=[0,1.7,z]
+    const a=[],b=[]
+    traffic.cycles.draw(a,rider,3)
+    const uploaded=total
+    traffic.cycles.draw(b,rider,3)
+    assert.ok(a.length>20 && a.every(el=>el.mesh && el.model.every(Number.isFinite)))
+    assert.equal(total,uploaded)
+    assert.deepEqual(a,b)
+    assert.deepEqual(rider,before)
+  }
   const car=new PlayerCar(r)
   const items=[]
   for(const inside of [false,true])car.draw(items,driver,inside,false)
