@@ -1,25 +1,13 @@
 import { forecourt } from './forecourt.js'
-import { M, Mesh, UP, tint } from './mesh.js'
+import { hangSwings, smallSwing } from './balanceo.js'
+import { M, UP, tint } from './mesh.js'
 import { pose, smooth, TAU } from './math.js'
 
 const red=0xd4503c,blue=0x218395,gold=0xf5bd36,green=0x6da44d
-const dark=0x353c3a,cream=0xfff3d9,steel=0xc8d1d2
-const chain=1.927,beam=2.476
+const cream=0xfff3d9,steel=0xc8d1d2
+const beam=2.476
 
-function swingSeat(){
-  const m=new Mesh()
-  for(const s of [-1,1]){
-    const x=s*.279
-    m.tube([x,0,0],[x,-chain+.31,0],.014,.014,steel,M.chrome,6)
-    for(const z of [-.118,.118])m.tube([x,-chain+.31,0],[x,-chain,z],.013,.013,steel,M.chrome,6)
-    m.box(x,-chain+.053,0,.048,.114,.29,dark,M.rubber)
-  }
-  m.box(0,-chain,0,.584,.069,.29,dark,M.rubber)
-  m.box(0,-chain+.033,0,.547,.021,.269,red,M.rubber)
-  return m
-}
-
-function swings({m,world,p,h,a,y,at,prop,rect},u,v){
+function swings({m,world,p,h,a,y,at,prop},u,v){
   at(u,v,0,()=>{
     for(const s of [-1,1]){
       const x=1.87*s
@@ -33,16 +21,8 @@ function swings({m,world,p,h,a,y,at,prop,rect},u,v){
     }
     m.tube([-2.026,beam,0],[2.026,beam,0],.089,.089,red,M.metal,9)
   })
-  const axis=y+h(u,v)+beam
-  const motions=[-1,1].map(s=>{
-    const [x,z]=p(u+.825*s,v)
-    rect(u+.825*s,v,.65,.871,1.09)
-    // Periodo del péndulo en metros. Las dos cadenas y la silla forman
-    // un sólido que pivota justo sobre el travesaño.
-    const omega=Math.sqrt(9.81/chain)
-    return t=>pose(x,axis,z,a,Math.sin(omega*t+1.79*s)*(.078+.054*Math.sin(.513*t+s)))
-  })
-  world.movingPart(swingSeat(),...p(u,v),164,...motions)
+  const [x,z]=p(u,v)
+  hangSwings(world,smallSwing,x,y+h(u,v)+beam,z,a,[-.825,.825])
 }
 
 function slide({m,at,rect},u,v){

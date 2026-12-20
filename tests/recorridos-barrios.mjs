@@ -5,7 +5,7 @@ import { sailing } from '../src/bahia.js'
 import { carCollision } from '../src/driving.js'
 import { orderedPlaces, districtMarkers, markerAt } from '../src/map-places.js'
 import { posture } from '../src/marcha.js'
-import { distance, offset, TAU } from '../src/math.js'
+import { distance, offset, point, pose, TAU } from '../src/math.js'
 import { streetFinish } from '../src/mobiliario.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { scopeReading } from '../src/prismaticos.js'
@@ -224,6 +224,101 @@ export function checkDistricts(check,city,world,plan){
       sim.visit(places[30],false)
       assert.ok(!sim.camera.scope && !sim.nearbyScope)
       sim.calm=false
+    }
+  })
+
+  check(plan+' · Cada columpio mantiene las manos en las cadenas, los pies libres y el encuadre estable',()=>{
+    const sim=new Simulation(city)
+    const seats=city.swings.filter(o=>o.swingHeight)
+    assert.equal(seats.length,city.survey?8:4)
+    assert.equal(city.swingStops.size,city.survey?4:1)
+    for(const seat of seats){
+      const {x,z,yaw,swing}=seat
+      const name=district(x,z),arrival=city.swingStops.get(name)?.seat===seat
+      if(arrival)assert.ok(sim.visit(districtEntry(name,'Columpio'),false))
+      else{
+        const access=offset([x,z],0,-1.152,yaw)
+        sim.travel(...access,false)
+        sim.placeWalker(...access,yaw+Math.PI-.162)
+        sim.resetCamera()
+        assert.ok(sim.interact())
+      }
+      assert.equal(sim.walker.bench?.seat,seat)
+      const motion=world.movingParts.flatMap(p=>p.motions).find(f=>{
+        const a=f(0)
+        return Math.hypot(a[12]-x,a[14]-z)<.001
+      })
+      assert.ok(motion)
+      let prev,extent=0
+      for(let j=0;j<320;j++){
+        if(j===240)assert.ok(sim.interact())
+        sim.update(1/30,{})
+        const cam=sim.viewpoint(1/30)
+        if(!cam.swing)break
+        if(prev && arrival)assert.ok(Math.hypot(...prev.map((v,i)=>v-cam.eye[i]))<.112,name)
+        prev=cam.eye
+        const actor=benchActor(sim.walker)
+        if(!actor.settle)continue
+        const body=posture(actor,sim.time)
+        const {hands}=sitPosture(body,actor,sim.time)
+        const transform=pose(actor.x,actor.y,actor.z,actor.yaw)
+        for(const f of body.feet){
+          const [a,y,b]=point(transform,[f.x,f.y,f.z])
+          assert.ok(y-sim.groundY(a,b)>.084)
+          assert.ok(Math.hypot(f.x-f.hip[0],f.y-f.hip[1],f.z)<.89301)
+        }
+        if(j<69 || j>=240)continue
+        extent=Math.max(extent,Math.abs(cam.swing.angle))
+        const frame=motion(sim.time,cam.swing)
+        assert.deepEqual(frame,motion(sim.time,sim.viewpoint(0).swing))
+        const top=point(frame,[0,-swing.length+.114,0])
+        close(top[1],actor.y+body.height)
+        close(distance([top[0],top[2]],at(actor)),.031)
+        for(const [i,hand] of hands.entries()){
+          const grip=.617,w=swing.base+(swing.top-swing.base)*grip/swing.length
+          const handle=point(frame,[i?w:-w,-swing.length+grip,0])
+          const wrist=point(transform,hand.pos)
+          assert.ok(Math.hypot(...wrist.map((q,k)=>q-handle[k]))<.06)
+        }
+      }
+      assert.ok(extent>.34 && extent<=.356)
+      assert.ok(!sim.walker.bench && !sim.swing)
+      assert.ok(!city.collision(...at(sim.walker),.34))
+    }
+  })
+
+  check(plan+' · El columpio usa el reloj de simulación y guarda un punto de pie al viajar',()=>{
+    const place=districtEntry('Nueva Andalucía','Columpio')
+    let ref
+    for(const hz of [20,30,60,120]){
+      const sim=new Simulation(city)
+      sim.view=2
+      assert.ok(sim.visit(place,false))
+      tick(sim,6.2,{},hz)
+      const cam=sim.viewpoint(0)
+      if(!ref)ref=cam
+      else{
+        close(cam.swing.angle,ref.swing.angle,1e-8)
+        ref.eye.forEach((v,i)=>close(cam.eye[i],v))
+      }
+      const saved=snapshot(sim)
+      assert.ok(!city.collision(...at(saved.walker),.34))
+      const next=new Simulation(city)
+      next.resumeFrom(restorable(saved,city.map))
+      assert.ok(!next.swing && !next.walker.bench)
+      sim.calm=true
+      tick(sim,3,{},hz)
+      const eye=sim.viewpoint(0).eye
+      tick(sim,.4,{},hz)
+      assert.deepEqual(sim.viewpoint(0).eye,eye)
+      assert.ok(Math.abs(sim.swing.angle)<.105)
+      sim.jump()
+      tick(sim,2.7,{},hz)
+      assert.ok(!sim.swing && !sim.walker.jump)
+      assert.ok(sim.visit(place,false))
+      tick(sim,3,{},hz)
+      assert.ok(sim.visit(places[30],false))
+      assert.ok(!sim.swing && !sim.walker.bench)
     }
   })
 

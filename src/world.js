@@ -30,6 +30,7 @@ import { landscape, roadMesh, terrainMesh } from './ground.js'
 import { linkPortals } from './portales.js'
 import { drawBuilding } from './buildings.js'
 import { drawProp } from './props.js'
+import { swingStops } from './balanceo.js'
 import { seatNeighbours } from './bancos.js'
 import { clearEntrances } from './plots.js'
 import { addLandmarks } from './landmarks.js'
@@ -105,6 +106,7 @@ export class World {
     yield* addBays(city)
     yield
     addCycleParking(city)
+    swingStops(city)
     yield* seatNeighbours(city)
     yield* placeFlocks(city)
     yield [77,'Preparando el tráfico…']
@@ -395,7 +397,7 @@ export class World {
     if(this.ducks)drawDucks(this.ducks,list,camera)
     if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)
     for(const part of this.movingParts)if(len2(part.x-eye[0],part.z-eye[2])<part.range){
-      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0),cast:true})
+      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing),cast:true})
     }
     if(this.city.flocks)drawBirds(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)

@@ -1,3 +1,4 @@
+import { hangSwings, parkSwing } from './balanceo.js'
 import { M } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
@@ -105,32 +106,40 @@ export function nueva(world){
   const {city}=world
   if(city.map.source!=='local'&&!city.survey)return
   const m=new LandmarkMesh()
-  if(city.survey)avenueGardens(city,m)
-  else neighborhoodPark(city,m)
+  if(city.survey)avenueGardens(world,m)
+  else neighborhoodPark(world,m)
   fountain(city,m,1006,325,6.109,16)
   directionSign(city,m,1047,302,-1.62,[['ESTACIÓN',0],['CENTRO',0],['AV. PADRE MÉNDEZ',1]])
   directionSign(city,m,1352,49,-.025,[['A. DEL MEDITERRÁNEO',1],['CENTRO',-1]])
   world.attachLandmark(1173,46,m,381,744,.34)
 }
 
-export function swingSet(city,m,x,z,yaw=0) {
-  if(!city.site(x,z,7.23,5.04,yaw,0))return
+export function swingSet(world,m,x,z,yaw=0,compact=false) {
+  const {city}=world
+  const w=compact?5.38:7.72,d=compact?4.27:5.48,post=compact?2.379:2.961
+  if(!city.site(x,z,w,d,yaw,0))return
   const p=(u,v)=>offset([x,z],u,v,yaw)
-  const y=city.land.base(x,z)
+  const y=city.land.base(x,z),h=(u,v)=>city.land.base(...p(u,v))-y-.026
+  city.addStep(x,z,w,d,yaw,y,h)
   m.at(pose(x,y,z,yaw),()=>{
-    m.floor(0,-.013,0,7.72,5.48,0xb85749,M.plain)
-    m.tube([-3.241,2.77,0],[3.241,2.77,0],.109,.109,0xec992f,M.metal,9)
+    const pt=(i,j)=>{
+      const u=i*w/4,v=j*d/4
+      return [u,h(u,v),v]
+    }
+    for(let i=-2;i<2;i++)for(let j=-2;j<2;j++)
+      m.quad(pt(i,j+1),pt(i+1,j+1),pt(i+1,j),pt(i,j),0xb85749,M.rubber)
+    m.tube([-post-.28,2.77,0],[post+.28,2.77,0],.109,.109,0xec992f,M.metal,9)
     for(const s of [-1,1]){
-      const u=s*2.961
-      for(const d of [-1,1]){
-        m.tube([u,-.117,d*1.38],[u,2.79,0],.108,.108,0x217690,M.metal,8)
-        city.prop('wall',...p(u,1.38*d),0,.111,2)
-        const v=1.38*s+d*.345
-        m.tube([v,.612,0],[v+d*.163,2.75,0],.025,.025,steel,M.chrome,5)
+      const u=s*post
+      for(const t of [-1,1]){
+        const v=1.38*t
+        m.tube([u,h(u,v)-.083,v],[u,2.79,0],.108,.108,0x217690,M.metal,8)
+        city.prop('wall',...p(u,v),0,.111,2)
       }
-      m.box(s*1.38,.56,0,.787,.117,.448,night,M.rubber)
     }
   })
+  const span=compact?1.041:1.38
+  hangSwings(world,parkSwing,x,y+2.77,z,yaw,[-span,span])
 }
 export function playTower(city,m,x,z,yaw=0) {
   if(!city.site(x,z,6.32,10.328,yaw,0))return
@@ -156,7 +165,8 @@ export function playTower(city,m,x,z,yaw=0) {
     city.solid(...p(0,3.05),1.31,2.06,yaw,1.44)
   })
 }
-export function neighborhoodPark(city,m){
+export function neighborhoodPark(world,m){
+  const {city}=world
   fountain(city,m,1218,-109,4.03,12)
   fountain(city,m,1177,75,2.7,8)
   const a=[1289,-146],b=[1220,-109]
@@ -173,10 +183,10 @@ export function neighborhoodPark(city,m){
   }
   playTower(city,m,1184,95,.044)
   playTower(city,m,1281,-156,-.423)
-  swingSet(city,m,1297,-133,-.169)
+  swingSet(world,m,1297,-133,-.169)
   playTower(city,m,1271,-133,-.513)
-  swingSet(city,m,1298,-167,.2)
-  swingSet(city,m,1217,-145,.022)
+  swingSet(world,m,1298,-167,.2)
+  swingSet(world,m,1217,-145,.022)
   path(city,m,[1196,-83],[1206,-100],3.7)
   path(city,m,[1220,-126],[1219,-166],4.24)
   path(city,m,[1232,-102],[1260,-102],3.7)
@@ -303,7 +313,8 @@ function padreMusic(site){
   for(const s of [-1,1])fence(site,[s*3.743-5.627,-49],[s>0?10.94:-14.36,-49],night,stone,false,.362,2.417)
 }
 
-function avenueGardens(city,m){
+function avenueGardens(world,m){
+  const {city}=world
   const x=1311,z=-134.219
   const sign=(u,v,title,two,w=5.32)=>{
     m.at(pose(u,city.land.base(u,v),v,.021),()=>{
@@ -321,7 +332,8 @@ function avenueGardens(city,m){
     if(i%2!==0)plant(city,u,-124.887,'bench',1.8,.021)
     if(i%2===0)plant(city,u,-140.71,'bench',1.8,Math.PI+.021)
   }
-  swingSet(city,m,1328,-133.5,.146)
+  swingSet(world,m,1328,-133.5,.146)
+  plant(city,1333.08,-129.789,'tree',8.55)
   playTower(city,m,1316,-135.761,-.193)
   playTower(city,m,1390.61,-134.883,-.141)
   path(city,m,[1288,-132],[1411,-131],3.71)

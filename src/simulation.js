@@ -2,6 +2,7 @@ import { villaPlaza } from './villa-plan.js'
 import { accelerate,finishStep,takeOff } from './marcha.js'
 import { restStep } from './descanso.js'
 import { availableBench, benchActor, benchStep, rise, sitDown } from './sentarse.js'
+import { swingFrame } from './balanceo.js'
 import { aim, changeZoom, nearbyScope, observe, putAway, scopeView } from './prismaticos.js'
 import { districtVisit } from './rincones.js'
 import { startle } from './bandadas.js'
@@ -144,6 +145,10 @@ export class Simulation {
   }
   switchLine(){return changeLine(this)}
   get nearbyBench(){return availableBench(this)}
+  get swing(){
+    const b=this.walker.bench
+    if(b?.seat.swing)return swingFrame(b,this.time)
+  }
   get nearbyScope(){return nearbyScope(this)}
   get canRide(){
     const w=this.city.wheel
@@ -427,7 +432,10 @@ export class Simulation {
       if(place.id===1 || mirador)this.board(mirador,place)
       if(place.district && place.seat){
         const offer=this.nearbyBench
-        if(offer?.seat===place.seat)sitDown(this,offer)
+        if(offer?.seat===place.seat){
+          if(place.seat.swing && this.view===2)this.walker.yaw=this.camera.yaw=place.seat.yaw
+          sitDown(this,offer)
+        }
       }
     }else if(drive && place.face && this.view!==2){
       const target=arrivalView(place)
@@ -992,12 +1000,16 @@ export class Simulation {
     view.emptyDock=this.scooter?.dock??this.parkedRide?.dock
     view.parkedRide=this.parkedRide
     view.time=this.time
+    view.swing=this.swing
     view.flights=this.flights
     return this.neighbours.view(view,aspect)
   }
   currentView(dt,aspect) {
     if(this.camera.scope)return scopeView(this)
-    const p=benchActor(this.player),c=this.camera,drive=this.drive,first=this.view===2
+    const c=this.camera,drive=this.drive,first=this.view===2
+    // Desde fuera el encuadre se apoya en el travesaño. Seguir el vaivén
+    // de la silla haría que la cámara atravesara los postes laterales.
+    const p=benchActor(this.player,first && !this.calm)
     const seated=p.settle?.bend||0
     // On a phone the central display lies outside the portrait frame.
     // Glance towards it in reverse until the driver manually looks round.
@@ -1029,7 +1041,7 @@ export class Simulation {
         (taxi?1.224+(model?.lift||0):1.175)+.056*back,(taxi?.15:.236)+.328*back]):null
       const [x,z]=drive?[eye[0],eye[2]]:at(p)
       const bob=drive || this.calm?0:-Math.cos(p.phase*2-1.752*(p.motion?.run||0))*.025*p.gait-.097*(p.motion?.land||0)
-      const y=drive?eye[1]:p.y+1.647+bob-.389*seated
+      const y=drive?eye[1]:p.y+1.647+bob-.389*seated+(p.settle?.extra||0)
       pitch=clamp(pitch-(taxi?.034:drive?.126:.12)+c.gaze*(taxi?.259:.304),-.82,.89)
       return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:drive?1.09:1.17,inside:true,yaw}
     }

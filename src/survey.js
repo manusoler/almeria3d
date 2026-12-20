@@ -94,6 +94,7 @@ export function medianPools(x,z){
 }
 
 export function customGardens(x,z){
+  if(Math.abs(x-1328)<4.39 && Math.abs(z+133.5)<3.57)return true
   if(x>4972 && x<4997 && z> -89 && z< -60)return true
   if(medianPools(x,z) || beachWalk(x,z) || northPavement(x,z))return true
   if(generalifePlot(x,z)||academicPlot(x,z)||torreParcel(x,z)||hospitalPlot(x,z)||len2(x-1957.43,z+2392.86)<17.81)return true

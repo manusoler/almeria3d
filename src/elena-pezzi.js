@@ -1,3 +1,4 @@
+import { hangSwings, nestSwing, strapSwing } from './balanceo.js'
 import { M } from './mesh.js'
 import { pose, TAU, offset } from './math.js'
 import { slide } from './parks.js'
@@ -45,21 +46,10 @@ function swings(site,u,v){
       m.tube([x,-.379,s*1.517],[x,2.46,0],.077,.077,metal,M.metal,8)
       prop(u+x,v+s*1.517,.097,2.472)
     }
-    for(const x of [-3.011,-1.428,1.956]){
-      const basket=x>0
-      for(const s of [-1,1]){
-        const upper=[x+s*(basket?.812:.34),2.381,0]
-        if(basket){
-          for(const d of [-1,1])m.tube(upper,[x+.452*s,.506,d*.452],.02,.022,0x29302a,M.rubber,6)
-        }else m.tube(upper,[x+s*.274,.403,0],.011,.012,0x373c35,M.metal,6)
-      }
-      if(basket){
-        m.post(x,.409,0,.11,.682,0x3c4748,M.rubber,20)
-        m.post(x,.5,0,.039,.61,red,M.rubber,18)
-      }else m.box(x,.381,0,.64,.082,.305,0x333333,M.rubber)
-      prop(x+u,v,basket?.655:.286,.61)
-    }
   })
+  const [x,z]=site.p(u,v),y=site.y+site.h(u,v)+2.381
+  hangSwings(site.world,strapSwing,x,y,z,site.a,[-3.011,-1.428])
+  hangSwings(site.world,nestSwing,x,y,z,site.a,[1.956])
 }
 
 export function elenaPezzi(site){

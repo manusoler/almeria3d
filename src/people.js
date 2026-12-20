@@ -184,9 +184,11 @@ export class People {
     if(rig.head.cap)draw(rig.head.cap,head)
     draw(rig.head.animated(time,rest?.speech??p.speech),head)
     if(!hidden && !seated){
+      const elevated=p.bench?.swing && ground
+      const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
-      const model=scaled(pose(p.x,p.y-(p.jump||0),p.z,p.yaw,incline),p.size)
-      items.push({mesh:jump>.27?this.high:this.shadow,model,blend:true})
+      const model=scaled(pose(p.x,y,p.z,p.yaw,incline),p.size)
+      items.push({mesh:jump>.27 || elevated && p.bench.t>1.17?this.high:this.shadow,model,blend:true})
     }
     for(const s of [-1,1]) {
       const f=body.feet[s>0?1:0]

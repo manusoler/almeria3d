@@ -88,7 +88,7 @@ export function districtEntry(name,variant){
 // No se asigna id. El filtro no altera los descubrimientos, recorridos
 // ni acciones especiales de los lugares que comparten un acceso.
 export function districtVisit(city,item){
-  const stop=item.corner==='Banco' && city.restStops?.get(item.name)
+  const stop=item.corner==='Banco'?city.restStops?.get(item.name):item.corner==='Columpio' && city.swingStops?.get(item.name)
   if(stop)return {...item,...stop}
   const fixed=city.districtViews?.get(item.name)
   if(fixed && item.corner!=='Calle'){
@@ -127,5 +127,7 @@ export function districtOptions(item,city){
   }
   if(city.restStops?.has(item.name))
     options.push({name:'Descansar en un banco',place:districtEntry(item.name,'Banco')})
+  if(city.swingStops?.has(item.name))
+    options.push({name:'Columpiarse en el parque',place:districtEntry(item.name,'Columpio')})
   return options
 }

@@ -58,7 +58,8 @@ function pool(city,m){
   city.entrances.set(45,{...p,access:[1523,-136],face:[1540,-143.6],pitch:.057,roadside:[1518,-140,-.057]})
 }
 
-function pergola(city,m){
+function pergola(world,m){
+  const {city}=world
   const x=1571.486,z=-296.511
   const y=city.land.platform(x,z,21.28,21.28,.046,8)
   const p=(a,r)=>[x+Math.cos(a+.045)*r,z+Math.sin(a+.045)*r]
@@ -110,7 +111,7 @@ function pergola(city,m){
   }}
   bikeStand(rack,1511.64,-302.95,1.633,5,[0x2a7197,null,null,0x5c5766])
   bikeStand(rack,1511.16,-297.07,1.633,5,[null,0xd3694d])
-  swingSet(city,m,1598.29,-301.893,.082)
+  swingSet(world,m,1599.08,-302.28,-1.49,true)
   playTower(city,m,1597.77,-288.23,.023)
   city.entrances.set(58,{...places[58],p:[x,z],access:[1542.014,-298.409],face:[1578.754,-296.249],pitch:-.039,roadside:[1510,-304,-.009]})
 }
@@ -119,7 +120,7 @@ export function gardensOfDiezmo(world){
   const {city}=world,m=new LandmarkMesh()
   pool(city,m)
   walks(city,m)
-  pergola(city,m)
+  pergola(world,m)
   world.attachLandmark(1551,-223,m,125,457,.39)
 }
 

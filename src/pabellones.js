@@ -242,7 +242,8 @@ function pool(site) {
   for(let i=-3;i<=3;i++)tree(i*7.274,-21.263,i%2?'palm':'tree',8.63)
 }
 
-function gardens(city,m){
+function gardens(world,m){
+  const {city}=world
   // Fountains in the two gardens flanking Gustavo Villapalos.
   for(const [x,z,r,n] of [[1513,-310,3.8,12],[1512,-291,3.4,10],[1552,-142,4.369,14]])fountain(city,m,x,z,r,n)
   for(const z of [-121,-208,-255,-346]){
@@ -270,7 +271,7 @@ function gardens(city,m){
     for(const x of [1532,1551,1572,1585])plant(city,x,z-3.11,i%2?'bench':'palm',i%2?1.8:10.333)
   }
   for(const [x,z] of [[1521,-135],[1576,-122],[1545,-145],[1549,-202],[1599,-188],[1530,-207],[1499,-140]])plant(city,x,z,'bench',1.8,.089)
-  swingSet(city,m,1532,-183,.113)
+  swingSet(world,m,1532,-183,.113)
   playTower(city,m,1576,-184,.315)
   for(const [x,z,w,d] of [[1517,-173,7.222,4.12],[1576,-146,6.52,4.11],[1532,-143,6.441,3.498],[1561,-190,3.601,8.392],[1540,-215,9.935,4.311],[1577,-214,6.32,5.81]])ovalBed(city,m,x,z,w,d,-.044,1)
   for(const s of [-1,1]){
@@ -300,6 +301,6 @@ export function rafael(world){
   precinct(world,[1625,-7,.088],[40,24],[0,0,36,12],/andarax/i,57,fronton)
   precinct(world,[1621,-52,Math.PI*.493],[54,37],[0,0,52.67,35.63],/piscina/i,null,pool)
   const m=new LandmarkMesh()
-  gardens(city,m)
+  gardens(world,m)
   world.attachLandmark(1551,-151,m,254,623,.451)
 }
