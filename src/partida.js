@@ -20,7 +20,8 @@ const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Ma
 export function cleanRoute(data,sim){
   const p=data?.gps?.p
   if(data?.map!==mapId(sim.city.map) || !Array.isArray(p) || typeof data.gps.name!=='string')return data
-  if(!sim.neighbours.cast.some(({x,z})=>Math.round(x*10)/10===p[0] && Math.round(z*10)/10===p[1]))return data
+  if(!sim.neighbours.cast.some(({x,z,entry})=>entry.legacyMarker &&
+    Math.round(x*10)/10===p[0] && Math.round(z*10)/10===p[1]))return data
   const {gps,...rest}=data
   return rest
 }

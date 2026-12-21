@@ -6,7 +6,7 @@ import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
 import { Simulation, asDistance, deckAt } from './simulation.js'
 import { Traffic, TrafficView } from './traffic.js'
-import { People } from './people.js'
+import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { World } from './world.js'
 import { loadSurfaces, startShaders, Renderer } from './render.js'
@@ -57,7 +57,9 @@ if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
 if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
 if(!Array.isArray(prefs.found))prefs.found=[]
 const save=()=>saveSetting(settingsKey,prefs)
-if(Object.hasOwn(prefs,'met')){
+const appearance=playerAppearance(prefs.appearance)
+if(prefs.appearance!==appearance || Object.hasOwn(prefs,'met')){
+  prefs.appearance=appearance
   delete prefs.met
   save()
 }
@@ -78,14 +80,15 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();e.stopImmediatePropagation()
 })
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
+let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
   playing:()=>!panel && sim?.roomState?.playing,
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
-    // With the map open the right stick moves it and the triggers zoom.
+    const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
+    lastScroll=now
+    if(panel==='credits')byId('credits').querySelector('.panel').scrollTop+=y*580*dt
     if(panel!=='map' || !big)return
-    const now=performance.now(),dt=Math.min(.05,(now-(big.padTime||0))/1000)
-    big.padTime=now
     big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
     big.zoom(Math.exp(zoom*1.7*dt))
   }})
@@ -268,17 +271,28 @@ async function chooseCity(data) {
 
 function show(name,place=null) {
   if(!sim || busy) return
+  const from=panel
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  for(const key of ['pause','map','dataPage','garage','air','choices'])byId(key).hidden=name!==key
+  for(const key of ['pause','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
   panel=name
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
   sound.togglePause(!!panel)
   keepAwake()
   if(name) byId('toast').hidden=true
+  if(name==='credits'){
+    const credits=byId('credits')
+    if(from==='dataPage')credits.querySelector('[data-action="data"]').focus()
+    else {
+      credits.querySelector('details').open=false
+      credits.querySelector('.panel').scrollTop=0
+      credits.querySelector('.close').focus({preventScroll:true})
+    }
+  }
   if(name==='pause') {
+    if(from==='credits')byId('creditsButton').focus()
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
     // Each row opens the map on the list that shows what is left to do.
@@ -404,10 +418,14 @@ function action(name,direct=false){
   switch(name){
     case 'resume':show('');break
     case 'back':show(previousPanel);break
-    case 'pause':show(panel==='dataPage'?previousPanel:panel?'':'pause');break
+    case 'pause':
+      if(panel==='dataPage')show(previousPanel)
+      else show(!panel || panel==='credits'?'pause':'')
+      break
     case 'map':show(panel==='map'?'':'map');break
     case 'info':show('pause');break
     case 'data':show('dataPage');break
+    case 'credits':show('credits');break
     case 'garage':show('garage');break
     case 'air':
       if(panel==='air')show('')
@@ -958,7 +976,7 @@ async function start(){
   await pause()
   car=new PlayerCar(renderer)
   await pause()
-  people=new People(renderer,true)
+  people=new People(renderer,true,appearance)
   await prepare(people.build())
   trafficView=new TrafficView(renderer,people)
   await pause()

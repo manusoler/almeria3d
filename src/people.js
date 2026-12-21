@@ -16,9 +16,16 @@ import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
 import { lightRig } from './peatones.js'
 
-// Top, trousers, complexion, hair, footwear, head.
-const outfits=[
-  [0x303036,0x293d53,0xc99477,0x312726,0x49332b,0],
+// Top, trousers, complexion, hair, footwear, head. Choose once per browser.
+const players=[
+  [0x2d9393,0x334560,0xd59f83,0x673c29,0xf5ebd6,3],
+  [0xc75342,0x34445b,0xe6b28a,0x99693d,0xf8ede3,6],
+  [0xe3aa43,0x314669,0xc08d72,0x39271b,0xfcf1db,8]
+]
+export function playerAppearance(saved,random=Math.random){
+  return Number.isInteger(saved) && players[saved]?saved:Math.floor(random()*players.length)
+}
+const pedestrians=[
   [0x286171,0x2d303c,0xbd845e,0x31201b,0xeee7d7,1],
   [0xeca65c,0xeee0ca,0xd59f83,0x69402c,0x493128,3],
   [0xb44f40,0x353544,0x804d37,0x201c1a,0xeeeedd,4],
@@ -33,7 +40,8 @@ const outfits=[
   [0xc6212c,0xc6212c,0xc9977b,0x513728,0x1f2125,12],
   [0x222124,0x474e59,0xdba48a,0x33231e,0xf7f4e7,13],
   [0xf8d665,0x202331,0xe0aa8c,0x3c2b23,0x315677,14],
-  [0x9e352b,0xc6b399,0xd89a79,0x342421,0xe9e9dc,15]
+  [0x9e352b,0xc6b399,0xd89a79,0x342421,0xe9e9dc,15],
+  [0x303036,0x293d53,0xc99477,0x312726,0x49332b,0]
 ]
 
 function scaled(model,size){
@@ -56,12 +64,12 @@ function basketball(renderer){
   shadow.shade(0,0,0,.49,.49,.72)
   return {mesh:renderer.upload(m),shadow:renderer.upload(shadow)}
 }
-function buildRig(index,renderer) {
-  const look=buildLook(index,outfits[index])
+function buildRig(index,renderer,colors) {
+  const look=buildLook(index,colors)
   const {skin,hair,portrait,shoulder}=look
   const mesh=fn=>{const m=new Mesh();fn(m);return renderer.upload(m)}
   const chest=mesh(m=>torso(m,look))
-  const head=sculpt(renderer,portrait,skin,hair)
+  const head=sculpt(renderer,portrait,skin,hair,look.detail)
   const foot=mesh(m=>sneaker(m,look))
   const gripArm=()=>mesh(m=>{
     lowerArm(m,look)
@@ -98,11 +106,12 @@ function buildRig(index,renderer) {
 
 export class People {
   // With `staged`, the caller runs build() and may yield between figures.
-  constructor(renderer,staged=false){
+  constructor(renderer,staged=false,appearance=0){
     this.scooters=new ScooterView(renderer)
     this.renderer=renderer
     this.far=[]
     this.rigs=[]
+    this.outfits=[players[appearance]||players[0],...pedestrians]
     if(!staged)for(const _ of this.build()){}
     const shade=(w,d,y,opacity)=>{
       const m=new Mesh(4)
@@ -114,8 +123,8 @@ export class People {
     this.contacts=[.24,.5,.75,1].map(k=>shade(.312,.549,.014,k))
   }
   *build(){
-    for(let i=this.rigs.length;i<outfits.length;i++){
-      this.rigs.push(buildRig(i,this.renderer))
+    for(let i=this.rigs.length;i<this.outfits.length;i++){
+      this.rigs.push(buildRig(i,this.renderer,this.outfits[i]))
       yield
     }
   }

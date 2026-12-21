@@ -145,7 +145,7 @@ export class Input {
       // An open panel takes the pad: move the focus, A activates, B closes.
       const press=i=>!!pad.buttons[i]?.pressed
       this.padMenu.move(pad,root)
-      // The right stick and the triggers go to the panel, for the map.
+      // The right stick scrolls the credits or pans the map, the triggers zoom.
       const sx=dead(pad.axes[2]||0),sy=dead(pad.axes[3]||0),zoom=(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0)
       if(sx || sy || Math.abs(zoom)>.05)this.scroll?.(sx,sy,zoom)
       for(const [i,name] of [[0,''],[1,'pause'],[8,'map'],[9,'pause']]){

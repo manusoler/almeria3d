@@ -28,6 +28,7 @@ test('Los avisos se decodifican por separado y las paradas homónimas comparten 
 
 test('La voz suena una vez por diálogo y se omite si solo hay texto',()=>{
   assert.ok(clips.fosforito[1]>1000)
+  assert.ok(clips.bienvenida[1]>1000)
   const voice=new Announcements({gpsVoice:false,busVoice:false}),spoken=[]
   voice.say=(_,bus,keys)=>spoken.push([bus,...keys])
   const message={who:{entry:{voice:'fosforito'}},start:7}

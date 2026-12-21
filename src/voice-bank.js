@@ -272,5 +272,6 @@ export const clips={
  "502": [1911873,9796,"Vega de Acá · Adolfo Marsillach"],
  "510": [1921669,10188,"Av. del Mediterráneo, 29"],
  "511": [1931857,12016,"Av. del Mediterráneo · Adolfo Suárez"],
- "fosforito": [1943873,5747]
+ "fosforito": [1943873,5747],
+ "bienvenida": [1949620,9404]
 }

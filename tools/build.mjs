@@ -3,6 +3,7 @@ import { readFile,writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { textures } from '../src/mesh.js'
 import { assemble } from '../src/pack.js'
+import { gamePage } from './creditos.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const bundle=async entry=>(await build({absWorkingDir:root,entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
@@ -10,9 +11,7 @@ const bundle=async entry=>(await build({absWorkingDir:root,entryPoints:[entry],b
 const [worker,app]=await Promise.all([bundle('src/read-worker.js'),bundle('src/main.js')])
 const js='globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+app
 const css=await readFile(root+'src/style.css','utf8')
-let html=await readFile(root+'index.html','utf8')
-const license=await readFile(root+'docs/licencia-mediapipe.txt','utf8')
-html=html.replace('</body>',()=>'<script type="text/plain" id="license-face">\nModified face topology · MediaPipe · Copyright The MediaPipe Authors\n'+license+'\n</script>\n</body>')
+let html=await gamePage()
 const files={}
 for(const name of textures.concat('cielo')){
   const img=await readFile(root+'assets/'+name+'.webp')

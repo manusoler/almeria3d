@@ -1393,7 +1393,7 @@ verify('Una conversación en la acera permite repetir la frase y no genera una f
     assert.equal(f.contact,null)
     assert.equal(f.greet(sim,true),false)
   }
-  assert.equal(ids.size,4)
+  assert.deepEqual(ids,new Set([10,11,12,13,16]))
   assert.equal(heard.length,2*ids.size)
   sim.visit(places[30],false)
   tick(sim,.1)
@@ -1402,12 +1402,32 @@ verify('Una conversación en la acera permite repetir la frase y no genera una f
   assert.ok(sim.nearCar)
 })
 
+verify('Al caminar hacia el arco del IES Bahía de Almería el autor saluda una sola vez y deja pasar',()=>{
+  const heard=[]
+  const sim=new Simulation(city,{event:name=>{if(name==='greet')heard.push(name)}})
+  assert.ok(sim.visit(places[42],false))
+  const start=at(sim.player),f=sim.neighbours
+  tick(sim,.5)
+  assert.equal(f.message,null)
+  tick(sim,1.9,{forward:1})
+  const {entry}=f.message.who
+  assert.equal(entry.style,16)
+  assert.equal(entry.line,'¡Espero que estés disfrutando del juego!')
+  assert.equal(entry.voice,'bienvenida')
+  assert.equal(f.contact,f.message.who)
+  tick(sim,4,{forward:1})
+  assert.ok(distance(at(sim.player),start)>10)
+  assert.equal(f.contact,null)
+  assert.deepEqual(heard,['greet'])
+})
+
 verify('La migración del GPS elimina únicamente las etiquetas obsoletas de la partida anterior',()=>{
   const sim=game()
   sim.distanceWalked=35
   sim.distanceDriven=488
   const original=snapshot(sim)
-  for(const p of sim.neighbours.cast){
+  const host=sim.neighbours.cast.find(p=>p.style===16)
+  for(const p of sim.neighbours.cast.filter(p=>p!==host)){
     sim.goal={p:at(p),name:'Destino antiguo'}
     const saved=snapshot(sim)
     assert.ok(saved.gps)
@@ -1418,7 +1438,7 @@ verify('La migración del GPS elimina únicamente las etiquetas obsoletas de la 
     assert.equal(restored.distanceWalked,35)
     assert.equal(restored.distanceDriven,488)
   }
-  for(const goal of [{p:[10,20],name:'Calle Real'},places[36],null]){
+  for(const goal of [{p:[10,20],name:'Calle Real'},{p:at(host),name:'Mi punto de encuentro'},places[36],null]){
     sim.goal=goal
     const saved=snapshot(sim)
     assert.equal(cleanRoute(saved,sim),saved)

@@ -1,5 +1,6 @@
 import { mix, clamp, smooth, unit, diff, cross, random, pose, TAU } from './math.js'
 import { M, Mesh, rgb, tint } from './mesh.js'
+import { interp, patch } from './surface.js'
 import { portraits, topology } from './rostros-plan.js'
 
 // Ten bytes per vertex in the source. Keep all deformations local to the
@@ -123,9 +124,33 @@ function ear(m,s,side,skin,large){
   })
 }
 
+// La cámara de paseo ve la nuca de cerca. Los mechones siguen una curva
+// desde las puntas hasta la coronilla, dentro de la malla fija de la cabeza.
+function backHair(m,id,color){
+  const loose=id===8
+  // Altura, anchura, fondo y centro de cada sección, en metros.
+  const sections=loose?[
+    [-.166,.076,.008,.135],[-.103,.091,.022,.122],[-.032,.094,.035,.086],
+    [.013,.093,.051,.07],[.079,.089,.057,.071],[.137,.079,.049,.062],[.195,.044,.036,.03]
+  ]:[
+    [-.165,.009,.006,.173],[-.108,.028,.017,.155],[-.048,.036,.023,.163],
+    [.034,.045,.029,.153],[.084,.038,.03,.15],[.114,.024,.021,.131],[.124,.01,.012,.109]
+  ]
+  if(!loose)m.ellipsoid(0,.104,.123,.032,.024,.023,0x422a2c,M.cloth,16,8)
+  patch(m,(u,v)=>{
+    const a=TAU*u,t=1-v,y=mix(sections[0][0],sections.at(-1)[0],v)
+    const wave=Math.sin(9*a+4*t)+.64*Math.sin(16*a-5*t)
+    const w=interp(sections,y,1)+.003*wave
+    const d=interp(sections,y,2)+.002*wave
+    const sway=.012*t*Math.sin(8*t+id)
+    const ends=(.017*wave+.012*Math.sin(3*a))*t**6
+    return [sway+Math.sin(a)*w,y+ends,interp(sections,y,3)+Math.cos(a)*d]
+  },56,18,color,M.hair,false,(u,v)=>1+.113*Math.cos(9*TAU*u-4*v)+.075*Math.sin(16*TAU*u+5*v))
+}
+
 // Short fades, longer fringes, curls and ponytails share a scalp but
 // follow different hairlines and different combing directions.
-function haircut(m,id,side,hair,far=false){
+function haircut(m,id,side,hair,far=false,detail=false){
   const fringe=[1,7,12,13].includes(id),long=[3,6,8].includes(id),steep=id===2
   const wavy=[1,7,9,12,13].includes(id),crop=id===4
   const v=fringe?.007:long?.005:.001
@@ -150,7 +175,7 @@ function haircut(m,id,side,hair,far=false){
     const y=line*k+(h+d)*b+.5*wave*Math.sin(16*a)*q*b+.008*swept*sa*uf*q*b
     return [x,y,z]
   }
-  const rings=far?4:id===0||id>=10?15:9,segs=far?12:id===0||id>=10?57:29
+  const rings=far?4:detail?15:9,segs=far?12:detail?57:29
   let base=m.n
   for(let i=0;i<=segs;i++){
     const a=TAU*i/segs,fade=!long&&!fringe&&!crop
@@ -172,7 +197,8 @@ function haircut(m,id,side,hair,far=false){
   }
   if(long){
     m.ellipsoid(0,.064,.076,.084,.096,.053,hair,M.hair,18,9)
-    if(id===8)for(const k of [-1,1])m.ellipsoid(k*.071,.017,.041,.035,.149,.061,hair,M.hair,12,8)
+    if(detail)backHair(m,id,hair)
+    else if(id===8)for(const k of [-1,1])m.ellipsoid(k*.071,.017,.041,.035,.149,.061,hair,M.hair,12,8)
     else {
       m.ellipsoid(0,.102,.107,.041,.043,.039,0x542a24,M.cloth,12,7)
       m.ellipsoid(0,.016,.144,.045,.112,.031,hair,M.hair,14,9)
@@ -181,7 +207,7 @@ function haircut(m,id,side,hair,far=false){
   if(crop)return
   // Arched layered ribbons over the crown. Each lock has a distinct
   // highlight, and tapers to a point where it leaves the hairline.
-  const locks=id===0||id>=10?146:41
+  const locks=detail?146:41
   for(let i=0;i<locks;i++){
     const a=(i<locks*.68?(rng()-.5)*2.59:rng()*TAU)
     const start=rng()**2*.46,fly=(wavy?.009:.004)*rng()
@@ -282,13 +308,13 @@ function morph(m,data,id,renderer){
   return {basic,animated}
 }
 
-export function sculpt(renderer,id,skin,hair){
+export function sculpt(renderer,id,skin,hair,detail){
   const mask=new Mesh(512)
   const face=front(mask,id)
   const back=new Mesh(4096)
   const side=cranium(back,face,id,skin,hair)
   for(const s of [-1,1])ear(back,s,side,skin,id===10 || id===12)
-  haircut(back,id,side,hair)
+  haircut(back,id,side,hair,false,detail)
   spectacles(back,id)
   const cap=renderer.upload(back)
   return {...morph(mask,face,id,renderer),cap}

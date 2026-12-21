@@ -40,6 +40,7 @@ a:hover { color:var(--accent) }
 #scene,#planB { cursor:grab }
 #scene:active,#planB:active { cursor:grabbing }
 #hud {
+  bottom:env(safe-area-inset-bottom,0px);height:auto;
   pointer-events:none; transition:opacity .15s;
   background:linear-gradient(to bottom,#0d182d4a 0%,transparent 16%,transparent 65%,#060b1221 80%,#04091469 100%);
 }
@@ -110,7 +111,15 @@ body.cockpit #turnLeft {order:-1}
 #footStatus {position:absolute;right:var(--edge);bottom:var(--bottom);display:flex;gap:9px;align-items:center;border-radius:12px;padding:10px 16px}
 #footStatus>div {display:grid;gap:2px;font-size:14px}
 #walked {font-size:11px;color:#c5cdd1}
-#credit {position:absolute;bottom:4px;left:var(--edge);font-size:10px;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
+#byline {
+  position:absolute;bottom:3px;display:flex;
+  left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));
+  justify-content:space-between;align-items:baseline;gap:12px;
+  color:#fff;font-size:10px;line-height:14px;text-shadow:0 1px 3px #000,0 0 3px #000;
+}
+#byline small {font-size:11px;white-space:nowrap}
+#byline small span {color:#ff8582;font-size:13px}
+#byline small a {padding:3px 0;font-weight:700}
 #credit button {font-size:11px;text-shadow:inherit;opacity:.89}
 #credit button:hover,#fitRoute:hover {text-decoration:underline}
 #tips {
@@ -232,6 +241,30 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 .data p {font-size:14px;line-height:1.55;color:#c1cdd3;margin:10px 0}
 .data .dataText p {margin-bottom:0}
 .credits {padding-top:15px;border-top:1px solid var(--line)}
+#credits .panel {
+  --inset:clamp(16px,5vw,30px);
+  width:min(470px,100%);min-width:0;padding:var(--inset);
+  scroll-padding-top:calc(var(--inset) * 2 + 40px);
+}
+#credits header {
+  position:sticky;top:calc(-1 * var(--inset));z-index:1;background:#0f181f;
+  margin:calc(-1 * var(--inset));margin-bottom:0;padding:var(--inset);
+}
+#credits h2 {font-size:20px;letter-spacing:-.02em;margin-bottom:15px}
+#credits a {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:13px 16px;margin-top:9px;border-radius:12px;text-decoration:none;
+  font-size:13px;line-height:1.45;color:var(--quiet);background:#ffffff10
+}
+#credits strong {display:block;font-size:17px;color:var(--paper);overflow-wrap:anywhere}
+#credits a [data-icon],#credits a:hover strong {color:var(--accent)}
+#credits a:hover {background:#ffffff19}
+#credits a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#credits p {margin:17px 0 4px;font-size:14px;line-height:1.5;color:var(--quiet)}
+#credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
+#credits details {margin-top:10px;padding-top:12px}
+#credits summary {font-size:14px;padding:10px 0}
+#credits pre {white-space:pre-line;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
 #loading {z-index:9;background:#0d1920;align-content:center;gap:22px}
 #loading .brand {position:static}
 #loading .brand strong {font-size:37px}
@@ -315,15 +348,26 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   #navigation b {font-size:13px}
   #available {top:auto;bottom:34%}
 }
+@media(max-width:600px){
+  #byline {flex-direction:column;align-items:center;text-align:center;gap:0;line-height:13px}
+  #touch .pedals,body.playing .playBar {bottom:34px}
+  body:not(.walking) #touch .actions {bottom:110px}
+}
 @media(max-height:550px) {
   :root {--radar:92px;--meter:104px;--edge:13px;--bottom:14px}
+  #hud {--bottom:24px}
   .placeText .zone {display:none}
   .placeText strong {font-size:13px}
   #joystick {height:97px;width:97px}
   .keys {grid-template-columns:1fr 1fr}
   .columns {grid-template-columns:1fr 1fr}
   .panel {max-height:calc(100vh - 26px)}
-  #meter {bottom:142px}
+  #meter {bottom:155px}
+}
+@media(max-width:380px){
+  #joystick {width:92px;height:92px;left:var(--edge)}
+  #touch .actions {gap:6px}
+  #touch .actions button {width:44px;height:44px}
 }
 
 /* Keep both the rear view mirror and in-car navigation screen unobstructed. */
@@ -345,6 +389,9 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 @media(max-height:550px) and (min-width:580px){
   #navigation {top:14px;left:45%;right:auto;transform:translateX(-50%);max-width:39%}
   body.cockpit #meter {top:68px;bottom:auto}
+}
+@media(max-width:600px){
+  #meter,body.cockpit #meter {top:auto;bottom:165px}
 }
 
 #mapTabs {display:flex;flex:none;padding:3px;border-radius:11px;background:#ffffff0b}
@@ -773,7 +820,7 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 }
 #dialogue.speaking {animation:notify .23s ease-out;padding:var(--frame) calc(var(--frame) + 6px)}
 #dialogue kbd {grid-column:2;grid-row:1;align-self:center}
-#words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal}
+#words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal;text-wrap:balance}
 #dialogue.speaking #words {font-size:clamp(17px,1.52vw,25px)}
 body:has(#dialogue:not([hidden])) :is(#tips,#footStatus,#toast){display:none}
 body:has(#dialogue.speaking) #locality .placeText{display:none}
@@ -787,9 +834,13 @@ body:has(#dialogue.speaking) #locality .placeText{display:none}
   #dialogue.speaking #words {font-size:17px}
 }
 @media (max-height:529px) {
-  #dialogue,#dialogue.speaking {bottom:18px;max-width:50vw;padding:9px 16px;gap:4px 8px;min-width:176px}
+  #dialogue,#dialogue.speaking {bottom:26px;max-width:50vw;padding:9px 16px;gap:4px 8px;min-width:176px}
   #dialogue.speaking #words {font-size:15px}
   #dialogue kbd {display:none}
+}
+@media (max-height:529px) and (min-width:491px) and ((pointer:coarse) or (max-width:600px)){
+  /* Entre la palanca y los botones, por encima de las dos líneas de créditos. */
+  #dialogue,#dialogue.speaking {left:calc(50% - 51px);bottom:38px;max-width:calc(100vw - 380px);min-width:0}
 }
 @media (max-width:490px) and (max-height:645px) {
   #dialogue,#dialogue.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
@@ -830,7 +881,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 }
 
 /* La guitarra ocupa el centro y deja libres las dos bandas de controles. */
-body.playing #hud>:not(#instrument,.utilities,#credit),
+body.playing #hud>:not(#instrument,.utilities,#byline),
 body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
 #instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
 #instrument .glass {border-radius:13px}

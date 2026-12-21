@@ -15,7 +15,10 @@ import numpy as np
 from piper_tts import PiperVoice, SynthesisConfig
 
 BASE = Path(__file__).resolve().parents[1]
-DIALOGUE = {'fosforito': '¡Veo fosforito!'}
+DIALOGUE = {
+    'fosforito': '¡Veo fosforito!',
+    'bienvenida': '¡Espero que estés disfrutando del juego!',
+}
 PHRASES = {
     'next': 'Próxima parada', 'end': 'Fin de trayecto',
     'left': 'Gira a la izquierda', 'right': 'Gira a la derecha',

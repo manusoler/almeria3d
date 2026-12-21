@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gamePage } from './creditos.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
@@ -22,12 +23,16 @@ export function serve(req,res){
   const path=(req.url||'/').split('?')[0]
   const relative=path==='/'?'index.html':path.slice(1)
   if(!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return}
-  if(!/^(?:index\.html|Almeria\.html|README\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas)\.md)|assets\/(?:avisos\.bin|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
+  if(!/^(?:index\.html|Almeria\.html|(?:README|GUIA)\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas)\.md)|assets\/(?:avisos\.bin|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
     res.writeHead(404);res.end();return
   }
   const file=root+relative
-  return stat(file).then(info=>{
-    if(!info.isFile())throw new Error('Carpeta')
+  const source=relative==='index.html'?gamePage().then(html=>{
+    const body=Buffer.from(html)
+    return {body,size:body.length}
+  }):stat(file)
+  return source.then(info=>{
+    if(!info.body && !info.isFile())throw new Error('Carpeta')
     const range=singleRange(req.headers?.range,info.size)
     if(range===null){
       res.writeHead(416,{'Content-Range':'bytes */'+info.size})
@@ -42,6 +47,7 @@ export function serve(req,res){
     }
     res.writeHead(range?206:200,headers)
     if(req.method==='HEAD'){res.end();return}
+    if(info.body){res.end(range?info.body.subarray(range.start,range.end+1):info.body);return}
     const stream=createReadStream(file,range)
     res.once('close',()=>stream.destroy())
     stream.on('error',()=>res.destroy()).pipe(res)

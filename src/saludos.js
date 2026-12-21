@@ -31,7 +31,7 @@ function gesture(p,s){
       pole:[s*.938,-.884,.198],shape:'fist',weight:k,
       up:[-s*.172,.884,-.287]}
   }
-  if(p.style===13 && s<0){
+  if((p.style===13 || p.style===16) && s<0){
     return {pos:[-.314,.52+.071*Math.sin(t*3.2),-.213],
       pole:[-.873,-.95,.069],shape:'open',weight:k,up:[Math.sin(t*12.01)*.478,1,-.106]}
   }

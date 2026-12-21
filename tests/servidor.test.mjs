@@ -6,6 +6,21 @@ import { readWebData } from '../src/data.js'
 import { textures } from '../src/mesh.js'
 import { archive,webFiles } from '../tools/servidor.mjs'
 import { readFile } from 'node:fs/promises'
+import { gamePage } from '../tools/creditos.mjs'
+
+test('La firma y los créditos enlazan al autor y al proyecto, con todos los avisos disponibles sin red',async()=>{
+  const page=await gamePage()
+  const repository='href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer"'
+  const credits=page.match(/<section [^>]*id="credits"[^>]*>([\s\S]*?)<\/section>/)[1]
+  assert.ok(credits.includes('href="https://github.com/manusoler"'))
+  assert.ok(credits.includes(repository))
+  assert.ok(page.match(/<div id="byline">([\s\S]*?)<\/small>/)[1].includes(repository))
+  const legal=credits.match(/<pre>([\s\S]*?)<\/pre>/)[1].replaceAll('&lt;','<').replaceAll('&amp;','&')
+  for(const file of ['NOTICE','LICENSE','docs/licencia-mediapipe.txt']){
+    const text=await readFile(new URL('../'+file,import.meta.url),'utf8')
+    assert.equal(legal.split(text).length,2,file)
+  }
+})
 
 // Validate both the directory (used on desktops) and local file headers
 // (used by streaming upload panels), including offsets and checksums.

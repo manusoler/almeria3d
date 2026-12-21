@@ -1,25 +1,26 @@
 # Publicar Almería · A tu aire
 
+Para usar un dominio propio con Nginx en el VPS, sigue la [guía de almeria3d.es, Cloudflare y GitHub](docs/publicacion.md). Incluye un ejemplo para el dominio raíz y un túnel con acceso local a Nginx.
+
 Puedes alojar el juego como una página estática. Funciona en la raíz de un dominio o dentro de una carpeta. El servidor solo tiene que servir archivos por HTTP o HTTPS. El juego se ejecuta en el navegador de cada visitante. Cada navegador guarda la partida y los ajustes de su jugador.
 
 ## Actualizar mediante Git en Linux
 
-La dirección recomendada es `https://midominio/almeria/`. El código fuente está en `master`. La rama `web` contiene exclusivamente los archivos compilados y sus huellas SHA-256. El servidor descarga esa rama con Git. El juego es estático y en el alojamiento no hace falta Node, npm ni una base de datos.
+El ejemplo usa `https://midominio/almeria/`. El código fuente está en `master`. La rama `web` contiene exclusivamente los archivos compilados y sus huellas SHA-256. El servidor descarga esa rama con Git. El juego es estático y en el alojamiento no hace falta Node, npm ni una base de datos.
 
 ### Primera vez y siguientes versiones
 
 1. Copia [actualizar-almeria.sh](actualizar-almeria.sh) al directorio personal del usuario del servidor que administra la web, **fuera de la raíz pública**. Necesita Bash 4 o posterior, Git, tar, flock y las utilidades GNU habituales. Úsalo con el usuario propietario de la carpeta. El servidor debe disponer de acceso de lectura al repositorio privado.
-2. Cambia la ruta del ejemplo por la carpeta que corresponda a tu dominio. Si el directorio público es `/var/www/midominio/public_html`, ejecuta estos comandos en el servidor.
+2. Para la **primera instalación**, sustituye la URL de ejemplo por la del repositorio que contiene la rama `web`. Puedes consultarla con `git remote get-url origin` en la copia de desarrollo. Usa credenciales de solo lectura y mantén los secretos fuera del script, la URL y la carpeta de la web. Ajusta la carpeta de destino. Si el directorio público es `/var/www/midominio/public_html`, ejecuta estos comandos en el servidor.
 
 ```bash
 chmod +x "$HOME/actualizar-almeria.sh"
+export ALMERIA_REPO='git@git.example:usuario/almeria3d.git'
 "$HOME/actualizar-almeria.sh" /var/www/midominio/public_html/almeria
 ```
 
-3. Abre `https://midominio/almeria/`. Para actualizar, repite el segundo comando. El script crea la carpeta si falta. Si encuentra un índice de otra instalación, se detiene para conservarlo. En esa situación, guarda la carpeta anterior fuera de la web y usa una carpeta libre. Mantén las reglas de acceso de tu sitio.
+3. Abre `https://midominio/almeria/`. Para actualizar una instalación existente, repite solo el último comando. El script usa el origen de la copia que tiene guardada. Crea la carpeta si falta. Si encuentra un índice de otra instalación, se detiene para conservarlo. En esa situación, guarda la carpeta anterior fuera de la web y usa una carpeta libre. Mantén las reglas de acceso de tu sitio.
 4. Si el dominio sirve una aplicación con reescritura de direcciones, reserva la ruta `/almeria/` y sus recursos estáticos. Comprueba que `/almeria` redirige a `/almeria/`, conservando parámetros como `?barrio=Centro`. Si tus páginas se sirven desde otro directorio, ajusta la ruta de disco, que puede diferir de la URL pública.
-
-En la primera ejecución Git usa `https://git.msolm.es/manu/gta-almeria.git`. Para usar una clave de despliegue de solo lectura, fija `ALMERIA_REPO` con la URL SSH que te muestre el repositorio **antes del primer uso**. Las siguientes ejecuciones usan el origen de esa copia. Configura la autenticación con Git o el agente SSH. Mantén las credenciales fuera del script, las URL y la carpeta de la web.
 
 Puedes guardar la ubicación en la variable `ALMERIA_DESTINO` del usuario. Estos ejemplos consultan la versión activa y recuperan la anterior sin necesitar la red.
 
@@ -48,12 +49,12 @@ Con Node 22.23 o posterior usa `npm ci` al clonar o cambiar las dependencias, `n
 ### Opción 1 · Subir un archivo
 
 1. Crea una carpeta nueva llamada `almeria` en la zona pública de tu alojamiento. Según el proveedor puede llamarse `public_html`, `www` o `httpdocs`. Usa un nombre libre para conservar cualquier web anterior.
-2. Sube [para-subir/index.html](para-subir/index.html) a esa carpeta. Incluye la ciudad, las texturas, los personajes y los avisos de voz. Ocupa unos 36 MiB.
+2. Sube `para-subir/index.html` a esa carpeta. Incluye la ciudad, las texturas, los personajes y los avisos de voz. Ocupa unos 37 MiB.
 3. Abre `https://tu-dominio/almeria/` desde una ventana privada. Si el servidor no abre el índice automáticamente, usa `https://tu-dominio/almeria/index.html`.
 
 ### Opción 2 · ZIP para una carga más ligera
 
-Usa [Almeria-servidor.zip](Almeria-servidor.zip) si el alojamiento admite descomprimir ZIP o si vas a copiar el juego por SFTP. Separa los archivos para que el navegador pueda reutilizar las texturas entre versiones.
+Usa `Almeria-servidor.zip` si el alojamiento admite descomprimir ZIP o si vas a copiar el juego por SFTP. Separa los archivos para que el navegador pueda reutilizar las texturas entre versiones.
 
 1. Sube el ZIP en una carpeta nueva y extráelo. Si el alojamiento limita el tamaño de las subidas, descomprime el ZIP en tu equipo y transfiere el contenido. El archivo más grande una vez extraído pesa menos de 7 MiB.
 2. Comprueba que `almeria/index.html` y `almeria/recursos/` están al mismo nivel. Mantén los nombres y las extensiones. Elimina la copia del ZIP que haya quedado en la web.

@@ -738,6 +738,20 @@ function viewpoints(sim){
   const a=sim.sports.runner
   return [sideline(city.adela),offset(at(a),3,0,a.yaw),sideline(city.pickup)]
 }
+test('El saludo del IES se adapta al plano aproximado y permite salir de una posición guardada allí',()=>{
+  const sim=new Simulation(city),f=sim.neighbours
+  assert.ok(sim.visit(places[42],false))
+  tick(sim,7,{forward:1})
+  const host=f.contact
+  assert.equal(host.entry.voice,'bienvenida')
+  assert.equal(f.message.who,host)
+  assert.ok(f.blocks(host.x,host.z))
+  assert.ok(sim.travel(host.x,host.z,false))
+  assert.ok(distance(at(sim.player),at(host))<.01)
+  tick(sim,1,{forward:1})
+  assert.ok(distance(at(sim.player),at(host))>1)
+})
+
 test('El movimiento del barrio no registra destinos ni etiquetas personales',()=>{
   const sim=new Simulation(city),{sports,neighbours}=sim
   assert.ok(sports.runner.size<sports.shooter.size && sports.shooter.size<sports.team[0].size)

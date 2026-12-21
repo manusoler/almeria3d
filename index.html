@@ -25,6 +25,8 @@
     <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
     <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-credits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5h-1m1-4v.25"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
@@ -143,7 +145,10 @@
         <span id="turnRight" data-action="rightSignal" role="button" aria-label="Intermitente derecho" hidden>➡</span>
       </div>
       <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
-      <div id="credit"></div>
+      <div id="byline">
+        <div id="credit"></div>
+        <small>Hecho con <span aria-label="amor" role="img">♥</span> a Almería por <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">@manusoler</a></small>
+      </div>
       <div id="touch">
         <div class="stick" id="joystick"><div></div></div>
         <div class="actions">
@@ -305,6 +310,7 @@
             <button data-action="photo"><span data-icon="photo"></span>Guardar foto<kbd>K</kbd></button>
             <button data-action="fullscreen"><span data-icon="full"></span>Pantalla completa</button>
             <button data-action="data"><span data-icon="road"></span><span id="mapButton">Cartografía</span></button>
+            <button id="creditsButton" data-action="credits" aria-controls="credits"><span data-icon="credits"></span>Créditos</button>
             <div id="progressBars" aria-label="Progreso"></div>
             <div class="stats" id="stats"></div>
           </div>
@@ -341,6 +347,24 @@
           <p>También puedes moverte con las flechas del teclado.</p>
         </details>
         <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
+      </div>
+    </section>
+    <section class="overlay" id="credits" aria-labelledby="creditsHeading" hidden>
+      <div class="panel glass">
+        <header><svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg><h1 id="creditsHeading">Créditos</h1><button class="close" data-action="pause" data-icon="close" aria-label="Volver a Pausa"></button></header>
+        <h2>Almería · A tu aire</h2>
+        <a href="https://github.com/manusoler" target="_blank" rel="noopener noreferrer">
+          <span>Creado por <strong>@manusoler</strong></span><span data-icon="external"></span>
+        </a>
+        <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">
+          <span>Repositorio en GitHub <strong>manusoler/almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <p>© 2026 manusoler · Código original bajo licencia Apache 2.0. Los datos y recursos de terceros conservan sus propias licencias.</p>
+        <button data-action="data"><span data-icon="road"></span>Cartografía y fuentes</button>
+        <details>
+          <summary>Licencia y avisos de autoría</summary>
+          <pre><!--legal-text--></pre>
+        </details>
       </div>
     </section>
     <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>

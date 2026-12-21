@@ -59,7 +59,7 @@ export function wristwatch(m){
 
 export function createHands(mesh,look){
   const pair=mode=>[-1,1].map(s=>mesh(m=>palm(m,look,s,mode)))
-  const wrist=look.index===11||look.index===10||look.index===0?mesh(wristwatch):null
+  const wrist=look.index===11||look.index===10||look.rider?mesh(wristwatch):null
   const loose=pair('loose'),open=look.detail?pair('open'):loose
   const fist=look.detail?pair('fist'):loose
   const point=look.index===10||look.index===11?pair('point'):loose

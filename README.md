@@ -1,259 +1,67 @@
-# Almería · A tu aire
+<h1 align="center">Almería 3D · A tu aire</h1>
 
-Un juego original de exploración en 3D para recorrer Almería a pie, en coche, en patinete, en taxi y en autobús.
+<p align="center">
+  <strong><a href="https://almeria3d.es/">▶ Jugar en almeria3d.es</a></strong>
+  · <a href="GUIA.md">Guía</a>
+  · <a href="#jugar-en-local">Jugar en local</a>
+</p>
 
-**Si acabas de clonar el repositorio**, ejecuta `npm ci` y `npm run servidor` con Node 22.23 o posterior para generar los archivos de descarga. Para trabajar desde el código también puedes usar `npm start` y abrir [la web local](http://127.0.0.1:4173/).
+<a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">
+  <img src="docs/capturas/galInicioBahia.jpg" width="100%" alt="La protagonista camina por el mirador del Cable Inglés al atardecer, con los ferris en la bahía de Almería">
+</a>
+<p align="center"><sub>Mirador del Cable Inglés · <a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">Empezar aquí</a></sub></p>
 
-**Haz doble clic en [Almeria.html](Almeria.html) y ábrelo con el navegador.** Si al pulsar el enlace ves código, abre la carpeta del proyecto en el explorador de archivos y elige «Abrir con» y tu navegador. El HTML lleva incorporados el juego, los modelos, las texturas, el callejero de OpenStreetMap, el relieve y la vista aérea. Se puede jugar sin red y sin instalar nada.
+Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en patinete, en coche, en taxi o en autobús. Tú eliges la ruta y la hora del día.
 
-La primera vez empiezas **a pie junto al coche en el aparcamiento de Carrefour**, en la avenida del Mediterráneo. Después el juego **continúa donde lo dejaste**, a pie o al volante de tu coche, y conserva las distancias recorridas, el destino o la ruta guiada del GPS y, con el ciclo de día y noche activado, la hora a la que lo dejaste. Para volver a empezar en Carrefour abre [Almeria.html?inicio](Almeria.html?inicio) o elige **M → Carrefour Almería → Ir a pie**. Para ver una versión recién actualizada, cierra la pestaña anterior y vuelve a abrir el archivo. Si lo tenías servido desde una dirección local, pulsa Ctrl + Mayús + R o Cmd + Mayús + R.
+## Elige tu primera parada
 
-La galería de fotos está incluida en Git. Los dos vídeos son opcionales y se guardan en la copia de desarrollo, fuera del repositorio.
+Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://almeria3d.es/), podrás continuar donde dejaste tu partida.
 
-[Ver el vídeo de los vehículos](docs/movilidad.mp4) · [Vista previa](docs/movilidad.jpg) · [Primer recorrido por los barrios](docs/paseo.mp4) · [Transporte](docs/transporte.jpg) · [Elegir un lugar en la galería](docs/galeria.html) · [Vista previa del Estadio](docs/cambios.jpg) · [Regiones y Los Molinos](docs/regiones-molinos.jpg)
+| [Sube a la Alcazaba](https://almeria3d.es/?real&lugar=0) | [Recorre el Zapillo en patinete](https://almeria3d.es/?real&lugar=4&vista=PatineteMar) |
+| :---: | :---: |
+| [![Escalinata de la Alcazaba entre las murallas](docs/capturas/galInicioAlcazaba.jpg)](https://almeria3d.es/?real&lugar=0) | [![Carril bici del paseo marítimo junto a la playa del Zapillo](docs/capturas/galInicioZapillo.jpg)](https://almeria3d.es/?real&lugar=4&vista=PatineteMar) |
+| **[Conduce el autobús de la L11](https://almeria3d.es/?real&lugar=30&vista=Conducir11)** | **[Visita la Feria de noche](https://almeria3d.es/?real&lugar=63&vista=Feria)** |
+| [![Autobús articulado de la línea 11 en la avenida del Mediterráneo](docs/capturas/galInicioBus.jpg)](https://almeria3d.es/?real&lugar=30&vista=Conducir11) | [![Luces de la portada de la Feria de Almería](docs/capturas/galInicioFeria.jpg)](https://almeria3d.es/?real&lugar=63&vista=Feria) |
 
-El vídeo de 1 min 39 s tiene 24 capítulos. En la [galería interactiva](docs/galeria.html?video=movilidad) puedes saltar al [patinete](docs/galeria.html?video=movilidad&t=26.56), a los [taxis](docs/galeria.html?video=movilidad&t=38.08) o a los Surbus [L3](docs/galeria.html?video=movilidad&t=53.28) y [L11](docs/galeria.html?video=movilidad&t=72.92). **Jugar aquí** abre el lugar de ese capítulo. Pulsa **V** en el juego para cambiar de vista.
+> Si pasas por el [IES Bahía de Almería](https://almeria3d.es/?real&lugar=42), acércate al arco de entrada. Hay alguien esperándote para saludarte.
 
-## Subir el juego a tu web
+## Cómo moverte
 
-Para servir `https://midominio/almeria/` desde Git consulta [Cómo subirlo a tu servidor](SUBIR.md) y copia [actualizar-almeria.sh](actualizar-almeria.sh) al directorio personal del servidor. `master` contiene el proyecto y `web` la versión lista para instalar. También puedes subir [para-subir/index.html](para-subir/index.html) a una carpeta nueva. Para que el navegador pueda reutilizar archivos, extrae [Almeria-servidor.zip](Almeria-servidor.zip) en la carpeta y conserva juntos `index.html` y `recursos`. Cada visitante juega una partida individual. Protege la carpeta desde el alojamiento si quieres que solo entre el grupo.
+En tu primera partida apareces a pie junto al coche, en Carrefour. El juego elige al azar el aspecto de la protagonista y lo recuerda en ese navegador.
 
-## A pie por la ciudad
+- **Teclado** · Usa <kbd>WASD</kbd> para moverte, <kbd>F</kbd> para interactuar, <kbd>M</kbd> para abrir el mapa y <kbd>V</kbd> para cambiar de cámara.
+- **Móvil** · Mueve la palanca izquierda, arrastra para mirar y toca el radar para abrir el mapa.
+- **Mando** · Mueve la palanca izquierda para caminar, la derecha para mirar y pulsa <kbd>A</kbd> para interactuar.
 
-[Andar, correr y saltar en el Anexo](docs/movimiento.jpg)
+Consulta [todos los controles](GUIA.md#controles), los [paseos por los barrios](GUIA.md#paseos-por-los-34-barrios) y las [salidas en transporte público](GUIA.md#transporte). La partida y los ajustes se guardan en el dispositivo.
 
-Empiezas junto al coche en Carrefour. Mantén **Q** para verte de frente o arrastra el ratón alrededor del personaje. Con **Mayús + W** aumenta progresivamente la zancada. Al saltar con **Espacio** se mantiene el impulso. La altura de los apoyos se ajusta a pendientes y peldaños.
+## Jugar en local
 
-## Paseos por los 34 barrios
+Necesitas **Node.js 22.23 o posterior**. Desde la carpeta del proyecto, instala las dependencias y arranca el servidor local.
 
-Abre **M → Lugares** y cambia «Todos los lugares» por **Barrios**. Selecciona uno para ver la distancia, pedir una ruta GPS o viajar a pie o en coche. Cuando haya varias vistas, elige una y pulsa **Ir**. Cada barrio tiene un banco con vistas. Si vas andando, acércate por delante a un banco libre y pulsa **F** para sentarte. Para levantarte, vuelve a pulsar **F** o empieza a caminar.
-
-Con el mando, baja hasta «Todos los lugares» y pulsa a la derecha para elegir **Barrios**. Pulsa **A** para entrar en la lista, usa arriba y abajo para recorrerla y confirma el barrio con **A**. Con izquierda y derecha cambias la vista y con **A** viajas a ella.
-
-[![El escenario del Teatro Cervantes visto desde el palco](docs/capturas/galPalco.jpg)](Almeria.html?real&offline&barrio=Centro&vista=Palco)
-
-En el mapa incluido puedes probar estos recorridos desde la [galería de los barrios](docs/galeria.html#barrios).
-
-- **Casco histórico.** Recorre las cuatro galerías del [claustro de la Catedral](Almeria.html?real&offline&lugar=3&vista=Claustro) y baja por la escalera del muro sur. Al otro lado de la ronda puedes entrar en el [Museo de la Guitarra](Almeria.html?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Interior). Sigue la guitarra suspendida hasta el [taller de la primera planta](Almeria.html?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Taller) y cambia de escalera para subir a la sala de música.
-- **[Tocar la guitarra](Almeria.html?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Tocar).** Acércate al instrumento de la planta baja y pulsa **F**. Prueba las teclas **1 a 6** o desliza el dedo o el ratón sobre las cuerdas. Con **←** y **→** cambias de acorde. Pulsa **Espacio** o **↓** para rasguear, **↑** para invertir el sentido y **R** para hacer un arpegio. Toca el nombre del acorde para apagar las cuerdas y **F** para volver al museo. En el mando, la cruceta cambia de cuerda y acorde, **A** pulsa la cuerda, **X** rasguea, **Y** hace un arpegio y **B** te devuelve al museo.
-- **Centro, Altamira y Barrio Alto.** Entra en el [Teatro Cervantes](Almeria.html?real&offline&barrio=Centro&vista=Interior) y sube por la escalera lateral hasta los palcos. La función dura 32 segundos y se repite. En el [Museo de Almería](Almeria.html?real&offline&barrio=Altamira&vista=Interior) rodea la columna de estratos y cambia de lado en la primera planta para seguir subiendo. En los [Depósitos de Santa Isabel](Almeria.html?real&offline&barrio=Barrio%20Alto&vista=Interior) puedes caminar entre las bóvedas por la pasarela central.
-- **Ciudad Jardín.** Desde la [plaza de España](Almeria.html?real&offline&barrio=Ciudad%20Jard%C3%ADn) se ven las campanas de San Antonio de Padua. Acércate por las [gradas del pórtico](Almeria.html?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=Portico) para escuchar el repique.
-- **Oliveros.** En la antigua estación, el [reloj de la vidriera](Almeria.html?real&offline&lugar=8&vista=Reloj) marca la hora del juego. Rodea el edificio y sigue las columnas de hierro por el [andén cubierto](Almeria.html?real&offline&lugar=8&vista=Anden). Puedes sentarte entre los carros de equipaje.
-- **Parques de barrio.** Elige «Columpiarse en el parque» en [El Diezmo](Almeria.html?real&offline&barrio=El%20Diezmo&vista=Columpio), [Nueva Andalucía](Almeria.html?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=Columpio), [Piedras Redondas](Almeria.html?real&offline&barrio=Piedras%20Redondas&vista=Columpio) o [San Miguel](Almeria.html?real&offline&barrio=San%20Miguel&vista=Columpio). También puedes acercarte por delante a un asiento individual y pulsar **F**, **A** o el botón táctil del columpio. Usa la misma acción para frenar y bajarte. Con movimiento reducido la cámara queda estable durante el balanceo.
-- **El Puche.** Rodea el [Molino de la Torre](Almeria.html?real&offline&barrio=El%20Puche) hasta la [acequia de la Roa](Almeria.html?real&offline&barrio=El%20Puche&vista=Acequia) o entra en la [sala de molienda](Almeria.html?real&offline&barrio=El%20Puche&vista=Interior). Acércate al volante rojo. Pulsa **F**, **A** en el mando o el botón del volante para cerrar la compuerta. Fíjate en las ruedas bajo las piedras y vuelve a pulsar para abrirla. Al alejarte del volante, la misma acción te devuelve a la calle.
-- **La Chanca y Barranco Caballar.** Sube al [Mesón Gitano](Almeria.html?real&offline&barrio=La%20Chanca&vista=Escalera) o sigue la [escalinata del faro](Almeria.html?real&offline&barrio=Barranco%20Caballar&vista=Subida). En los dos miradores hay prismáticos. Pulsa **F** detrás del visor, apunta con el ratón, el dedo o el mando y cambia entre **2×, 4× y 8×** con **V** o tocando el indicador. Pulsa **F** para salir.
-- **Puerto de Almería.** Sube por la [escalera de la grúa amarilla](Almeria.html?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Escalera), rodea la cabina de madera y prueba los [prismáticos de Ribera I](Almeria.html?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Prismaticos). También puedes ir directamente a la [pasarela](Almeria.html?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Mirador). En el muelle de Pechina sigue la [descarga del granelero](Almeria.html?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Carga) o acércate a las [tolvas](Almeria.html?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Tolva) y espera a que se abran las cucharas.
-- **Del puerto a la playa.** Observa los [pesqueros de Pescadería](Almeria.html?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](Almeria.html?real&offline&lugar=33&vista=Bahia). En [San Miguel](Almeria.html?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En el [Zapillo](Almeria.html?real&offline&lugar=4&vista=Carril), con el tráfico activado, verás pasar bicicletas y patinetes por el carril bici. En [Costacabana](Almeria.html?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
-
-Los enlaces de esta sección y de la galería dejan a salvo tu posición guardada. El [plano aproximado](Almeria.html?local&offline) también ofrece una llegada y un banco por barrio. Las ubicaciones se adaptan al trazado disponible. La lista de descubrimientos sigue teniendo 79 lugares.
-
-## Primer paseo
-
-1. Pulsa **F** al lado del coche. Avanza con **W** y gira con **A** y **D**. Mantén **S** para frenar y dar marcha atrás. Pulsa **V** dos veces para ver el salpicadero.
-2. Pulsa **M** o toca el radar. En **Lugares**, abre el desplegable «Todos los lugares» y elige **Carrefour y Estadio**. Prueba «Nueva Andalucía y Regiones» y «El Diezmo y Los Molinos».
-3. Escribe «Anexo» o pulsa su punto o su nombre en el plano. **Ruta GPS** dibuja el camino desde donde estás. **Ir a pie** o **Ir en coche** te llevan allí al momento.
-4. En **M → Rutas** elige «El Estadio y el Anexo» para seguir varias paradas en orden. También puedes iniciar «De Carrefour a las Trivium» o «Paseo por Nueva Andalucía». Hay diecinueve rutas. Las cuatro últimas recorren el centro hasta la Estación y el Cable Inglés, la Hoya y el cerro de San Cristóbal, el camino al faro de San Telmo y la zona de Torrecárdenas.
-5. En el Estadio, llega a pie y sigue recto por el túnel de Tribuna hasta el césped. También se puede recorrer la pista azul del Anexo y atravesar el Palacio de los Juegos Mediterráneos.
-6. Para entrar en **Carrefour**, camina recto desde el aparcamiento. Cuando aparezca «Entrar», pulsa **F**. Pruébalo también en la puerta de la plaza de la Catedral y en la entrada principal del Auditorio Maestro Padilla. Una vez dentro, pulsa **F** para salir. El coche se queda fuera.
-7. Si quieres llegar enseguida, busca uno de esos lugares en **M** y toca **Entrar**. En el Estadio hay un botón **Salir al césped**. El Palacio, el Moisés Ruiz y el mercado de Regiones también tienen accesos directos.
-8. Prueba «Del Estadio a la Feria» para recorrer La Goleta. Busca **Recinto Ferial** y pulsa **Ver la Feria de noche** para iluminar la portada. Llega andando a la taquilla de la noria o elige **Subir a la noria** en el mapa. **V** cambia entre tres vistas y **F** permite bajar antes de los 45 segundos que dura la vuelta.
-9. En **Club Natación**, sigue recto bajo el cartel de la entrada para pasar a la piscina de 25 metros. El mapa también incluye el acceso directo a la piscina cubierta.
-
-Al salir de Carrefour, las barreras del lado oeste se levantan al acercarse. En **M → Gasolinera Carrefour → Ir en coche** avanza con **W** para cruzar el túnel de lavado. Puedes parar con **Espacio** o usar **V** para ver el agua y los rodillos desde el asiento. El túnel se incluye en el mapa de la ciudad.
-
-En el mapa incluido puedes [entrar en coche al aparcamiento de Alcampo](Almeria.html?lugar=23&vista=Parking). Mantén **W** hasta cruzar la entrada azul. Dentro hay señales de salida, columnas por colores y un límite automático de 20 km/h. Aparca junto a los ascensores y pulsa **F** para bajar del coche. Acércate a la puerta azul «Centro Comercial» y pulsa de nuevo **F** para subir.
-
-La [galería](docs/galeria.html) permite ampliar las fotos y empezar en sus ubicaciones. Marca «Llegar en coche» para aparecer en la calle de acceso. Los enlaces especiales de la galería solo cambian la salida de esa visita y no alteran la partida guardada. Vuelve a abrir el archivo principal para continuar donde la dejaste.
-
-En los puntos con varios accesos, elige una opción en el desplegable y pulsa **Ir**. En **Carrefour** puedes salir en patinete, subir directamente a la L3 o la L11 o probar el túnel de lavado. En el [Parque del Andarax](Almeria.html?lugar=21), cruza la pasarela de madera hasta la isla, o elige el acceso del [templete](Almeria.html?lugar=21&vista=Templete). En el [Parque de las Familias](Almeria.html?lugar=12), sube a la [colina de los toboganes](Almeria.html?lugar=12&vista=Colina) o visita los surtidores iluminados.
-
-Puedes saltar a la [zona norte desde la galería](docs/galeria.html#grupo13). En el [Juan Rojas](Almeria.html?lugar=26&vista=TunelRojas) avanza desde el túnel de Preferencia hasta el césped o [sube a la grada](Almeria.html?lugar=26&vista=EscaleraRojas). En el [hospital Torrecárdenas](Almeria.html?lugar=24) puedes recorrer el exterior de los edificios, incluidas las entradas del [Materno Infantil](Almeria.html?lugar=24&vista=Materno) y las [ambulancias del 061](Almeria.html?lugar=24&vista=Ambulancias).
-
-En el [Centro Comercial Torrecárdenas](Almeria.html?lugar=25&vista=PaseoCine) mantén **W** para entrar a la galería a pie. También puedes [subir por la escalera exterior](Almeria.html?lugar=25&vista=CineEscalera), ver la [plaza de noche](Almeria.html?lugar=25&vista=CinePlaza) y [recorrer el aparcamiento en coche](Almeria.html?lugar=25&coche). La distribución de los pasajes es aproximada. Los locales y cines se ven desde fuera.
-
-Desde **M → Universidad de Almería** puedes entrar en la [Biblioteca Nicolás Salmerón](Almeria.html?lugar=19&vista=Biblioteca) y mantener **W** para cruzar los dos vestíbulos, el patio y la escalinata opuesta. También puedes salir en [patinete frente al mar](Almeria.html?lugar=19&vista=PatineteUAL), conducir la [L19 hacia el Estadio](Almeria.html?lugar=19&vista=Conducir19) o la [L11 hacia Carrefour](Almeria.html?lugar=19&vista=Conducir11). Las [18 vistas del campus](docs/galeria.html#grupo15) incluyen el Patio de los Naranjos, el Paraninfo y varios aularios y departamentales. La distribución interior está interpretada para el juego.
-
-En **M → Playa del Zapillo** tienes cuatro salidas en patinete por el carril bici. Para [salir de noche en primera persona](Almeria.html?lugar=4&vista=PatineteLuz), elige **Patinete de noche · Carril asistido** y mantén **W**. Ve [hacia San Miguel](Almeria.html?lugar=4&vista=PatineteOeste), [hacia El Palmeral](Almeria.html?lugar=4&vista=PatineteMar) o [junto al Auditorio](Almeria.html?lugar=4&vista=PatineteKraus). A pie, cruza el [acceso a la arena](Almeria.html?lugar=4&vista=Arena) con **W**, o prueba la [playa al atardecer](Almeria.html?lugar=4&vista=Atardecer) y la [fuente de La Sirena de noche](Almeria.html?lugar=15&vista=SirenaLuz). Puedes ver las [imágenes del paseo](docs/galeria.html#grupo14) sin entrar en el juego.
-
-## Estadio, pista y Palacio
-
-- En **M → Estadio de los Juegos Mediterráneos**, elige [Barrera de Tribuna](Almeria.html?lugar=9&vista=Barrera) para entrar en coche, [tienda](Almeria.html?lugar=9&vista=TiendaEstadio) para subir los tres peldaños y pasar entre los expositores, o [aparcamiento de Calle Acebo](Almeria.html?lugar=9&vista=ParkingEstadio). También puedes ver [Tribuna de noche](Almeria.html?lugar=9&vista=Marcador).
-- En el Palacio, camina desde la [escalera A5](Almeria.html?lugar=37&vista=EscalerasPalacio) hasta el corredor de la grada o mira la pista desde [arriba](Almeria.html?lugar=37&vista=PalcoJuegos).
-- En **M → Pista de atletismo del Anexo** elige la [recta de 100 m](Almeria.html?lugar=36&vista=Cien) o la [vuelta de 400 m](Almeria.html?lugar=36&vista=Vuelta). Mantén **Mayús + W** o mueve la palanca a fondo. El personaje sigue la calle y el reloj se detiene en meta. **U** o tocar el cronómetro permite salir o repetir. El [Emilio Campra](Almeria.html?lugar=70&vista=Vuelta) también admite las dos pruebas.
-- **O** abre la [vista aérea del complejo](Almeria.html?lugar=9&vuelo). Las gradas representan un campo en servicio antes de las obras de la segunda fase. Los espacios transitables y los accesos se han adaptado al juego.
-
-## Del Carrefour al Estadio en patinete
-
-Elige **M → Carrefour Almería → Patinete al Estadio por Manuel Azaña · 2,3 km → Ir** o abre [la salida directa](Almeria.html?lugar=30&vista=PatineteEstadio). Aparecerás en el carril bici de la avenida del Mediterráneo, al lado del Parque Carrefour. Mantén **W** o el acelerador táctil. La dirección asistida toma el desvío de Manuel Azaña y sigue por las Trivium hasta la explanada sur del Estadio. El GPS indica cuánto queda. Suelta el acelerador para ir más despacio, toca el timbre con **B** y pulsa **F** para frenar y bajar. **U** conmuta la asistencia y puedes tomar el control girando.
-
-Desde **Calle Manuel Azaña** puedes ir [al Estadio](Almeria.html?lugar=43&vista=PatineteAzana) o, en sentido contrario, [al Rafael Florido](Almeria.html?lugar=43&vista=PatineteGeneralife). A pie, cruza el [pasaje al parque del Generalife](Almeria.html?lugar=43&vista=Generalife) o pasea junto a [la Seguridad Social](Almeria.html?buscar=INSS) y a los [garajes D y E](Almeria.html?lugar=43&vista=Garajes).
-
-En la [acera norte de Manuel Azaña](Almeria.html?lugar=43) puedes avanzar con **W** desde el banco hasta la [terraza del 119](Almeria.html?lugar=43&vista=Terraza). Verás los [coches aparcados en diagonal](Almeria.html?lugar=43&vista=Diagonal) y los [escaparates](Almeria.html?lugar=43&vista=Escaparates). También puedes buscar la [cafetería](Almeria.html?buscar=Cafeter%C3%ADa+Haza%C3%B1a) por su nombre o su número.
-
-## Buscar una dirección
-
-Pulsa **M** y escribe el nombre de un comercio o la calle y el número. Prueba [Farmacia Manuel Azaña](Almeria.html?buscar=Farmacia+Manuel+Aza%C3%B1a), [Telepizza Manuel Azaña](Almeria.html?buscar=Telepizza+Manuel+Aza%C3%B1a) o [Manuel Azaña 127](Almeria.html?buscar=Manuel+Aza%C3%B1a+127). Elige **Ir a pie** para aparecer frente al escaparate o al portal. Si prefieres conducir hasta allí, pulsa **Ruta GPS** desde el coche.
-
-En **M → Lugares → Todos los lugares**, los filtros **Comercios y servicios** y **Portales** muestran los resultados en el plano. Al acercarte verás más nombres. Las direcciones disponibles dependen del mapa. Los escaparates y los rótulos recrean la calle y se ven desde fuera. Los locales con interior propio figuran en [Visitas interiores](#visitas-interiores).
-
-## Cámara aérea
-
-Pulsa **O** en tu posición o entra en **Pausa → Cámara aérea**. Para elegir una calle, selecciónala en el mapa y pulsa el botón **Ver desde el aire**. También puedes abrir [el Estadio y el Anexo](Almeria.html?lugar=9&vuelo), [Carrefour](Almeria.html?lugar=30&vuelo), [las Trivium](Almeria.html?lugar=40&vuelo) o [Manuel Azaña](Almeria.html?lugar=43&vuelo) desde aquí.
-
-- Elige un lugar arriba a la izquierda. Arrastra para girar, usa la rueda o dos dedos para acercarte y las flechas de altura para subir y bajar. En móvil la palanca izquierda desplaza la vista.
-- Con teclado, **WASD** desplaza el punto central, **Mayús** acelera y **R / F** cambia la altura. Gira con las **flechas**, acerca o aleja con **+ / −** y usa **Inicio** para recuperar el encuadre. **V** alterna entre la vista vertical y la inclinada.
-- **Espacio** inicia o para el giro automático. **T** cambia la hora de la foto. **H** oculta los botones. **K** guarda una imagen JPG sin controles.
-- **Esc** reanuda la partida donde estabas, a la misma hora. Para cambiar de lugar elige **Ir a pie** con **Intro** o **Ir en coche** con **C**. Si desplazas el centro, el juego busca un punto libre cerca de la cruz.
-
-## Garaje
-
-Abre [el garaje](Almeria.html?garaje) o pulsa **I** durante el juego. En móvil está en **Pausa → Garaje**. Puedes [comparar los doce modelos](docs/garaje.jpg) y [abrir el que te guste](docs/galeria.html#grupo11).
-
-1. Elige un coche con **← / →**, **A / D** o el selector de modelos. Arrastra para girar la cámara. Usa la rueda del ratón o dos dedos para acercarte. Haz doble clic para recuperar la vista inicial.
-2. Prueba los seis colores. Con **F** puedes abrir la puerta, con **V** sentarte al volante y con **L** ver la iluminación nocturna. **K** guarda una foto sin los menús.
-3. Pulsa **Elegir coche** o **Intro** para conservar el modelo y el color en este navegador. **Esc** sale sin guardar. Si estás trabajando con un taxi o Surbus, la selección se aplica a tu coche personal cuando vuelvas a usarlo.
-4. Si acabas de empezar, aparecerás a pie frente a Carrefour. Sube con **F** y conduce con **WASD**. Cada modelo tiene una distancia entre ejes, respuesta del motor y radio de giro propios.
-
-## Transporte
-
-[Elige un vehículo en la galería](docs/galeria.html#grupo10) o mira [seis capturas de la conducción](docs/conductor.jpg).
-
-Desde **M → Lugares → Todos los lugares → Transporte** hay accesos directos. El tráfico debe estar activo para viajar como pasajero.
-
-- **Patinete eléctrico.** Pulsa **G** a pie en el exterior o elige **Patinete · Avenida del Mediterráneo → En patinete**. Acelera con **W**, gira con **A** y **D**, frena con **S** o **Espacio** y toca el timbre con **B** para avisar a los peatones que tienes delante. Pulsa **G** o **F** para detenerte y bajar. Con **L** o el botón del faro puedes iluminar el carril. El GPS da preferencia al carril bici. Hay otros patinetes circulando.
-- **Recoger un patinete.** En **M → Carrefour Almería** elige [Coger patinete junto a los carros](Almeria.html?lugar=30&vista=Recogida) y pulsa **Ir**. Acércate a uno de los tres patinetes, míralo y pulsa **F**. Vuelve a pulsar **F** para frenar y bajar. Si hay espacio, podrás dejarlo a tu lado y cogerlo de nuevo. Si el paso es estrecho, vuelve a su soporte. El filtro **Patinetes** del mapa muestra los 180 puntos del juego. También puedes buscar [Patinetes Manuel Azaña](Almeria.html?buscar=Patinetes+Manuel+Aza%C3%B1a).
-- **Seguir carril.** En los tramos con carril bici independiente, orienta el patinete en el sentido de marcha y pulsa **U** o **Seguir carril**. Mantén **W** para acelerar. La dirección toma las curvas y reduce la velocidad con el tráfico y al final del tramo. En bifurcaciones, intenta seguir el GPS si continúa por el carril bici. Gira a mano o pulsa **U** para recuperar el control.
-- **Surbus.** Ve a **Parque Carrefour → Ir a pie** para ver la L3. Elige **Ver la L11 articulada** para la otra línea. En **Estadio Mediterráneo** están la L19 hacia Universidad Norte y la L30 hacia el centro. En la parada, **F** abre una lista corta con las opciones disponibles: subir, conducir esa línea o pasar a otra. Elige con **W** y **S** y acepta con **F**. **Esc** la cierra. **B** e **Y** siguen funcionando como atajos sin abrir la lista y los botones de la pantalla táctil actúan directamente. Si ya se ha ido, «Esperar y subir» salta la espera. En marcha, **F** solicita la próxima parada y otra pulsación cancela el aviso. Con las puertas abiertas, **F** baja al momento.
-- **Conducir el Surbus.** En el mapa, elige [L3 desde Carrefour](Almeria.html?lugar=30&vista=Conducir3), [L11 articulada](Almeria.html?lugar=30&vista=Conducir11), [L19 del Estadio](Almeria.html?lugar=74&vista=Conducir19), [L30 hacia el centro](Almeria.html?lugar=74&vista=Conducir30) o [microbús de la L1 en la Alcazaba](Almeria.html?lugar=0&vista=Conducir1). En cualquier parada con salidas usa **B** para elegir la línea y **Y** para ponerte al volante. Mantén **W** para cerrar puertas y acelerar. La dirección asistida sigue el carril y frena en la parada. Pulsa **Y** para abrir las puertas, espera a que suban y bajen los viajeros y mantén **W** para continuar.
-- **Opciones al volante.** Con el Surbus o el taxi parados, **F** reúne en una lista bajar, abrir o cerrar puertas, recoger o dejar al pasajero, cambiar la asistencia y volver a la parada. Las teclas **Y**, **U** y **R** siguen haciendo lo mismo sin abrirla.
-- **Dirección manual.** Pulsa **U** o gira con **A** y **D**. **Espacio** frena. Vuelve al carril en el sentido de la línea y pulsa **U** para retomar la ayuda. **R** vuelve a la última parada, **F** permite bajar y volver a subir junto a la puerta. Con **V** dos veces verás el salpicadero, la próxima parada, las puertas y los retrovisores. Los botones de la pantalla táctil ofrecen las mismas acciones.
-- **Avisos de parada.** Al arrancar oirás la próxima parada, tanto en el asiento del conductor como entre los pasajeros. El autobús en modo asistido acciona los intermitentes y se detiene ante un semáforo en rojo. Si llevas el volante, mantén **W** para que se ponga en marcha al cambiar a verde.
-- **Voz del GPS.** Con una ruta marcada en el coche, el taxi o el patinete, el navegador anuncia los giros y la salida de cada rotonda. Ambas voces funcionan sin conexión. Puedes activar cada una en **Esc → Ajustes** o silenciar el juego entero con **N**.
-- **Planificar un viaje.** En **M → Todos los lugares → Paradas de Surbus**, busca una calle, una parada o una línea como «L3». Toca una parada, escoge el sentido y pulsa **Ver línea**. La línea azul recorre las paradas del autobús. La ruta amarilla te guía hasta el poste. **Ir a pie** te lleva allí con el autobús esperando.
-- **Elegir dónde bajar.** A bordo del Surbus, abre **M → Próximas paradas**, escoge una y pulsa **Bajar en esta parada**. Cuando le toque, el aviso se activa y bajas a la acera. Para anularlo, elige esa misma parada y pulsa **Cancelar bajada**.
-- **Al volante de un taxi.** Ve a **La Intermodal → Ir a pie** y pulsa **Y** junto a la fila, o usa el [acceso de taxista](Almeria.html?lugar=75&vista=Taxista). El primer pasajero quiere ir al Estadio. Al acelerar con **W**, la dirección te ayuda a salir de la fila. Si giras o das marcha atrás, tomas el control desde el primer metro. **M** permite cambiar el destino. Con el taxi detenido, **Y** deja salir al pasajero y vuelve a encender el piloto de taxi libre. Otra pulsación recoge al siguiente. El contador de kilómetros se reinicia al empezar el nuevo viaje. Para recuperar tu coche, usa **M → Carrefour Almería → Ir a pie**.
-- **Taxi.** Ve a **Parada de taxis · La Intermodal → Ir a pie**. Pulsa **F** junto a la fila y elige **Ir en taxi** para abrir el mapa. Escoge una calle, un lugar o un punto, y pulsa **Ir en taxi**. El coche se detiene cerca del destino. Puedes interrumpir la carrera con **F**. El contador del salpicadero indica kilómetros. Las licencias y matrículas son ficticias.
-- **Como pasajero**, pulsa **V** para alternar entre el asiento, el exterior y la ventanilla. Mira con el ratón, arrastra en pantalla táctil o usa las flechas. Mantén **Espacio** o el botón **×6** para acelerar el tiempo. En equipos lentos el avance se reduce para mantener la fluidez. **R** sale del vehículo junto a la calzada. Tu coche se queda donde lo dejaste.
-- **Al volante**, prueba los intermitentes **Z** y **X**, las luces de emergencia **J** y los faros **L**. En primera persona puedes seguir el navegador del salpicadero, la marcha y la velocidad. Los tres retrovisores muestran lo que queda detrás. Un triángulo ámbar avisa si hay tráfico en el ángulo muerto.
-- **Al aparcar**, mantén **S** para dar marcha atrás. La pantalla del salpicadero cambia a la cámara trasera y **A** y **D** mueven las guías. El pitido se acelera al acercarte a un obstáculo. Puedes silenciarlo desde **Esc → Ajustes → Aviso de marcha atrás**. Disponible en el coche y el taxi.
-
-Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los recorridos se calculan sobre la red disponible y pueden terminar donde se corta el mapa. El selector indica las ubicaciones aproximadas añadidas a partir de los nombres de las paradas y las calles. Horarios, tiempos, ocupación y asignaciones de vehículos se simulan. Para viajar por la ciudad real consulta [Surbus](https://www.surbusalmeria.es/tiempos-de-espera/lineas).
-
-## Controles
-
-| Tecla o gesto | Acción |
-| --- | --- |
-| W, A, S, D | Caminar, acelerar, frenar, dar marcha atrás y girar |
-| Flechas | Avanzar y retroceder. A pie, las laterales giran la vista |
-| Mayús | Correr |
-| F o E | Entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
-| G | Sacar o guardar el patinete |
-| I | Garaje y elección de coche |
-| O | Cámara aérea del lugar actual o de la selección del mapa |
-| Espacio | Saltar a pie, frenar o acelerar el tiempo como pasajero |
-| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación |
-| V o C | Cambiar entre tres cámaras, incluida la primera persona, o ajustar los aumentos de los prismáticos |
-| Arrastrar con el ratón o el dedo | Mirar alrededor |
-| Q | Mirar atrás |
-| M | Abrir o cerrar el mapa |
-| K | Guardar una captura del juego |
-| H | Ocultar o recuperar la interfaz |
-| B | Repetir un diálogo, otra línea en una parada, timbre del patinete o claxon del coche |
-| U | Salir o repetir carrera, dirección asistida en patinete o en un Surbus |
-| L | Luz del patinete o faros del coche |
-| Z, X, J | Intermitentes y luces de emergencia |
-| T | Cambiar la hora |
-| N | Activar o silenciar el sonido |
-| Esc o P | Pausa y ajustes |
-
-En móvil, usa la palanca izquierda y los botones de pantalla. Gira el dispositivo para ampliar la vista. Al conducir, el botón del faro junto al velocímetro enciende y apaga las luces, y las dos flechas del velocímetro ponen los intermitentes. El triángulo de arriba enciende las luces de emergencia. Con **Pausa → Acelerar con la palanca**, empujarla hacia delante acelera y hacia atrás frena. Los pedales siguen disponibles. En un mando estándar, usa la palanca izquierda para moverte, la derecha para mirar y los gatillos para acelerar y frenar. El botón inferior permite subir o bajar, el superior cambia de cámara y los centrales abren mapa y pausa. Pulsa arriba en la cruceta para sacar el patinete y abajo para tocar el timbre. Con la cruceta a la izquierda haces lo mismo que con **Y** y a la derecha cambias la asistencia de dirección como con **U**. Al volante de tu coche, izquierda y derecha ponen los intermitentes. Pulsar la palanca derecha enciende o apaga los faros, y mantener pulsada la izquierda un instante, las luces de emergencia. Los botones superiores sirven para correr y mirar atrás. Con el mapa, la pausa, la cartografía o el garaje abiertos, la cruceta o la palanca izquierda mueven la selección, el botón inferior la activa y el derecho cierra el panel. Con el mapa abierto, la palanca derecha lo desplaza y los gatillos acercan y alejan. En una lista desplegable o un deslizador, izquierda y derecha cambian el valor. Si el mando se desconecta mientras juegas con él, el juego se pone en pausa. El mando vibra al chocar, al caer de un salto y, más suave, al llegar al destino o descubrir un lugar, si tiene motores y el navegador lo admite. En un teléfono compatible, los golpes dan un toque breve de vibración. Se desactiva en **Pausa → Vibración**, visible con mando o pantalla táctil. Mientras juegas con el mando, la barra de ayuda y los botones en pantalla muestran sus botones en lugar de las teclas. Vuelven a las teclas al usar el teclado o el ratón. Los mandos disponibles dependen del navegador.
-
-En **Pausa**, ajusta la hora, el ciclo de día y noche, el tráfico, la calidad y el color del coche. **Fotogramas → Automático** limita a 60 FPS en movimiento y baja a 30 a los seis segundos de reposo y a 15 al minuto. **Ahorro** limita a 30 FPS y baja a 15 en reposo. También puedes elegir un tope fijo de 60 o quitar el límite. En iPhone, Safari no ofrece pantalla completa a las páginas. Con la versión alojada usa **Compartir → Añadir a pantalla de inicio** y ábrela desde ese icono para jugar sin barras del navegador. Esa copia guarda su propia partida. Con **Pausa → Cámara estable**, la cámara no se sacude en los golpes ni se balancea al caminar. La casilla sale marcada si tu sistema tiene activada la opción de reducir el movimiento, que además quita las transiciones de la interfaz. Mientras juegas, el navegador mantiene la pantalla encendida si lo permite, también en un viaje largo en Surbus o con el mando. En pausa puede apagarse como siempre. La aplicación intenta guardar las preferencias, los descubrimientos y la posición en el navegador. Si lo dejas dentro de un edificio vuelves a su puerta, si viajabas en Surbus o taxi, de pasajero o al volante, sigues a pie donde iba el vehículo, en el mirador del Cable Inglés vuelves al tablero, y si estabas en la noria, al pie de ella. Debajo de los botones verás las distancias, los lugares descubiertos, las vías con nombre recorridas y las rutas guiadas completadas. Cada fila abre el mapa con lo que falta por recorrer. En **M → Rutas**, las que ya has terminado aparecen como completadas. El mapa muestra las calles con nombre visitadas y las que faltan. El progreso se guarda por origen y puede perderse si se borran los datos del navegador o se juega en modo privado.
-
-## Visitas interiores
-
-En **Oliveros**, entra en el [vestíbulo de la estación](Almeria.html?real&offline&barrio=Oliveros&vista=Interior). Sigue recto y pulsa **F** junto a la otra puerta para pasar de la plaza al andén. A la derecha de la entrada de la plaza hay un [tren en miniatura](Almeria.html?real&offline&barrio=Oliveros&vista=Maqueta). Acércate a la palanca y pulsa **F**, **A** en el mando o el botón del tren en pantalla para pararlo o ponerlo en marcha. Con **V** puedes ver de cerca cómo giran las bielas.
-
-Puedes recorrer los pasillos y la frutería del [hipermercado](docs/capturas/galInterior30.jpg), ver el coro y la girola de la [Catedral](docs/capturas/galInterior3.jpg) o bajar por el pasillo de butacas hasta el escenario del [Auditorio](docs/capturas/galInterior15.jpg). El radar cambia al plano de la sala. El GPS de la calle se reanuda al salir.
-
-En [Centro Comercial Mediterráneo](Almeria.html?lugar=23&vista=Interior), sube por la cinta de la izquierda y baja por la de al lado. Si sueltas **W** sobre la cinta, ella te lleva. En la planta de arriba puedes ir hasta las [taquillas de Kinépolis](Almeria.html?lugar=23&vista=Cines). Para bajar al aparcamiento, busca los ascensores azules en cualquiera de las dos plantas y pulsa **F**. Junto a una puerta de calle, **F** sale por esa puerta. En el resto de la galería te devuelve al acceso de entrada. Hay [capturas de las tiendas, la plaza de Barcelona y la antigua estación de autobuses](docs/galeria.html#grupo12).
-
-Son modelos interpretados a partir de referencias. Las pinturas y tallas se han creado para el juego. La disposición de la tienda y las localidades del Auditorio es orientativa.
-
-## Precisión y calles reales
-
-La versión incluida arranca con el **callejero de OpenStreetMap del 17 de diciembre de 2026**. Contiene 10.164 trazados de vías y caminos, 2.286 nombres distintos y 48.562 polígonos de edificios y partes de edificios. Incluye cotas del terreno del IGN, suavizadas para el juego. En **M**, el botón de capas alterna entre el plano y la ortofoto. Los datos se pueden consultar en [Cartografía y créditos](docs/referencias.md).
-
-Hemos completado las manzanas que quedaban vacías con modelos generados a partir de las alturas y trazas de los edificios de [la Dirección General del Catastro](https://www.catastro.hacienda.gob.es/webinspire/). Se han ajustado al ancho de las vías jugables. Los modelos del juego carecen de valor catastral. En las casas comunes las texturas, los colores y los detalles como persianas y balcones son aproximaciones.
-
-Hay también un **plano aproximado** que puedes elegir en Cartografía. Combina puntos de referencia situados en coordenadas geográficas, trazados dibujados a mano y manzanas generadas. Tiene más detalle en el eje del Estadio, Carrefour, Trivium, Manuel Azaña, El Diezmo, Los Molinos, Nueva Andalucía, Padre Méndez y Regiones. La Goleta está ambientada en la Feria de agosto. La disposición de las atracciones y las casetas es ficticia. Hay calles secundarias estimadas, edificios repetidos y accesos simplificados. La disposición de las obras de soterramiento y del Estadio puede variar con el tiempo.
-
-Si se inicia una compilación sin cartografía, el juego puede descargar datos de [OpenStreetMap](https://www.openstreetmap.org/copyright) cuando hay conexión. Se puede seguir jugando durante la descarga. Comprueba en **M → Cartografía** qué plano está activo. La opción **Descargar calles reales** vuelve a intentarlo. El GPS usa la red activa y distingue los itinerarios a pie de los de coche.
-
-Para sustituir voluntariamente el callejero, sigue estos pasos.
-
-1. Descarga el [extracto provincial de Almería en formato OSM PBF](https://download.openstreetmap.fr/extracts/europe/spain/andalucia/almeria-latest.osm.pbf) de [OpenStreetMap France](https://download.openstreetmap.fr/extracts/europe/spain/andalucia/).
-2. Arrastra el archivo al juego o entra en **M → Cartografía → Importar archivo**. También se admiten XML de OSM, JSON de Overpass con geometrías y el mapa comprimido que exporta el juego.
-3. Al terminar, usa **Guardar juego con mapa** para descargar una copia del HTML con los datos incorporados. Abre esa copia para jugar sin volver a importarlos.
-
-El recorte cubre la ciudad principal, desde San Telmo hasta La Cañada y la Universidad, entre 36,8111° y 36,8837° N y 2,5032° y 2,3783° O. No abarca todas las barriadas dispersas del término municipal. La versión con datos reales reproduce las vías y huellas disponibles en el extracto. La accesibilidad, las obras y la cobertura dependen de la fuente. Las alturas ausentes, los escaparates, las fachadas y el mobiliario se interpretan. Los monumentos se ajustan a las parcelas disponibles. Una calle puede quedar sin acceso o un modelo puede reducirse o desaparecer si entra en conflicto con un vial. No se garantiza cada calle ni una reproducción fotográfica de cada fachada. Este GPS es para el juego.
-
-En una importación que carezca de relieve, **Descargar relieve** añade altitudes del terreno. También se puede importar la tesela [N36W003.hgt.gz](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz). **Descargar vista aérea** añade una capa del PNOA para consultar en el mapa grande. El botón de capas permite alternarla. Los servicios externos reciben el recorte fijo de Almería o la petición del archivo provincial. El juego no necesita tu ubicación.
-
-## Si tienes problemas
-
-- **La imagen se ve poco nítida.** Activa la aceleración gráfica en el navegador y prueba el ajuste Alto o Ultra. Cuando WebGL 2 no está disponible, se usa un renderizador por software de menor resolución con iluminación simplificada.
-- **Hay tirones.** Prueba Fluido o Equilibrado. Fluido acorta además la distancia a la que se dibujan los edificios singulares y el horizonte. También puedes reducir el tamaño de la ventana o desactivar el tráfico desde Pausa.
-- **No se oye.** Haz clic en el juego o pulsa una tecla y comprueba la opción de sonido con **N**. Si oyes el motor, revisa «Avisos de parada» y «Voz del GPS» en **Esc**. Una parada de un mapa importado que tenga un nombre distinto se mostrará en pantalla sin locución.
-- **El mapa se abre sobre una descarga anterior.** En Cartografía puedes cambiar entre el plano aproximado y los datos guardados. Para evitar la descarga automática en una sesión, abre [la versión sin descarga](Almeria.html?offline).
-- **El enlace de la galería no funciona.** Conserva la carpeta `docs` al lado de `Almeria.html`. Si solo quieres trasladar el juego basta con copiar el HTML.
-
-## Opciones para desarrollo
-
-El juego distribuido se puede abrir sin Node. Con Node 20 o posterior, los lanzadores [Jugar.command](Jugar.command) para Linux y macOS y [Jugar.cmd](Jugar.cmd) para Windows intentan incorporar el mapa y abrir el navegador. Si dejas `almeria-latest.osm.pbf` en la raíz, el lanzador reconoce una copia nueva. Para desarrollar y ejecutar las pruebas se recomienda Node 22.23 o posterior.
-
-```sh
-npm run jugar
-npm run jugar -- --offline
-npm run mapa -- almeria-latest.osm.pbf
-npm run mapa -- --descargar --relieve --ortofoto
-```
-
-Para reproducir el relieve local de 5 m, instala NumPy, SciPy, pyproj y rasterio en un entorno de Python. El segundo comando vuelve a escribir la cartografía empaquetada.
-
-```sh
-python3 tools/mdt.py mdt5.tif mdt.json --descargar
-npm run mapa -- almeria-latest.osm.pbf --relieve --mdt mdt.json --ortofoto
-```
-
-Los complementos de edificios ya están incluidos en `src/manzanas-plan.js` y `src/alturas-plan.js`. El primero rellena huecos del plano y el segundo ajusta el número de plantas y modela los retranqueos de los edificios existentes. Si quieres regenerarlos tras actualizar el mapa municipal, usa un entorno de Python con NumPy, Shapely 2, lxml, pyproj y Pillow. El último generador opcional estima el tono de las azoteas en la ortofoto del IGN. El archivo municipal original se queda en `.cache/geo`. La compilación solo incluye los modelos simplificados para el juego.
-
-```sh
-python3 tools/manzanas.py --descargar --cache .cache/geo/buildmodel.jsonl
-python3 tools/alturas.py
-python3 tools/cubiertas.py --descargar
-npm run build
-```
-
-El comando `mapa` guarda una copia compacta en `assets/almeria.json.gz` y actualiza `Almeria.html` si ya existe. Para modificar y volver a compilar el proyecto se utiliza esbuild.
-
-```sh
+```bash
 npm ci
-npm test
-npm run build
 npm start
 ```
 
-El servidor de desarrollo utiliza [127.0.0.1 en el puerto 4173](http://127.0.0.1:4173/). La versión compilada se abre con doble clic incluso cuando no se permite iniciar el servidor.
+Abre [127.0.0.1:4173](http://127.0.0.1:4173/). Para jugar sin conexión, ejecuta `npm run build` y abre `Almeria.html` con doble clic. El archivo incluye la ciudad, las texturas y el sonido.
 
-## Créditos
+| Tarea | Comando |
+| --- | --- |
+| Comprobar el juego | `npm test` |
+| Preparar la web estática en `dist/` | `npm run web` |
+| Generar también la versión portátil y el ZIP | `npm run servidor` |
 
-Datos cartográficos © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright), disponibles bajo la [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Ortofoto PNOA MA y obra derivada de MDT05 © IGN, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es/). Consulta las [fuentes de la recreación](docs/referencias.md) y cómo se generaron las [texturas originales](docs/texturas.md).
+Para alojarlo en tu propio servidor, consulta la [instalación y actualización](SUBIR.md) y la [guía de Nginx, Cloudflare y GitHub](docs/publicacion.md).
 
-## Comprobaciones de transporte
+## Autoría y licencia
 
-`npm run conduccion` comprueba que la carrocería y el remolque del autobús caben a lo largo de cada tramo. `npm run conduccion -- --trafico` prueba al volante siete salidas desde el mapa, incluidas las dos de la UAL. Admite `--linea 11 --parada 56`, `--calidad 0`, `--fps 20`, `--tramos 2` y `--detalle`. Añade `--todas` para conducir desde cada cabecera incluida en el mapa.
+Creado por [@manusoler](https://github.com/manusoler). También encontrarás los créditos en **Pausa → Créditos**, incluso sin conexión.
 
-`npm run trayectos` simula un viaje hasta la siguiente parada para cada combinación de línea, sentido y parada de salida. También prueba los destinos de taxi desde la Intermodal. Usa la cartografía incluida y el motor de circulación del juego sin abrir una ventana. Puede tardar varios minutos.
+El código propio se distribuye bajo [Apache 2.0](LICENSE). Si lo redistribuyes, incluye la licencia, conserva los avisos de autoría aplicables de [NOTICE](NOTICE) e indica los cambios en los archivos modificados. Si publicas tu propia versión, te agradeceré que mantengas el enlace al proyecto original en los créditos.
 
-Para comprobar una parte, usa `npm run trayectos -- --linea 3`, `npm run trayectos -- --parada 56` o `npm run trayectos -- --taxi`. Con `--detalle` se imprime el resultado individual. Las situaciones de tráfico cambian según la hora de la simulación y la calidad gráfica.
+Los datos, las imágenes y el audio tienen condiciones propias. Cartografía © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). PNOA MA y obra derivada de MDT05 © IGN, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) [scne.es](https://www.scne.es/). Consulta las [fuentes y atribuciones](docs/referencias.md), las [texturas](docs/texturas.md) y los [avisos de MediaPipe](docs/licencia-mediapipe.txt).
+
+---
+
+<p align="center"><sub>Hecho con ♥ a Almería por <a href="https://github.com/manusoler/almeria3d">@manusoler</a></sub></p>

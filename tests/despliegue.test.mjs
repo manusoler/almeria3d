@@ -49,11 +49,17 @@ test('Publicación en Git, pull incremental en un subdirectorio, fallo y vuelta 
   const index=join(site,'index.html'),assets=join(site,'recursos')
   const read=()=>readFile(index,'utf8')
   await mkdir(site,{recursive:true})
+  const url=env.ALMERIA_REPO
+  delete env.ALMERIA_REPO
+  assert.match(run([],false),/ALMERIA_REPO/)
+  assert.deepEqual(await readdir(site),[])
+  env.ALMERIA_REPO=url
   await writeFile(index,'Otra web')
   run([],false)
   assert.equal(await read(),'Otra web')
   await rm(index)
   run()
+  delete env.ALMERIA_REPO
   assert.equal(await read(),first.index)
   assert.deepEqual((await readdir(site)).sort(),['index.html','recursos'])
   assert.match(run(),/ 0 archivos/)

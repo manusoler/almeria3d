@@ -1,6 +1,6 @@
 # Fuentes y decisiones de la recreación
 
-[Volver a la guía](../README.md) · [Ver la galería](galeria.html)
+[Volver a la guía](../GUIA.md) · [Ver la galería](galeria.html)
 
 La ciudad combina modelos propios, texturas [generadas para el proyecto](texturas.md), puntos de referencia y cartografía abierta. El primer vídeo y algunas capturas documentan versiones anteriores con el plano aproximado. Los edificios singulares se han interpretado a partir de sus rasgos reconocibles. Las medidas que carecen de planos o cotas contrastadas son estimaciones, incluidas las fachadas laterales, las distancias interiores y los colores. La obra es independiente y los nombres comerciales identifican lugares.
 
@@ -182,7 +182,7 @@ La orientación de las tres portadas se obtuvo del contorno del recinto en OpenS
 
 ### Sonido y avisos en castellano
 
-El sonido del bote se calcula según la altura del balón y la distancia al jugador. Las locuciones del juego usan la voz sintética en castellano descrita a continuación.
+El sonido del bote se calcula según la altura del balón y la distancia al jugador. Las locuciones del juego, incluido el saludo de la entrada del IES Bahía de Almería, usan la voz sintética en castellano descrita a continuación.
 
 Las bocinas, los motores, el rodaje, el timbre, las maniobras de apertura, los indicadores y el ambiente se sintetizan en [Web Audio](../src/audio.js). Los avisos de próxima parada y las maniobras del navegador están hechos para el juego. La voz es sintética y se genera fuera del navegador. Se contrastaron varios nombres y abreviaturas con el [directorio de paradas de Surbus](https://www.surbusalmeria.es/tiempos-de-espera/paradas) y la [L19](https://www.surbusalmeria.es/tiempos-de-espera/linea/19).
 

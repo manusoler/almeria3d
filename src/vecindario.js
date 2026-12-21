@@ -35,8 +35,10 @@ function locations(city){
       const pair=site(city,raw,start)
       if(!pair)continue
       const [p,toward]=pair
-      list.push({style,p,toward,duration,line})
+      list.push({style,p,toward,duration,line,legacyMarker:true})
     }
+    if(city.bahiaGate)list.push({...city.bahiaGate,style:16,voice:'bienvenida',
+      line:'¡Espero que estés disfrutando del juego!',duration:1.88})
   }
   candidates.set(city,list)
   return list
@@ -76,7 +78,10 @@ export class Neighbours{
   blocks(x,z,r=.32,from=null){
     const d=r+.326
     for(const a of this.cast){
-      if(Math.abs(x-a.x)<d && (x-a.x)**2+(z-a.z)**2<d*d)return true
+      if(Math.abs(x-a.x)>=d)continue
+      const gap=(x-a.x)**2+(z-a.z)**2
+      // Una partida anterior puede haber quedado guardada justo en el nuevo saludo.
+      if(gap<d*d && (!from || gap<=(from.x-a.x)**2+(from.z-a.z)**2))return true
     }
     if(this.athletes)for(const a of this.athletes){
       if(Math.abs(x-a.x)>=d)continue
@@ -160,7 +165,7 @@ export class Neighbours{
         a.distance=d
       }
       const now=this.message?.who===a?sim.time-this.message.start:100
-      const act=Math.max(0,now-.31),duration=a.entry.duration
+      const act=Math.max(0,now-(a.entry.voice?.05:.31)),duration=a.entry.duration
       const u=act/duration,pose=act/Math.max(duration,2.184)
       a.speech=smooth(.063,.22,act)*(1-smooth(.97,1.123,u))
       a.gesture=smooth(.011,.384,act)*(1-smooth(.84,1.195,pose))

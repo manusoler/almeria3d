@@ -13,7 +13,8 @@ Uso
   actualizar-almeria.sh --anterior /ruta/publica/almeria
 
 Conserva el repositorio en una carpeta privada y publica la rama web.
-Puedes fijar ALMERIA_DESTINO, ALMERIA_REPO y ALMERIA_ESTADO.
+Para la primera instalación, indica el repositorio en ALMERIA_REPO.
+Puedes fijar ALMERIA_DESTINO y ALMERIA_ESTADO.
 HELP
 }
 fail() { printf 'Almería · %s\n' "$*" >&2; exit 1; }
@@ -40,7 +41,6 @@ base=${ALMERIA_ESTADO:-${XDG_STATE_HOME:-$HOME/.local/state}/almeria}
 state=$(realpath -m -- "$base/${key:0:20}")
 [[ "$state/" != "$dest/"* && "$dest/" != "$state/"* ]] || fail 'Separa el estado privado de la carpeta pública.'
 repo="$state/repo"
-url=${ALMERIA_REPO:-https://git.msolm.es/manu/gta-almeria.git}
 branch=web
 [[ ! -e "$dest/.git" && ! -L "$dest/.git" ]] || fail 'El destino contiene un repositorio. Usa un directorio público separado.'
 [[ ! -L "$dest/index.html" && ! -L "$dest/recursos" ]] || fail 'El índice y los recursos deben ser archivos y carpetas reales.'
@@ -77,7 +77,8 @@ if [[ "$mode" == rollback ]]; then
 else
   if [[ ! -d "$repo/.git" ]]; then
     [[ ! -e "$repo" ]] || fail 'Revisa la carpeta privada del repositorio.'
-    git clone --quiet --depth 2 --single-branch --no-tags --branch "$branch" -- "$url" "$stage/clon"
+    [[ -n "${ALMERIA_REPO:-}" ]] || fail 'Para la primera instalación, indica en ALMERIA_REPO la URL del repositorio con la rama web.'
+    git clone --quiet --depth 2 --single-branch --no-tags --branch "$branch" -- "$ALMERIA_REPO" "$stage/clon"
     mv -- "$stage/clon" "$repo"
   else
     [[ $(git -C "$repo" branch --show-current) == "$branch" ]] || fail 'Se esperaba la rama web.'

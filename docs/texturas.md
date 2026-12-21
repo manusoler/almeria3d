@@ -136,6 +136,8 @@ Bottom left: a 45-year-old man of North African heritage, a long oval face, deep
 
 ### protagonista.webp
 
+El archivo conserva su nombre original. Se utiliza para el personaje del autor que saluda a la entrada del IES Bahía de Almería. Los tres aspectos posibles de la protagonista usan retratos ficticios de `vecinos.webp`.
+
 Produce a square, high resolution, realistic studio ID photograph of the exact same adult man as the reference for use as the front texture of his 3D character in a game. Rotate the head into a straight front view, eyes looking directly forward with his friendly relaxed expression, lips very slightly parted as in the photo. The most important thing is to preserve his actual identity and proportions, the shape of the eyes, natural eyebrows, smile, prominent distinct curved nose, cheeks, ears and jaw line. Keep his precise hairstyle (dark straight hair with scissor fade cropped sides, combed with a side part, longer forward sweep over the viewer's right), the dark beard on chin and jawline with thinner beard on the cheeks, and neat moustache exactly as in the photo. Preserve his actual age, slightly uneven features and imperfections, no beautification or stylization. The camera must be directly in front, not the three-quarter angle. Head upright and not tilted. Include his entire hairstyle, both ears clearly, chin, upper neck and the tops of the clothed shoulders in the same dark leather jacket. Natural neutral skin tone in soft diffuse, even lighting, with no cast shadows, no backlight or glare. Fill 85 percent of the height of the square image with the face from top of the hair to chin. Plain neutral medium gray background, no letters or graphics.
 
 ### retratos.webp y estampas.webp

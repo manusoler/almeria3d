@@ -52,16 +52,16 @@ export function fabric(m,rings,n,front,back=front,wrinkle=.0021){
 export function buildLook(index,colors){
   const [shirt,trousers,skin,hair,shoes]=colors
   // Rayas rojiblancas de la equipación local.
-  const rider=index===0,kit=index===12,polo=index===10
+  const rider=index===16,kit=index===12,polo=index===10
   const jacket=rider,long=jacket||index===11||index===4||index===9||index===15
-  const detail=index===0||index>=10,slim=[2,5,7,9,13,14].includes(index)
-  const half=[.209,.208,.18,.218,.221,.182,.199,.18,.218,.195,.211,.202,.221,.19,.183,.199][index]
+  const detail=index===0||index>=10,slim=[0,2,5,7,9,13,14].includes(index)
+  const half=[.182,.208,.18,.218,.221,.182,.199,.18,.218,.195,.211,.202,.221,.19,.183,.199,.209][index]
   const waist=slim?.144:index===11?.155:.171
   const shoulder=half*.943
   const sleeve=rider?[8,0xe3e6ee]:[4,shirt,.071,.917,.108,.881]
   const jacketEdge=rider?0x29272b:shirt
-  const denim=[0,1,3,5,6,8,10,11,13].includes(index)
-  const jeanShade=index===13?0xa38c81:index===10?0xd4cdd5:index===0?0xdde8fb:0xf8f8f6
+  const denim=rider||[0,1,3,5,6,8,10,11,13].includes(index)
+  const jeanShade=index===13?0xa38c81:index===10?0xd4cdd5:rider?0xdde8fb:0xf8f8f6
   const cloth=denim?[6,jeanShade]:[4,trousers,.1,.818,.089,.812]
   const print=index===14 || index===15?[index===14?9:10,white,0,1,-.25,1.25]:null
   const seg=detail?17:8
@@ -122,6 +122,9 @@ function collar(m,look){
     patch(m,point,54,7,tone,M.cloth,false,(u,v)=>1-.13*v)
     curvedLine(m,sample(u=>point(u,.975),49),.0017,tint(tone,.71),M.cloth,5)
     for(const s of [-1,1])curvedLine(m,sample(v=>point(s<0?1:0,v),9),.0019,tint(tone,1.1),M.cloth,5)
+  }else if(look.index===0){
+    m.loft([[.512,.111,.094],[.528,.121,.089],[.538,.101,.08],[.549,.082,.072],[.546,.06,.058]],
+      tint(shirt,.79),M.cloth,look.cap)
   }else{
     m.loft([[.51,.103,.091],[.531,.095,.086],[.539,.088,.079],[.542,.08,.073],[.54,.063,.059]],kit?kitWhite:tint(shirt,.73),M.cloth,look.cap)
     m.loft([[.532,.096,.084],[.537,.093,.083]],tint(shirt,1.151),M.cloth,look.cap)
@@ -135,11 +138,12 @@ export function torso(m,look){
   const front=rider?[0,white]:polo?[3,0xeefafe]:kit?stripes:look.print||[4,shirt]
   const back=rider?[1,white]:kit?stripes:[4,shirt]
   const f=slim?.008:0,j=jacket?.009:0
-  const hem=polo?-.059:-.037
+  const player=look.index===0
+  const hem=player?.011:polo?-.059:-.037
   const base=slim?.175:.19
   const rings=[
     [hem-.021,base,.135],[hem,base+.009,.138],[hem+.021,base+.009,.14],[hem+.044,base+.004,.13,0,.002],
-    [.047,w+.013,.129,0,-.005],[.069,w+.016,.134,0,-.008],[.105,w+.002,.124,0,-.007],
+    [player?.067:.047,w+.013,.129,0,-.005],[player?.085:.069,w+.016,.134,0,-.008],[.105,w+.002,.124,0,-.007],
     [.133,w+.008,.127,0,-.006],[.159,w-.003,.119,0,-.003],[.206,w,.117,0,-.007],[.246,w+.012,.116,0,-.01],
     [.281,h*.924,.126+f,0,-.009],[.327,h*.953,.137+f+j,0,-.012],[.348,h*.977,.134+f+j,0,-.011],
     [.388,h-.002,.136+f+j,0,-.009],[.436,h,.124+j,0,-.006],[.466,h-.001,.114+j],[.492,h-.009,.097+j],
@@ -147,7 +151,13 @@ export function torso(m,look){
   ]
   fabric(m,rings,kit?18:seg,front,back,jacket?.0022:.0037)
   m.loft([[hem-.022,base+.001,.136],[hem-.014,base+.005,.137],[hem-.009,base+.005,.135]],tint(jacketEdge,.74),M.cloth,cap)
-  m.loft([[-.126,.116,.061,0,.012],[-.098,.159,.095,0,.012],[-.059,.172,.12,0,.011],[-.019,.157,.109]],trousers,M.cloth,cap)
+  if(player){
+    // La cintura cubre el giro independiente de las caderas al dar la zancada.
+    fabric(m,[[-.128,.117,.074,0,.01],[-.095,.168,.104,0,.01],[-.054,.182,.128,0,.006],
+      [-.011,.175,.131],[.019,.165,.118]],seg,look.cloth)
+  }else{
+    m.loft([[-.126,.116,.061,0,.012],[-.098,.159,.095,0,.012],[-.059,.172,.12,0,.011],[-.019,.157,.109]],trousers,M.cloth,cap)
+  }
   // A curved nape and a slight forward offset keep the neck inside the jaw
   // even when the head turns over the shoulder.
   const neck=[[.466,.087,.079,.011],[.51,.078,.069,.012],[.542,.064,.063,.01],
@@ -192,8 +202,9 @@ export function sleeve(m,look,joined=false){
   if(!long){
     const lower=joined?[...drop(bare,.29),[-.292,.045,.049,0,.005],[-.277,.044,.047,0,.004]]:
       [[-.323,.021,.027],[-.317,.036,.038],[-.292,.045,.051]]
-    m.loft([...lower,[-.245,.046,.054],[-.205,.054,.061,0,-.003],
-      [-.163,.057,.058,0,-.004],[-.118,.052,.059]],skin,M.skin,cap)
+    const arm=[[-.245,.046,.054],[-.205,.054,.061,0,-.003],[-.163,.057,.058,0,-.004],[-.118,.052,.059]]
+    if(slim)for(const r of arm){r[1]*=.88;r[2]*=.89}
+    m.loft([...lower,...arm],skin,M.skin,cap)
   }
   const elbow=joined?[...drop(wrist,.29),[-.309,.058,.061,0,.005],[-.295,.06,.065,0,.006],
     [-.283,.059,.059,0,.007],[-.27,.057,.063,0,.003]]:[[-.326,.047,.048],[-.311,.056,.06],[-.293,.061,.063],[-.262,.055,.06]]
@@ -256,7 +267,9 @@ export function thigh(m,look,joined=false){
   const knee=joined?[...drop(calf,.451),[-.462,.066,.076,0,-.005],[-.445,.065,.078,0,-.004],
     [-.431,.069,.074,0,-.002],[-.416,.073,.08]]:[[-.49,.044,.049],[-.468,.061,.068],[-.45,.065,.078],[-.426,.073,.075]]
   const hip=[[-.246,.079,.096,0,.005],[-.176,.087,.103,0,.005],[-.125,.094,.108,0,.009],
-    [-.089,.096,.112,0,.01],[-.061,.094,.107,0,.012],[-.029,.089,.101,0,.012],[.035,.068,.081],[.066,.045,.042]]
+    [-.089,.096,.112,0,.01],[-.061,.094,.107,0,.012]]
+  if(look.index===0)hip.push([-.029,.082,.086,0,.008],[.004,.059,.059],[.016,.031,.034])
+  else hip.push([-.029,.089,.101,0,.012],[.035,.068,.081],[.066,.045,.042])
   fabric(m,[...knee,[-.393,.071,.078],[-.36,.073,.076],[-.331,.072,.08],[-.29,.078,.087],...hip],seg,cloth,cloth,.002)
   if(detail && denim){
     const r=hip.slice(0,5).map(([y,x,z,u,v])=>[y,x+.002,z+.003,u,v])

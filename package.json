@@ -1,6 +1,10 @@
 {
   "name": "almeria-a-tu-aire",
   "version": "1.0.0",
+  "description": "Juego de exploración 3D por los barrios de Almería",
+  "author": "manusoler (https://github.com/manusoler)",
+  "homepage": "https://almeria3d.es/",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "scripts": {

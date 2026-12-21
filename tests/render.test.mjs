@@ -5,7 +5,7 @@ import { finished } from 'node:stream/promises'
 import { Mesh, M, STRIDE } from '../src/mesh.js'
 import { SoftwareRenderer } from '../src/software.js'
 import { PlayerCar } from '../src/car.js'
-import { People } from '../src/people.js'
+import { People, playerAppearance } from '../src/people.js'
 import { TrafficView } from '../src/traffic.js'
 import { Showroom } from '../src/showroom.js'
 import { catalogue } from '../src/body-spec.js'
@@ -132,6 +132,24 @@ test('Las matrículas permanecen al girar y varían entre coches del mismo model
   assert.equal(moving[17],registration({id:17,yaw:1.2,style:1,x:223,z:-78}))
   assert.notEqual(registration({x:4,z:0},true),registration({x:7,z:0},true))
 })
+test('La protagonista conserva su apariencia y la chaqueta y el retrato originales quedan en el IES',()=>{
+  const portraits=[3,6,8]
+  for(const [index,portrait] of portraits.entries()){
+    const appearance=playerAppearance(undefined,()=>(index+.5)/portraits.length)
+    assert.equal(playerAppearance(appearance,()=>assert.fail('Se volvió a elegir al cargar')),index)
+    const people=new People({upload:()=>({})},true,appearance)
+    const build=people.build()
+    build.next()
+    const player=people.rigs[0].look
+    assert.ok(player.detail && player.slim && !player.rider)
+    assert.equal(player.portrait,portrait)
+  }
+  for(const invalid of [-1,3,1.2,'1',null])assert.equal(playerAppearance(invalid,()=>0),0)
+  const author=new People({upload:()=>({})}).rigs[16].look
+  assert.ok(author.detail && author.rider && author.jacket)
+  assert.equal(author.portrait,0)
+})
+
 test('Menu settings and sound keep working when local storage or audio devices are unavailable',()=>{
   const original=globalThis.window
   try{
@@ -161,6 +179,11 @@ test('The local server delivers the game, CSS, modules and textures, and limits 
   const page=await request('/?offline')
   assert.equal(page.code,200)
   assert.ok(page.body.includes('src/main.js'))
+  assert.ok(page.body.includes('Copyright 2026 manusoler'))
+  assert.equal((await request('/index.html','HEAD')).headers['Content-Length'],Buffer.byteLength(page.body))
+  const partial=await request('/','GET',{range:'bytes=0-9'})
+  assert.equal(partial.code,206)
+  assert.equal(partial.body,page.body.slice(0,10))
   for(const [url,type] of [['/src/main.js','text/javascript'],['/src/style.css','text/css'],['/assets/asfalto.webp','image/webp'],['/assets/avisos.bin','application/octet-stream']]){
     const response=await request(url,'HEAD')
     assert.equal(response.code,200)

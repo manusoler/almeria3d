@@ -87,6 +87,8 @@ function bahiaGate(site){
   const {m,block,free,local}=site,x=-42,z=26
   const p=u=>[x,z+u]
   if(!local && ![-3.29,3.29].every(u=>free(...p(u),1.08,1.14)))return
+  // El acceso cambia de posición entre los dos planos. Deja libre el centro del arco.
+  if(local)site.city.bahiaGate={p:site.point(x-1.32,z+1.55),toward:site.point(x-6.9,z)}
   for(const s of [-1,1])block(...p(3.29*s),1.09,1.033,5.74)
   m.at(pose(x,0,z,Math.PI/2),()=>{
     for(const s of [-1,1]) {
