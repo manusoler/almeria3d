@@ -9,7 +9,7 @@ import { generalifePlot } from './generalife-plan.js'
 import { torreParcel } from './torre-plan.js'
 import { hospitalPlot } from './hospital-plan.js'
 import { academicPlot } from './ual-plan.js'
-import { inAlmeria,surveyRoads,precinctSurfaces,customGardens,medianPools } from './survey.js'
+import { inAlmeria,surveyRoads,precinctSurfaces,customGardens,medianPools,plazaEspanaPlan } from './survey.js'
 import { cityPlatforms } from './urban-stops.js'
 import { assignServices, stopFor } from './transit.js'
 import { juventudPlots } from './juventud-plan.js'
@@ -440,6 +440,7 @@ export class City {
     return null
   }
   *makeProps() {
+    this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
@@ -590,7 +591,7 @@ export class City {
     }
     yield
     for (const a of this.map.areas) {
-      if (a.kind!=='park') continue
+      if (a.kind!=='park' || a===this.plazaEspana?.park || a===this.plazaEspana?.play) continue
       const box=bounds(a.points), r=random(seedAt(box.cx,box.cz))
       const n=Math.min(900,Math.ceil((box.x1-box.x0)*(box.z1-box.z0)/119))
       for (let i=0;i<n;i++) {

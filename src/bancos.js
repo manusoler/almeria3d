@@ -58,14 +58,20 @@ export function drawNeighbours(view,items,city,camera,time,occupied){
 
 const hand=(s,pos,up)=>({pos,up,pole:[s*.84,-1,.37],shape:'loose',weight:1})
 
+const sipPeriod=11.53
+export function cupLift(time){
+  const phase=time%sipPeriod
+  return smooth(2.73,3.98,phase)*(1-smooth(5.06,6.45,phase))
+}
+
 // Las coordenadas de la vajilla se miden desde el suelo. Se aproxima el
 // borde de la taza a la boca y después se inclina alrededor de ese punto.
-function sip(body,t,breathing){
-  const phase=t%11.53
-  const lift=smooth(2.73,3.98,phase)*(1-smooth(5.06,6.45,phase))
-  const drink=smooth(3.92,4.69,phase)*(1-smooth(4.79,5.23,phase))
+export function sip(body,t,weight=1){
+  const phase=t%sipPeriod
+  const lift=weight*cupLift(t)
+  const drink=weight*smooth(3.92,4.69,phase)*(1-smooth(4.79,5.23,phase))
   const look=1-smooth(1.7,2.52,phase)+smooth(6.7,7.23,phase)
-  const lean=breathing-.201+.143*lift
+  const lean=.011*Math.sin(t*2.15)-.201+.143*lift
   const nod=-.32+.209*lift+.207*drink+.276*look
   const torso=pose(0,body.height,0,0,body.pitch+lean)
   const face=mul(torso,pose(0,.613,-.026,0,nod-.748*body.pitch))
@@ -73,11 +79,16 @@ function sip(body,t,breathing){
   const {x,surface,plate,z,chair}=cafeTable
   const pivot=[x,surface+plate+.091,z-chair+.054].map((v,i)=>mix(v,target[i],lift))
   pivot[1]+=.082*Math.sin(Math.PI*lift)
-  const cup=mul(pose(...pivot,0,lift*.154+.467*drink),pose(0,-.091,-.054))
+  const pitch=lift*.154+.467*drink
+  const cup=mul(pose(...pivot,0,pitch),pose(0,-.091,-.054))
   const grip=point(cup,[.151,.06,.073])
-  const right={...hand(1,grip,[-.699,-.238+.17*lift,-.68]),absolute:true,
-    pole:[.593,-1.7,-.277],across:[.67,.11,-.731],shape:'fist'}
-  const left={...hand(-1,[-.21,.801,-.412],[.38,-.252,-.91]),absolute:true,across:[0,-1,.12]}
+  // El brazo se resuelve en el marco del pecho. La muñeca derecha gira
+  // con el asa y la izquierda queda paralela al tablero al inclinarse.
+  const table=pose(0,0,0,0,-body.pitch-lean)
+  const handle=pose(0,0,0,0,pitch-body.pitch-lean)
+  const right={...hand(1,grip,point(handle,[-.451,-.091,-.888])),absolute:true,
+    pole:[1.127+.268*lift,-1.68,-.125+.828*lift],across:point(handle,[.888,0,-.451]),shape:'fist'}
+  const left={...hand(-1,[-.21,.824,-.412],point(table,[.31,.011,-.95])),absolute:true,across:point(table,[0,-1,0])}
   return {cup,lean,nod,glance:look*.492*Math.sin(.636*t),twist:0,tilt:0,hands:[left,right]}
 }
 
@@ -87,12 +98,12 @@ export function benchPosture(body,seat,time){
   for(const [i,f] of body.feet.entries()){
     f.hip[1]=body.height
     f.x=i?.126:-.126
-    f.z=-.414
+    f.z=cafeTable.sole
     f.y=feet[i]+.087
     f.pitch=0
   }
+  if(seat.cafe)return sip(body,t)
   const breathing=.011*Math.sin(t*2.15)
-  if(seat.cafe)return sip(body,t,breathing)
   if(reader){
     const phase=t%13.8
     const u=smooth(7.84,8.98,phase)

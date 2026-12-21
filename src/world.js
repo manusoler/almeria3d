@@ -101,7 +101,7 @@ export class World {
       yield
       yield* sanIgnacio(this)
       yield
-      sanAntonio(this)
+      yield* sanAntonio(this)
       yield
       yield* araceli(this)
     }
@@ -158,7 +158,7 @@ export class World {
     for (const p of this.city.features.near(x,z,178)){
       if(p.type!=='lamp')continue
       const tall=p.height>6,r=tall?1.61:0
-      const y=this.city.land.base(p.x,p.z)+p.height+(tall?.29:-.16)
+      const y=(p.y??this.city.land.base(p.x,p.z))+p.height+(tall?.29:-.16)
       lamps.push([p.x+Math.sin(p.yaw)*r,y,p.z-Math.cos(p.yaw)*r,tall?1.1:.76])
     }
     this.cachedLights={x,z,lamps}
@@ -403,7 +403,7 @@ export class World {
     if(this.ducks)drawDucks(this.ducks,list,camera)
     if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)
     for(const part of this.movingParts)if(len2(part.x-eye[0],part.z-eye[2])<part.range){
-      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing),cast:true})
+      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing??camera.exercise),cast:true})
     }
     if(this.city.flocks)drawBirds(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)

@@ -27,7 +27,8 @@ export const streetFinish=(x,z)=>finishes.get(district(x,z))
 const cream=0xf5ebd7
 export const seatHeight=.46
 // Distancias desde el pedestal. La taza se apoya en el plato de su lado.
-export const cafeTable=Object.freeze({chair:.758,x:.159,z:.192,surface:.766,plate:.023})
+export const cafeTable=Object.freeze({chair:.758,x:.159,z:.192,surface:.766,plate:.023,
+  width:.807,depth:.832,thickness:.084,sole:-.414})
 function nameplate(m,name,y,z,paint){
   const w=Math.min(1.326,.296+.064*name.length)
   m.box(0,y,z,w,.186,.021,cream,M.metal)

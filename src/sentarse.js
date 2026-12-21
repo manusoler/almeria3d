@@ -1,7 +1,9 @@
 import { angle, clamp, distance, mix, offset, smooth } from './math.js'
-import { finishStep } from './marcha.js'
-import { seatHeight } from './mobiliario.js'
+import { finishStep, placeHips } from './marcha.js'
+import { cafeTable, seatHeight } from './mobiliario.js'
 import { swingPosture, swingStep } from './balanceo.js'
+import { exerciseActor, exercisePosture, exerciseStep } from './ejercicio.js'
+import { cafeActor, cafePosture, cafeStep } from './terraza.js'
 
 // El punto de pie permanece delante del banco, a salvo del respaldo y de
 // su volumen de colisión. Sirve también al GPS y a la partida guardada.
@@ -17,14 +19,22 @@ export function availableBench(sim){
      sim.neighbours.contact || p.onDeck || p.bench || p.airY!=null || p.speed>2.65)return
   let best=2.14,offer
   for(const seat of sim.city.obstacles.cell(p.x,p.z)){
-    if((seat.type!=='bench' && !seat.swingHeight) || !Number.isFinite(seat.y) || seat.occupied && sim.traffic?.enabled)continue
-    const {x,z,y,yaw}=seat
+    const {x,z,y,yaw,exercise,cafe}=seat
+    if((seat.type!=='bench' && !seat.swingHeight && !exercise && !cafe) || !Number.isFinite(y) || seat.occupied && sim.traffic?.enabled)continue
     const [u,v]=offset([0,0],p.x-x,p.z-z,-yaw)
     const d=Math.hypot(u,v)
-    if(d>=best || Math.abs(u)>(seat.swing?.width??1.286) || v>-.414 || Math.abs(p.y-y)>.282)continue
+    if(d>=best || Math.abs(p.y-y)>.282)continue
+    // Al aparato se entra de frente, a la mesa de lado y al banco de espaldas.
+    if(cafe){
+      if(u*cafe.side<.46 || Math.abs(v)>.947)continue
+    }else{
+      const width=exercise?.972:seat.swing?.width??1.286
+      if(Math.abs(u)>width || (exercise?v:-v)<.414)continue
+    }
     const origin=[x,z],gap=Math.max(.854,seat.radius+.381)
-    const stand=offset(origin,0,-gap,yaw)
-    const feet=[-1,1].map(s=>sim.groundY(...offset(origin,s*.126,sole,yaw))-y)
+    const stand=cafe?.stand||offset(origin,0,exercise?gap:-gap,yaw)
+    const depth=exercise?0:cafe?cafeTable.sole:sole
+    const feet=[-1,1].map(s=>sim.groundY(...offset(origin,s*(exercise?.139:.126),depth,yaw))-y)
     if(feet.some(h=>Math.abs(h)>.084) || Math.abs(sim.groundY(...stand)-y)>.149 ||
        sim.city.net.surface(...stand,.336,true))continue
     // Comprobar el trayecto completo impide cruzar un alcorque o una valla.
@@ -63,7 +73,8 @@ export function benchStep(sim,dt,input){
   if(dt<=0)return
   const p=sim.walker,b=p.bench
   b.elapsed+=dt
-  if(b.elapsed>.325 && Math.hypot(input.forward,input.right)>.13){
+  const leave=b.seat.exercise?input.forward<-.17 || Math.abs(input.right)>.56:Math.hypot(input.forward,input.right)>.13
+  if(b.elapsed>.325 && leave){
     rise(p)
     if(!p.bench)return
   }
@@ -92,12 +103,20 @@ export function benchStep(sim,dt,input){
     }else return
     dt=b.elapsed-b.approach
   }
-  if(b.swing){
-    dt=swingStep(b,dt,sim.calm)
-    if(!dt)return
-  }else if(b.seat.swing && b.t+dt>=duration && !b.rising){
-    b.swing={time:0,brake:0,angle:0,push:0}
-    swingStep(b,b.t+dt-duration,sim.calm)
+  // La fracción del paso que sobrepasa el último apoyo ya pertenece a
+  // la actividad. Al salir, su frenada devuelve el tiempo para levantarse.
+  if(!b.rising && b.t<duration && b.t+dt>=duration){
+    dt-=duration-b.t
+    b.t=duration
+    if(b.seat.exercise)b.exercise={time:0,turns:0,speed:1,angle:0,extent:sim.calm?.46:1,brake:0,reps:0}
+    if(b.seat.swing)b.swing={time:0,brake:0,angle:0,push:0}
+    if(b.seat.cafe)b.cafe={time:0,brake:0}
+  }
+  if(b.exercise)dt=exerciseStep(b,dt,sim.calm,input.forward)
+  if(b.swing)dt=swingStep(b,dt,sim.calm)
+  if(b.cafe){
+    dt=cafeStep(b,dt)
+    if(dt)b.cafe=null
   }
   b.t=clamp(b.t+dt*(b.rising?-1.27:1),0,duration)
   if(b.rising && b.t===0)p.bench=null
@@ -108,6 +127,8 @@ export function benchStep(sim,dt,input){
 export function benchActor(p,follow=true){
   const b=p.bench
   if(!b?.t)return p
+  if(b.seat.exercise)return exerciseActor(p)
+  if(b.seat.cafe)return cafeActor(p)
   const {seat,t,gap}=b
   const shift=[smooth(0,.275,t),smooth(.28,.564,t)]
   const bend=smooth(.423,1.171,t)
@@ -122,6 +143,8 @@ export function benchActor(p,follow=true){
 }
 
 export function sitPosture(body,p,time){
+  if(p.bench.seat.exercise)return exercisePosture(body,p)
+  if(p.bench.seat.cafe)return cafePosture(body,p)
   const {feet,startFeet,gap,elapsed}=p.bench
   const {shift,bend,move,v,base}=p.settle
   const rocking=Math.sin(Math.PI*bend),step=Math.sin(Math.PI*move)
@@ -131,7 +154,6 @@ export function sitPosture(body,p,time){
   body.height=mix(.963-.043*step,seatHeight+.114,bend)+p.settle.extra
   for(const [i,f] of body.feet.entries()){
     const s=i?1:-1,k=shift[i]
-    f.hip=[body.sway+s*.094,body.height,0]
     f.x=s*mix(.119,.126,k)
     f.z=mix(-gap+s*.037,sole,k)-v
     f.floor=base+mix(startFeet[i],feet[i],k)
@@ -139,13 +161,8 @@ export function sitPosture(body,p,time){
     f.y=f.floor+.087+f.clearance
     f.yaw=s*.097
     f.pitch=f.incline=0
-    if(p.bench.seat.swing && p.bench.t>1.02)continue
-    // Con el talón de atrás más bajo, flexiona también la pierna de apoyo.
-    // El límite coincide con el de la marcha y evita arrastrar la zapatilla.
-    const horizontal=(f.x-f.hip[0])**2+f.z*f.z
-    body.height=Math.min(body.height,f.y+Math.sqrt(Math.max(.064,.893**2-horizontal)))
   }
-  for(const foot of body.feet)foot.hip[1]=body.height
+  body.height=placeHips(body.feet,body.height,body.sway,0,p.bench.seat.swing && p.bench.t>1.02)
   if(p.bench.seat.swing)return swingPosture(body,p,rocking)
   const relax=smooth(2.93,4.117,elapsed)*bend
   const reach=relax*smooth(.28,.934,Math.sin(.412*elapsed))

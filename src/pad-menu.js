@@ -3,7 +3,7 @@
 // that direction. A activates it and B closes the panel.
 // The pad button that does what each keyboard key does, as shown in the
 // hints while a gamepad is in use. An empty glyph hides the key.
-export const padGlyphs={F:'A',E:'A',Espacio:'B',Esc:'B',R:'X',V:'Y',M:'⧉',WASD:'L',G:'✚↑',B:'✚↓',Y:'✚←',U:'✚→',L:'R3',W:'✚',S:''}
+export const padGlyphs={F:'A',E:'A',Espacio:'B',Esc:'B',R:'X',V:'Y',M:'⧉',WASD:'L','W/↑':'L↑',G:'✚↑',B:'✚↓',Y:'✚←',U:'✚→',L:'R3',W:'✚',S:''}
 export function labelKeys(root,on){
   for(const el of root.querySelectorAll('kbd')){
     const glyph=on?padGlyphs[el.textContent.trim()]:undefined

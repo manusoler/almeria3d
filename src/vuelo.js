@@ -226,6 +226,7 @@ export class AirPanel{
     const view=air.viewpoint(aspect,dt)
     view.time=this.sim.time
     view.swing=this.sim.swing
+    view.exercise=this.sim.exercise
     view.flights=this.sim.flights
     if(performance.now()>this.until)el('Message').hidden=true
     const direction=(Math.round(air.yaw*4/Math.PI)%8+8)%8

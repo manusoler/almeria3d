@@ -298,6 +298,21 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
   return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,contact:planted,floor,incline,clearance}
 }
 
+// La marcha, los bancos y los aparatos respetan el mismo alcance de la
+// pierna. Si los pies cuelgan, manda la altura del asiento.
+export function placeHips(feet,height,sway,pelvis=0,suspended=false){
+  const x=.094*Math.cos(pelvis),z=.094*Math.sin(pelvis)
+  for(const [i,foot] of feet.entries()){
+    const s=i?1:-1
+    foot.hip=[sway+s*x,0,s*z]
+    if(suspended)continue
+    const horizontal=(foot.x-foot.hip[0])**2+(foot.z-foot.hip[2])**2
+    height=Math.min(height,foot.y+Math.sqrt(Math.max(.064,.893**2-horizontal)))
+  }
+  for(const foot of feet)foot.hip[1]=height
+  return height
+}
+
 export function posture(p,time,ground,sit=0){
   const phase=p.phase||0,m=p.motion
   const run=(m?.run??smooth(2.139,4.84,p.speed||0))*(1-sit)
@@ -315,15 +330,7 @@ export function posture(p,time,ground,sit=0){
   let h=mix(relaxed,.937-.044*run+bounce,stride)+bed
   h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)-.139*(p.crouch||0)
   const pelvis=-Math.cos(phase)*.118*stride
-  let height=mix(h,.304,sit)
-  for(const [i,foot] of feet.entries()){
-    const k=i===0?-1:1
-    foot.hip=[sway+.094*k*Math.cos(pelvis),0,.094*k*Math.sin(pelvis)]
-    const horizontal=(foot.x-foot.hip[0])**2+(foot.z-foot.hip[2])**2
-    const limit=foot.y+Math.sqrt(Math.max(.064,.893**2-horizontal))
-    if(!sit)height=Math.min(height,limit)
-  }
-  for(const foot of feet)foot.hip[1]=height
+  const height=placeHips(feet,mix(h,.304,sit),sway,pelvis,sit)
   return {feet,height,sway,phase,gait,run,jump,rise,tuck,sit,land,
     twist:Math.cos(phase+.128+.602*run)*(.13+.083*run)*stride+.013*idle*Math.sin(1.48*time)+jump*.185*gait*(m?.kick||1),
     pitch:-.039-.04*gait-.135*run-.214*land-.114*(p.crouch||0)+(.116*rise-.077*tuck)*jump+(m?.forward||0),

@@ -143,7 +143,7 @@ export function drawProp(m,shade,city,obj,detail){
   if(type==='bikeStand')return m.at(pose(x,obj.y,z,yaw),()=>drawStand(m,obj))
   const hard=city.net.surface(x,z,4.2,true)
   const ground=hard?city.land.base(x,z):city.land.height(x,z)
-  const y=type==='bench' && obj.y!=null?obj.y:ground+(hard?(type==='parked'&&detail?.017:.086):-.104)
+  const y=obj.y??(ground+(hard?(type==='parked'&&detail?.017:.086):-.104))
   const r=random(seed)
   m.at(pose(x,y,z,yaw),()=>{
     if(type==='taxiBay'){
@@ -242,7 +242,7 @@ export function drawProp(m,shade,city,obj,detail){
       m.box(0,v,0,w-.048,.289,.092,0x175986,M.plain,false)
       letters(m,text,[0,v,.049],[1,0],w-.117,.246)
     }
-    if(type==='bench')bench(m,streetFinish(x,z),detail,obj.neighbourhood)
+    if(type==='bench')bench(m,obj.finish||streetFinish(x,z),detail,obj.neighbourhood)
   })
   if (detail && ['tree','palm','parked','bench'].includes(type)) {
     const car=type==='parked',s=type==='tree'?4:type==='palm'?1.91:1.48

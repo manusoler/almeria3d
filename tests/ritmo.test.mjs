@@ -53,3 +53,16 @@ test('El viaje, un saludo y el movimiento de cámara mantienen la animación act
   assert.ok(inMotion({...sim,neighbours:{near:{sport:true}}},{}))
   assert.equal(inMotion({...sim,neighbours:{near:{}}},{}),false)
 })
+
+test('El ejercicio, el columpio y el café siguen en movimiento al soltar los mandos',()=>{
+  const sim={player:{speed:0,bench:{seat:{type:'bench'}}},neighbours:{}}
+  assert.equal(inMotion(sim,{}),false)
+  for(const key of ['exercise','swing','cafe']){
+    const pace=new FramePacer()
+    sim.player.bench.seat={[key]:{}}
+    for(const now of [0,6100,61000])pace.due(now,'auto',inMotion(sim,{}))
+    assert.equal(pace.limit,60)
+    pace.due(68000,'eco',inMotion(sim,{}))
+    assert.equal(pace.limit,30)
+  }
+})

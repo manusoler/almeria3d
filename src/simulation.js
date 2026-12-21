@@ -149,6 +149,10 @@ export class Simulation {
     const b=this.walker.bench
     if(b?.seat.swing)return swingFrame(b,this.time)
   }
+  get exercise(){
+    const b=this.walker.bench
+    if(b?.seat.exercise)return {seat:b.seat,angle:b.exercise?.angle||0}
+  }
   get nearbyScope(){return nearbyScope(this)}
   get canRide(){
     const w=this.city.wheel
@@ -433,7 +437,7 @@ export class Simulation {
       if(place.district && place.seat){
         const offer=this.nearbyBench
         if(offer?.seat===place.seat){
-          if(place.seat.swing && this.view===2)this.walker.yaw=this.camera.yaw=place.seat.yaw
+          if(this.view===2)this.walker.yaw=this.camera.yaw=place.seat.yaw
           sitDown(this,offer)
         }
       }
@@ -1009,6 +1013,7 @@ export class Simulation {
     view.parkedRide=this.parkedRide
     view.time=this.time
     view.swing=this.swing
+    view.exercise=this.exercise
     view.flights=this.flights
     return this.neighbours.view(view,aspect)
   }
@@ -1051,8 +1056,13 @@ export class Simulation {
       const [x,z]=drive?[eye[0],eye[2]]:at(p)
       const bob=drive || this.calm?0:-Math.cos(p.phase*2-1.752*(p.motion?.run||0))*.025*p.gait-.097*(p.motion?.land||0)
       const y=drive?eye[1]:p.y+1.647+bob-.389*seated+(p.settle?.extra||0)
+      // Al acercarse al aparato se ven sus mandos. Al girar la cabeza
+      // o dar el paso de salida se recupera la vista de la plaza.
+      const grip=p.bench?.seat.exercise?smooth(.28,1.21,p.bench.t):0
+      const cup=p.bench?.seat.cafe?seated:0
+      if(grip || cup)pitch+=(.706*grip+.538*cup)*smooth(.12,.87,Math.cos(yaw-p.yaw))
       pitch=clamp(pitch-(taxi?.034:drive?.126:.12)+c.gaze*(taxi?.259:.304),-.82,.89)
-      return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:drive?1.09:1.17,inside:true,yaw}
+      return {hour:this.hour,eye:[x,y,z],target:[x+forward[0],y-Math.tan(pitch),z+forward[1]],fov:drive?1.09:1.17+.197*grip,inside:true,yaw}
     }
     const wide=this.view===1, narrow=clamp(1.05-aspect,0,.7)
     const aim=bus?2.16:drive?(wide?1.3:1.42)+(personal(p)?.lift||0)*1.71:(this.room?.aim||1.28)+Math.max(0,-pitch)*1.95

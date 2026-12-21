@@ -27,8 +27,10 @@ export class FramePacer {
 }
 
 export function inMotion(sim,keys){
+  const seat=sim.player.bench?.seat
   return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||
     keys.brake || keys.back || Math.abs(sim.player.speed)>.05 || sim.transfer ||
+    seat?.exercise || seat?.swing || seat?.cafe ||
     sim.passenger || sim.ride || sim.training && !sim.training.finish ||
     sim.neighbours.message || sim.neighbours.near?.sport)
 }

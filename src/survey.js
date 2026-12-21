@@ -15,6 +15,20 @@ import { len2, offset, nearest, smooth } from './math.js'
 export const inAlmeria=map=>map.source==='osm' && map.roads.length>2000 &&
   map.buildings.some(b=>b.name==='Carrefour' && b.points.some(([x,z])=>len2(x-1757,z+165)<3.5))
 
+// El extracto clasifica también el recinto infantil como parque. Reconocer
+// ambos contornos antes de sembrar evita árboles en los pasos y el tobogán.
+export function plazaEspanaPlan(city){
+  const church=city.buildingAt(947,871)
+  const near=(points,x,z)=>points.some(([u,v])=>len2(u-x,v-z)<.31)
+  if(church?.name!=='Iglesia de San Antonio de Padua' ||
+    !near(church.points,933.03,871.98) || !near(church.points,961.01,879.81))return
+  const site=(count,ends)=>city.map.areas.find(a=>a.kind==='park' && a.points.length===count &&
+    ends.every(p=>near(a.points,...p)))
+  const park=site(4,[[822.91,855.16],[813.47,876.97],[953.19,917.95],[959.89,894.36]])
+  const play=site(10,[[912.43,892.42],[933,898.73],[921.99,891.11],[924.15,899.69]])
+  if(park && play)return {park,play}
+}
+
 export function precinctSurfaces(land){
   const plaza=p=>land.paint(p,SURFACE.plaza)
   const park=p=>land.paint(p,SURFACE.park)

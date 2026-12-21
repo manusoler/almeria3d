@@ -9,7 +9,7 @@ const rod=(m,a,b,c,r=.021,n=6,caps=false)=>m.tube(a,b,r,r,c,M.metal,n,caps)
 
 // Neumático y llanta comparten la circunferencia de rodadura. Los radios
 // se cruzan desde las dos alas del buje hasta la garganta de la llanta.
-function ring(m,r,grosor,color,mat,n,k,x=0){
+export function ring(m,r,grosor,color,mat,n,k,x=0){
   const first=m.n
   for(let i=0;i<n;i++){
     const a=TAU*i/n,y=Math.cos(a),z=Math.sin(a)

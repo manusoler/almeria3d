@@ -68,7 +68,8 @@ export function table(m,accent,id,style){
   m.post(0,0,0,.066,.288,ink,M.metal,10)
   m.post(0,.057,0,.632,.047,ink,M.metal,7)
   const woodwork=style%2===0
-  m.box(0,.724,0,.807,.084,.832,pale,M.plaster)
+  const {surface,thickness,width,depth}=cafeTable
+  m.box(0,surface-thickness/2,0,width,thickness,depth,pale,M.plaster)
   if(woodwork)for(let i=-2;i<=2;++i)m.box(i*.157,.772,0,.148,.019,.813,pine,M.iroko)
   for(const s of [-1,1]){
     const z=s*cafeTable.chair
@@ -88,6 +89,17 @@ export function table(m,accent,id,style){
       m.post(-s*.225,.781,s*.179,.164,.063,0x88aaae,M.window,8)
     }
   }
+}
+
+// Pareja de la terraza con las tazas animadas. Las sillas se dibujan en
+// la malla de la mesa y sus ocupantes siguen el nivel del tablero.
+export function cafePair(city,[x,z],y,yaw,style,delay){
+  const residents=[-1,1].map(dir=>{
+    const [u,v]=offset([x,z],0,dir*cafeTable.chair,yaw)
+    const seat={side:0,feet:[0,0],cafe:true,delay:delay+(dir+1)*1.631}
+    return {x:u,z:v,y,yaw:yaw+(dir<0?Math.PI:0),style:style+dir,seat}
+  })
+  ;(city.tables??=[]).push({x,z,residents})
 }
 
 function bar(site,u,v,a,w,name,accent,index){

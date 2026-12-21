@@ -48,7 +48,8 @@ export function* reserveBenches(city){
   for(const [name,included,approx,parking] of sites){
     if(++count%12===0)yield
     const [x,z,yaw]=local?approx:included
-    const existing=city.obstacles.cell(x,z).find(o=>o.type==='bench' && Math.hypot(o.x-x,o.z-z)<.03)
+    const existing=city.districtViews?.get(name)?.bench ||
+      city.obstacles.cell(x,z).find(o=>o.type==='bench' && Math.hypot(o.x-x,o.z-z)<.03)
     if(!existing && (yaw==null || city.collision(x,z,1.14) || !city.site(x,z,2.4,.967,yaw,0)))continue
     const seat=existing||city.prop('bench',x,z,yaw,.469,.948)
     const at=v=>offset([seat.x,seat.z],0,v,seat.yaw)

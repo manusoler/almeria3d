@@ -6,6 +6,24 @@ import { Announcements } from './announcements.js'
 import { GuitarSound } from './pulsacion.js'
 import { chimes } from './repique.js'
 
+// La altura del surtidor central sigue la misma onda en ambos motores.
+// Se suma el caudal audible y se proyecta hacia la derecha de la cámara.
+export function fountainSound(sim){
+  const fountains=sim.city?.plazaEspana?.fountains
+  if(!fountains || sim.room || sim.passenger || sim.ride)return
+  const {player,camera,time}=sim
+  let volume=0,side=0
+  for(const {x,z,index} of fountains){
+    const dx=x-player.x,dz=z-player.z,d2=dx*dx+dz*dz
+    if(d2>=24*24)continue
+    const d=Math.sqrt(d2),wave=.5+.5*Math.sin(time*2.08-index*.46)
+    const gain=(.058+.037*wave*wave)*(1-smooth(8,24,d))/(1+d2/55)
+    volume+=gain
+    side+=gain*(dx*Math.cos(camera.yaw)+dz*Math.sin(camera.yaw))/Math.max(1,d)
+  }
+  if(volume)return {gain:volume*(sim.drive?.28:1),pan:.79*side/volume*(sim.lookBack?-1:1)}
+}
+
 // Procedural effects, plus on-demand Spanish announcements. AudioContext
 // is created after the first key or pointer gesture.
 export class Sound {
@@ -54,12 +72,12 @@ export class Sound {
     this.surf=this.bed(630,'lowpass')
     this.skid.filter.Q.value=3.31
   }
-  bed(f,type) {
+  bed(f,type,output=this.master) {
     const node=this.ctx.createBufferSource(), gain=this.ctx.createGain(),filter=this.ctx.createBiquadFilter()
     node.buffer=this.noise;node.loop=true
     filter.type=type;filter.frequency.value=f
     gain.gain.value=0
-    node.connect(filter).connect(gain).connect(this.master);node.start()
+    node.connect(filter).connect(gain).connect(output);node.start()
     return {gain:gain.gain,filter}
   }
   mute(value) {
@@ -248,6 +266,18 @@ export class Sound {
     this.ball=ball
     const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.scooter?.speed??c.speed)
     const set=(slot,value,k=.05)=>slot.setTargetAtTime(value,t,k)
+    const water=fountainSound(sim)
+    if(water){
+      if(!this.water){
+        const stereo=this.ctx.createStereoPanner?.()
+        stereo?.connect(this.master)
+        this.water=this.bed(1560,'bandpass',stereo)
+        this.water.pan=stereo?.pan
+      }
+      if(this.water.pan)set(this.water.pan,water.pan,.071)
+      set(this.water.gain,water.gain,.113)
+    }else if(this.water && this.byWater)set(this.water.gain,0,.113)
+    this.byWater=!!water
     set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
     set(this.rotor.frequency,122+v*63.1,.035)
     if(sim.passenger || sim.drive && c.bus){

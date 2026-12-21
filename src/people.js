@@ -149,6 +149,14 @@ export class People {
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
     const ground=(x,z)=>sim.groundY(x,z)
+    const activity=sim.walker.bench
+    // Las tazas de las mesas libres siguen en sus platos aunque se
+    // desactiven los peatones. La del jugador pasa a la mano al sentarse.
+    if(!sim.room && sim.city.cafeSeats)for(const seat of sim.city.cafeSeats){
+      if(activity?.cafe && activity.seat===seat)continue
+      if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<31**2)
+        items.push({mesh:this.cup??=coffeeCup(this.renderer),model:seat.cafe.cup,cast:true})
+    }
     if(!sim.room && sim.sports)this.drawSports(items,sim.sports,camera,sim.time)
     if(!sim.room)for(const a of sim.neighbours?.cast||[]){
       const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
@@ -163,12 +171,15 @@ export class People {
     else if(sim.scooter)this.drawScooter(items,sim.walker,sim.scooter,0,sim.time,camera.inside,camera.hideActor)
     else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
     else if((sim.transfer||sim.drive) && !camera.inside && !camera.hideActor)drawTransfer(items,sim,this.rigs[0],this.shadow)
-    else if(!sim.drive)this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground)
+    else if(!sim.drive){
+      const hands=camera.inside && !!(activity?.seat.exercise || activity?.seat.cafe)
+      this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground,hands)
+    }
   }
   drawScooter(items,p,s,style,time,inside=false,hidden=false){
     this.scooters.draw(items,this.rigAt(p,style),this.shadow,p,s,style,time,inside,hidden)
   }
-  draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null) {
+  draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null,showArms=false) {
     const rig=this.rigAt(p,style)
     const root=scaled(pose(p.x,p.y,p.z,p.yaw),p.size)
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
@@ -184,9 +195,10 @@ export class People {
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     const torso=mul(root,chest)
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
+    const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
     draw(rig.chest,torso)
     if(rest?.book)drawBook(this,draw,torso,rest)
-    if(rest?.cup)draw(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
+    if(rest?.cup)arm(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
@@ -223,7 +235,7 @@ export class People {
         draw(rig.grips[s>0?1:0],mul(root,pose(.212*s,1.007,-.44)))
         continue
       }
-      arms(draw,rig,torso,s,p,time,body,chest)
+      arms(arm,rig,torso,s,p,time,body,chest)
     }
   }
 }

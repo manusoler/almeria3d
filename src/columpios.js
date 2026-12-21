@@ -1,7 +1,7 @@
 import { forecourt } from './forecourt.js'
 import { hangSwings, smallSwing } from './balanceo.js'
 import { M, UP, tint } from './mesh.js'
-import { pose, smooth, TAU } from './math.js'
+import { offset, pose, smooth, TAU } from './math.js'
 
 const red=0xd4503c,blue=0x218395,gold=0xf5bd36,green=0x6da44d
 const cream=0xfff3d9,steel=0xc8d1d2
@@ -25,38 +25,47 @@ function swings({m,world,p,h,a,y,at,prop},u,v){
   hangSwings(world,smallSwing,x,y+h(u,v)+beam,z,a,[-.825,.825])
 }
 
-function slide({m,at,rect},u,v){
-  at(u,v,0,()=>{
+export function slide({m,at,rect},u,v,{turn=0,floor=0,slats=false}={}){
+  const wood=0x824c2e
+  at(u,v,turn,()=>m.at(pose(0,floor,0),()=>{
     for(const s of [-1,1]){
       const x=s*.731
       for(const z of [-.71,.71]){
-        m.post(x,-.3,z,3.396,.079,gold,M.metal,8)
-        m.ellipsoid(x,3.083,z,.119,.133,.119,red,M.plaster,7,5)
+        if(slats)m.box(x,1.43,z,.143,3.38,.151,wood,M.iroko)
+        else{
+          m.post(x,-.3,z,3.396,.079,gold,M.metal,8)
+          m.ellipsoid(x,3.083,z,.119,.133,.119,red,M.plaster,7,5)
+        }
       }
-      m.box(x,1.842,0,.073,.783,1.451,blue,M.plaster)
+      m.box(x,1.842,0,.073,.783,1.451,slats?s>0?green:gold:blue,M.plaster)
       for(let i=0;i<4;i++)m.tube([x,2.13,-.494+i*.313],[x,2.688,-.494+i*.313],.028,.028,green,M.metal,6)
       m.box(x,2.691,0,.103,.08,1.411,red,M.metal)
-      m.tube([.43*s,-.183,-1.876],[.43*s,1.442,-.71],.056,.056,gold,M.metal,7)
+      m.tube([.43*s,-.183,-1.876],[.43*s,1.442,-.71],.056,.056,slats?wood:gold,M.metal,7)
       m.tube([.436*s,.301,-1.889],[.436*s,2.281,-.607],.042,.042,blue,M.metal,7)
     }
-    for(let i=0;i<7;i++)m.box(0,.154+i*.201,-1.63+i*.149,.922,.067,.219,i%2?red:blue,M.metal)
+    for(let i=0;i<7;i++)m.box(0,.154+i*.201,-1.63+i*.149,.922,.067,.219,slats?wood:i%2?red:blue,slats?M.iroko:M.metal)
     m.box(0,1.314,0,1.636,.21,1.622,green,M.plaster)
-    m.post(0,2.971,0,.098,1.389,red,M.metal,8)
-    m.post(0,3.047,0,.777,1.386,red,M.plaster,8,.112)
-    m.ellipsoid(0,3.809,0,.127,.146,.127,gold,M.metal)
+    if(slats){
+      for(const s of [-1,1])m.box(.731*s,3.113,0,.153,.104,2.093,blue,M.metal)
+      for(let j=-4;j<=4;j++)m.box(0,3.2,j*.226,2.128,.076,.172,blue,M.metal)
+    }else{
+      m.post(0,2.971,0,.098,1.389,red,M.metal,8)
+      m.post(0,3.047,0,.777,1.386,red,M.plaster,8,.112)
+      m.ellipsoid(0,3.809,0,.127,.146,.127,gold,M.metal)
+    }
     const point=(t,s,h=0)=>[s*.429,1.42-1.228*smooth(0,.883,t)+h,.746+t*3.48]
     for(let j=0;j<20;j++){
       const a=j/20,b=(j+1)/20
       m.quad(point(a,-1),point(b,-1),point(b,1),point(a,1),steel,M.chrome)
       for(const s of [-1,1]){
-        m.quad(point(a,s,-.048),point(b,s,-.048),point(b,s,.19),point(a,s,.19),gold,M.plaster)
+        m.quad(point(a,s,-.048),point(b,s,-.048),point(b,s,.19),point(a,s,.19),slats?red:gold,M.plaster)
         m.tube(point(a,s,.19),point(b,s,.19),.044,.044,red,M.metal,7,false)
       }
     }
     m.box(0,-.045,3.902,.358,.527,.24,blue,M.plaster)
-  })
-  rect(u,v-.46,1.583,2.671,3.63)
-  rect(u,v+2.55,.882,3.47,1.453)
+  }))
+  rect(...offset([u,v],0,-.46,turn),1.583,2.671,(slats?3.238:3.63)+floor,turn)
+  rect(...offset([u,v],0,2.55,turn),.882,3.47,1.453+floor,turn)
 }
 
 function island({m,city,p,h,y,a},u,v,r,color){

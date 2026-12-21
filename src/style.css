@@ -335,6 +335,8 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
     border-radius:50%;background:#14212b66;border:2px solid #ffffff65;touch-action:none
   }
   #joystick div {height:48px;width:48px;border-radius:50%;background:#f9f8edbd;box-shadow:0 3px 9px #0004}
+  #exerciseHint {position:absolute;bottom:calc(100% + 6px);pointer-events:none;white-space:nowrap;
+    background:#15232cdb;color:var(--accent);font-weight:700;font-size:12px;padding:5px 10px;border-radius:9px}
   #touch button {background:#15232c99;border-radius:50%;width:47px;height:47px;border:1px solid #ffffff75;touch-action:none}
   #touch button:active,#touch button.held {background:var(--accent);color:#111b23}
   #touch .actions,#touch .pedals {display:flex;align-items:center;gap:10px;position:absolute;bottom:var(--bottom);right:var(--edge)}

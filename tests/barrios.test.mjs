@@ -9,11 +9,12 @@ import { cue, cycle, musicBox } from '../src/escenario.js'
 import { groupBounds } from '../src/frustum.js'
 import { locomotion, posture } from '../src/marcha.js'
 import { Grid, offset, point } from '../src/math.js'
-import { M, Mesh } from '../src/mesh.js'
+import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { cafeTable, seatHeight } from '../src/mobiliario.js'
+import { People } from '../src/people.js'
 import { millDrive } from '../src/molienda.js'
 import { bellPose, chimes, hangBells, pealPeriod } from '../src/repique.js'
-import { benchActor, sitPosture } from '../src/sentarse.js'
+import { benchActor, benchStep, rise, sitPosture } from '../src/sentarse.js'
 
 const close=(a,b,tol=.00001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
 
@@ -130,6 +131,39 @@ test('La muela conserva la inercia al cerrar o invertir la compuerta a distintas
   for(const hz of [5,20,30,60])run(hz).forEach((value,i)=>{
     for(const k of ['flow','speed','runTime'])close(value[k],sample[i][k],1e-10)
   })
+})
+
+test('Al entrar y salir por cualquiera de los lados las rodillas pasan bajo la mesa y las manos por encima',()=>{
+  const people=new People({upload:m=>m},true)
+  people.build().next()
+  const rig=people.rigs[0]
+  const arms=new Set([rig.arm,rig.gripArm,...rig.hands.loose,...rig.hands.fist])
+  const {chair,width,depth,surface,thickness}=cafeTable
+  for(const side of [-1,1]){
+    const seat={x:0,y:0,z:0,yaw:0,cafe:{side}}
+    const bench={seat,aligned:true,elapsed:1,approach:1,startFeet:[-.03,-.03],feet:[0,0],t:0}
+    const walker={bench,y:-.03,yaw:0,phase:0,gait:0,jump:0,speed:0}
+    let above=0,below=0
+    for(let i=1;i<=260 && walker.bench;i++){
+      if(i===186)rise(walker)
+      benchStep({walker},1/30,{forward:0,right:0})
+      if(!walker.bench)break
+      const items=[]
+      people.draw(items,benchActor(walker),0,i/30,true)
+      for(const {mesh,model} of items){
+        const arm=arms.has(mesh)
+        if(!arm && mesh!==rig.upper && mesh!==rig.shin)continue
+        for(let j=0;j<mesh.n;j++){
+          const k=j*STRIDE/4
+          const [x,y,z]=point(model,mesh.floats.subarray(k,k+3))
+          if(Math.abs(x)>width/2 || Math.abs(z+chair)>depth/2)continue
+          if(arm){above++;assert.ok(y>=surface)}
+          else{below++;assert.ok(y<=surface-thickness)}
+        }
+      }
+    }
+    assert.ok(above && below && !walker.bench)
+  }
 })
 
 test('La taza sale del plato, gira cerca de la boca y vuelve a apoyarse sin desplazar a quien bebe',()=>{

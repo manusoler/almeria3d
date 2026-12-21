@@ -4,9 +4,8 @@ import { linen } from './brisa.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { along, area, distance, offset, pose, TAU } from './math.js'
-import { table } from './merenderos.js'
+import { cafePair, table } from './merenderos.js'
 import { M, Mesh } from './mesh.js'
-import { cafeTable } from './mobiliario.js'
 import { districtView } from './parcelas.js'
 import { walkLevel } from './suelo.js'
 import { drawFronts } from './tiendas.js'
@@ -148,14 +147,7 @@ function terrace(m,city,point,y,yaw){
       const pos=point(u,v)
       m.at(pose(u,0,v),()=>table(m,green,0,1))
       city.solid(...pos,.968,2.046,yaw,1.095)
-      if(k && !j){
-        const residents=[-1,1].map(dir=>{
-          const [x,z]=point(u,v+dir*cafeTable.chair)
-          const seat={side:0,feet:[0,0],cafe:true,delay:(s+1)*2.271+(dir+1)*1.631}
-          return {x,z,y,yaw:yaw+(dir<0?Math.PI:0),style:4+2*s+dir,seat}
-        })
-        ;(city.tables??=[]).push({x:pos[0],z:pos[1],residents})
-      }
+      if(k && !j)cafePair(city,pos,y,yaw,4+2*s,(s+1)*2.271)
     }
   }
 }

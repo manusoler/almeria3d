@@ -2,6 +2,7 @@ import { arcadeTop } from './architecture.js'
 import { M } from './mesh.js'
 import { pose, TAU } from './math.js'
 import { districtView, mappedBlock } from './parcelas.js'
+import { plazaEspana } from './plaza-espana.js'
 import { hangBells } from './repique.js'
 import { panel } from './viviendas.js'
 
@@ -222,7 +223,7 @@ function side({m,w,level}){
   }
 }
 
-export function sanAntonio(world){
+export function* sanAntonio(world){
   const {city}=world
   const front=w=>Math.abs(w-29.05)<.19
   let site
@@ -237,7 +238,11 @@ export function sanAntonio(world){
   if(!site)return
   const {point:p,tree}=site
   for(const u of [-14.167,14.427])tree(u,4.457,'lamp',4.763)
+  yield
+  const angles=[{key:'Portico',description:'Rejas y pórtico',access:p(-9.146,4.016),face:p(1.157,-1.621),pitch:-.164}]
+  const garden=city.plazaEspana && (yield* plazaEspana(world,site))
+  if(garden)angles.push(...garden.angles)
   districtView(city,'Ciudad Jardín',name,p(-4.537,25.79),p(1,0),-.266,{
-    aliases:'Plaza de España San Antonio de Padua campanario',
-    angles:[{key:'Portico',description:'Rejas y pórtico',access:p(-9.146,4.016),face:p(1.157,-1.621),pitch:-.164}]})
+    aliases:'Plaza de España San Antonio de Padua campanario'+(garden?' pérgolas parque infantil quiosco terraza café fuentes ejercicio biosaludable esquí de fondo timón ruedas caminador':''),
+    angles,bench:garden?.bench})
 }
