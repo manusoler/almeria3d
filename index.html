@@ -55,6 +55,7 @@ a:hover { color:var(--accent) }
 #scene,#planB { cursor:grab }
 #scene:active,#planB:active { cursor:grabbing }
 #hud {
+  bottom:env(safe-area-inset-bottom,0px);height:auto;
   pointer-events:none; transition:opacity .15s;
   background:linear-gradient(to bottom,#0d182d4a 0%,transparent 16%,transparent 65%,#060b1221 80%,#04091469 100%);
 }
@@ -125,7 +126,15 @@ body.cockpit #turnLeft {order:-1}
 #footStatus {position:absolute;right:var(--edge);bottom:var(--bottom);display:flex;gap:9px;align-items:center;border-radius:12px;padding:10px 16px}
 #footStatus>div {display:grid;gap:2px;font-size:14px}
 #walked {font-size:11px;color:#c5cdd1}
-#credit {position:absolute;bottom:4px;left:var(--edge);font-size:10px;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000}
+#byline {
+  position:absolute;bottom:3px;display:flex;
+  left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));
+  justify-content:space-between;align-items:baseline;gap:12px;
+  color:#fff;font-size:10px;line-height:14px;text-shadow:0 1px 3px #000,0 0 3px #000;
+}
+#byline small {font-size:11px;white-space:nowrap}
+#byline small span {color:#ff8582;font-size:13px}
+#byline small a {padding:3px 0;font-weight:700}
 #credit button {font-size:11px;text-shadow:inherit;opacity:.89}
 #credit button:hover,#fitRoute:hover {text-decoration:underline}
 #tips {
@@ -247,6 +256,30 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 .data p {font-size:14px;line-height:1.55;color:#c1cdd3;margin:10px 0}
 .data .dataText p {margin-bottom:0}
 .credits {padding-top:15px;border-top:1px solid var(--line)}
+#credits .panel {
+  --inset:clamp(16px,5vw,30px);
+  width:min(470px,100%);min-width:0;padding:var(--inset);
+  scroll-padding-top:calc(var(--inset) * 2 + 40px);
+}
+#credits header {
+  position:sticky;top:calc(-1 * var(--inset));z-index:1;background:#0f181f;
+  margin:calc(-1 * var(--inset));margin-bottom:0;padding:var(--inset);
+}
+#credits h2 {font-size:20px;letter-spacing:-.02em;margin-bottom:15px}
+#credits a {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:13px 16px;margin-top:9px;border-radius:12px;text-decoration:none;
+  font-size:13px;line-height:1.45;color:var(--quiet);background:#ffffff10
+}
+#credits strong {display:block;font-size:17px;color:var(--paper);overflow-wrap:anywhere}
+#credits a [data-icon],#credits a:hover strong {color:var(--accent)}
+#credits a:hover {background:#ffffff19}
+#credits a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#credits p {margin:17px 0 4px;font-size:14px;line-height:1.5;color:var(--quiet)}
+#credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
+#credits details {margin-top:10px;padding-top:12px}
+#credits summary {font-size:14px;padding:10px 0}
+#credits pre {white-space:pre-line;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
 #loading {z-index:9;background:#0d1920;align-content:center;gap:22px}
 #loading .brand {position:static}
 #loading .brand strong {font-size:37px}
@@ -330,15 +363,26 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   #navigation b {font-size:13px}
   #available {top:auto;bottom:34%}
 }
+@media(max-width:600px){
+  #byline {flex-direction:column;align-items:center;text-align:center;gap:0;line-height:13px}
+  #touch .pedals,body.playing .playBar {bottom:34px}
+  body:not(.walking) #touch .actions {bottom:110px}
+}
 @media(max-height:550px) {
   :root {--radar:92px;--meter:104px;--edge:13px;--bottom:14px}
+  #hud {--bottom:24px}
   .placeText .zone {display:none}
   .placeText strong {font-size:13px}
   #joystick {height:97px;width:97px}
   .keys {grid-template-columns:1fr 1fr}
   .columns {grid-template-columns:1fr 1fr}
   .panel {max-height:calc(100vh - 26px)}
-  #meter {bottom:142px}
+  #meter {bottom:155px}
+}
+@media(max-width:380px){
+  #joystick {width:92px;height:92px;left:var(--edge)}
+  #touch .actions {gap:6px}
+  #touch .actions button {width:44px;height:44px}
 }
 
 /* Keep both the rear view mirror and in-car navigation screen unobstructed. */
@@ -360,6 +404,9 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 @media(max-height:550px) and (min-width:580px){
   #navigation {top:14px;left:45%;right:auto;transform:translateX(-50%);max-width:39%}
   body.cockpit #meter {top:68px;bottom:auto}
+}
+@media(max-width:600px){
+  #meter,body.cockpit #meter {top:auto;bottom:165px}
 }
 
 #mapTabs {display:flex;flex:none;padding:3px;border-radius:11px;background:#ffffff0b}
@@ -788,7 +835,7 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 }
 #dialogue.speaking {animation:notify .23s ease-out;padding:var(--frame) calc(var(--frame) + 6px)}
 #dialogue kbd {grid-column:2;grid-row:1;align-self:center}
-#words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal}
+#words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal;text-wrap:balance}
 #dialogue.speaking #words {font-size:clamp(17px,1.52vw,25px)}
 body:has(#dialogue:not([hidden])) :is(#tips,#footStatus,#toast){display:none}
 body:has(#dialogue.speaking) #locality .placeText{display:none}
@@ -802,9 +849,13 @@ body:has(#dialogue.speaking) #locality .placeText{display:none}
   #dialogue.speaking #words {font-size:17px}
 }
 @media (max-height:529px) {
-  #dialogue,#dialogue.speaking {bottom:18px;max-width:50vw;padding:9px 16px;gap:4px 8px;min-width:176px}
+  #dialogue,#dialogue.speaking {bottom:26px;max-width:50vw;padding:9px 16px;gap:4px 8px;min-width:176px}
   #dialogue.speaking #words {font-size:15px}
   #dialogue kbd {display:none}
+}
+@media (max-height:529px) and (min-width:491px) and ((pointer:coarse) or (max-width:600px)){
+  /* Entre la palanca y los botones, por encima de las dos líneas de créditos. */
+  #dialogue,#dialogue.speaking {left:calc(50% - 51px);bottom:38px;max-width:calc(100vw - 380px);min-width:0}
 }
 @media (max-width:490px) and (max-height:645px) {
   #dialogue,#dialogue.speaking {bottom:165px;width:max-content;max-width:84vw;font-size:13px}
@@ -845,7 +896,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 }
 
 /* La guitarra ocupa el centro y deja libres las dos bandas de controles. */
-body.playing #hud>:not(#instrument,.utilities,#credit),
+body.playing #hud>:not(#instrument,.utilities,#byline),
 body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
 #instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
 #instrument .glass {border-radius:13px}
@@ -924,6 +975,8 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
     <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
     <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="i-credits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5h-1m1-4v.25"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5Zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
@@ -1042,7 +1095,10 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
         <span id="turnRight" data-action="rightSignal" role="button" aria-label="Intermitente derecho" hidden>➡</span>
       </div>
       <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
-      <div id="credit"></div>
+      <div id="byline">
+        <div id="credit"></div>
+        <small>Hecho con <span aria-label="amor" role="img">♥</span> a Almería por <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">@manusoler</a></small>
+      </div>
       <div id="touch">
         <div class="stick" id="joystick"><div></div></div>
         <div class="actions">
@@ -1204,6 +1260,7 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
             <button data-action="photo"><span data-icon="photo"></span>Guardar foto<kbd>K</kbd></button>
             <button data-action="fullscreen"><span data-icon="full"></span>Pantalla completa</button>
             <button data-action="data"><span data-icon="road"></span><span id="mapButton">Cartografía</span></button>
+            <button id="creditsButton" data-action="credits" aria-controls="credits"><span data-icon="credits"></span>Créditos</button>
             <div id="progressBars" aria-label="Progreso"></div>
             <div class="stats" id="stats"></div>
           </div>
@@ -1242,42 +1299,42 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
         <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
-    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
-      <div class="panel glass data">
-        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
-        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
-        <div class="dataActions">
-          <button id="getData" class="primary">Descargar calles reales</button>
-          <button id="importData">Importar archivo</button><input id="fileData" type="file" accept=".pbf,.json,.osm,.xml,.gz,.hgt" hidden>
-          <button id="getHeights">Descargar relieve</button>
-          <button id="getAerial">Descargar vista aérea</button>
-          <button id="exportData" hidden>Guardar mapa</button>
-          <button id="exportGame" hidden>Guardar juego con mapa</button>
-          <button id="restoreData" hidden>Volver al mapa incluido</button>
-          <button id="localData" hidden>Usar plano aproximado</button>
-        </div>
-        <p>El callejero de OpenStreetMap incluye calles, caminos y edificios desde San Telmo hasta Costacabana. Puedes actualizarlo o importar otra versión. Los cambios se guardan en este navegador si hay espacio. El plano aproximado es una alternativa más ligera.</p>
-        <p id="packNote" hidden>«Guardar juego con mapa» crea un HTML que puedes abrir en otro equipo sin conexión. Incluye la cartografía activa y todas las texturas.</p>
-        <p>La vista aérea añade la <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">ortofoto del IGN</a> al mapa. Con el plano aproximado habrá diferencias de trazado. PNOA MA · <a href="https://www.scne.es/" target="_blank" rel="noopener">CC BY 4.0 scne.es</a>.</p>
-        <p>También puedes descargar el <a href="https://download.openstreetmap.fr/extracts/europe/spain/andalucia/almeria-latest.osm.pbf" target="_blank" rel="noopener noreferrer">archivo PBF de Almería</a> de OpenStreetMap France y arrastrarlo al juego. Se admiten PBF, OSM, JSON y GZ.</p>
-        <p>Como alternativa al MDT05 puedes usar el <a href="https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz" rel="noopener noreferrer" target="_blank">mosaico N36W003</a>. Las pendientes, fachadas, alturas sin datos y monumentos son aproximados. Puede haber calles, sentidos o accesos sin representar.</p>
-        <p id="housingSource" hidden>Los edificios de las zonas con huecos se han modelado con ayuda de los datos abiertos de edificios de la <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank" rel="noopener">Dirección General del Catastro</a>. Los modelos son una interpretación para el juego y carecen de valor catastral.</p>
-        <p id="mdtCredit" hidden>Obra derivada de <a href="https://pnoa.ign.es/pnoa-lidar/modelo-digital-del-terreno" target="_blank" rel="noopener">MDT05</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <a href="https://www.scne.es/" target="_blank" rel="noopener">scne.es</a> · IGN. Malla local de 5 m suavizada y ajustada a calles y recintos.</p>
-        <p id="terrainCredit" hidden>Relieve del entorno · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> · SRTM y GMTED2010 de USGS · ETOPO1 de NOAA</p>
-        <div class="credits">Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><span id="extraCredit"></span></div>
-      </div>
-    </section>
-    <div id="loading">
-      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
-      <div class="bar"><span id="progress"></span></div>
-      <div id="loadingNote">Preparando la ciudad…</div>
-      <noscript>Activa JavaScript para jugar.</noscript>
-    </div>
-  </main>
-  <script src="recursos/datos-62eb58a8bbada3.js"></script>
-<script id="game-code" src="recursos/juego-be14e8da147d64.js"></script>
-<script type="text/plain" id="license-face">
-Modified face topology · MediaPipe · Copyright The MediaPipe Authors
+    <section class="overlay" id="credits" aria-labelledby="creditsHeading" hidden>
+      <div class="panel glass">
+        <header><svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg><h1 id="creditsHeading">Créditos</h1><button class="close" data-action="pause" data-icon="close" aria-label="Volver a Pausa"></button></header>
+        <h2>Almería · A tu aire</h2>
+        <a href="https://github.com/manusoler" target="_blank" rel="noopener noreferrer">
+          <span>Creado por <strong>@manusoler</strong></span><span data-icon="external"></span>
+        </a>
+        <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">
+          <span>Repositorio en GitHub <strong>manusoler/almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <p>© 2026 manusoler · Código original bajo licencia Apache 2.0. Los datos y recursos de terceros conservan sus propias licencias.</p>
+        <button data-action="data"><span data-icon="road"></span>Cartografía y fuentes</button>
+        <details>
+          <summary>Licencia y avisos de autoría</summary>
+          <pre>Almería · A tu aire
+Copyright 2026 manusoler
+https://github.com/manusoler
+https://github.com/manusoler/almeria3d
+
+El código original del juego y sus herramientas se distribuye bajo la
+licencia Apache 2.0. Los datos, las imágenes, el audio y los materiales
+de terceros conservan sus propios derechos y condiciones.
+
+Cartografía © colaboradores de OpenStreetMap. Base de datos derivada
+bajo ODbL 1.0. https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+PNOA MA y obra derivada de MDT05 © IGN. CC BY 4.0 scne.es.
+https://creativecommons.org/licenses/by/4.0/
+Edificios recreados a partir de datos de la Dirección General del Catastro.
+Relieve de Mapzen Terrain Tiles, con datos de USGS y NOAA.
+
+Malla facial adaptada de MediaPipe. Copyright The MediaPipe Authors.
+Se han modificado las coordenadas, la escala y las coordenadas de textura.
+Licencia Apache 2.0.
+Locuciones sintetizadas con Piper y la voz es_ES-davefx-medium.
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -1496,7 +1553,43 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
  * REPRESENTATION OR WARRANTY OF ANY KIND CONCERNING THE MERCHANTABILITY
  * OF THIS SOFTWARE OR ITS FITNESS FOR ANY PARTICULAR PURPOSE.
  */
-
-</script>
+</pre>
+        </details>
+      </div>
+    </section>
+    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
+      <div class="panel glass data">
+        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
+        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
+        <div class="dataActions">
+          <button id="getData" class="primary">Descargar calles reales</button>
+          <button id="importData">Importar archivo</button><input id="fileData" type="file" accept=".pbf,.json,.osm,.xml,.gz,.hgt" hidden>
+          <button id="getHeights">Descargar relieve</button>
+          <button id="getAerial">Descargar vista aérea</button>
+          <button id="exportData" hidden>Guardar mapa</button>
+          <button id="exportGame" hidden>Guardar juego con mapa</button>
+          <button id="restoreData" hidden>Volver al mapa incluido</button>
+          <button id="localData" hidden>Usar plano aproximado</button>
+        </div>
+        <p>El callejero de OpenStreetMap incluye calles, caminos y edificios desde San Telmo hasta Costacabana. Puedes actualizarlo o importar otra versión. Los cambios se guardan en este navegador si hay espacio. El plano aproximado es una alternativa más ligera.</p>
+        <p id="packNote" hidden>«Guardar juego con mapa» crea un HTML que puedes abrir en otro equipo sin conexión. Incluye la cartografía activa y todas las texturas.</p>
+        <p>La vista aérea añade la <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">ortofoto del IGN</a> al mapa. Con el plano aproximado habrá diferencias de trazado. PNOA MA · <a href="https://www.scne.es/" target="_blank" rel="noopener">CC BY 4.0 scne.es</a>.</p>
+        <p>También puedes descargar el <a href="https://download.openstreetmap.fr/extracts/europe/spain/andalucia/almeria-latest.osm.pbf" target="_blank" rel="noopener noreferrer">archivo PBF de Almería</a> de OpenStreetMap France y arrastrarlo al juego. Se admiten PBF, OSM, JSON y GZ.</p>
+        <p>Como alternativa al MDT05 puedes usar el <a href="https://s3.amazonaws.com/elevation-tiles-prod/skadi/N36/N36W003.hgt.gz" rel="noopener noreferrer" target="_blank">mosaico N36W003</a>. Las pendientes, fachadas, alturas sin datos y monumentos son aproximados. Puede haber calles, sentidos o accesos sin representar.</p>
+        <p id="housingSource" hidden>Los edificios de las zonas con huecos se han modelado con ayuda de los datos abiertos de edificios de la <a href="https://www.catastro.hacienda.gob.es/webinspire/" target="_blank" rel="noopener">Dirección General del Catastro</a>. Los modelos son una interpretación para el juego y carecen de valor catastral.</p>
+        <p id="mdtCredit" hidden>Obra derivada de <a href="https://pnoa.ign.es/pnoa-lidar/modelo-digital-del-terreno" target="_blank" rel="noopener">MDT05</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <a href="https://www.scne.es/" target="_blank" rel="noopener">scne.es</a> · IGN. Malla local de 5 m suavizada y ajustada a calles y recintos.</p>
+        <p id="terrainCredit" hidden>Relieve del entorno · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> · SRTM y GMTED2010 de USGS · ETOPO1 de NOAA</p>
+        <div class="credits">Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a><span id="extraCredit"></span></div>
+      </div>
+    </section>
+    <div id="loading">
+      <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
+      <div class="bar"><span id="progress"></span></div>
+      <div id="loadingNote">Preparando la ciudad…</div>
+      <noscript>Activa JavaScript para jugar.</noscript>
+    </div>
+  </main>
+  <script src="recursos/datos-2bc311f44f5ba0.js"></script>
+<script id="game-code" src="recursos/juego-5fd8eb7be01d0e.js"></script>
 </body>
 </html>
