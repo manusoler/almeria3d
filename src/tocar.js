@@ -71,7 +71,7 @@ export class GuitarPanel{
     }
   }
   update(sim){
-    const s=sim.roomState,playing=!!s?.playing
+    const s=sim.roomState,playing=!!s?.playing && !s.piano
     if(this.el.hidden===playing){
       this.el.hidden=!playing
       if(!playing)this.gestures.clear()

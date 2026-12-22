@@ -55,9 +55,17 @@ export class StreetLights {
       // Body, rims, passenger and glazing can share a vehicle. They all
       // belong to one pair of lamps and a single projected beam.
       const seen=new Set()
-      for(const {vehicle} of items)if(vehicle && !seen.has(vehicle)){
-        seen.add(vehicle)
-        taillights(vehicle,false)
+      for(const {vehicle,lights} of items){
+        if(vehicle && !seen.has(vehicle)){
+          seen.add(vehicle)
+          taillights(vehicle,false)
+        }
+        // Los faroles de la faluca y las boyas se mueven con el oleaje.
+        if(lights)for(const obj of lights){
+          const [x,y,z]=obj,d=len2(eye[0]-x,eye[2]-z)
+          if(d<93)lamps.push({d,obj})
+          if(d<216)halo(x,y,z,.629+.021*d,0xffd186,.287)
+        }
       }
       taillights(player,true)
     }

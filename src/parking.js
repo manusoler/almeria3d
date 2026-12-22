@@ -101,6 +101,8 @@ export function* addBays(city){
   for(const [x,z] of city.map.crossings||[])reserve([x,z],7.322)
   for(const p of city.birdWalk?.crossings||[])reserve(p,7.322)
   for(const p of city.vega?.crossings||[])reserve(p,7.322)
+  for(const p of city.litoral?.crossings||[])reserve(p,7.322)
+  for(const p of city.litoral?.entrances||[])reserve(p,7.16)
   const blocked=(x,z)=>(city.survey && (medianPools(x,z) || beachWalk(x,z))) || keep.cell(x,z).some(p=>(p.x-x)**2+(p.z-z)**2<p.r*p.r)
   for(const e of city.net.edges){
     if(e.id%512===511)yield

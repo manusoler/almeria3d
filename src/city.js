@@ -28,6 +28,7 @@ import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2,
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
 import { gardenPlot, vegaPlan } from './vega-plan.js'
+import { coastalGardens, shorePlan } from './litoral-plan.js'
 import { Terrain, SURFACE } from './terrain.js'
 import { EXTENT } from './geo.js'
 import { cablePath } from './almeria.js'
@@ -167,6 +168,7 @@ export class City {
     this.land.grades=grades
     this.birdWalk=birdWalkPlan(this)
     this.vega=vegaPlan(this)
+    this.litoral=shorePlan(this)
     yield
     this.blocks=new Grid(40)
     this.buildings=[]
@@ -448,10 +450,10 @@ export class City {
   *makeProps() {
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
-    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z)
+    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) || this.litoral?.onCrossing?.(x,z)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
-      if(onCrossing(x,z) || gardenPlot(this.vega,x,z))return
+      if(onCrossing(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z))return
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
       if(this.map.source==='local' && recreation(x,z))return
       if(this.map.source==='local' && x>1071 && x<1125 && z> -688 && z< -606)return
@@ -600,6 +602,7 @@ export class City {
             }))continue
             const style=Math.floor(rng()*12)
             if(this.survey && approachSpace(...p))continue
+            if(this.litoral?.entrances?.some(q=>distance(p,q)<7.16))continue
             this.prop('parked',...p,e.yaw+(s<0?Math.PI:0),1.26,1.53,style)
             if(!this.parking.has(e.id))this.parking.set(e.id,[])
             this.parking.get(e.id).push({s,start:d-2.99,end:d+2.99})

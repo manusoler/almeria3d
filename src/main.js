@@ -1,14 +1,17 @@
 import { addressEntry } from './map-fronts.js'
 import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
+import { playPiano, silencePiano } from './teclado.js'
 import { playGuitar } from './cuerdas.js'
 import { playBars } from './eco.js'
+import { walkAshore } from './paseo-litoral.js'
 import { followPark } from './paseo-vega.js'
 import { followMusic } from './paseo-pajaros.js'
 import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
 import { Simulation, asDistance, deckAt } from './simulation.js'
 import { Traffic, TrafficView } from './traffic.js'
+import { setSail } from './travesia.js'
 import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { World } from './world.js'
@@ -86,7 +89,8 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && (sim?.agility?'agility':sim?.music?'bars':sim?.roomState?.playing),
+  playing:()=>!panel && (sim?.agility?'agility':sim?.music?'bars':
+    sim?.roomState?.playing && (sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
@@ -288,6 +292,7 @@ function show(name,place=null) {
   document.activeElement?.blur()
   if(panel==='air')air.close()
   for(const key of ['pause','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
+  if(name)silencePiano(sim)
   panel=name
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
@@ -304,6 +309,7 @@ function show(name,place=null) {
     }
   }
   if(name==='pause') {
+    hud.pauseHelp()
     if(from==='credits')byId('creditsButton').focus()
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
@@ -422,8 +428,8 @@ function offerChoices(keep,direct=false){
 function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
-  if(!panel && (playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
-  if(!panel && sim.agility && name==='parkWalk' && followPark(sim)){
+  if(!panel && (playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
+  if(!panel && (name==='scooter' && walkAshore(sim) || sim.agility && name==='parkWalk' && followPark(sim))){
     changed=true
     hud.update(0,true)
     return
@@ -452,6 +458,11 @@ function action(name,direct=false){
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
     case 'reset':
+      if(!panel && sim.voyage){
+        setSail(sim,sim.voyage.from)
+        hud.update(0,true)
+        break
+      }
       if(!panel && sim.agility){
         startCourse(sim,sim.agility.course)
         hud.update(0,true)
@@ -486,13 +497,13 @@ function action(name,direct=false){
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
       if(name==='talk')sim.neighbours.greet(sim,true)
-      if(name==='horn'){
+      if(name==='horn' && !sim.voyage){
         if(!sim.drive && !sim.scooter && sim.neighbours.greet(sim,true))break
         if(sim.scooter)sim.traffic?.riders.bell(sim.player,sim.car)
         if(sim.drive||sim.scooter)sound.effect(sim.scooter?'bell':'horn')
         else if(sim.switchLine()){changed=true;hud.update(0,true)}
       }
-      if(name==='lights'){
+      if(name==='lights' && !sim.voyage){
         const vehicle=sim.scooter||sim.car
         vehicle.lights=!vehicle.lights
         hud.note(sim.scooter?(vehicle.lights?'Luz del patinete encendida':'Luz del patinete apagada'):(vehicle.lights?'Faros encendidos':'Faros apagados'))
@@ -577,7 +588,8 @@ function settings(){
     pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
-    if(!panel && sim && Math.abs(sim.player.speed)>.5)show('pause')
+    if(!panel && sim && (Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
+      sim.roomState?.piano && sim.roomState.mode==='listen'))show('pause')
   })
 }
 
@@ -863,8 +875,8 @@ function draw(dt,budget,preview=null) {
   }
   if(!sim.room || preview)car.draw(items,sim.car,sim.drive&&camera.inside,sim.drive&&camera.hideActor,sim.transfer)
   const context=preview?air.context():null
-  if(!preview || context.near)people.drawPlayer(items,sim,camera)
-  else people.drawSports(items,context.sports,camera,sim.time)
+  if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera)
+  if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
   trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
   if(!preview)hud.encounter()
   renderer.render(items,camera,sim.car,sim.time,preview?camera.hour:sim.hour)

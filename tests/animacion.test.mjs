@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
+import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
 import { offset,len2,distance,point,pose,TAU } from '../src/math.js'
 import { bone,joint } from '../src/transfer.js'
@@ -229,4 +230,24 @@ test('Se evita el saludo a través de una fachada aun a poca distancia',()=>{
   closed=true
   f.update(sim,.05)
   assert.equal(f.message,null)
+})
+
+test('Quien da la vuelta en el paseo deja pasar aunque el jugador cambie de lado en la curva',()=>{
+  for(const sign of [-1,1]){
+    const city={}
+    promenade(city,0,0,0,0,12,1,[[12+Math.PI/2,1,1.3]])
+    const group=new Strollers(city)
+    group.reset({x:0,z:0})
+    const [p]=group.list
+    const [x,z]=offset([p.x,p.z],sign*.54,-.17,p.yaw)
+    const [u,v]=offset([p.x,p.z],sign*.99,0,p.yaw)
+    Object.assign(p,{x:u,z:v,speed:0,shift:sign*.99,yieldSide:sign})
+    assert.ok(group.hit(x,z,.238))
+    for(let i=0;i<24;i++)group.step(1/60,{x,z})
+    assert.ok(!group.hit(x,z,.238))
+    assert.ok(sign*p.shift>1)
+    for(let i=0;i<240;i++)group.step(1/60,{x:40,z:40})
+    assert.equal(p.shift,0)
+    assert.ok(p.speed>1)
+  }
 })

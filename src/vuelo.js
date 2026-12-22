@@ -229,6 +229,7 @@ export class AirPanel{
     view.exercise=this.sim.exercise
     view.music=this.sim.musicFrame
     view.agility=this.sim.agility
+    view.voyage=this.sim.voyage
     view.flights=this.sim.flights
     if(performance.now()>this.until)el('Message').hidden=true
     const direction=(Math.round(air.yaw*4/Math.PI)%8+8)%8

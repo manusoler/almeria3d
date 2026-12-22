@@ -3,14 +3,15 @@ import { coastZ } from './almeria.js'
 
 import { personal } from './body-spec.js'
 import { Announcements } from './announcements.js'
+import { PianoSound } from './martillos.js'
 import { GuitarSound } from './pulsacion.js'
 import { chimes } from './repique.js'
 
 // La altura del surtidor central sigue la misma onda en ambos motores.
 // Se suma el caudal audible y se proyecta hacia la derecha de la cámara.
 export function fountainSound(sim){
-  const fountains=sim.city?.plazaEspana?.fountains
-  if(!fountains || sim.room || sim.passenger || sim.ride)return
+  const fountains=sim.city?.fountains
+  if(!fountains || sim.room || sim.passenger || sim.ride || sim.voyage)return
   const {player,camera,time}=sim
   let volume=0,side=0
   for(const {x,z,index} of fountains){
@@ -44,9 +45,11 @@ export class Sound {
   start(){
     const ctx=this.ctx=new window.AudioContext()
     const master=this.master=ctx.createGain(), compressor=ctx.createDynamicsCompressor()
-    master.gain.value=0
+    // El primer gesto puede ser ya una nota, antes del siguiente dibujo.
+    master.gain.value=this.enabled && !this.paused?.58:0
     master.connect(compressor).connect(ctx.destination)
     this.guitar=new GuitarSound(ctx,master)
+    this.piano=new PianoSound(ctx,master)
     compressor.threshold.value=-16;compressor.ratio.value=5
     const noise=this.noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
     const data=noise.getChannelData(0),r=random(3819)
@@ -83,7 +86,7 @@ export class Sound {
   mute(value) {
     this.enabled=!value
     if(this.enabled)this.unlock()
-    else {this.voice.stop(true);this.guitar?.silence()}
+    else {this.voice.stop(true);this.guitar?.silence();this.piano?.silence()}
     this.volume()
   }
   volume() {
@@ -91,7 +94,7 @@ export class Sound {
   }
   togglePause(pause){
     this.paused=pause
-    if(pause){this.voice.stop(true);this.guitar?.silence()}
+    if(pause){this.voice.stop(true);this.guitar?.silence();this.piano?.silence()}
     this.volume()
   }
   hit(freq,level,duration,noise=false,type='sine',drop=1,delay=0){
@@ -114,6 +117,20 @@ export class Sound {
   }
   effect(name,value=0) {
     switch(name) {
+      case 'piano':
+        if(this.enabled && !this.paused)this.piano?.play(value)
+        break
+      case 'pianoRelease':this.piano?.release(value);break
+      case 'pedal':this.piano?.sustain(value);break
+      case 'pianoStop':this.piano?.silence();break
+      case 'buoy':{
+        if(!this.enabled || this.paused)break
+        const tone=value%2?784:659
+        this.hit(tone,.122,.558)
+        this.hit(tone*2.483,.049,.364)
+        this.hit(tone*4.193,.018,.091)
+        break
+      }
       case 'bar':{
         if(!this.enabled || this.paused)break
         const {hz,tone}=value,metal=tone==='metal'
@@ -244,6 +261,7 @@ export class Sound {
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
     this.voice.update(this,sim)
+    if(this.piano?.voices.size && !sim.roomState?.piano)this.piano.silence()
     if(sim.city?.bells){
       chimes(this,sim,this.heardAt)
       this.heardAt=sim.time
@@ -304,6 +322,14 @@ export class Sound {
     this.byWater=!!water
     set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
     set(this.rotor.frequency,122+v*63.1,.035)
+    if(sim.voyage){
+      const flow=sim.voyage.speed/8
+      set(this.master.gain,.58)
+      for(const bed of [this.skid.gain,this.engine.gain,this.road.gain])set(bed,0)
+      set(this.wind.gain,.046+flow*.119)
+      set(this.surf.gain,.107+.058*Math.sin(sim.time*1.427)+flow*.134,.19)
+      return
+    }
     if(sim.passenger || sim.drive && c.bus){
       const a=sim.passenger?.vehicle||{bus:true,line:c.line,articulated:c.articulated,speed:Math.abs(c.speed)}
       const inside=sim.passenger?sim.passenger.view!==1:sim.view===2,k=inside?.84:1
@@ -325,7 +351,7 @@ export class Sound {
       for(const bed of [this.engine.gain,this.skid.gain])set(bed,0)
       set(this.surf.gain,mill?mill.flow*.136:0)
       set(this.road.gain,mill?mill.speed*.061:0)
-      set(this.wind.gain,sim.room.id===30?.048:.014)
+      set(this.wind.gain,sim.roomState?.playing?0:sim.room.id===30?.048:.014)
       return
     }
     const driver=sim.drive

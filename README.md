@@ -11,7 +11,7 @@
 </a>
 <p align="center"><sub>Mirador del Cable Inglés · <a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">Empezar aquí</a></sub></p>
 
-Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en patinete, en coche, en taxi o en autobús. Tú eliges la ruta y la hora del día.
+Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en patinete, en coche, en taxi o en autobús y cruzar la bahía a vela. Tú eliges la ruta y la hora del día.
 
 ## Elige tu primera parada
 
@@ -26,6 +26,10 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![Dos baquetas golpean las láminas de colores del quiosco de música](docs/capturas/galMetalofono.jpg)](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono) | [![La protagonista toca el xilófono de madera en el parque de la calle Grecia](docs/capturas/galXilofono.jpg)](https://almeria3d.es/?real&offline&barrio=La%20Loma&vista=Xilofono) |
 | **[Salta con Canela en la plaza de Bizet](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility)** | **[Guía a Trufa en el parque del Andarax](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility)** |
 | [![Canela salta a través del aro frente a los toldos de colores](docs/capturas/galAroBizet.jpg)](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility) | [![Trufa en la meta del circuito del Andarax](docs/capturas/galTrufa.jpg)](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility) |
+| **[Navega desde El Palmeral](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia)** | **[Toca el piano del Auditorio](https://almeria3d.es/?real&offline&lugar=15&vista=Piano)** |
+| [![Faluca Almariya a vela en la bahía de Almería](docs/capturas/galBahiaPadilla.jpg)](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia) | [![La protagonista toca el piano de cola en el escenario del Maestro Padilla](docs/capturas/galPianoPadilla.jpg)](https://almeria3d.es/?real&offline&lugar=15&vista=Piano) |
+
+En la [travesía de la faluca](GUIA.md#travesía-de-la-faluca), pulsa **U** para que el piloto te lleve entre las ocho parejas de boyas. Al llegar, pulsa **G** para volver a pie por el paseo marítimo. En el [piano del Auditorio](GUIA.md#piano-del-auditorio), pulsa **R** para escuchar «Brisa de levante» y sigue las teclas iluminadas.
 
 En los [circuitos caninos](GUIA.md#circuitos-caninos), mantén **W** para avanzar y pulsa **Espacio** cuando aparezca «Saltar». Con **G** puedes salir a pie hacia el Parque de las Familias o el lago del Andarax.
 

@@ -74,6 +74,7 @@ const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:tru
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
 const rooms=[
   ['Centro','Palco','Ver desde el palco'],
+  ['Nueva Almería','Piano','Tocar el piano de cola'],
   ['Oliveros','Maqueta','Tren en miniatura'],
   ['Casco histórico','Tocar','Tocar la guitarra'],
   ['Casco histórico','Taller','Subir al taller de guitarras']

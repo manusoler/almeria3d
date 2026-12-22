@@ -17,8 +17,9 @@ const wash=[[-928.6,19.6],[-912.6,18.9],[-867.8,16.9],[-826.1,15.1],[-781.3,13.2
   [1006.8,43.7],[1052.6,46.7]]
 const fountains=[[-890.1,18.8],[-803.7,15],[-700.5,10.5],[-446.8,11.1],[-285.7,6.8],[-144.6,7.1],
   [-26.2,6.4],[73.8,7.5],[308.8,14.3],[866.6,36.5]]
+export const palmeral=90.881
 export const accesses=[-940,-897.2,-831.8,-788.33,-704.11,-619.62,-574.3,-498.61,-431.55,-344.67,
-  -287.86,-222.58,-151.505,-92.54,-59.13,4.935,57.85,90.881,115.68,169.592,201.95,257.52,291.91,324.889,358,
+  -287.86,-222.58,-151.505,-92.54,-59.13,4.935,57.85,palmeral,115.68,169.592,201.95,257.52,291.91,324.889,358,
   409.7,480.7,549.52,575.292,597.84,650.14,696.54,733.37,802.19,834.242,898.617,979.84,1009.43,1048,1112.93]
 
 export function beachBlock(world,start,end,draw,radius=0,range=511,light=.156,origin=promenadeOrigin){
@@ -179,12 +180,30 @@ function boardwalk(zone,x){
     const pt=(u,v,h)=>[u,ground(u,v)+h,v]
     m.quad(pt(x-1.726,b,.113),pt(x+1.726,b,.113),pt(x+1.726,a,.113),pt(x-1.726,a,.113),coral,M.paving,[0,i*.147,1.022,(i+1)*.147],UP)
   }
+  let end=z+10.365
   for(let i=0;i<109 && !zone.land.water(...zone.p(x,z+14+i*.205));i++){
     const a=z+10.365+i*.205,b=a+.203
     if(ground(x,b)<.39 || !zone.clear(x,b,.37))break
+    end=b
     const pt=(u,v)=>[u,ground(u,v)+.092,v]
     m.quad(pt(x-.946,b),pt(x+.946,b),pt(x+.946,a),pt(x-.946,a),tint(0xe6c398,.827+zone.rng()*.187),M.iroko,[0,0,3.2,.347],UP)
   }
+  if(x===palmeral){
+    // A la altura del puesto se puede estar de pie o desembarcar.
+    // Medir la cota con el mismo perfil que las tablas sobre la arena.
+    const add=(a,b,w,level)=>{
+      const v=(a+b)*.5
+      if(b>a)zone.city.addStep(...zone.p(x,v),w,b-a,zone.turn,level,(l,d)=>ground(x+l,v+d))
+    }
+    add(z+3.842,z+10.365,3.452,.113)
+    add(z+10.365,end,1.892,.092)
+  }
+}
+
+// Esta entrada también existe en el plano aproximado, donde el
+// resto del paseo lo forma la vía peatonal del propio plano.
+export function palmeralRamp(world){
+  beachBlock(world,palmeral,palmeral,zone=>boardwalk(zone,palmeral),36,258)
 }
 
 function sections(site){

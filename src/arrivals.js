@@ -1,5 +1,5 @@
 import { places } from './almeria.js'
-import { districtOptions } from './rincones.js'
+import { districtEntry, districtOptions } from './rincones.js'
 
 // The gallery can point to an additional view in a square or a sports hall.
 // Each one is tied to a known destination. Cars still use the public road.
@@ -69,6 +69,13 @@ export function otherView(item,city) {
   return {name:closeViews[angle],place:galleryEntry(new URLSearchParams({lugar:id,vista:angle}))}
 }
 const cabin=()=>({...places[64],access:[3067.888,287],pitch:-.22,variant:'Cabina'})
+// Las dos fichas del litoral comparten con su barrio el punto de
+// embarque y la salida al agua, distintos en cada plano.
+const coast={
+  4:{district:'El Zapillo',pier:'Palmeral'},
+  15:{district:'Nueva Almería',pier:'Faluca'}
+}
+
 export function galleryEntry(options){
   const n=options.get('lugar')
   if(!/^\d+$/.test(n))return null
@@ -82,7 +89,9 @@ export function galleryEntry(options){
   if(p.id===64 && name==='Noria')return {...p,variant:name}
   if(p.id===64 && name==='Cabina')return cabin()
   if(name==='Interior' && [3,8,15,23,30].includes(p.id))return {...p,indoor:true}
-  if(p.id===8 && name==='Maqueta')return {...p,indoor:true,insideAt:name}
+  if(p.id===8 && name==='Maqueta' || p.id===15 && name==='Piano')return {...p,indoor:true,insideAt:name}
+  const shore=coast[p.id]
+  if(shore && (name===shore.pier || name==='Travesia'))return districtEntry(shore.district,name)
   if(p.id===23 && ['Cines','PlantaAlta','Tiendas'].includes(name))return {...p,indoor:true,insideAt:name}
   if(Object.hasOwn(angles,name)){
     const [where,,access,face,pitch,survey]=angles[name]
@@ -268,6 +277,11 @@ export function otherViews(item,city,traffic){
   if(id===8)for(const [key,view] of Object.entries(city.entrances?.get(id)?.views||{}))
     choices.push({name:view.description,place:pick(key)})
   if(id===8 && city.rooms?.has(8))choices.push({name:'Tren en miniatura',place:pick('Maqueta')})
+  if(id===15 && city.rooms?.get(15)?.arrivals?.Piano)choices.push({name:'Tocar el piano de cola',place:pick('Piano')})
+  const shore=coast[id]
+  if(shore)for(const {key,description} of city.districtViews?.get(shore.district)?.angles||[]){
+    if(key===shore.pier || key==='Travesia')choices.push({name:description,place:pick(key)})
+  }
   if(id===23 && city.rooms?.has(23))for(const [key,name] of [['Cines','Taquillas de Kinépolis'],['Tiendas','Paseo por las tiendas'],['PlantaAlta','Planta de restauración']])choices.push({name,place:pick(key)})
   for(const [key,[where,name,,,,survey]] of Object.entries(angles)){
     if(where!==id || survey && !city.survey || city.map.source!=='local'&&!city.entrances.has(id))continue

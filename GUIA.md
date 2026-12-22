@@ -49,6 +49,59 @@ En el mapa incluido puedes probar estos recorridos desde la [galería de los bar
 - **Puerto de Almería.** Sube por la [escalera de la grúa amarilla](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Escalera), rodea la cabina de madera y prueba los [prismáticos de Ribera I](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Prismaticos). También puedes ir directamente a la [pasarela](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Mirador). En el muelle de Pechina sigue la [descarga del granelero](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Carga) o acércate a las [tolvas](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Tolva) y espera a que se abran las cucharas.
 - **Del puerto a la playa.** Observa los [pesqueros de Pescadería](https://almeria3d.es/?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](https://almeria3d.es/?real&offline&lugar=33&vista=Bahia). En [San Miguel](https://almeria3d.es/?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En el [Zapillo](https://almeria3d.es/?real&offline&lugar=4&vista=Carril), con el tráfico activado, verás pasar bicicletas y patinetes por el carril bici. En [Costacabana](https://almeria3d.es/?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
 
+### De la plaza de la Luz al Auditorio
+
+Al llegar a [El Zapillo](https://almeria3d.es/?real&offline&barrio=El%20Zapillo), pulsa **F** frente a la fuente para marcar el paseo. Con mando pulsa **A** y en pantalla toca la flecha de navegación. Sigue los carteles con una vela hasta el [jardín de la faluca Almariya](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa). Son 664 m por el parque, la avenida de Cabo de Gata y el paseo marítimo. Puedes repetirlo en sentido contrario. Vuelve [al anochecer](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Luz) para ver los adoquines encendidos.
+
+| Otros paseos en ambos sentidos | Mapa incluido | Plano aproximado |
+| --- | ---: | ---: |
+| [Plaza de las Madres de la Plaza de Mayo](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Madres) y [patio de palmeras](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Patio) | 279 m | 232 m |
+| [Popa de la faluca](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Popa) y [plaza de Alfredo Kraus](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Plaza) | 110 m | 84 m |
+| [Pasarela de El Palmeral](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Palmeral) y [proa de la faluca](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Faluca) al desembarcar | 334 m | 361 m |
+
+El paseo largo mide 598 m en el plano aproximado. En el parque puedes entrar en la [zona de juegos](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Juegos) y probar los [columpios](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Columpio). Para volver a los accesos anteriores elige [Arena y paseo marítimo](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Calle) o [Auditorio Maestro Padilla](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Calle).
+
+### Travesía de la faluca
+
+[![La faluca a vela frente a la costa](docs/capturas/galBahiaPadilla.jpg)](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia)
+
+Pulsa **F** en la pasarela de El Palmeral, ante el mostrador o junto al cartel del timón. Al otro extremo, busca el cartel a la altura de la proa. También puedes salir directamente desde [El Palmeral](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia) o desde [el Auditorio](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Travesia). La faluca sigue expuesta en el jardín. La travesía es una recreación para el juego. Prueba también las salidas [de noche](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=TravesiaLuz) y [desde cubierta](https://almeria3d.es/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Cubierta).
+
+Pasa entre las dos boyas con bandera. Oirás una campana y se iluminará el siguiente paso. Son ocho en total. La aguja te orienta y **M** muestra el canal. Para dar el primer paseo sin ocuparte del timón pulsa **U**. Si prefieres llevarlo, mantén **W** un segundo y suelta. La vela conserva el ajuste. Centra la aguja con pulsaciones cortas de **A** o **D**. Si llevas el piloto activado, al girar o frenar recuperas el control.
+
+| Acción a bordo | Teclado | Mando | Pantalla |
+| --- | --- | --- | --- |
+| Aumentar o reducir vela | **W / S** | Palanca izquierda ↕ | Palanca ↕ |
+| Girar | **A / D** | Palanca izquierda ↔ | Palanca ↔ |
+| Frenar | **Espacio** | **B** | Frenar |
+| Activar o soltar el piloto | **U** | **→** | Piloto o Manual |
+| Ver desde popa, de costado, desde cubierta o [junto al timón](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Timon) | **V** | **Y** | Cámara |
+| Repetir desde la salida | **R** | **X** | Flecha circular |
+| Embarcar, volver al origen o desembarcar al llegar | **F** | **A** | Velero, Volver o Desembarcar |
+| Al llegar, desembarcar con el GPS de regreso | **G** | **↑** | Volver a pie |
+
+El coche se queda en tierra. Si embarcas en tu partida habitual y cierras el juego durante la travesía, reaparecerás en el punto de salida. Los enlaces directos conservan la partida anterior.
+
+**Del mar al escenario.** Al llegar al Auditorio, pulsa **F** para desembarcar. Sigue el camino de losas que rodea la faluca por el jardín. Al llegar a la popa, pulsa **F** para marcar la plaza de Alfredo Kraus en el GPS. Desde allí verás las puertas del Auditorio.
+
+### Piano del Auditorio
+
+Entra en el [patio de butacas](https://almeria3d.es/?real&offline&lugar=15&vista=Interior), baja por el pasillo y sube las escaleras del escenario. Acércate a la banqueta y pulsa **F**. También puedes [sentarte al piano](https://almeria3d.es/?real&offline&lugar=15&vista=Piano) desde el mapa.
+
+Prueba **1, 3 y 5** a la vez para formar un acorde de do mayor. Con **G** las notas siguen sonando al levantar los dedos. Para aprender «Brisa de levante», pulsa **R** y escucha. Al terminar, sigue las teclas verdes a tu ritmo. El bajo te acompaña. Si te equivocas puedes volver a intentar esa nota. Durante el ensayo se mantiene la octava de la melodía.
+
+| Acción al piano | Teclado | Mando | Pantalla o ratón |
+| --- | --- | --- | --- |
+| Tocar las teclas blancas | **1** a **8** | **← →** y **A** | Pulsa o desliza por la parte baja |
+| Tocar las negras | **W, E, T, Y, U** | **← →** y **A** | Pulsa las teclas negras |
+| Cambiar de octava al tocar libremente | **↑** o **↓** | **↑** | Octava |
+| Pisar o soltar el pedal | **G** | **↓** | Pedal |
+| Escuchar, pasar al ensayo o tocar libremente | **R** | **X** | Escuchar, Ensayar o Tocar libre |
+| Ver el escenario o el teclado | **V** | **Y** | Cámara |
+| Dejar de tocar | **F** | **B** | Volver |
+
+Puedes elegir una nota con **← →** y tocarla con **Espacio**. **Retroceso** apaga las notas y vuelve al modo libre. En móvil, gira la pantalla en horizontal para ver las dos octavas juntas.
+
 ### De Bizet a los jardines
 
 En **M → Lugares → Barrios**, elige **Cortijo Grande** y pulsa **Ir a pie**. Desde la [plaza de Bizet](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande) verás los dos toldos de colores. Entra por la puerta de los [juegos infantiles](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Juegos). Prueba los [columpios](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Columpio) y la [barra de dominadas](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Dominadas). En la barra, mantén **W** para hacer las repeticiones más deprisa. Pulsa **V** para ver el agarre y **F** para bajar.
@@ -201,20 +254,20 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | W, A, S, D | Caminar, acelerar, frenar, dar marcha atrás y girar |
 | Flechas | Avanzar y retroceder. A pie, las laterales giran la vista |
 | Mayús | Correr |
-| F o E | Entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
-| G | Sacar o guardar el patinete. En los instrumentos de láminas, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros). En los [circuitos caninos](#circuitos-caninos), salir con el GPS hacia el cine o el lago |
+| F o E | **F** para embarcar o dejar el piano. Ambas teclas permiten entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
+| G | Sacar o guardar el patinete. Pedal del [piano](#piano-del-auditorio) o regreso a pie tras la [travesía](#travesía-de-la-faluca). En los instrumentos de láminas, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros). En los [circuitos caninos](#circuitos-caninos), salir con el GPS hacia el cine o el lago |
 | I | Garaje y elección de coche |
 | O | Cámara aérea del lugar actual o de la selección del mapa |
 | Espacio | Saltar a pie, dar la orden de salto en los circuitos caninos, frenar o acelerar el tiempo como pasajero |
-| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación. En los circuitos caninos, volver a la salida |
-| V o C | Cambiar entre tres cámaras, incluida la primera persona, o ajustar los aumentos de los prismáticos |
+| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación. En los circuitos caninos y la faluca, volver a la salida. En el piano, escuchar o ensayar |
+| V o C | Cambiar de cámara o ajustar los aumentos de los prismáticos. A bordo de la faluca hay cuatro vistas |
 | Arrastrar con el ratón o el dedo | Mirar alrededor |
 | Q | Mirar atrás |
 | M | Abrir o cerrar el mapa |
 | K | Guardar una captura del juego |
 | H | Ocultar o recuperar la interfaz |
 | B | Repetir un diálogo, otra línea en una parada, timbre del patinete o claxon del coche |
-| U | Salir o repetir carrera, dirección asistida en patinete o en un Surbus |
+| U | Piloto automático en la faluca, salir o repetir carrera, dirección asistida en patinete o en un Surbus |
 | L | Luz del patinete o faros del coche |
 | Z, X, J | Intermitentes y luces de emergencia |
 | T | Cambiar la hora |

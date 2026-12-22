@@ -43,6 +43,15 @@ function marker(world,[x,z],back,next,{from,to,icon}){
         }
         m.ellipsoid(0,0,0,.097,.097,.064,gold,M.metal,9,6)
       })
+    }else if(icon==='sail'){
+      m.at(pose(0,3.126,0,next-Math.PI/2),()=>{
+        for(const s of [-1,1]){
+          const z=s*.015
+          m.quad([-.272,.037,z],[.274,.037,z],[.194,-.078,z],[-.196,-.078,z],gold,M.metal,undefined,[0,0,s])
+          m.tri([-.215,.071,z],[-.021,.071,z],[-.021,.379,z],cream,M.cloth,[0,0,s])
+          m.tri([.188,.071,z],[.021,.071,z],[.021,.296,z],cream,M.cloth,[0,0,s])
+        }
+      })
     }else if(icon==='paw'){
       m.at(pose(0,3.248,0,next,Math.PI/2),()=>{
         m.post(0,-.041,0,.082,.226,iron,M.metal,16)
@@ -58,7 +67,8 @@ function marker(world,[x,z],back,next,{from,to,icon}){
 function* signRoute(world,plan,labels){
   if(!plan?.points)return
   const {city}=world,{points,onCrossing}=plan,signs=plan.signs=[]
-  const paths=city.vega?[plan,city.vega.walk,...(city.courses||[]).map(c=>c.walk)]:[plan]
+  const paths=labels.icon==='sail'?[city.litoral.walk,city.litoral.coast,city.litoral.patio,city.litoral.doors]:
+    [plan,city.vega?.walk,...(city.courses||[]).map(c=>c.walk)]
   const bird=labels.icon==='bird'
   function place(p,back,next,spacing){
     if(signs.some(s=>distance([s.x,s.z],p)<spacing))return
@@ -95,4 +105,7 @@ export function* walkingSigns(world){
     yield* signRoute(world,course.walk,{from:course.dog,to:course.long?'Lago':'Cine',icon:'paw'})
   }
   yield* signRoute(world,world.city.vega?.walk,{from:'Bizet',to:'Jardines',icon:'flower'})
+  yield* signRoute(world,world.city.litoral?.walk,{from:'La Luz',to:'Faluca',icon:'sail'})
+  yield* signRoute(world,world.city.litoral?.patio,{from:'Madres',to:'Auditorio',icon:'sail'})
+  yield* signRoute(world,world.city.litoral?.doors,{from:'Faluca',to:'Auditorio',icon:'sail'})
 }

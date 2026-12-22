@@ -1,3 +1,4 @@
+import { channelOutline } from './travesia.js'
 import { localMarkers, localMatches, shopAccess } from './map-fronts.js'
 import { lineTrace, requestLater, ridingLine } from './platforms.js'
 import { paintBusLine, upcoming, lineMatches, stopMarkers, busSymbol, setServiceMenu } from './map-transit.js'
@@ -37,6 +38,30 @@ function polygon(g,p,fill) {
 }
 function circle(g,x,y,r,c) {
   g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()
+}
+function paintVoyage(g,{gates,index},scale){
+  g.save()
+  polygon(g,channelOutline,'#22cbd12e')
+  g.setLineDash([6/scale,5/scale])
+  g.lineWidth=1.41/scale
+  g.strokeStyle='#c7f7ff75'
+  g.stroke()
+  g.setLineDash([])
+  for(let i=1;i<gates.length;i++){
+    const current=i===index
+    const paint=current?accent:i<index?'#83ecc0':'#e5f4fb93'
+    g.strokeStyle=paint
+    g.lineWidth=(current?2.36:1.55)/scale
+    g.beginPath()
+    g.moveTo(...gates[i-1].p)
+    g.lineTo(...gates[i].p)
+    g.stroke()
+    for(const [x,z] of gates[i].buoys){
+      if(current)circle(g,x,z,5.22/scale,'#172436')
+      circle(g,x,z,(current?3.922:2.442)/scale,paint)
+    }
+  }
+  g.restore()
 }
 function arrow(g,x,y,angle,size) {
   g.save();g.translate(x,y);g.rotate(angle);g.scale(size,size)
@@ -104,6 +129,7 @@ export class Atlas {
       line(path,points);path.closePath()
     }
     line(this.paths.foot,cablePath)
+    for(const trail of city.litoral?.trails||[])line(this.paths.foot,trail.points)
     for (const e of city.net.edges) {
       const path=this.paths[e.road.foot?'foot':e.road.major?'main':'normal']
       path.moveTo(...e.a);path.lineTo(...e.b)
@@ -182,6 +208,7 @@ export class Atlas {
     }
     if(visited && !mini)paintStreet(sim.visited,'#40d7b7',4)
     if(selected?.edges)paintStreet([selected.name],'#fff4bf',8.4)
+    if(sim.voyage)paintVoyage(g,sim.voyage,scale)
     const transit=selected?.departure||ridingLine(sim.passenger)
     if(transit)paintBusLine(g,scale,transit,mini,sim.passenger?.alight)
     const route=selected && !selected.reach?preview:sim.route
@@ -200,7 +227,7 @@ export class Atlas {
     let hits
     if (!mini) {
       const boxes=[]
-      const player=xy(at(sim.player))
+      const player=xy(at(sim.voyage||sim.player))
       boxes.push([...player,33,33])
       const end=selected||sim.goal
       if(end)boxes.push([...xy(destination(end,sim.drive)),23,38])
@@ -287,7 +314,7 @@ export class Atlas {
     }
     if(sim.goal && !selected) pin(g,...xy(destination(sim.goal,sim.drive)),false)
     if(route?.labels){
-      const marks=routeBadges(route.labels,xy,xy(at(sim.player)),w,h)
+      const marks=routeBadges(route.labels,xy,xy(at(sim.voyage||sim.player)),w,h)
       for(const {u,v,x,y} of marks)if(u!==x || v!==y){
         g.beginPath();g.moveTo(x,y);g.lineTo(u,v)
         g.strokeStyle='#10232e';g.lineWidth=5;g.stroke()
@@ -300,9 +327,9 @@ export class Atlas {
         g.fillStyle='#192532';g.fillText(String(n),u,v+.5)
       }
     }else if(selected) pin(g,...xy(destination(selected,sim.drive)),true)
-    const [ax,ay]=xy(at(sim.player))
+    const [ax,ay]=xy(at(sim.voyage||sim.player))
     if(!mini) circle(g,ax,ay,23,'#ffc55449')
-    arrow(g,ax,ay,(sim.drive||sim.passenger||sim.scooter?sim.player.yaw:sim.camera.yaw)-yaw,mini?12.4:15.7)
+    arrow(g,ax,ay,(sim.voyage?.yaw??(sim.drive||sim.passenger||sim.scooter?sim.player.yaw:sim.camera.yaw))-yaw,mini?12.4:15.7)
     if (mini) {
       const x0=w/2-Math.sin(yaw)*(w/2-12),y0=h/2-Math.cos(yaw)*(h/2-12)
       circle(g,x0,y0,9,'#101c22ed')
@@ -314,6 +341,7 @@ export class Atlas {
     const size=canvas.clientWidth
     if(!size) return
     if(sim.room)return sim.room.drawMap(setup(canvas,size,size),size,sim)
+    if(sim.voyage)return this.paint(setup(canvas,size,size),size,size,at(sim.voyage),size/319,sim.voyage.yaw,sim,true)
     const scale=size/(sim.drive?311+Math.abs(sim.car.speed)*4.5:171)
     this.paint(setup(canvas,size,size),size,size,at(sim.player),scale,sim.camera.yaw,sim,true)
   }
@@ -411,7 +439,7 @@ export class BigMap {
     canvas.addEventListener('pointercancel',e=>this.held.delete(e.pointerId))
     document.getElementById('plus').onclick=()=>this.zoom(1.48)
     document.getElementById('minus').onclick=()=>this.zoom(1/1.48)
-    document.getElementById('locate').onclick=()=>{this.focus=at(this.sim.player);this.scale=1.19;this.redraw()}
+    document.getElementById('locate').onclick=()=>{this.focus=at(this.sim.voyage||this.sim.player);this.scale=1.19;this.redraw()}
     document.getElementById('planRoute').onclick=()=>{
       if(this.selected?.reach){
         if(requestLater(this.sim,this.selected.reach))handlers.close()
@@ -457,7 +485,7 @@ export class BigMap {
       this.order.value=trip?'trip':'all'
     }
     this.input.value=''
-    this.focus=at(this.sim.player);this.scale=.46
+    this.focus=at(this.sim.voyage||this.sim.player);this.scale=.46
     this.held.clear()
     this.results()
     if(booking)this.select(this.sim.goal||places[30],true)

@@ -1,6 +1,8 @@
 import { M, tint } from './mesh.js'
 import { clamp, pose, random } from './math.js'
 import { arcadeTop, masonry } from './architecture.js'
+import { grandPiano } from './piano.js'
+import { rehearsal } from './teclado.js'
 import { letters } from './lettering.js'
 
 const garnet=0x6a1723,ebony=0x31241f,sienna=0xb87840,wood=0x93492b,gold=0xd2a153
@@ -249,6 +251,7 @@ function wings(m,r){
   }
 }
 export const padillaHall={
+  ...rehearsal,
   w:12.672,d:21.895,h:14.163,level:rise,
   title:'Patio de butacas',label:'Auditorio',
   doors:[[0,28.3,4.82],[-6.478,28.3,4.682],[6.478,28.3,4.682],[-11.702,28.3,3.827],[11.702,28.3,3.827]],
@@ -258,6 +261,7 @@ export const padillaHall={
     const rng=random(90)
     parterre(m,r,rng)
     stage(m,r)
+    grandPiano(m,r)
     wings(m,r)
     ceiling(roof)
   }

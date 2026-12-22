@@ -193,3 +193,23 @@ test('El tráfico anticipa el cruce del patinete y mide desde el frontal del aut
   assert.ok(!Traffic.prototype.hitCar.call(traffic,0,-6.94,1.083,.511))
   assert.ok(Traffic.prototype.hitCar.call(traffic,0,-6.94,1.083))
 })
+
+test('La L11 ve el paso de peatones aunque esté tras dos tramos cortos de la avenida',()=>{
+  const edge=(z,len)=>({a:[0,z],dx:0,dz:-1,len,road:{width:7}})
+  const p={x:-5.5,z:-16,vx:1.55,vz:0}
+  const bus={bus:true,articulated:true,line:11,x:0,z:-4,yaw:0,speed:9,e:edge(0,7),dist:4}
+  const whole={...bus,e:{...edge(0,21),crossings:[16]}}
+  const marked={...edge(-11,10),crossings:[5]}
+  const link={e:edge(-7,4),next:{e:marked}}
+  const limit=crossingLimit(whole,p)
+  assert.ok(limit>0 && limit<bus.speed)
+  assert.equal(crossingLimit(bus,p),Infinity)
+  assert.equal(crossingLimit({...bus,service:{next:link}},p),limit)
+  const approach={...bus,choice:link}
+  assert.equal(crossingLimit(approach,p),limit)
+  assert.equal(crossingLimit(approach,{...p,vx:0,vz:-1.55}),Infinity)
+  assert.equal(crossingLimit(approach,{...p,vx:-1.55}),Infinity)
+  const reverse={e:{...marked,a:[0,-21],dz:1},reverse:true}
+  assert.equal(crossingLimit({...bus,choice:{...link,next:reverse}},p),limit)
+  assert.equal(crossingLimit({...bus,choice:{...link,e:{...link.e,dx:1,dz:0}}},p),Infinity)
+})

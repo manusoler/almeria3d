@@ -140,9 +140,10 @@ export function* connectVega(city){
 }
 
 export function nearbyWalk(sim){
-  if(sim.goal || !sim.city.vega?.links || !canApproach(sim))return
+  if(sim.goal || !canApproach(sim))return
   const p=[sim.walker.x,sim.walker.z]
-  return sim.city.vega.links.find(link=>distance(p,link.access)<2.2)
+  const close=link=>distance(p,link.access)<2.2
+  return sim.city.vega?.links?.find(close) || sim.city.litoral?.links?.find(close)
 }
 
 export function followPark(sim){

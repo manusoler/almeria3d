@@ -71,7 +71,12 @@ export class Strollers{
       if(Math.abs(along)<(p.pushing?4.1:3.34) && Math.abs(side)<.931){
         const away=p.yieldSide || (side>.023?-1:side<-.023?1:-1)
         if(Math.abs(side)<.814 || p.yieldSide){
-          shift=clamp(side+away*(p.pushing?.84:.778),-.99,.99)
+          // Al dar la vuelta, el eje lateral gira bajo los pies del
+          // jugador. Conservar la separación si ya se estaban apartando
+          // hacia el mismo lado por el que ahora pasa el jugador.
+          const space=p.pushing?.84:.778
+          shift=side+away*space
+          if(!p.yieldSide || !p.corner)shift=clamp(shift,-.99,.99)
           if(shift*away>0)p.yieldSide=away
           else shift=0
         }

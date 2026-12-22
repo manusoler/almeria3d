@@ -1,6 +1,7 @@
 import { offset, pose, mul, TAU, len2 } from './math.js'
 import { SURFACE } from './terrain.js'
 import { bulkCarrier, ferry, trawler, yacht, radar, wake, waterShadow } from './barcos.js'
+import { drawVoyage, faluca } from './faluca.js'
 import { drawCranes, terminal } from './granel.js'
 
 // Las dos cartas tienen espigones y líneas de costa diferentes. Se comprueba
@@ -95,12 +96,21 @@ export function* prepareBay(world){
 
 // Sólo se suben los modelos que llega a ver alguna cámara. La pose depende
 // del tiempo de la partida, también al pausar y al dibujar los retrovisores.
-export function drawBay(world,list,{eye,time=0,zoom=1},dx,dz,cutoff){
+export function drawBay(world,list,{eye,time=0,zoom=1,voyage},dx,dz,cutoff){
   const {renderer,bay:{boats,models}}=world
   const low=renderer.quality===0 || !renderer.gl
   function cached(key,make){
     if(!models.has(key))models.set(key,renderer.upload(make()))
     return models.get(key)
+  }
+  if(voyage)drawVoyage(list,cached,voyage,time,eye)
+  const exhibit=world.city?.litoral?.exhibit
+  if(exhibit){
+    const dist=len2(exhibit.x-eye[0],exhibit.z-eye[2])
+    if(dist<514){
+      const detail=dist<(low?92:153)*zoom
+      list.push({mesh:cached('faluca'+detail,()=>faluca(detail)),model:exhibit.model,cast:dist<96})
+    }
   }
   if(world.bay.cranes)drawCranes(world.bay.cranes,list,cached,eye,time,zoom,low,dx,dz,cutoff)
   for(const boat of boats){

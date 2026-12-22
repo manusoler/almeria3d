@@ -16,6 +16,7 @@ import { createHands } from './manos.js'
 import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
 import { lightRig } from './peatones.js'
+import { drawHelm, drawPianist } from './posturas-litoral.js'
 
 // Top, trousers, complexion, hair, footwear, head. Choose once per browser.
 const players=[
@@ -149,6 +150,8 @@ export class People {
   }
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
+    if(camera.voyage)return drawHelm(items,this.rigs[0],camera)
+    if(camera.roomState?.piano && camera.roomState.playing)return drawPianist(items,this.rigs[0],camera)
     const ground=(x,z)=>sim.groundY(x,z)
     const activity=sim.walker.bench
     if(!sim.room && sim.city.instruments)for(const {seat,sticks} of sim.city.instruments){

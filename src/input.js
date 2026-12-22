@@ -1,4 +1,5 @@
 import { clamp, len2 } from './math.js'
+import { shortcuts } from './teclado.js'
 import { PadMenu } from './pad-menu.js'
 const actions={KeyO:'air',KeyI:'garage',KeyU:'assist',KeyY:'service',KeyZ:'leftSignal',KeyX:'rightSignal',KeyJ:'hazards',Comma:'leftSignal',Period:'rightSignal',KeyG:'scooter',KeyF:'enter',KeyE:'enter',KeyV:'view',KeyC:'view',KeyR:'reset',KeyM:'map',
   Escape:'pause',KeyP:'pause',KeyH:'hud',KeyN:'sound',KeyK:'photo',KeyB:'horn',KeyT:'time',KeyL:'lights',Space:'jump'}
@@ -9,6 +10,14 @@ const guitarKeys={ArrowLeft:'chordPrev',ArrowRight:'chordNext',ArrowUp:'strumUp'
 for(let i=1;i<=6;i++)guitarKeys['Digit'+i]=guitarKeys['Numpad'+i]='string'+i
 const guitarPad={enter:'pluck',jump:'enter',reset:'strum',view:'arpeggio',
   scooter:'cursorUp',horn:'cursorDown',service:'chordPrev',assist:'chordNext'}
+const pianoKeys={ArrowLeft:'lowerKey',ArrowRight:'higherKey',ArrowUp:'octave',ArrowDown:'octave',
+  KeyG:'pedal',KeyR:'lesson',Backspace:'silence',Space:{piano:'Space',pick:true}}
+for(const [relative,key] of shortcuts.entries()){
+  const codes=Number(key)?['Digit'+key,'Numpad'+key]:['Key'+key]
+  for(const code of codes)pianoKeys[code]={piano:code,relative}
+}
+const pianoPad={enter:{piano:'pad',pick:true},jump:'enter',reset:'lesson',scooter:'octave',
+  horn:'pedal',service:'lowerKey',assist:'higherKey'}
 const dogKeys={ArrowLeft:'service',KeyA:'service',ArrowRight:'assist',KeyD:'assist',KeyG:'parkWalk'}
 const barKeys={ArrowLeft:'barLeft',ArrowRight:'barRight',Space:'strike',KeyR:'echo',Backspace:'freePlay',KeyG:'birdWalk'}
 for(let i=1;i<=8;i++)barKeys['Digit'+i]=barKeys['Numpad'+i]='bar'+i
@@ -57,7 +66,7 @@ export class Input {
     document.addEventListener('keydown',e=>{
       if(e.ctrlKey || e.metaKey || e.altKey)return
       const mode=playing?.()
-      const command=mode && (mode==='agility'?dogKeys:mode==='bars'?barKeys:guitarKeys)[e.code]
+      const command=mode && (mode==='agility'?dogKeys:mode==='bars'?barKeys:mode==='piano'?pianoKeys:guitarKeys)[e.code]
       if(!command && !controls.has(e.code))return
       keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
@@ -72,7 +81,10 @@ export class Input {
       const action=command||actions[e.code]
       if(action)act(action)
     })
-    document.addEventListener('keyup',e=>this.keys.delete(e.code))
+    document.addEventListener('keyup',e=>{
+      this.keys.delete(e.code)
+      if(pianoKeys[e.code]?.piano && playing?.()==='piano')act({piano:e.code})
+    })
     document.addEventListener('pointerdown',e=>{
       if(e.isTrusted)unlock()
       document.body.classList.remove('padNav')
@@ -132,7 +144,10 @@ export class Input {
     const stop=()=>{this.joyId=null;this.stick=[0,0];knob.style.transform=''}
     joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);joy.addEventListener('lostpointercapture',stop)
     this.stopJoystick=stop
-    window.addEventListener('blur',()=>this.clear())
+    window.addEventListener('blur',()=>{
+      this.clear()
+      if(playing?.()==='piano')act('releasePiano')
+    })
   }
   // Shake the pad in use. Nothing happens with keys, touch or a pad without motors.
   // A phone buzzes on impacts only, and never while a pad is the active device.
@@ -192,13 +207,18 @@ export class Input {
           else if(this.padState[i]>0 && now-this.padState[i]>=heldPress){this.act(name);this.padState[i]=-1}
           continue
         }
+        if(i===0 && !press(i) && this.padState[i] && this.playing?.()==='piano')this.act({piano:'pad'})
         if(press(i) && !this.padState[i]){
           const mode=this.playing?.()
           if(mode==='agility')this.act(name==='scooter'?'parkWalk':name)
-          else this.act(mode && (mode==='bars'?barPad:guitarPad)[name] || name)
+          else this.act(mode && (mode==='bars'?barPad:mode==='piano'?pianoPad:guitarPad)[name] || name)
         }
         this.padState[i]=press(i)
       }
+    }
+    if(!pad && this.padState[0]){
+      this.padState=[]
+      if(this.playing?.()==='piano')this.act({piano:'pad'})
     }
     const [sx,sy]=this.stick
     const arrows=axis(down('ArrowRight'),down('ArrowLeft'))

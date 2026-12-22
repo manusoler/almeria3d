@@ -20,6 +20,9 @@ import { connectParks } from './paseo-pajaros.js'
 import { walkingSigns } from './senales-paseos.js'
 import { dogPark } from './pista-canina.js'
 import { bizet } from './bizet.js'
+import { connectShore } from './paseo-litoral.js'
+import { linkHarbours, padillaGardens, shoreTrails } from './jardines-padilla.js'
+import { zapilloSquares } from './zapillo.js'
 import { vegaGardens } from './jardines-vega.js'
 import { drawDogs } from './perro.js'
 import { araceli } from './araceli.js'
@@ -128,6 +131,13 @@ export class World {
     if(city.vega?.avenue)yield* vegaGardens(this,city.vega)
     yield* connectVega(city)
     yield* parkTrails(this)
+    yield* zapilloSquares(this)
+    yield* padillaGardens(this)
+    linkHarbours(this)
+    yield
+    yield* connectShore(city)
+    yield* shoreTrails(this)
+    city.fountains=[...(city.plazaEspana?.fountains||[]),...(city.litoral?.fountains||[])]
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)

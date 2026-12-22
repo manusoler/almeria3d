@@ -235,6 +235,17 @@ test('All destinations generate complete near and distant scenery with valid ver
       assert.equal(moving.length,4+1+4+8+3+2)
       assert.ok(moving.every(piece=>piece.model.every(Number.isFinite)))
       assert.ok(new Set(moving.map(piece=>piece.mesh)).size<moving.length)
+    }else if(room.playAt==='Piano'){
+      // En reposo se envía el teclado en una pieza. Al tocar, todas las
+      // blancas comparten una malla y todas las negras, otra.
+      assert.equal(moving.length,1)
+      assert.ok(moving[0].model.every(Number.isFinite))
+      assert.ok(sim.visit({...places[id],indoor:true,insideAt:'Piano'},false))
+      assert.ok(sim.roomState.playing)
+      const keys=world.visible(sim.viewpoint(.5),Infinity).filter(o=>o.model)
+      assert.equal(keys.length,25)
+      assert.equal(new Set(keys.map(o=>o.mesh)).size,2)
+      assert.ok(keys.every(o=>o.mesh.count>0 && o.model.every(Number.isFinite)))
     }else assert.equal(moving.length,0)
     assert.ok(scene.every(piece=>piece.mesh.count>0))
     assert.ok(scene[0].mesh.count>6000)

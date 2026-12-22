@@ -21,6 +21,33 @@ import { simpleVehicle, vehiclePaints } from './props.js'
 import { signalPhase, signalColor } from './network.js'
 import { Surbus, busCall, busHit, followHitch, trailerPose } from './surbus.js'
 
+// Una misma avenida puede estar dividida en tramos más cortos que
+// el propio autobús. Medir hasta las franjas por los tramos que ya
+// ha elegido el conductor, sin suponer que sigue recto en un cruce.
+function markedLimit(a,p,u,v,nose){
+  let limit=Infinity,at=-a.dist
+  let link=a
+  for(let i=0;i<5 && link?.e && at<29;i++){
+    const {e,reverse}=link
+    if((reverse?-1:1)*(e.dx*u+e.dz*v)<.8)break
+    if(e.crossings){
+      const x=p.x-e.a[0],z=p.z-e.a[1]
+      if(Math.abs(e.dx*z-e.dz*x)<e.road.width*.5+3.72){
+        const along=x*e.dx+z*e.dz
+        for(const mark of e.crossings)if(Math.abs(along-mark)<2.33){
+          const room=at+(reverse?e.len-mark:mark)-nose
+          // Con el peatón aún lejos, no detener sobre las franjas un
+          // coche que ya no llega a frenar antes de ellas (9 m/s²).
+          if(room>a.speed*a.speed/18+.31)limit=Math.min(limit,Math.sqrt(Math.max(0,room-2.28)*9.4))
+        }
+      }
+    }
+    at+=e.len
+    link=i===0?a.choice||a.service?.next:link.next
+  }
+  return limit
+}
+
 // Frenar solo al tener al peatón o al patinete delante puede dejar el
 // morro sobre el paso. A pie se puede cruzar de lado o de espaldas, así
 // que se proyecta la velocidad de los pies, no la dirección de la mirada.
@@ -39,20 +66,7 @@ export function crossingLimit(a,p,scooter){
   if(d<nose-.32 || along< -1.087 || along>17.31)return Infinity
   // En un paso marcado el peatón puede ir más despacio al llegar al
   // bordillo y volver a correr al cruzar. Empezar a ceder en la acera.
-  const e=a.e
-  let limit=Infinity
-  if(!scooter && e?.crossings && Math.abs(e.dx*u+e.dz*v)>.8){
-    const px=p.x-e.a[0],pz=p.z-e.a[1]
-    if(Math.abs(e.dx*pz-e.dz*px)<e.road.width*.5+3.72){
-      const at=px*e.dx+pz*e.dz
-      for(const mark of e.crossings)if(Math.abs(at-mark)<2.33){
-        const room=(a.reverse?e.len-mark:mark)-a.dist-nose
-        // Con el peatón aún lejos, no detener sobre las franjas un
-        // coche que ya no llega a frenar antes de ellas (9 m/s²).
-        if(room>a.speed*a.speed/18+.31)limit=Math.sqrt(Math.max(0,room-2.28)*9.4)
-      }
-    }
-  }
+  const limit=scooter?Infinity:markedLimit(a,p,u,v,nose)
   const eta=Math.max(0,along-.69)/Math.max(speed,.438)
   if(eta>2.161 || eta>(d-nose+3.066)/Math.max(2.84,a.speed)+.82)return limit
   const space=d-nose-1.968/angle

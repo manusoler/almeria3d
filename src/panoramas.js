@@ -46,6 +46,10 @@ export const panoramas=new Map([
 ])
 
 export function airStart(sim,item){
+  if(sim.voyage && !item){
+    const {x,z,yaw}=sim.voyage
+    return [x,z,5.25,yaw+1.052,42,19]
+  }
   if(item && sim.city.survey && panoramas.has(item.id))return panoramas.get(item.id)
   const p=item?.p||item?.access||[sim.player.x,sim.player.z]
   return [...p,2.3,sim.camera.yaw,item?91:65,item?62:46]

@@ -120,7 +120,11 @@ export function walkway(site,path,w,paint,mat,level){
   const pts=ribbon(site,path,w,paint,mat,level-.211,false,.211)
   for(let i=1;i<pts.length;i++){
     const [a,b]=pts[i-1],[c,d]=pts[i]
-    surface(site,[a,b,d,c],level)
+    // Los dos polígonos pueden excluir el mismo punto de la junta por
+    // redondeo al pasar a coordenadas locales. Solapar sólo el apoyo
+    // una décima de milímetro en cada extremo, sin duplicar baldosas.
+    const margin=-.0001/distance(path[i-1],path[i])
+    surface(site,[along(a,c,margin),along(b,d,margin),along(d,b,margin),along(c,a,margin)],level)
   }
   return pts
 }

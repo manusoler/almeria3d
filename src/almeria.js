@@ -1,4 +1,5 @@
 import { juventudPlaces, ciudadJardin, zapillo } from './juventud-plan.js'
+import { localCoast } from './litoral-plan.js'
 import { goletaPlaces } from './goleta-plan.js'
 import { molinosPlaces, losMolinos } from './molinos-plan.js'
 import { regionesPlaces, regiones, sanLuis } from './regiones-plan.js'
@@ -357,6 +358,7 @@ export function fallbackMap() {
   way('Calle de la Térmica',[[1782,1628],[1982,1630],[2398,1650],[2374,2099]],8)
   const junctions=ciudadJardin({way,walk,polygon,data,avenue})
   zapillo({way,walk,polygon,avenue,...junctions})
+  localCoast(polygon)
   quarter([744,974],[990,700],[1406,547],[1472,915],6,5,11)
   quarter([940,1182],[1051,983],[1166,996],[1083,1145],3,3,5)
   for (let i=0;i<16;i++) {
