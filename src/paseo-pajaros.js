@@ -1,5 +1,5 @@
-import { along, heading, nearest, offset } from './math.js'
-import { makeRoute } from './network.js'
+import { offset } from './math.js'
+import { connectStreet, faceWalk, joinWalk, walkingPath } from './paseos.js'
 import { districtEntry } from './rincones.js'
 
 // Los tramos se guardan en sentido San Luis → La Loma. Al dar la vuelta
@@ -14,14 +14,7 @@ export function connectParks(city){
   const {square,garden:{origin}}=plan
   const a=(u,v)=>offset(square,u,v,square[2])
   const b=(u,v)=>offset(origin,u,v,origin[2])
-  const points=[metal.access],edges=[]
-  const leg=(name,...path)=>{
-    const road={name}
-    for(const p of path){
-      points.push(p)
-      edges.push({road})
-    }
-  }
+  const {points,edges,leg}=walkingPath(metal.access)
   if(local){
     leg('Plaza de la Libertad',a(6,0),a(24.11,.1),a(24.38,14.4),[1508.23,-966.4],[1510,-961])
     leg('Avenida del Mediterráneo',[1525,-958.64],[1530,-956.3],[1542,-954.2])
@@ -42,29 +35,17 @@ export function connectParks(city){
       b(-12.36,37.88),b(-3.1,32.46),wood.access)
   }
   Object.assign(plan,{points,edges,metal,wood})
+  connectStreet(city,metal,a(6.39,0))
+  connectStreet(city,wood)
 }
 
-// Una partida recuperada puede empezar en medio del paseo. Enganchar
-// la acera solo si se puede llegar a pie desde la posición guardada.
 export function birdRoute(city,start,place){
   const walk=city.birdWalk
   if(!walk?.points || !place?.seat?.bars)return
   const reverse=place.seat===walk.metal.seat
   if(!reverse && place.seat!==walk.wood.seat)return
-  const points=reverse?[...walk.points].reverse():walk.points
-  const edges=reverse?[...walk.edges].reverse():walk.edges
-  let best=4.2,join,index
-  for(let i=0;i<edges.length;i++){
-    const {x,z,d}=nearest(...start,points[i],points[i+1])
-    if(d>=best)continue
-    best=d
-    join=[x,z]
-    index=i
-  }
-  if(!join)return
-  for(let d=.15;d<best;d+=.15)if(city.collision(...along(start,join,d/best),.32))return
-  const route=makeRoute([start,join,...points.slice(index+1)],false,[edges[index],...edges.slice(index)])
-  route.birdWalk=true
+  const route=joinWalk(city,start,walk,reverse)
+  if(route)route.birdWalk=true
   return route
 }
 
@@ -74,10 +55,6 @@ export function followMusic(sim){
   const goal=toPark?districtEntry('La Loma','Xilofono'):districtEntry('San Luis','Metalofono')
   sim.interact()
   sim.target(goal)
-  if(sim.route?.birdWalk){
-    const [a,b]=sim.route.points
-    sim.camera.yaw=heading(a,b)
-    sim.camera.pitch=.124
-  }
+  faceWalk(sim)
   return true
 }

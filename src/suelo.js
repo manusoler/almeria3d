@@ -114,3 +114,13 @@ export function ribbon(site,path,w,paint,mat=M.tile,level=-.035,closed=false,ris
   }
   return pts
 }
+
+// El volumen pisable sigue los mismos encuentros que los bordes visibles.
+export function walkway(site,path,w,paint,mat,level){
+  const pts=ribbon(site,path,w,paint,mat,level-.211,false,.211)
+  for(let i=1;i<pts.length;i++){
+    const [a,b]=pts[i-1],[c,d]=pts[i]
+    surface(site,[a,b,d,c],level)
+  }
+  return pts
+}

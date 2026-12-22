@@ -152,7 +152,7 @@ export function checkPlaza(check,city,world){
 
   check('Plaza de España · Los ocho aparatos se pueden usar y las manos y los pies siguen las piezas móviles',()=>{
     const sim=new Simulation(city,{traffic:new Traffic(city)})
-    const stations=city.streetProps.filter(o=>o.exercise)
+    const stations=city.streetProps.filter(o=>o.exercise && inside(o.x,o.z,city.plazaEspana.park.points))
     assert.equal(stations.length,8)
     assert.equal(new Set(stations.map(o=>o.exercise)).size,4)
     for(const seat of stations){

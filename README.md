@@ -24,6 +24,10 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![Autobús articulado de la línea 11 en la avenida del Mediterráneo](docs/capturas/galInicioBus.jpg)](https://almeria3d.es/?real&lugar=30&vista=Conducir11) | [![Luces de la portada de la Feria de Almería](docs/capturas/galInicioFeria.jpg)](https://almeria3d.es/?real&lugar=63&vista=Feria) |
 | **[Toca el metalófono en San Luis](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono)** | **[Busca el xilófono de La Loma](https://almeria3d.es/?real&offline&barrio=La%20Loma&vista=Xilofono)** |
 | [![Dos baquetas golpean las láminas de colores del quiosco de música](docs/capturas/galMetalofono.jpg)](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono) | [![La protagonista toca el xilófono de madera en el parque de la calle Grecia](docs/capturas/galXilofono.jpg)](https://almeria3d.es/?real&offline&barrio=La%20Loma&vista=Xilofono) |
+| **[Salta con Canela en la plaza de Bizet](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility)** | **[Guía a Trufa en el parque del Andarax](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility)** |
+| [![Canela salta a través del aro frente a los toldos de colores](docs/capturas/galAroBizet.jpg)](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility) | [![Trufa en la meta del circuito del Andarax](docs/capturas/galTrufa.jpg)](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility) |
+
+En los [circuitos caninos](GUIA.md#circuitos-caninos), mantén **W** para avanzar y pulsa **Espacio** cuando aparezca «Saltar». Con **G** puedes salir a pie hacia el Parque de las Familias o el lago del Andarax.
 
 En el [paseo de los pájaros](GUIA.md#el-paseo-de-los-pájaros), prueba **Jugar al eco** para repetir el canto del mirlo. Pulsa **Al xilófono** para seguir a pie las flechas que unen los dos instrumentos.
 

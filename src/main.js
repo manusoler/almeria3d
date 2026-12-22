@@ -3,6 +3,7 @@ import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
 import { playGuitar } from './cuerdas.js'
 import { playBars } from './eco.js'
+import { followPark } from './paseo-vega.js'
 import { followMusic } from './paseo-pajaros.js'
 import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
@@ -16,9 +17,10 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { cleanRoute, gameKey, gameKeyFor, snapshot, restorable } from './partida.js'
+import { cleanRoute, courseKey, gameKey, gameKeyFor, snapshot, restorable, syncBest } from './partida.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
+import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
 import { Garage } from './garage.js'
@@ -84,7 +86,7 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && (sim?.music?'bars':sim?.roomState?.playing),
+  playing:()=>!panel && (sim?.agility?'agility':sim?.music?'bars':sim?.roomState?.playing),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
@@ -180,6 +182,7 @@ async function chooseCity(data) {
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
     sound.effect(name,value)
     input.rumble(name,value)
+    if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
     if(name==='street')saveSetting(streetKey,[...game.visited])
     if(name==='tour'){
       prefs.tours=[...game.toursDone];save()
@@ -194,6 +197,7 @@ async function chooseCity(data) {
       }
     }
   }})
+  for(const course of city.courses||[])syncBest(game,course)
   game.parkTones=prefs.parkTones
   game.skipBudget=11
   game.hour=sim?.hour??prefs.hour
@@ -270,6 +274,12 @@ async function chooseCity(data) {
   aerialUI()
   dirty=true
 }
+
+addEventListener('storage',e=>{
+  if(!e.newValue)return
+  const course=sim?.city.courses?.find(c=>e.key===courseKey(c.name))
+  if(course)syncBest(sim,course)
+})
 
 function show(name,place=null) {
   if(!sim || busy) return
@@ -413,6 +423,11 @@ function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
   if(!panel && (playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
+  if(!panel && sim.agility && name==='parkWalk' && followPark(sim)){
+    changed=true
+    hud.update(0,true)
+    return
+  }
   if(!panel && name==='birdWalk' && followMusic(sim)){changed=true;hud.update(0,true);return}
   if(panel==='air'){
     const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
@@ -437,6 +452,11 @@ function action(name,direct=false){
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
     case 'reset':
+      if(!panel && sim.agility){
+        startCourse(sim,sim.agility.course)
+        hud.update(0,true)
+        break
+      }
       // At speed a single press could be a slip: ask for a second one.
       if(!panel && sim.drive && Math.abs(sim.car.speed)>4 && performance.now()-resetAsked>2600){
         resetAsked=performance.now()

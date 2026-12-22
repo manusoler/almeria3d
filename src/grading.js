@@ -31,20 +31,23 @@ export class StreetGrades {
     }
     this.lines=lines
     yield
-    this.relax()
+    yield* this.relax()
   }
-  relax(){
+  *relax(){
     const lines=this.lines
     // Approach the grade limit from both directions without introducing
     // discontinuities at nodes. Do not change the natural slope of streets
     // that are already within the limits.
-    for(let i=0;i<38;i++)for(const {profile,limit,n} of lines){
-      for(let j=0;j<n;j++){
-        const k=i%2?n-1-j:j,a=profile[k],b=profile[k+1]
-        const d=b.h-a.h
-        if(Math.abs(d)<limit)continue
-        const rise=(d-Math.sign(d)*limit)*.78
-        a.h+=rise;b.h-=rise
+    for(let i=0;i<38;i++){
+      if(i%8===7)yield
+      for(const {profile,limit,n} of lines){
+        for(let j=0;j<n;j++){
+          const k=i%2?n-1-j:j,a=profile[k],b=profile[k+1]
+          const d=b.h-a.h
+          if(Math.abs(d)<limit)continue
+          const rise=(d-Math.sign(d)*limit)*.78
+          a.h+=rise;b.h-=rise
+        }
       }
     }
   }
@@ -68,7 +71,7 @@ export class StreetGrades {
       }
     }
     yield
-    this.relax()
+    yield* this.relax()
     yield
     yield* this.matchLevels()
     this.ready=true
@@ -79,7 +82,9 @@ export class StreetGrades {
   // crossings get their own surface when a separate deck is present.
   *matchLevels(){
     const bins=new Map(),seen=new Set(),constraints=[]
+    let count=0
     for(const {e,profile,step} of this.lines){
+      if(++count%2048===0)yield
       for(let i=0;i<profile.length;i++){
         const point=profile[i]
         if(seen.has(point))continue

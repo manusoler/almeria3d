@@ -119,7 +119,7 @@ function volleyball(zone,u,v,a){
   zone.rect(u,v,.054,8.54,2.5,a)
 }
 
-export function sandLife(world){
+export function* sandLife(world){
   beachBlock(world,-958,-791,zone=>{
     pickup(zone,-936.31,7.783,-.044,5)
     volleyball(zone,-902.57,38.687,-.03)
@@ -142,5 +142,8 @@ export function sandLife(world){
     }
   },137,473)
   beachBlock(world,209,329,s=>pickup(s,218.2,-2.61,.045,5))
-  for(let u=-949;u<1164;u+=129)beachBlock(world,u,u+129,summer,126,356,.015)
+  for(let u=-949;u<1164;u+=129){
+    yield
+    beachBlock(world,u,u+129,summer,126,356,.015)
+  }
 }

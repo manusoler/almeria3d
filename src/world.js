@@ -14,8 +14,14 @@ import { sanIgnacio } from './san-ignacio.js'
 import { sanAntonio } from './san-antonio.js'
 import { libertySquare } from './plaza-libertad.js'
 import { greekPark } from './la-loma.js'
+import { parkTrails } from './andarax-sur.js'
+import { connectVega } from './paseo-vega.js'
 import { connectParks } from './paseo-pajaros.js'
-import { birdSigns } from './senales-pajaros.js'
+import { walkingSigns } from './senales-paseos.js'
+import { dogPark } from './pista-canina.js'
+import { bizet } from './bizet.js'
+import { vegaGardens } from './jardines-vega.js'
+import { drawDogs } from './perro.js'
 import { araceli } from './araceli.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
 import { stopEntrances } from './arrivals.js'
@@ -62,7 +68,8 @@ export class World {
     this.reflectionTiles=new Map()
     this.frame=0
     this.bytes=0
-    this.background=landscape(city.land,!!renderer.gl).map(m=>({mesh:renderer.upload(m)}))
+    const background=yield* landscape(city.land,!!renderer.gl)
+    this.background=background.map(m=>({mesh:renderer.upload(m)}))
     this.landmarks=[]
     this.resident=0
     this.hands=[]
@@ -115,6 +122,12 @@ export class World {
     if(city.birdWalk?.garden)yield* greekPark(this,city.birdWalk.garden)
     yield
     connectParks(city)
+    if(city.vega?.bizet)yield* dogPark(this,city.vega.bizet)
+    if(city.vega?.andarax)yield* dogPark(this,city.vega.andarax)
+    if(city.vega?.square)yield* bizet(this,city.vega)
+    if(city.vega?.avenue)yield* vegaGardens(this,city.vega)
+    yield* connectVega(city)
+    yield* parkTrails(this)
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
@@ -123,7 +136,7 @@ export class World {
     yield
     yield* addCycleParking(city)
     yield
-    yield* birdSigns(this)
+    yield* walkingSigns(this)
     swingStops(city)
     yield* seatNeighbours(city)
     yield* placeFlocks(city)
@@ -267,6 +280,7 @@ export class World {
     if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
     if(this.bay)for(const mesh of this.bay.models.values())this.renderer.free(mesh)
     disposeBirds(this)
+    if(this.dogs)for(const model of this.dogs.values())for(const part of Object.values(model))this.renderer.free(part)
     if(this.wheel)for(const obj of [this.wheel.rim,...this.wheel.cars])this.renderer.free(obj.mesh)
     for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)
     this.reflectionTiles.clear()
@@ -417,6 +431,7 @@ export class World {
       for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing??camera.exercise??camera.music),cast:true})
     }
     if(this.city.flocks)drawBirds(this,list,camera)
+    if(this.city.courses)drawDogs(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)
     for(const h of this.hands)if(len2(h.x-eye[0],h.z-eye[2])<228){
       const theta=handAngle(camera.hour,h.minute)

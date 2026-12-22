@@ -276,7 +276,7 @@ export function pavia(world){
   world.attachLandmark(x,z,m,29,235,.81)
 }
 
-export function abastos(world){
+export function* abastos(world){
   const city=world.city, rotation=.114+Math.PI
   const sidesFit=s=>[-1,1].every(d=>city.site(...offset([122,-38],9.45*d*s,0,rotation),13.1*s,48.9*s,rotation,0))
   const scale=city.map.source==='local'?1:[1,.92,.82,.72,.64].find(sidesFit)
@@ -303,11 +303,13 @@ export function abastos(world){
   }
   for(const [m,fn,r] of [[outer,hall,1260],[inside,stalls,100]]){
     m.at(pose(x,y,z,yaw),()=>fn(m))
+    yield
     fitMesh(m,x,y,z,s)
     for(let i=0;i<m.n;i++){
       const k=i*7
       m.floats[k+1]+=city.land.base(m.floats[k],m.floats[k+2])-y
     }
     world.attachLandmark(x,z,m,37,r,.68,m===outer)
+    yield
   }
 }

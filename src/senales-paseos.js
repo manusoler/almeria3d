@@ -1,0 +1,98 @@
+import { forecourt } from './forecourt.js'
+import { paw } from './pista-canina.js'
+import { songbird } from './laminas.js'
+import { letters } from './lettering.js'
+import { along, angle, distance, heading, nearest, pose } from './math.js'
+import { M } from './mesh.js'
+import { walkLevel } from './suelo.js'
+
+const iron=0x184044,gold=0xe6a13d,cream=0xffefc6
+
+// Un brazo por destino. Cada nombre se lee por las dos caras y la
+// punta de la flecha se alinea con el siguiente tramo del recorrido.
+function arrow(m,title,angle,y,paint){
+  m.at(pose(0,y,0,angle-Math.PI/2),()=>{
+    m.box(.173,0,0,1.671,.414,.075,paint,M.metal)
+    for(const s of [-1,1]){
+      const z=s*.038
+      m.tri([1,-.207,z],[1,.207,z],[1.281,0,z],paint,M.plaster,[0,0,s])
+      const a=[1.007,s*.196,0]
+      m.box(.173,s*.198,0,1.671,.021,.081,cream,M.metal)
+      m.tube(a,[1.281,0,0],.021,.021,cream,M.metal,6)
+      letters(m,title,[.211,0,z*1.033],[s,0],1.29,.274,cream)
+      m.post(-.557,-.024,z,.048,.024,gold,M.metal,7)
+    }
+  })
+}
+
+function marker(world,[x,z],back,next,{from,to,icon}){
+  const {city}=world
+  const post=city.prop('wall',x,z,0,.112,3.319)
+  post.y=walkLevel(city,x,z)
+  forecourt(world,[x,z,0],({m,y})=>m.at(pose(0,post.y-y,0),()=>{
+    m.post(0,-.214,0,3.316,.055,iron,M.metal,9)
+    m.post(0,-.177,0,.473,.139,iron,M.metal,9,.096)
+    for(const h of [.319,2.067,3.029])m.post(0,h,0,.061,.092,gold,M.metal,9)
+    arrow(m,from,back,2.331,0x066264)
+    arrow(m,to,next,2.802,0x993819)
+    if(icon==='flower'){
+      m.at(pose(0,3.257,0,next),()=>{
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4
+          m.ellipsoid(.129*Math.sin(a),.129*Math.cos(a),0,.072,.072,.045,cream,M.porcelain,7,5)
+        }
+        m.ellipsoid(0,0,0,.097,.097,.064,gold,M.metal,9,6)
+      })
+    }else if(icon==='paw'){
+      m.at(pose(0,3.248,0,next,Math.PI/2),()=>{
+        m.post(0,-.041,0,.082,.226,iron,M.metal,16)
+        for(const s of [-1,1])paw(m,0,s*.044,0,.348,cream)
+      })
+    }else m.at(pose(0,3.091,0,next-Math.PI/2),()=>songbird(m,true))
+  }),4,85)
+  return post
+}
+
+// En las esquinas el poste queda en la bisectriz, fuera del paso de
+// peatones. En el sendero largo se intercalan también señales de continuidad.
+function* signRoute(world,plan,labels){
+  if(!plan?.points)return
+  const {city}=world,{points,onCrossing}=plan,signs=plan.signs=[]
+  const paths=city.vega?[plan,city.vega.walk,...(city.courses||[]).map(c=>c.walk)]:[plan]
+  const bird=labels.icon==='bird'
+  function place(p,back,next,spacing){
+    if(signs.some(s=>distance([s.x,s.z],p)<spacing))return
+    const a=next+angle(back-next)/2
+    for(const side of [-2.26,2.26,-3.39,3.39]){
+      const x=p[0]+side*Math.sin(a),z=p[1]-side*Math.cos(a)
+      if(onCrossing?.(x,z) || city.net.surface(x,z,.634) || city.collision(x,z,.946))continue
+      if(paths.some(w=>w?.points?.some((q,j)=>j && nearest(x,z,w.points[j-1],q).d<1.17)))continue
+      signs.push(marker(world,[x,z],back,next,labels))
+      return true
+    }
+  }
+  for(let i=1;i<points.length-1;i++){
+    const p=points[i],back=heading(p,points[i-1]),next=heading(p,points[i+1])
+    if(Math.cos(back-next)<(bird?-.385:-.69))continue
+    if(labels.icon==='flower' && (distance(points[0],p)<18 || distance(points.at(-1),p)<16))continue
+    if(place(p,back,next,25))yield
+  }
+  if(bird)return
+  let next=58
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],d=distance(a,b)
+    while(next<d){
+      if(place(along(a,b,next/d),heading(b,a),heading(a,b),54))yield
+      next+=64
+    }
+    next-=d
+  }
+}
+
+export function* walkingSigns(world){
+  yield* signRoute(world,world.city.birdWalk,{from:'San Luis',to:'La Loma',icon:'bird'})
+  for(const course of world.city.courses||[]){
+    yield* signRoute(world,course.walk,{from:course.dog,to:course.long?'Lago':'Cine',icon:'paw'})
+  }
+  yield* signRoute(world,world.city.vega?.walk,{from:'Bizet',to:'Jardines',icon:'flower'})
+}

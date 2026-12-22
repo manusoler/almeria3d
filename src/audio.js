@@ -134,6 +134,21 @@ export class Sound {
         this.hit(966,.034,.584,false,'sine',1.079,.024)
         this.hit(1911,.056,.418,true)
         break
+      case 'paw':{
+        if(!this.enabled || this.paused)break
+        const hard=value==='ramp',echo=value==='tunnel'
+        this.hit(hard?834:echo?468:value==='sand'?1353:931,hard?.162:.122,.084,true)
+        this.hit(hard?297:163,hard?.044:.025,.057,false,'sine',.64)
+        if(echo)this.hit(524,.063,.151,true,'sine',1,.057)
+        break
+      }
+      case 'dogWait':
+        // Un solo tintineo del collar al parar ante una orden pendiente.
+        if(!this.enabled || this.paused)break
+        this.hit(2019,.03,.184)
+        this.hit(2837,.019,.257,false,'sine',1,.036)
+        this.hit(2057,.025,.113,false,'sine',1,.083)
+        break
       case 'startRun':
         this.hit(679,.093,.162)
         this.hit(1318,.109,.33,false,'sine',1,.092)

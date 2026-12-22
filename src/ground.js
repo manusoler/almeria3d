@@ -345,7 +345,7 @@ export function roadMesh(city,parts,detail,mesh) {
   }
 }
 
-export function landscape(land,webgl=false) {
+export function* landscape(land,webgl=false) {
   const m=new Mesh(8192), sea=new Mesh()
   // Separate rings keep the mountain ridges behind the dense city even from the hilltop.
   const rng=random(842)
@@ -358,7 +358,7 @@ export function landscape(land,webgl=false) {
     const ridge=(241*west+655*north)*(1+n)
     return (ridge+14*rng()-13)*clamp((3200-z)/1310,0,1)
   }
-  const ridge=(x,z,dx,dz,w,h,nx,nz)=>{
+  const ridge=function*(x,z,dx,dz,w,h,nx,nz){
     const v=[]
     for(let i=0;i<=nz;i++){
       const row=[]
@@ -369,6 +369,7 @@ export function landscape(land,webgl=false) {
       v.push(row)
     }
     for(let i=1;i<=nz;i++) for(let j=1;j<=nx;j++){
+      if(j===1 && i%18===1)yield
       const a=v[i-1][j-1],b=v[i-1][j],c=v[i][j],d=v[i][j-1]
       const color=0x9f846e
       for (const tri of [[a,b,d],[b,c,d]]) {
@@ -386,13 +387,13 @@ export function landscape(land,webgl=false) {
     }
   }
   if(land?.heights){
-    ridge(-3560,-12800,0,16900,-9100,0,187,86)
-    ridge(-4300,-4760,13400,0,0,-8040,143,79)
-    ridge(7520,-13000,0,17000,7600,0,187,74)
+    yield* ridge(-3560,-12800,0,16900,-9100,0,187,86)
+    yield* ridge(-4300,-4760,13400,0,0,-8040,143,79)
+    yield* ridge(7520,-13000,0,17000,7600,0,187,74)
   }else{
-    ridge(-2770,-6000,0,8190,-4200,1600,116,43)
-    ridge(-4100,-3690,14500,0,-1030,-5200,144,36)
-    ridge(7900,-5500,0,7460,3300,0,82,13)
+    yield* ridge(-2770,-6000,0,8190,-4200,1600,116,43)
+    yield* ridge(-4100,-3690,14500,0,-1030,-5200,144,36)
+    yield* ridge(7900,-5500,0,7460,3300,0,82,13)
   }
   // En WebGL dos triángulos de 24 km que atraviesan el plano cercano
   // pierden precisión al recortarse y pueden tapar una playa entera.

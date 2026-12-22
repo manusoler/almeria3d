@@ -242,7 +242,8 @@ export function surveyRoads(map){
     }
     // The paths within the Andarax enclosure are promenades. Keep cars
     // and taxi drop-offs at the public entrances on the outer streets.
-    if(road.hw==='track' && road.points.every(([x,z])=>x>2843 && x<3182 && z>1381 && z<2046)){
+    if(road.hw==='track' && road.points.every(([x,z])=>x>2843 && x<3182 && z>1381 &&
+      (z<2046 || !road.name && z<2603))){
       return {...road,foot:true}
     }
     if(road.hw==='service' && road.points.every(([x,z])=>x>=1379 && x<1579 && z> -1517 && z< -1354)){

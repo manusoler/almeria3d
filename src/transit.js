@@ -70,7 +70,7 @@ function approach(service,node){
   }
   service.traces.push(head)
 }
-export function assignServices(city) {
+export function* assignServices(city) {
   const match=new Map()
   for(const s of city.transit){
     if(s.ref && !match.has(s.ref))match.set(s.ref,s)
@@ -115,6 +115,7 @@ export function assignServices(city) {
       ;(b.arrivals??=[]).push({line,outbound,link:tail,prev:a})
     }
     if(service.traces.length)city.services.push(service)
+    yield
   }
 }
 const byStop=new Map()

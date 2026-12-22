@@ -3,6 +3,7 @@
 // short list instead of asking the player to remember a key for each.
 const metres=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
 export function stopChoices(sim){
+  if(sim.agility || sim.nearbyCourse)return []
   if(sim.passenger || sim.scooter || sim.ride || sim.room || sim.walker?.bench || sim.camera?.scope || sim.car.work?.exchange)return []
   if(sim.drive){
     // At the wheel of a stationary Surbus or taxi. A private car just opens its door.
@@ -20,7 +21,7 @@ export function stopChoices(sim){
   const offer=sim.boarding
   if(!offer){
     // Away from the car and from any door: the usual ways to move on.
-    if(sim.nearCar || sim.canBoard || sim.canLeaveDeck || sim.nearbyRide || sim.walker?.onDeck || sim.nearbyScope || sim.nearbyBench)return []
+    if(sim.nearCar || sim.canBoard || sim.canLeaveDeck || sim.nearbyRide || sim.walker?.onDeck || sim.nearbyScope || sim.nearbyBench || sim.nearbyWalk)return []
     return [{id:'recover',key:'R',label:'Traer el coche'+(sim.toCar>=0?' · Está a '+metres(sim.toCar):'')},
       {id:'scooter',key:'G',label:'Sacar el patinete'},{id:'map',key:'M',label:'Abrir el mapa'}]
   }

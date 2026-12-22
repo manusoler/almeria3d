@@ -27,6 +27,7 @@ import { StreetGrades } from './grading.js'
 import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, offset, random, seedAt } from './math.js'
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
+import { gardenPlot, vegaPlan } from './vega-plan.js'
 import { Terrain, SURFACE } from './terrain.js'
 import { EXTENT } from './geo.js'
 import { cablePath } from './almeria.js'
@@ -165,6 +166,7 @@ export class City {
     yield* grades.build(this.net.edges,this.land)
     this.land.grades=grades
     this.birdWalk=birdWalkPlan(this)
+    this.vega=vegaPlan(this)
     yield
     this.blocks=new Grid(40)
     this.buildings=[]
@@ -198,7 +200,7 @@ export class City {
     yield [61,'Colocando los árboles y las señales…']
     yield* this.makeProps()
     yield
-    assignServices(this)
+    yield* assignServices(this)
   }
   addBuilding(b,box) {
     const r=random(seedAt(box.cx,box.cz))
@@ -273,6 +275,8 @@ export class City {
       for (const s of [-1,1]) {
         if (promenade && s>0) continue
         for (let i=0;i<count;i++) {
+          // Un solo tramo largo puede generar decenas de parcelas.
+          if(++num%384===0)yield
           const center=along(e.a,e.b,(i+.5)/count)
           if (special(...center,4) || (x>3180 && r()<.43)) continue
           const pad=e.road.width/2+(promenade?3.5:sidewalk(e.road)+.48)+r()*(old?.55:1.6)
@@ -444,10 +448,10 @@ export class City {
   *makeProps() {
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
-    const onCrossing=this.birdWalk?.onCrossing
+    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
-      if(onCrossing?.(x,z))return
+      if(onCrossing(x,z) || gardenPlot(this.vega,x,z))return
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
       if(this.map.source==='local' && recreation(x,z))return
       if(this.map.source==='local' && x>1071 && x<1125 && z> -688 && z< -606)return
@@ -504,7 +508,9 @@ export class City {
       if(!built && ref)stopFor(this,snap,side,0,ref,name,null,estimated)
     }
     yield
+    let planted=0
     for (const [x,z] of this.map.trees) {
+      if(++planted%768===0)yield
       const r=random(seedAt(x,z))
       plant(x,z,z>480?r()<.78:r()<.25,6+r()*5)
     }
@@ -529,7 +535,7 @@ export class City {
         const cycle=road.cycle?.[s<0?0:1]
         const base=(alongM,extra=0)=>offset(e.a,(cycle?Math.max(verge,road.width/2+3.46):verge+extra)*s,-alongM,e.yaw)
         const sidewalkFree=([x,z])=>!(this.survey && (medianPools(x,z) || beachWalk(x,z))) && !(this.map.source==='local' && ((x-2453)**2+(z-210)**2<10**2)) && !this.land.water(x,z) && !this.buildingAt(x,z,.48) &&
-          !this.net.surface(x,z,.65) && !this.objectAt(x,z,.85) && !onCrossing?.(x,z)
+          !this.net.surface(x,z,.65) && !this.objectAt(x,z,.85) && !onCrossing(x,z)
         const interval=palms?14:road.major?18:26
         if(!otherSide)for (let d=7+rng()*4;d<e.len-4;d+=interval) {
           const p=base(d)
@@ -544,7 +550,7 @@ export class City {
         }
         if(!otherSide)for (let d=12;d<e.len-6;d+=road.major?30:37) {
           let p=base(d,e.north===s?4.669:-.38)
-          if(onCrossing?.(...p))p=base(d-2.91,e.north===s?4.669:-.38)
+          if(onCrossing(...p))p=base(d-2.91,e.north===s?4.669:-.38)
           if (sidewalkFree(p) && !(this.survey && approachSpace(...p)) && !inTaxiQueue(...p) && !(this.survey && len2(p[0]-4097,p[1]-10)<4.1) && !(this.survey && ((Math.abs(p[0]-991)<5.4 || Math.abs(p[0]-1002)<5.3) && Math.abs(p[1]-39)<11))) this.prop('lamp',...p,e.yaw-s*Math.PI/2,.12,road.major?7.5:5.3)
         }
         if(!road.foot && (e.len>5 || e.midSignals)){
@@ -560,7 +566,7 @@ export class City {
             if(sharp && e.len>n.radius+8.8)d-=s*4.4
             const setback=e.north===s?4.283:road.major?-.44:-.062
             let p=base(d,setback)
-            if(onCrossing?.(...p)){
+            if(onCrossing(...p)){
               d-=s*3.23
               if(d<0 || d>e.len)return
               p=base(d,setback)
@@ -608,6 +614,7 @@ export class City {
       const box=bounds(a.points), r=random(seedAt(box.cx,box.cz))
       const n=Math.min(900,Math.ceil((box.x1-box.x0)*(box.z1-box.z0)/119))
       for (let i=0;i<n;i++) {
+        if(++planted%768===0)yield
         const x=box.x0+(box.x1-box.x0)*r(),z=box.z0+(box.z1-box.z0)*r()
         if (this.land.type(x,z)!==SURFACE.park || this.net.surface(x,z,1.3) || special(x,z)) continue
         plant(x,z,r()<.25,5.5+r()*4.6)

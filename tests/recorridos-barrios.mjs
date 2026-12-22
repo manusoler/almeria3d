@@ -16,6 +16,7 @@ import { Simulation, at } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { SURFACE } from '../src/terrain.js'
 import { checkBirds } from './pajaros.mjs'
+import { checkVega } from './vega.mjs'
 
 const tick=(sim,s,keys={},hz=30)=>{
   for(let i=0;i<Math.round(s*hz);i++)sim.update(1/hz,keys)
@@ -24,6 +25,7 @@ const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
 
 export function checkDistricts(check,city,world,plan){
   checkBirds(check,city,plan)
+  checkVega(check,city,plan)
   check(plan+' · El filtro de barrios comparte llegadas, marcadores y GPS a pie y en coche',()=>{
     const sim=new Simulation(city)
     const list=orderedPlaces('districts',sim)
@@ -365,9 +367,10 @@ export function checkDistricts(check,city,world,plan){
   check(plan+' · Cada columpio mantiene las manos en las cadenas, los pies libres y el encuadre estable',()=>{
     const sim=new Simulation(city)
     const seats=city.swings.filter(o=>o.swingHeight)
-    assert.equal(seats.length,city.survey?10:6)
-    assert.equal(city.swingStops.size,city.survey?5:2)
+    assert.equal(seats.length,city.survey?12:8)
+    assert.equal(city.swingStops.size,city.survey?6:3)
     assert.ok(city.swingStops.has('La Loma'))
+    assert.ok(city.swingStops.has('Cortijo Grande'))
     for(const seat of seats){
       const {x,z,yaw,swing}=seat
       const name=district(x,z),arrival=city.swingStops.get(name)?.seat===seat

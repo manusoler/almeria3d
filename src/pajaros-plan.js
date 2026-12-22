@@ -1,4 +1,5 @@
-import { bounds, len2, offset } from './math.js'
+import { len2, offset } from './math.js'
+import { reserveCrossings } from './cruces.js'
 
 export const awnings=[
   [[-31.81,-6.06],[-18.21,-5.9],[-6.23,-6.28],[11.87,-7.69],[18.9,-7.5]],
@@ -8,21 +9,13 @@ export const awnings=[
 // Los pasos del Mediterráneo del plano local los pinta la propia vía.
 // En la rotonda del plano incluido ya está marcada la calzada este.
 function markCrossings(plan,net,local){
-  const crossings=plan.crossings=local?[
+  const crossings=local?[
     [1581.2,-953.59],[1614.39,-950.65],[1622.75,-945.95],[1692.36,-941.45]
   ]:[
     [1438.6,-983.04],[1448.19,-988.75],[1535.84,-995.32],[1547.02,-994.23],
     [1629.65,-984.05],[1639.11,-984.79],[1704.39,-977.06],[1767.33,-987.51]
   ]
-  net.assignCrossings(crossings)
-  // Reservar también las dos entradas de cada paso. En una esquina la
-  // señal puede venir de la calle perpendicular, incluso de otro tramo.
-  const {x0,z0,x1,z1}=bounds(crossings)
-  const pads=crossings.map(([x,z])=>net.nearest(x,z,{drive:true,radius:5})).filter(Boolean)
-  plan.onCrossing=(x,z)=>x>x0-10 && x<x1+10 && z>z0-10 && z<z1+10 && pads.some(p=>{
-    const {dx,dz,road}=p.e,u=x-p.x,v=z-p.z
-    return Math.abs(dx*u+dz*v)<2.06 && Math.abs(dz*u-dx*v)<road.width/2+2.42
-  })
+  reserveCrossings(plan,net,crossings)
 }
 
 // El centro del quiosco y el del recinto infantil definen los dos marcos.

@@ -67,6 +67,8 @@
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
     <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="6" rx="2.2" ry="3.3"/><ellipse cx="15" cy="6" rx="2.2" ry="3.3"/><ellipse cx="20" cy="10" rx="2.1" ry="3"/><path d="M12 11c-2 0-3.1 1-4.9 3.2C2 20.5 6 22.3 9.2 21c2-.8 3.6-.8 5.6 0C18 22.3 22 20.5 16.9 14.2 15.1 12 14 11 12 11"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 6M4 4v6h6"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M4 12l7-7m0 14-7-7"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -134,6 +136,20 @@
         <span id="runLine" aria-hidden="true"><i></i></span>
         <span><small id="runLabel"></small><small id="runAction"></small></span>
       </button>
+      <div id="dogPanel" role="group" aria-label="Circuito canino" hidden>
+        <div class="dogTools">
+          <button data-action="enter" class="glass" title="Salir del circuito (F)" aria-label="Salir del circuito"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button data-action="reset" class="glass" title="Repetir (R)" aria-label="Repetir"><span data-icon="restart"></span>Repetir<span class="keyCap">R</span><span class="padCap">X</span></button>
+          <button data-action="view" class="glass" title="Cambiar de cámara (V)" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+          <button data-action="parkWalk" class="glass" hidden><span data-icon="nav"></span><b></b><span class="keyCap">G</span><span class="padCap">↑</span></button>
+        </div>
+        <div class="dogScore glass">
+          <div><strong><span data-icon="paw"></span><span id="dogName"></span></strong><b id="dogTime"></b></div>
+          <div id="dogMarks" aria-hidden="true"></div>
+          <div><span id="dogNext"></span><span id="dogBest"></span></div>
+        </div>
+        <button id="dogCue" data-action="jump" data-press class="glass" aria-live="polite" aria-atomic="true"></button>
+      </div>
       <button id="onBoard" class="glass" hidden title="Ver el trayecto en el mapa" data-action="map">
         <b id="serviceBadge">L3</b>
         <span><small id="serviceName">Próxima parada</small><strong id="nextStop"></strong></span>

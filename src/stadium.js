@@ -205,7 +205,7 @@ function roof(m,i) {
     })
   }
 }
-export function stadium(world){
+export function* stadium(world){
   const city=world.city, y=city.land.pitchHeight
   const angle=city.stadiumAngle=city.survey?.055:0
   const {s,gaps}=layout(city), ring=new LandmarkMesh(),inside=new LandmarkMesh()
@@ -222,6 +222,7 @@ export function stadium(world){
       if(i%24===0)stadiumAccess(ring,i)
     }
   })
+  yield
   inside.at(pose(x,y,z,angle),()=>{
     pitch(inside,city,s,!!world.renderer.gl)
     if(city.survey && s===1)gameField(inside,city,world,x,y,z,angle)
@@ -230,6 +231,7 @@ export function stadium(world){
       if(gate(i)!==gate(i-1))tunnel(inside,i,true,rise)
     }
   })
+  yield
   fitMesh(ring,x,y,z,s)
   fitMesh(inside,x,y,z,s)
   world.attachLandmark(x,z,ring,139,1450,.73)

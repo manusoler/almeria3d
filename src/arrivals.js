@@ -243,6 +243,15 @@ function quickEntry(id,key){
   const item=variant?galleryEntry(new URLSearchParams({lugar:where,vista:variant})):places[where]
   return {...item,quickRide:!!ride,quickDrive:!!drive,taxiTo:goal,driver}
 }
+// Los barrios y los lugares 12 y 21 comparten el encuadre en el mapa
+// incluido. En el plano aproximado los dos parques cambian de posición.
+export function parkView(key,local){
+  const [,description,access,face,pitch]=angles[key]
+  if(local && key==='Cine')return {key,description,access:[1694,1112],face:[1691,1133],pitch}
+  if(local && key==='Orilla')return {key,description,access:[3054.58,1693],face:[3058,1640],pitch}
+  return {key,description,access,face,pitch}
+}
+
 export function otherViews(item,city,traffic){
   if(item?.district)return districtOptions(item,city)
   const id=item?.id

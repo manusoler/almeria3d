@@ -115,7 +115,9 @@ function gardens(world){
         const [u,v]=offset(a,s*6.79,-d,yaw)
         const theta=yaw+s*TAU*.25
         if(!city.site(u,v,9.21,3.41,theta,0))continue
-        if(city.streetProps.some(o=>o.type!=='wall' && nearest(o.x,o.z,offset([u,v],-4.6,0,theta),offset([u,v],4.6,0,theta)).d<1.6))continue
+        const left=offset([u,v],-4.6,0,theta),right=offset([u,v],4.6,0,theta)
+        const nearby=city.features.near(u,v,4.6+1.6)
+        if([...nearby].some(o=>o.type!=='wall' && nearest(o.x,o.z,left,right).d<1.6))continue
         m.at(pose(u,city.land.base(u,v),v,theta),()=>pergola(m))
         city.solid(...offset([u,v],0,1.03,theta),8.43,.8,theta,.96)
         for(const x of [-4.18,0,4.18])city.prop('wall',...offset([u,v],x,-1.28,theta),0,.286,3.18)

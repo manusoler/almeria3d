@@ -522,7 +522,10 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 }
 @media (max-height:550px){
  #onBoard {top:var(--edge);right:auto;left:43%;transform:translateX(-50%);max-width:36vw}
- #doorHint {bottom:38px;max-width:36vw;font-size:12px;padding:8px 11px}
+ #doorHint {bottom:calc(var(--bottom) + 56px);max-width:36vw;font-size:12px;padding:8px 11px}
+}
+@media (max-height:550px) and (pointer:coarse),(max-height:550px) and (max-width:750px){
+ #doorHint {bottom:38px}
 }
 @media (max-height:550px) and (max-width:580px){
  #onBoard {top:65px;right:var(--edge);left:auto;max-width:62vw;transform:none}
@@ -1040,4 +1043,72 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
   #melody:not(:empty) {grid-column:1;grid-row:3}
   #notes {gap:1px}
   .barControls>button {font-size:11px;padding:0 4px}
+}
+
+/* Circuitos caninos. La pista queda despejada entre el marcador y la orden. */
+body.canine #hud>:not(#dogPanel,#touch,.utilities,#byline),
+body.canine .utilities time,body.canine #available,body.canine #touch .actions {display:none!important}
+#dogPanel {--top:calc(var(--edge)*.83);--mark:var(--accent);position:absolute;inset:0;font-size:13px;line-height:1.26}
+#dogPanel.finished {--mark:#89edc4}
+#dogPanel .glass {border-radius:13px;font-weight:690}
+.dogTools {position:absolute;left:var(--edge);top:var(--top);display:flex;flex-wrap:wrap;gap:6px;max-width:calc(50vw - 176px)}
+.dogTools button {height:40px;padding:0 12px;font-size:13px}
+.dogTools button:hover {background:#182f39;color:var(--accent)}
+.dogTools button b {font-weight:inherit}
+.dogScore {position:absolute;top:var(--top);left:50%;transform:translateX(-50%);padding:11px 16px;
+  width:286px;font-variant-numeric:tabular-nums;display:grid;gap:7px;line-height:1.24}
+.dogScore>div,.dogScore strong {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dogScore strong {font-size:14px}
+.dogScore svg {display:block;width:19px;height:19px;color:var(--mark)}
+#dogTime {font-size:20px;letter-spacing:-.02em;color:var(--mark)}
+#dogMarks {gap:4px}
+#dogMarks i {flex:auto;height:5px;border-radius:4px;background:#ffffff45}
+#dogMarks .next {background:var(--accent)}
+#dogMarks .done {background:#89edc4}
+.dogScore>div:last-child {font-size:12px}
+#dogBest {color:#cedce1;font-weight:580}
+#dogCue {position:absolute;left:50%;bottom:calc(var(--bottom) + 10px);transform:translateX(-50%);padding:12px 21px;
+  background:var(--mark);color:#13202c;white-space:nowrap;font-size:16px;box-shadow:0 2px 6px #0005}
+#dogCue:disabled {background:#0b141edb;color:#fff;cursor:default;font-size:14px;opacity:1}
+#dogCue:enabled:active {background:white}
+@media (pointer:coarse){
+  #dogPanel .keyCap {display:none}
+}
+@media(max-width:980px){
+  .dogTools {display:grid;grid-template-columns:repeat(3,auto)}
+  .dogTools button {font-size:0;gap:0;justify-content:center;padding:0 10px}
+  .dogTools :is(.keyCap,.padCap) {margin-left:7px}
+  .dogTools [data-action=parkWalk] {grid-column:1/-1;font-size:12px;gap:6px}
+}
+@media(max-width:760px){
+  .dogTools {gap:4px;max-width:none}
+  .dogTools button {width:36px;height:36px;padding:0}
+  .dogTools :is(.keyCap,.padCap) {display:none}
+  .dogTools [data-action=parkWalk] {width:auto}
+  .dogScore {width:228px;padding:8px 11px;gap:5px}
+  .dogScore svg {width:16px;height:16px}
+  .dogScore strong {font-size:12px}
+  #dogTime {font-size:17px}
+  .dogScore>div:last-child {font-size:11px}
+  #dogCue,#dogCue:disabled {font-size:13px;padding:12px 14px}
+}
+@media(max-width:514px){
+  #dogPanel {--top:12px}
+  .dogTools {display:flex}
+  .dogTools [data-action=parkWalk] {padding:0 8px;gap:2px}
+  .dogScore {top:56px;width:min(84vw,272px);padding:10px 15px}
+  #dogCue {bottom:calc(var(--bottom) + 122px)}
+}
+@media(max-height:490px) and (min-width:515px){
+  #dogPanel {--top:8px}
+  .dogScore {width:221px;gap:4px;padding:6px 10px}
+  #dogTime {font-size:16px}
+  .dogScore strong {font-size:12px}
+  .dogTools :is(.keyCap,.padCap) {display:none}
+  #dogCue,#dogCue:disabled {font-size:12px;padding:9px 12px;bottom:var(--bottom)}
+}
+
+@media (pointer:coarse){
+  #dogPanel #dogCue:enabled {bottom:calc(var(--bottom) + 22px);left:auto;right:var(--edge);transform:none;
+    min-width:94px;min-height:66px;padding:8px 14px;border-radius:26px;font-size:15px;touch-action:none}
 }

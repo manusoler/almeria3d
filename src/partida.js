@@ -9,6 +9,35 @@ import { districtEntry } from './rincones.js'
 import { tours } from './tours.js'
 
 export const gameKey='almeria.partida.v1'
+
+// Cada pista tiene su propio tiempo. Al volver de otra pestaña se
+// conserva el menor, aunque la carrera empezase con una marca anterior.
+// En el HTML portátil la pestaña puede recuperar su copia al recargar.
+export const courseKey=name=>'almeria.agility.'+name
+export function syncBest(game,course,env=globalThis){
+  const {name}=course,key=courseKey(name)
+  let best=game.bests[name]
+  const stores=env.location?.protocol==='file:'?['localStorage','sessionStorage']:['localStorage']
+  const saved=[]
+  for(const id of stores){
+    try{
+      const store=env[id],value=Number(store.getItem(key))
+      if(Number.isFinite(value) && value>0 && (best==null || value<best))best=value
+      saved.push({store,value})
+    }catch{}
+  }
+  if(best==null)return
+  game.bests[name]=best
+  const race=game.agility
+  if(race?.course===course){
+    race.best=best
+    if(race.record && best<race.time)race.record=false
+  }
+  for(const {store,value} of saved)if(best!==value){
+    try{store.setItem(key,String(best))}catch{}
+  }
+}
+
 // Each cartography keeps its own game, so a visit to the approximate plan
 // leaves the one on the real map alone.
 export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')

@@ -9,6 +9,7 @@ const guitarKeys={ArrowLeft:'chordPrev',ArrowRight:'chordNext',ArrowUp:'strumUp'
 for(let i=1;i<=6;i++)guitarKeys['Digit'+i]=guitarKeys['Numpad'+i]='string'+i
 const guitarPad={enter:'pluck',jump:'enter',reset:'strum',view:'arpeggio',
   scooter:'cursorUp',horn:'cursorDown',service:'chordPrev',assist:'chordNext'}
+const dogKeys={ArrowLeft:'service',KeyA:'service',ArrowRight:'assist',KeyD:'assist',KeyG:'parkWalk'}
 const barKeys={ArrowLeft:'barLeft',ArrowRight:'barRight',Space:'strike',KeyR:'echo',Backspace:'freePlay',KeyG:'birdWalk'}
 for(let i=1;i<=8;i++)barKeys['Digit'+i]=barKeys['Numpad'+i]='bar'+i
 const barPad={enter:'strike',jump:'enter',reset:'echo',service:'barLeft',assist:'barRight',horn:'freePlay',scooter:'birdWalk'}
@@ -55,8 +56,8 @@ export class Input {
     this.gesture=null
     document.addEventListener('keydown',e=>{
       if(e.ctrlKey || e.metaKey || e.altKey)return
-      const music=playing?.()
-      const command=music && (music==='bars'?barKeys:guitarKeys)[e.code]
+      const mode=playing?.()
+      const command=mode && (mode==='agility'?dogKeys:mode==='bars'?barKeys:guitarKeys)[e.code]
       if(!command && !controls.has(e.code))return
       keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
@@ -65,9 +66,11 @@ export class Input {
       e.preventDefault()
       if (e.repeat) return
       if(e.isTrusted)unlock()
-      if(command){act(command);return}
-      this.keys.add(e.code)
-      if(actions[e.code])act(actions[e.code])
+      // En el zigzag sirven tanto una pulsación corta entre dos cuadros
+      // como mantener la dirección hasta la siguiente señal.
+      if(!command || mode==='agility')this.keys.add(e.code)
+      const action=command||actions[e.code]
+      if(action)act(action)
     })
     document.addEventListener('keyup',e=>this.keys.delete(e.code))
     document.addEventListener('pointerdown',e=>{
@@ -75,7 +78,20 @@ export class Input {
       document.body.classList.remove('padNav')
       keys()
     },{passive:true,capture:true})
-    for(const btn of document.querySelectorAll('[data-action]'))btn.onclick=()=>act(btn.dataset.action,true)
+    for(const btn of document.querySelectorAll('[data-action]')){
+      const use=()=>act(btn.dataset.action,true)
+      if(!btn.hasAttribute('data-press'))btn.onclick=use
+      else{
+        // La orden responde al segundo dedo mientras el primero sigue
+        // en la palanca. Con teclado y lector de pantalla se usa el clic.
+        btn.addEventListener('pointerdown',e=>{
+          if(btn.disabled || e.button!==0)return
+          e.preventDefault()
+          use()
+        })
+        btn.onclick=e=>{if(!e.detail)use()}
+      }
+    }
     for(const scene of document.querySelectorAll('#scene,#planB')){
       scene.addEventListener('pointerdown',e=>{
         if(!active())return
@@ -177,8 +193,9 @@ export class Input {
           continue
         }
         if(press(i) && !this.padState[i]){
-          const music=this.playing?.()
-          this.act(music && (music==='bars'?barPad:guitarPad)[name] || name)
+          const mode=this.playing?.()
+          if(mode==='agility')this.act(name==='scooter'?'parkWalk':name)
+          else this.act(mode && (mode==='bars'?barPad:guitarPad)[name] || name)
         }
         this.padState[i]=press(i)
       }

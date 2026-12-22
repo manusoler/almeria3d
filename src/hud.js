@@ -9,6 +9,7 @@ import { labelKeys } from './pad-menu.js'
 import { scopeReading } from './prismaticos.js'
 import { GuitarPanel } from './tocar.js'
 import { PercussionPanel } from './percusion.js'
+import { DogPanel } from './marcador-canino.js'
 
 export const byId=id=>document.getElementById(id)
 export function formatTime(t){
@@ -118,6 +119,7 @@ export class Hud {
     this.hidden=false
     this.instrument=new GuitarPanel(byId('instrument'),act)
     this.percussion=new PercussionPanel(byId('percussion'),act)
+    this.dogs=new DogPanel(byId('dogPanel'))
     addEventListener('resize',()=>this.fitStreet())
     byId('tips').addEventListener('click',e=>{
       const button=e.target.closest('button')
@@ -198,6 +200,7 @@ export class Hud {
     const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
     this.instrument.update(sim)
     this.percussion.update(sim)
+    this.dogs.update(sim.agility,this.pad,this.touch?.matches)
     document.body.classList.toggle('playing',!!(sim.music||sim.roomState?.playing))
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
@@ -220,7 +223,7 @@ export class Hud {
     const speed=Math.abs(sim.player.speed)
     this.elapsed=speed>.185?this.elapsed+dt:0
     this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
-    if (this.miniWait<=0 || force) {
+    if (!sim.agility && (this.miniWait<=0 || force)) {
       // Waiting at the kerb doesn't change the street plan. Check the
       // camera and navigation often so movement is reflected straight away.
       const yaw=sim.camera.yaw
@@ -306,7 +309,7 @@ export class Hud {
       }
       const doorway=sim.doorway,door=byId('doorHint')
       const ride=sim.canRide || !!sim.ride
-      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.agility
       byId('scooterTouch').hidden=!canUse
       const pickup=canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
       const free=canUse && !pickup && !ride && !doorway && !offer && !sim.nearCar && !sim.canBoard
@@ -315,7 +318,9 @@ export class Hud {
       const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':seat?.bars?'music':'bench'
       const bench=seatAction(seat,activity)
       const lever=sim.roomAction
-      const use=scope||bench||lever
+      const course=free && sim.nearbyCourse
+      const walk=free && !scope && !bench && sim.nearbyWalk
+      const use=course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
       const light=byId('riderLight')
       const lamp=scooter||(sim.drive?car:null)
       light.hidden=!lamp
@@ -358,7 +363,7 @@ export class Hud {
       else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
-      if(walking)htmlIcon(byId('enterTouch'),scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':activity?seatIcon:'walk')
       byId('enterTouch').setAttribute('aria-label',use||'Subir o bajar')
       const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
@@ -371,7 +376,7 @@ export class Hud {
       byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
       if(this.pad)this.labels()
       const nav=byId('navigation')
-      nav.hidden=!sim.goal || !!sim.room || !!sim.ride || !!passenger || looking
+      nav.hidden=!sim.goal || !!sim.agility || !!sim.room || !!sim.ride || !!passenger || looking
       if(!nav.hidden){
         const route=sim.route,turn=nextTurn(route)
         const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
@@ -381,7 +386,7 @@ export class Hud {
         write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
         write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')
         const stop=inBus && car.work.signal?'Semáforo · ':inBus && sim.goal.busStop && car.requested?'Parada solicitada · ':sim.tour?(sim.tour.index+1)+'/'+sim.stopCount+' · ':sim.drive && car.work?.kind==='taxi' && car.work.customer?'Taxi · ':''
-        write(nav.querySelector('small'),stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):sim.goal.name+(turn?' · '+asDistance(sim.remaining):'')))
+        write(nav.querySelector('small'),stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):(sim.goal.parkWalk?sim.goal.description:sim.goal.name)+(turn?' · '+asDistance(sim.remaining):'')))
       }
     }
   }

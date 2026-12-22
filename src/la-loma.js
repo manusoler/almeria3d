@@ -5,7 +5,7 @@ import { along, inside, intersection, offset, TAU } from './math.js'
 import { M, UP } from './mesh.js'
 import { districtView } from './parcelas.js'
 import { instrument } from './laminas.js'
-import { paving, ribbon, settleGarden, surface } from './suelo.js'
+import { paving, ribbon, settleGarden, surface, walkway } from './suelo.js'
 
 const sand=0xeed6aa,clay=0xbb7045,cream=0xffedc1,teal=0x237a79
 const mat=.126
@@ -35,13 +35,9 @@ function border(site,a,b,level,gaps){
 function walks(site,full,pad){
   const paths=[]
   const trail=(path,width,level=.071)=>{
-    const pts=ribbon(site,path,width,sand,M.sand,level-.211,false,.211)
+    const pts=walkway(site,path,width,sand,M.sand,level)
     const strips=[0,1].map(s=>pts.map(pair=>pair[s]))
     paths.push({strips,level,outline:[...strips[0],...strips[1].slice().reverse()]})
-    for(let i=1;i<pts.length;i++){
-      const [a,b]=pts[i-1],[c,d]=pts[i]
-      surface(site,[a,b,d,c],level)
-    }
   }
   const north=full?-11.33:-9.91,south=full?11.53:10.38
   const west=full?-20.31:-27.47

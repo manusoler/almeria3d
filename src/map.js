@@ -436,7 +436,7 @@ export class BigMap {
   update(atlas,sim) {this.atlas=atlas;this.sim=sim}
   get guided(){
     const {goal,route,taxiRank}=this.sim
-    return !taxiRank && goal===this.selected && (route?.cycleTrip || route?.birdWalk)
+    return !taxiRank && goal===this.selected && (route?.cycleTrip || route?.guidedWalk)
   }
   open(){
     const booking=!!this.sim.taxiRank

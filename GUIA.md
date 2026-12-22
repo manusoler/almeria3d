@@ -49,6 +49,38 @@ En el mapa incluido puedes probar estos recorridos desde la [galería de los bar
 - **Puerto de Almería.** Sube por la [escalera de la grúa amarilla](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Escalera), rodea la cabina de madera y prueba los [prismáticos de Ribera I](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Prismaticos). También puedes ir directamente a la [pasarela](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Mirador). En el muelle de Pechina sigue la [descarga del granelero](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Carga) o acércate a las [tolvas](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Tolva) y espera a que se abran las cucharas.
 - **Del puerto a la playa.** Observa los [pesqueros de Pescadería](https://almeria3d.es/?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](https://almeria3d.es/?real&offline&lugar=33&vista=Bahia). En [San Miguel](https://almeria3d.es/?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En el [Zapillo](https://almeria3d.es/?real&offline&lugar=4&vista=Carril), con el tráfico activado, verás pasar bicicletas y patinetes por el carril bici. En [Costacabana](https://almeria3d.es/?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
 
+### De Bizet a los jardines
+
+En **M → Lugares → Barrios**, elige **Cortijo Grande** y pulsa **Ir a pie**. Desde la [plaza de Bizet](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande) verás los dos toldos de colores. Entra por la puerta de los [juegos infantiles](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Juegos). Prueba los [columpios](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Columpio) y la [barra de dominadas](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Dominadas). En la barra, mantén **W** para hacer las repeticiones más deprisa. Pulsa **V** para ver el agarre y **F** para bajar.
+
+Para ir hasta **Vega de Acá**, pulsa **F** en el punto de llegada a la plaza, **A** en el mando o el botón de navegación en pantalla. El GPS cruza bajo los toldos y sigue la calle Miguel de Molina. Busca las flores sobre las flechas de los cruces. En el mapa incluido son 616 m hasta los [Jardines de la Legión Española](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1). En el plano aproximado son 758 m.
+
+Junto al monolito puedes marcar la vuelta con **F**. Si prefieres descansar, sigue el [paseo de Adolfo Marsillach](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Paseo) hasta los bancos de la [pérgola de las buganvillas](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Pergola).
+
+### Circuitos caninos
+
+Acércate a la huella de la [puerta de Bizet](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Canino) o del [recinto del Andarax](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Canino) y pulsa **F**, **A** en el mando o la huella de la pantalla. También puedes empezar desde el mapa con «Circuito con Canela» o «Circuito con Trufa».
+
+- **[Canela](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility)** corre 71 m por la arena y supera seis obstáculos. Da la orden de salto antes de cada valla o aro. Para el túnel y la pasarela basta con seguir avanzando.
+- **[Trufa](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility)** recorre 159 m sobre el césped. Entre los catorce obstáculos hay tres postes seguidos. Fíjate en las flechas del suelo y marca el lado por el que debe pasar cada vez.
+
+El cronómetro empieza al avanzar. Si falta una orden, el perro espera en la huella y el tiempo sigue corriendo. Da la orden que aparece en pantalla para continuar. Puedes jugar sin sonido. Al llegar a la meta se guarda el mejor tiempo de cada circuito en el navegador.
+
+| Acción en el circuito | Teclado | Mando | Pantalla táctil |
+| --- | --- | --- | --- |
+| Avanzar y correr | **W** o **↑**, añade **Mayús** para correr | Palanca izquierda hacia delante y **LB** para correr | Palanca hacia arriba, a fondo para correr |
+| Saltar | **Espacio** | **B** | Saltar |
+| Pasar por el lado indicado | **A** y **D** o **←** y **→** | Cruceta **←** y **→** | Izquierda o Derecha |
+| Cambiar entre seguimiento, lateral y vista alta | **V** | **Y** | Cámara |
+| Volver a la salida | **R** | **X** | Repetir |
+| Salir a pie | **F** | **A** | Salir |
+| Empezar un paseo con GPS | **G** | Cruceta **↑** | Al cine o Al lago |
+
+Las flechas con huellas señalan dos paseos de ida y vuelta. Pulsa **G** dentro del circuito para salir con el GPS y **F** al llegar al otro extremo para marcar el regreso.
+
+- Desde Bizet son 573 m hasta [Almería de cine en el Parque de las Familias](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Cine). En el plano aproximado son 529 m.
+- En el Andarax puedes entrar por el [arco sur](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Sur). Desde la pista de Trufa, el sendero de 1.110 m pasa junto al [templete de música](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Templete) y acaba en el [mirador de la orilla sur](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Orilla). Avanza hasta la barandilla para ver los patos. El plano aproximado tiene un recorrido de 403 m hasta el lago.
+
 ### El paseo de los pájaros
 
 En **San Luis**, cruza la [plaza de la Libertad](https://almeria3d.es/?real&offline&barrio=San%20Luis) desde los [bancos de la calle Mirlo](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Capotas). Sube al [quiosco de música](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Quiosco) por cualquiera de las dos escaleras. Acércate por el lado de los mangos y pulsa **F**, **A** en el mando o el botón de la nota musical. También puedes empezar con las baquetas en la mano desde el [metalófono](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono).
@@ -170,11 +202,11 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | Flechas | Avanzar y retroceder. A pie, las laterales giran la vista |
 | Mayús | Correr |
 | F o E | Entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
-| G | Sacar o guardar el patinete. Al tocar el metalófono o el xilófono, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros) |
+| G | Sacar o guardar el patinete. En los instrumentos de láminas, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros). En los [circuitos caninos](#circuitos-caninos), salir con el GPS hacia el cine o el lago |
 | I | Garaje y elección de coche |
 | O | Cámara aérea del lugar actual o de la selección del mapa |
-| Espacio | Saltar a pie, frenar o acelerar el tiempo como pasajero |
-| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación |
+| Espacio | Saltar a pie, dar la orden de salto en los circuitos caninos, frenar o acelerar el tiempo como pasajero |
+| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación. En los circuitos caninos, volver a la salida |
 | V o C | Cambiar entre tres cámaras, incluida la primera persona, o ajustar los aumentos de los prismáticos |
 | Arrastrar con el ratón o el dedo | Mirar alrededor |
 | Q | Mirar atrás |
