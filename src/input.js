@@ -9,6 +9,9 @@ const guitarKeys={ArrowLeft:'chordPrev',ArrowRight:'chordNext',ArrowUp:'strumUp'
 for(let i=1;i<=6;i++)guitarKeys['Digit'+i]=guitarKeys['Numpad'+i]='string'+i
 const guitarPad={enter:'pluck',jump:'enter',reset:'strum',view:'arpeggio',
   scooter:'cursorUp',horn:'cursorDown',service:'chordPrev',assist:'chordNext'}
+const barKeys={ArrowLeft:'barLeft',ArrowRight:'barRight',Space:'strike',KeyR:'echo',Backspace:'freePlay',KeyG:'birdWalk'}
+for(let i=1;i<=8;i++)barKeys['Digit'+i]=barKeys['Numpad'+i]='bar'+i
+const barPad={enter:'strike',jump:'enter',reset:'echo',service:'barLeft',assist:'barRight',horn:'freePlay',scooter:'birdWalk'}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
@@ -52,7 +55,8 @@ export class Input {
     this.gesture=null
     document.addEventListener('keydown',e=>{
       if(e.ctrlKey || e.metaKey || e.altKey)return
-      const command=playing?.() && guitarKeys[e.code]
+      const music=playing?.()
+      const command=music && (music==='bars'?barKeys:guitarKeys)[e.code]
       if(!command && !controls.has(e.code))return
       keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
@@ -172,7 +176,10 @@ export class Input {
           else if(this.padState[i]>0 && now-this.padState[i]>=heldPress){this.act(name);this.padState[i]=-1}
           continue
         }
-        if(press(i) && !this.padState[i])this.act(this.playing?.() && guitarPad[name] || name)
+        if(press(i) && !this.padState[i]){
+          const music=this.playing?.()
+          this.act(music && (music==='bars'?barPad:guitarPad)[name] || name)
+        }
         this.padState[i]=press(i)
       }
     }

@@ -12,6 +12,10 @@ import { santaIsabel } from './santa-isabel.js'
 import { molino } from './molino.js'
 import { sanIgnacio } from './san-ignacio.js'
 import { sanAntonio } from './san-antonio.js'
+import { libertySquare } from './plaza-libertad.js'
+import { greekPark } from './la-loma.js'
+import { connectParks } from './paseo-pajaros.js'
+import { birdSigns } from './senales-pajaros.js'
 import { araceli } from './araceli.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
 import { stopEntrances } from './arrivals.js'
@@ -106,13 +110,20 @@ export class World {
       yield* araceli(this)
     }
     yield
+    if(city.birdWalk?.square)yield* libertySquare(this,city.birdWalk.square)
+    yield
+    if(city.birdWalk?.garden)yield* greekPark(this,city.birdWalk.garden)
+    yield
+    connectParks(city)
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
     yield
     yield* addBays(city)
     yield
-    addCycleParking(city)
+    yield* addCycleParking(city)
+    yield
+    yield* birdSigns(this)
     swingStops(city)
     yield* seatNeighbours(city)
     yield* placeFlocks(city)
@@ -403,7 +414,7 @@ export class World {
     if(this.ducks)drawDucks(this.ducks,list,camera)
     if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)
     for(const part of this.movingParts)if(len2(part.x-eye[0],part.z-eye[2])<part.range){
-      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing??camera.exercise),cast:true})
+      for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing??camera.exercise??camera.music),cast:true})
     }
     if(this.city.flocks)drawBirds(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)

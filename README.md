@@ -22,6 +22,10 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![Escalinata de la Alcazaba entre las murallas](docs/capturas/galInicioAlcazaba.jpg)](https://almeria3d.es/?real&lugar=0) | [![Carril bici del paseo marítimo junto a la playa del Zapillo](docs/capturas/galInicioZapillo.jpg)](https://almeria3d.es/?real&lugar=4&vista=PatineteMar) |
 | **[Conduce el autobús de la L11](https://almeria3d.es/?real&lugar=30&vista=Conducir11)** | **[Visita la Feria de noche](https://almeria3d.es/?real&lugar=63&vista=Feria)** |
 | [![Autobús articulado de la línea 11 en la avenida del Mediterráneo](docs/capturas/galInicioBus.jpg)](https://almeria3d.es/?real&lugar=30&vista=Conducir11) | [![Luces de la portada de la Feria de Almería](docs/capturas/galInicioFeria.jpg)](https://almeria3d.es/?real&lugar=63&vista=Feria) |
+| **[Toca el metalófono en San Luis](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono)** | **[Busca el xilófono de La Loma](https://almeria3d.es/?real&offline&barrio=La%20Loma&vista=Xilofono)** |
+| [![Dos baquetas golpean las láminas de colores del quiosco de música](docs/capturas/galMetalofono.jpg)](https://almeria3d.es/?real&offline&barrio=San%20Luis&vista=Metalofono) | [![La protagonista toca el xilófono de madera en el parque de la calle Grecia](docs/capturas/galXilofono.jpg)](https://almeria3d.es/?real&offline&barrio=La%20Loma&vista=Xilofono) |
+
+En el [paseo de los pájaros](GUIA.md#el-paseo-de-los-pájaros), prueba **Jugar al eco** para repetir el canto del mirlo. Pulsa **Al xilófono** para seguir a pie las flechas que unen los dos instrumentos.
 
 > Si pasas por el [IES Bahía de Almería](https://almeria3d.es/?real&lugar=42), acércate al arco de entrada. Hay alguien esperándote para saludarte.
 

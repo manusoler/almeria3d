@@ -81,19 +81,24 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
     const handle=point(fore,[0,-.261,0])
     // El bote está medido desde el suelo. Deshacer el giro del pecho
     // evita que la inclinación o la flexión de rodillas desvíe las manos.
-    let dest=move.pos
+    let {pos:dest,up,across}=move
     if(goal || move.absolute){
-      const v=diff(dest,[chest[12],chest[13],chest[14]])
-      dest=[0,4,8].map(i=>chest[i]*v[0]+chest[i+1]*v[1]+chest[i+2]*v[2])
+      const local=v=>[0,4,8].map(i=>chest[i]*v[0]+chest[i+1]*v[1]+chest[i+2]*v[2])
+      dest=local(diff(dest,[chest[12],chest[13],chest[14]]))
+      const g=move.grip
+      if(g){
+        up=local([-g[4],-g[5],-g[6]])
+        across=local([g[0],g[1],g[2]])
+      }
     }
     const target=handle.map((v,i)=>mix(v,dest[i],t))
     const [elbow,hand]=joint(shoulder,target,move.pole,.29,.261)
     upper=bone(shoulder,elbow,[1,0,0])
     lower=bone(elbow,hand,[1,0,0])
     const aim=unit(diff(hand,elbow))
-    const dir=unit(aim.map((v,i)=>mix(v,move.up?.[i]??v,t)))
+    const dir=unit(aim.map((v,i)=>mix(v,up?.[i]??v,t)))
     const y=dir.map(v=>-v)
-    const across=move.across || (move.watch||p.style===11?[0,1,.21]:[1-.89*t,0,s*t])
+    across??=(move.watch||p.style===11?[0,1,.21]:[1-.89*t,0,s*t])
     const z=unit(cross(across,y)),x=cross(y,z)
     wrist=new Float32Array([...x,0,...y,0,...z,0,...hand,1])
     if(t>.423)shape=move.shape

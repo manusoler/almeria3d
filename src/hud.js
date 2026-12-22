@@ -8,6 +8,7 @@ import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
 import { scopeReading } from './prismaticos.js'
 import { GuitarPanel } from './tocar.js'
+import { PercussionPanel } from './percusion.js'
 
 export const byId=id=>document.getElementById(id)
 export function formatTime(t){
@@ -86,6 +87,7 @@ function seatAction(seat,activity){
     return activity.rising?'Parando…':'Parar'
   }
   if(seat.swing)return activity?'Bajarse':'Columpiarse'
+  if(seat.bars)return activity?'Dejar de tocar':'Tocar el '+seat.bars.name.toLowerCase()
   if(activity)return 'Levantarse'
   return seat.cafe?'Tomar un café':'Sentarse'
 }
@@ -94,6 +96,7 @@ function walkMode(sim,speed,looking){
   const seat=sim.walker.bench?.seat
   if(seat?.exercise)return seat.exercise.name
   if(seat?.cafe)return 'Tomando café'
+  if(seat?.bars)return seat.bars.name
   if(seat)return seat.swing?'Columpio':'Descansando'
   if(sim.ride)return 'Noria'
   if(looking)return 'Prismáticos'
@@ -114,6 +117,7 @@ export class Hud {
     this.timer=0
     this.hidden=false
     this.instrument=new GuitarPanel(byId('instrument'),act)
+    this.percussion=new PercussionPanel(byId('percussion'),act)
     addEventListener('resize',()=>this.fitStreet())
     byId('tips').addEventListener('click',e=>{
       const button=e.target.closest('button')
@@ -193,6 +197,8 @@ export class Hud {
     if(this.hidden&&!force) return
     const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
     this.instrument.update(sim)
+    this.percussion.update(sim)
+    document.body.classList.toggle('playing',!!(sim.music||sim.roomState?.playing))
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
     if(optic.hidden===looking)optic.hidden=!looking
@@ -306,7 +312,7 @@ export class Hud {
       const free=canUse && !pickup && !ride && !doorway && !offer && !sim.nearCar && !sim.canBoard
       const scope=looking?'Dejar prismáticos':free && sim.nearbyScope?'Usar prismáticos':''
       const seat=activity?.seat||(free && sim.nearbyBench?.seat)
-      const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':'bench'
+      const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':seat?.bars?'music':'bench'
       const bench=seatAction(seat,activity)
       const lever=sim.roomAction
       const use=scope||bench||lever

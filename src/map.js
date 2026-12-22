@@ -422,7 +422,7 @@ export class BigMap {
         return
       }
       if(this.choice)this.sim.startTour(this.choice.id,this.choice.index)
-      else if(this.selected && !(this.selected===this.sim.goal && this.sim.route?.cycleTrip))this.sim.target(this.selected)
+      else if(this.selected && !this.guided)this.sim.target(this.selected)
       handlers.close()
     }
     document.getElementById('stopRoute').onclick=()=>{this.sim.target(null);handlers.close()}
@@ -434,6 +434,10 @@ export class BigMap {
     document.getElementById('fitRoute').onclick=()=>this.overview()
   }
   update(atlas,sim) {this.atlas=atlas;this.sim=sim}
+  get guided(){
+    const {goal,route,taxiRank}=this.sim
+    return !taxiRank && goal===this.selected && (route?.cycleTrip || route?.birdWalk)
+  }
   open(){
     const booking=!!this.sim.taxiRank
     const trip=ridingLine(this.sim.passenger)
@@ -665,6 +669,10 @@ export class BigMap {
     this.options.hidden=!this.views.length
     document.getElementById('airMap').hidden=!!item?.reach || booking
     this.entry.replaceChildren(...this.views.map(({name},i)=>new Option(name,String(i))))
+    if(item?.corner){
+      const index=this.views.findIndex(v=>v.place.corner===item.corner)
+      if(index>=0)this.entry.selectedIndex=index
+    }
     this.entry.hidden=this.views.length<2
     if(this.views.length)this.alt.lastElementChild.textContent=this.entry.hidden?this.views[0].name:'Ir'
     this.preview=null
@@ -690,7 +698,7 @@ export class BigMap {
         this.redraw()
         return
       }
-      const guided=!booking && item===this.sim.goal && this.sim.route?.cycleTrip
+      const guided=this.guided
       const route=this.preview=guided?this.sim.route:this.sim.routeTo(item)
       if(booking)plan.disabled=!route
       if(guided)plan.lastChild.textContent='Continuar'

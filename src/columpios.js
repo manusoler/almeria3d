@@ -1,13 +1,13 @@
 import { forecourt } from './forecourt.js'
 import { hangSwings, smallSwing } from './balanceo.js'
 import { M, UP, tint } from './mesh.js'
-import { offset, pose, smooth, TAU } from './math.js'
+import { along, distance, offset, pose, smooth, TAU } from './math.js'
 
 const red=0xd4503c,blue=0x218395,gold=0xf5bd36,green=0x6da44d
 const cream=0xfff3d9,steel=0xc8d1d2
 const beam=2.476
 
-function swings({m,world,p,h,a,y,at,prop},u,v){
+export function swings({m,world,p,h,a,y,at,prop},u,v){
   at(u,v,0,()=>{
     for(const s of [-1,1]){
       const x=1.87*s
@@ -23,6 +23,28 @@ function swings({m,world,p,h,a,y,at,prop},u,v){
   })
   const [x,z]=p(u,v)
   hangSwings(world,smallSwing,x,y+h(u,v)+beam,z,a,[-.825,.825])
+}
+
+export function picketFence(site,play,turf,gate){
+  const {m,rect,at}=site,iron=0x254942,colors=[0x2878ae,0xe6b425,0xc74836,0x419264]
+  for(let i=0;i<play.length;i++){
+    const p=play[i],q=play[(i+1)%play.length]
+    const len=distance(p,q),a=Math.atan2(q[1]-p[1],q[0]-p[0])
+    const gap=gate(i,len)
+    const span=gap?(len-gap)/2:len
+    const parts=gap?[span/2,len-span/2]:[len/2]
+    for(const mid of parts){
+      const [x,z]=along(p,q,mid/len)
+      at(x,z,a,()=>{
+        for(const y of [.178,.714])m.box(0,turf+y,0,span,.058,.061,iron,M.metal)
+        const n=Math.ceil(span/.244)
+        for(let j=0;j<n;j++)
+          m.box(span*((j+.5)/n-.5),turf+.44,0,.137,.539,.04,colors[(i+j)%4],M.plaster)
+        for(const s of [-1,1])m.post(s*span*.5,turf-.036,0,.851,.051,iron,M.metal,7)
+      })
+      rect(x,z,span,.091,.942,a)
+    }
+  }
 }
 
 export function slide({m,at,rect},u,v,{turn=0,floor=0,slats=false}={}){

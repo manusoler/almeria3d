@@ -2,6 +2,8 @@ import { addressEntry } from './map-fronts.js'
 import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
 import { playGuitar } from './cuerdas.js'
+import { playBars } from './eco.js'
+import { followMusic } from './paseo-pajaros.js'
 import { fallbackMap, places } from './almeria.js'
 import { City } from './city.js'
 import { Simulation, asDistance, deckAt } from './simulation.js'
@@ -82,7 +84,7 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && sim?.roomState?.playing,
+  playing:()=>!panel && (sim?.music?'bars':sim?.roomState?.playing),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
@@ -410,7 +412,8 @@ function offerChoices(keep,direct=false){
 function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
-  if(!panel && playGuitar(sim,name)){hud.update(0);return}
+  if(!panel && (playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
+  if(!panel && name==='birdWalk' && followMusic(sim)){changed=true;hud.update(0,true);return}
   if(panel==='air'){
     const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
     if(button){byId('air'+button).click();return}

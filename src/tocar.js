@@ -11,9 +11,45 @@ export function pickString(x,y,w,h){
   return clamp(Math.floor(3+(y-h/2)*scale/space),0,5)
 }
 
+// El barrido puede saltar sobre varias notas entre dos eventos. Cada
+// dedo lleva su propio registro y toca las que atraviesa en orden.
+export function playSurface(surface,gestures,position,pick){
+  surface.onpointerdown=e=>{
+    if(e.button!==0)return
+    const i=position(e)
+    if(i==null)return
+    e.preventDefault()
+    surface.setPointerCapture(e.pointerId)
+    gestures.set(e.pointerId,i)
+    pick(i)
+  }
+  surface.onpointermove=e=>{
+    const from=gestures.get(e.pointerId)
+    if(from==null)return
+    const i=position(e)
+    if(i==null || i===from)return
+    for(let step=1;step<=Math.abs(i-from);step++)pick(from+step*Math.sign(i-from))
+    gestures.set(e.pointerId,i)
+  }
+  surface.onlostpointercapture=e=>gestures.delete(e.pointerId)
+}
+
+// Tras un barrido rápido algunos navegadores descartan el siguiente
+// clic sintético. Se confirma al soltar dentro del mismo botón.
+export function musicButtons(el){
+  el.addEventListener('touchend',e=>{
+    const button=e.target.closest('button[data-action]')
+    if(!button || !e.cancelable)return
+    e.preventDefault()
+    const {clientX,clientY}=e.changedTouches[0]
+    if(button.contains(document.elementFromPoint(clientX,clientY)))button.click()
+  },{passive:false})
+}
+
 export class GuitarPanel{
   constructor(el,act){
     this.el=el
+    musicButtons(el)
     this.title=el.querySelector('#chordName')
     const keys=el.querySelector('#strings'),area=el.querySelector('#pluckArea')
     const pick=i=>act('string'+(6-i))
@@ -24,8 +60,6 @@ export class GuitarPanel{
       keys.appendChild(b)
       return b
     })
-    // El barrido puede saltar sobre varias cuerdas entre dos eventos.
-    // Cada dedo lleva su propio registro y las toca en orden.
     const gestures=this.gestures=new Map()
     for(const surface of [keys,area]){
       const position=e=>{
@@ -33,29 +67,13 @@ export class GuitarPanel{
         if(surface===keys)return clamp(Math.floor(6*(e.clientX-left)/width),0,5)
         return pickString(e.clientX-left,e.clientY-top,width,height)
       }
-      surface.onpointerdown=e=>{
-        if(e.button!==0)return
-        e.preventDefault()
-        surface.setPointerCapture(e.pointerId)
-        const i=position(e)
-        gestures.set(e.pointerId,i)
-        pick(i)
-      }
-      surface.onpointermove=e=>{
-        const from=gestures.get(e.pointerId)
-        if(from==null)return
-        const i=position(e)
-        for(let step=1;step<=Math.abs(i-from);step++)pick(from+step*Math.sign(i-from))
-        gestures.set(e.pointerId,i)
-      }
-      surface.onlostpointercapture=e=>gestures.delete(e.pointerId)
+      playSurface(surface,gestures,position,pick)
     }
   }
   update(sim){
     const s=sim.roomState,playing=!!s?.playing
     if(this.el.hidden===playing){
       this.el.hidden=!playing
-      document.body.classList.toggle('playing',playing)
       if(!playing)this.gestures.clear()
     }
     if(!playing)return

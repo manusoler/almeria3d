@@ -21,23 +21,42 @@ import { simpleVehicle, vehiclePaints } from './props.js'
 import { signalPhase, signalColor } from './network.js'
 import { Surbus, busCall, busHit, followHitch, trailerPose } from './surbus.js'
 
-// A cycle crossing is a narrow, moving target. Braking only when the rider
-// is directly in front of the bonnet can pin both vehicles in the crossing.
-// Project both headings and leave the full lane free while the rider passes.
+// Frenar solo al tener al peatón o al patinete delante puede dejar el
+// morro sobre el paso. A pie se puede cruzar de lado o de espaldas, así
+// que se proyecta la velocidad de los pies, no la dirección de la mirada.
 export function crossingLimit(a,p,scooter){
+  const {vx=0,vz=0}=p
+  const speed=scooter?scooter.speed:len2(vx,vz)
+  if(speed<.215 || p.onDeck)return Infinity
   const u=Math.sin(a.yaw),v=-Math.cos(a.yaw)
   const x=p.x-a.x,z=p.z-a.z
-  const dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw)
+  const dx=scooter?Math.sin(p.yaw):vx/speed,dz=scooter?-Math.cos(p.yaw):vz/speed
   const cross=u*dz-v*dx
   const angle=Math.abs(cross)
-  if(angle<.37 || scooter.speed<.215)return Infinity
+  if(angle<.37)return Infinity
   const d=(x*dz-z*dx)/cross,along=(x*v-z*u)/cross
   const nose=a.bus?-design(a).start:2.369
   if(d<nose-.32 || along< -1.087 || along>17.31)return Infinity
-  const riderETA=Math.max(0,along-.69)/Math.max(scooter.speed,.438)
-  if(riderETA>2.161 || riderETA>(d-nose+3.066)/Math.max(2.84,a.speed)+.82)return Infinity
+  // En un paso marcado el peatón puede ir más despacio al llegar al
+  // bordillo y volver a correr al cruzar. Empezar a ceder en la acera.
+  const e=a.e
+  let limit=Infinity
+  if(!scooter && e?.crossings && Math.abs(e.dx*u+e.dz*v)>.8){
+    const px=p.x-e.a[0],pz=p.z-e.a[1]
+    if(Math.abs(e.dx*pz-e.dz*px)<e.road.width*.5+3.72){
+      const at=px*e.dx+pz*e.dz
+      for(const mark of e.crossings)if(Math.abs(at-mark)<2.33){
+        const room=(a.reverse?e.len-mark:mark)-a.dist-nose
+        // Con el peatón aún lejos, no detener sobre las franjas un
+        // coche que ya no llega a frenar antes de ellas (9 m/s²).
+        if(room>a.speed*a.speed/18+.31)limit=Math.sqrt(Math.max(0,room-2.28)*9.4)
+      }
+    }
+  }
+  const eta=Math.max(0,along-.69)/Math.max(speed,.438)
+  if(eta>2.161 || eta>(d-nose+3.066)/Math.max(2.84,a.speed)+.82)return limit
   const space=d-nose-1.968/angle
-  return Math.sqrt(Math.max(0,space)*11.83)
+  return Math.min(limit,Math.sqrt(Math.max(0,space)*11.83))
 }
 
 const motorway=e=>/^(?:motorway|trunk)(?:_link)?$/.test(e.road.hw)
@@ -356,7 +375,7 @@ export class Traffic {
       }else following(car,6.32,2.24)
       if(player!==car && !this.onboard){
         following(player,4.24,1.52)
-        if(scooter && near<29)target=Math.min(target,crossingLimit(a,player,scooter))
+        if(near<29)target=Math.min(target,crossingLimit(a,player,scooter))
       }
       for(const other of this.cars) if(other!==a) {
         following(other,5.45,1.93)

@@ -151,6 +151,37 @@ test('El fuelle queda protegido cuando dos articulados cruzan sus trayectorias',
   assert.ok(!crowded(traffic,behind,player))
 })
 
+test('El tráfico distingue un cruce a pie de alguien que anda por la acera',()=>{
+  const car={x:0,z:0,yaw:0,speed:9}
+  const p={x:-3,z:-8.32,yaw:0,vx:2.08,vz:0}
+  const limit=crossingLimit(car,p)
+  assert.ok(limit>0 && limit<car.speed)
+  assert.equal(crossingLimit(car,{...p,yaw:Math.PI}),limit)
+  assert.equal(crossingLimit(car,{...p,vx:-2}),Infinity)
+  assert.equal(crossingLimit(car,{...p,vx:0,vz:-2}),Infinity)
+  assert.equal(crossingLimit(car,{...p,vx:0}),Infinity)
+  assert.equal(crossingLimit(car,{...p,onDeck:true}),Infinity)
+  const bus={...car,bus:true,line:7}
+  assert.ok(crossingLimit(bus,p)<limit)
+  assert.equal(crossingLimit(bus,{...p,z:-7.5}),0)
+})
+
+test('Un paso marcado deja espacio al peatón que reduce la marcha en el bordillo',()=>{
+  const e={dx:0,dz:-1,a:[0,0],len:32,crossings:[16],road:{width:6.5}}
+  const p={x:-5,z:-16,vx:1.44,vz:0}
+  for(const reverse of [false,true]){
+    const car={x:0,z:reverse?-26:-6,yaw:reverse?Math.PI:0,speed:10.72,reverse,dist:6}
+    assert.equal(crossingLimit(car,p),Infinity)
+    const limit=crossingLimit({...car,e},p)
+    assert.ok(limit>0 && limit<car.speed)
+    const near={...car,e,dist:10,z:reverse?-22:-10}
+    assert.equal(crossingLimit(near,p),Infinity)
+    assert.ok(crossingLimit(near,{...p,x:-1.6})<near.speed)
+    assert.equal(crossingLimit({...car,e},{...p,x:-11}),Infinity)
+    assert.equal(crossingLimit({...car,e},{...p,vx:-2}),Infinity)
+  }
+})
+
 test('El tráfico anticipa el cruce del patinete y mide desde el frontal del autobús',()=>{
   const rider={x:2467.56,z:201.41,yaw:2.54}
   const car={x:2473.27,z:201.31,yaw:-8.44,speed:5.04}

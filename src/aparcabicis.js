@@ -80,12 +80,14 @@ function stand(city,x,z,capacity,anchors){
   }
 }
 
-export function addCycleParking(city){
+export function* addCycleParking(city){
   if(!city.map.racks?.length)return
   const anchors=places.map(p=>(city.entrances.get(p.id)||p).access||p.p)
+  let count=0
   for(const [x,z,n] of city.map.racks){
     if(city.survey && len2(x-1753,z+161)<31)continue
     stand(city,x,z,n,anchors)
+    if(++count%12===0)yield
   }
 }
 

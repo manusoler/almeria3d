@@ -114,6 +114,15 @@ export class Sound {
   }
   effect(name,value=0) {
     switch(name) {
+      case 'bar':{
+        if(!this.enabled || this.paused)break
+        const {hz,tone}=value,metal=tone==='metal'
+        this.hit(hz,metal?.171:.239,metal?2.36:.827)
+        this.hit(hz*(metal?2.756:3.98),metal?.044:.077,metal?1.011:.272)
+        this.hit(hz*(metal?5.408:9.19),.021,metal?.367:.112)
+        this.hit(hz*3,.036,.056,true)
+        break
+      }
       case 'pluck':
         if(this.enabled && !this.paused)this.guitar?.play(value)
         break

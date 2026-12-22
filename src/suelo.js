@@ -1,5 +1,5 @@
 import { M, UP } from './mesh.js'
-import { along, distance, len2, mix, offset } from './math.js'
+import { along, bounds, distance, inside, len2, mix, offset } from './math.js'
 import { pathLevel } from './cycleways.js'
 
 // Suelo pisable que comparten peatones, bancos y aves fuera de los interiores.
@@ -18,6 +18,24 @@ export function walkLevel(city,x,z){
   const h=pathLevel(city.net,x,z)
   if(h!=null)return city.land.base(x,z)+h
   return city.land.height(x,z)-.1
+}
+
+// Al terminar un jardín se conocen ya sus niveles. Solo se ajustan
+// los objetos propios, sin modificar fachadas ni aceras del entorno.
+export function settleGarden(city,first){
+  for(const o of city.streetProps.slice(first)){
+    if(o.type==='bench')city.solid(o.x,o.z,1.89,.553,o.yaw,.94)
+    if(['tree','palm','lamp'].includes(o.type))o.y=walkLevel(city,o.x,o.z)
+  }
+}
+
+// La superficie pisable sigue el mismo perfil que las baldosas o la tierra.
+export function surface({city,p,a,h,y},path,level){
+  const {cx,cz,x0,x1,z0,z1}=bounds(path)
+  city.addStep(...p(cx,cz),x1-x0,z1-z0,a,y,(u,v)=>{
+    const x=cx+u,z=cz+v
+    return inside(x,z,path)?h(x,z)+level:null
+  })
 }
 
 // Fill the actual outline of a paved or planted area, including islands.
@@ -94,4 +112,5 @@ export function ribbon(site,path,w,paint,mat=M.tile,level=-.035,closed=false,ris
       a=c;b=d
     }
   }
+  return pts
 }

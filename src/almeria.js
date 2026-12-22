@@ -94,7 +94,7 @@ export const districts = [
   ['Oliveros',437,412],['Puerto de Almería',-550,904],['Las Almadrabillas',380,936],
   ['San Miguel',851,1360],['La Cañada',5068,110],['Universidad',5310,1240],
   ['Costacabana',7050,1000],['Barranco Caballar',-2490,680],['El Puche',2960,-795],
-  ['Araceli',1013,-1578],['Altamira',601,42],['La Hoya',-489,-183],['La Loma',2206,-2184]
+  ['Araceli',1013,-1578],['Altamira',601,42],['La Hoya',-489,-183],['La Loma',1804,-948]
 ]
 export function district(x,z) {
   let nearest=Infinity, name='Almería'

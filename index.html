@@ -67,6 +67,7 @@
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
     <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M4 12l7-7m0 14-7-7"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></symbol>
@@ -95,6 +96,25 @@
           <div id="strings" class="glass" role="group" aria-label="Cuerdas de grave a aguda"></div>
           <button data-action="strum" class="glass" title="Rasguear (Espacio o ↓)"><span class="keyCap">Espacio</span><span class="padCap">X</span>Rasgueo</button>
           <button data-action="arpeggio" class="glass" title="Arpegio (R)"><span class="keyCap">R</span><span class="padCap">Y</span>Arpegio</button>
+        </div>
+      </div>
+      <div id="percussion" role="group" aria-label="Instrumento de láminas" hidden>
+        <div id="strikeArea" aria-hidden="true"></div>
+        <div class="musicTools">
+          <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+          <button data-action="birdWalk" class="glass" hidden><span data-icon="nav"></span><b></b><span class="keyCap">G</span><span class="padCap">↑</span></button>
+        </div>
+        <div class="glass birdSong">
+          <strong id="birdName"></strong>
+          <div id="echoPrompt" role="status"></div>
+          <div id="melody" aria-label="Notas del eco"></div>
+        </div>
+        <div class="barControls">
+          <div class="padHelp">← → Elegir nota · A Tocar</div>
+          <div class="glass" id="notes" role="group" aria-label="Notas de grave a aguda"></div>
+          <button data-action="echo" class="glass" title="Escuchar y repetir (R)"><span data-icon="music"></span><b>Jugar al eco</b><span class="keyCap">R</span><span class="padCap">X</span></button>
+          <button data-action="freePlay" class="glass" title="Tocar libremente (Retroceso)" hidden>Libre<span class="keyCap">⌫</span><span class="padCap">↓</span></button>
         </div>
       </div>
       <div id="optics" hidden>

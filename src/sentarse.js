@@ -4,6 +4,8 @@ import { cafeTable, seatHeight } from './mobiliario.js'
 import { swingPosture, swingStep } from './balanceo.js'
 import { exerciseActor, exercisePosture, exerciseStep } from './ejercicio.js'
 import { cafeActor, cafePosture, cafeStep } from './terraza.js'
+import { footing, musicActor, musicPosture, standGap } from './baquetas.js'
+import { musicStep, startMusic } from './eco.js'
 
 // El punto de pie permanece delante del banco, a salvo del respaldo y de
 // su volumen de colisión. Sirve también al GPS y a la partida guardada.
@@ -19,8 +21,9 @@ export function availableBench(sim){
      sim.neighbours.contact || p.onDeck || p.bench || p.airY!=null || p.speed>2.65)return
   let best=2.14,offer
   for(const seat of sim.city.obstacles.cell(p.x,p.z)){
-    const {x,z,y,yaw,exercise,cafe}=seat
-    if((seat.type!=='bench' && !seat.swingHeight && !exercise && !cafe) || !Number.isFinite(y) || seat.occupied && sim.traffic?.enabled)continue
+    const {x,z,y,yaw,exercise,cafe,bars}=seat
+    const front=exercise||bars
+    if((seat.type!=='bench' && !seat.swingHeight && !front && !cafe) || !Number.isFinite(y) || seat.occupied && sim.traffic?.enabled)continue
     const [u,v]=offset([0,0],p.x-x,p.z-z,-yaw)
     const d=Math.hypot(u,v)
     if(d>=best || Math.abs(p.y-y)>.282)continue
@@ -28,13 +31,13 @@ export function availableBench(sim){
     if(cafe){
       if(u*cafe.side<.46 || Math.abs(v)>.947)continue
     }else{
-      const width=exercise?.972:seat.swing?.width??1.286
-      if(Math.abs(u)>width || (exercise?v:-v)<.414)continue
+      const width=front?.972:seat.swing?.width??1.286
+      if(Math.abs(u)>width || (front?v:-v)<.414)continue
     }
-    const origin=[x,z],gap=Math.max(.854,seat.radius+.381)
-    const stand=cafe?.stand||offset(origin,0,exercise?gap:-gap,yaw)
-    const depth=exercise?0:cafe?cafeTable.sole:sole
-    const feet=[-1,1].map(s=>sim.groundY(...offset(origin,s*(exercise?.139:.126),depth,yaw))-y)
+    const origin=[x,z],gap=bars?standGap:Math.max(.854,seat.radius+.381)
+    const stand=cafe?.stand||offset(origin,0,front?gap:-gap,yaw)
+    const depth=bars?footing:exercise?0:cafe?cafeTable.sole:sole
+    const feet=[-1,1].map(s=>sim.groundY(...offset(origin,s*(bars?.119:exercise?.139:.126),depth,yaw))-y)
     if(feet.some(h=>Math.abs(h)>.084) || Math.abs(sim.groundY(...stand)-y)>.149 ||
        sim.city.net.surface(...stand,.336,true))continue
     // Comprobar el trayecto completo impide cruzar un alcorque o una valla.
@@ -111,9 +114,11 @@ export function benchStep(sim,dt,input){
     if(b.seat.exercise)b.exercise={time:0,turns:0,speed:1,angle:0,extent:sim.calm?.46:1,brake:0,reps:0}
     if(b.seat.swing)b.swing={time:0,brake:0,angle:0,push:0}
     if(b.seat.cafe)b.cafe={time:0,brake:0}
+    if(b.seat.bars)b.music=startMusic(b.seat.bars.tone)
   }
   if(b.exercise)dt=exerciseStep(b,dt,sim.calm,input.forward)
   if(b.swing)dt=swingStep(b,dt,sim.calm)
+  if(b.music && !b.rising)musicStep(b.music,dt,sim.event)
   if(b.cafe){
     dt=cafeStep(b,dt)
     if(dt)b.cafe=null
@@ -128,6 +133,7 @@ export function benchActor(p,follow=true){
   const b=p.bench
   if(!b?.t)return p
   if(b.seat.exercise)return exerciseActor(p)
+  if(b.seat.bars)return musicActor(p)
   if(b.seat.cafe)return cafeActor(p)
   const {seat,t,gap}=b
   const shift=[smooth(0,.275,t),smooth(.28,.564,t)]
@@ -144,6 +150,7 @@ export function benchActor(p,follow=true){
 
 export function sitPosture(body,p,time){
   if(p.bench.seat.exercise)return exercisePosture(body,p)
+  if(p.bench.seat.bars)return musicPosture(body,p)
   if(p.bench.seat.cafe)return cafePosture(body,p)
   const {feet,startFeet,gap,elapsed}=p.bench
   const {shift,bend,move,v,base}=p.settle

@@ -1,28 +1,18 @@
 import { circuit } from './biosaludable.js'
-import { slide } from './columpios.js'
+import { picketFence, slide } from './columpios.js'
 import { nozzle } from './familias.js'
 import { forecourt } from './forecourt.js'
 import { crown } from './landscape.js'
-import { along, bounds, distance, inside, offset, pose, TAU } from './math.js'
+import { inside, offset, pose, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { M, UP, tint } from './mesh.js'
 import { kiosk } from './quiosco.js'
-import { paving, ribbon, walkLevel } from './suelo.js'
+import { paving, ribbon, surface, walkLevel } from './suelo.js'
 
 const floor=.122,grass=floor+.134,turf=floor+.029
 const cream=0xfff3d9,sand=0xc6a281,blue=0x143772,iron=0x254942,red=0xb36742
 const tiles={family:'azulejo',paint:blue}
 const pools=[[-89.56,25.24,1.167],[-63.58,25.45,1.719],[-43.98,25.44,1.167]]
-
-// Los límites, los parterres y las suelas siguen la misma rasante, incluso
-// donde el paseo baja casi un metro junto a la calle América.
-function surface({city,p,a,h,y},path,level){
-  const {cx,cz,x0,x1,z0,z1}=bounds(path)
-  city.addStep(...p(cx,cz),x1-x0,z1-z0,a,y,(u,v)=>{
-    const x=cx+u,z=cz+v
-    return inside(x,z,path)?h(x,z)+level:null
-  })
-}
 
 function bed(site,left,right,z,depth){
   const r=depth/2,shape=[]
@@ -137,26 +127,7 @@ function pool({m,h,y,prop},x,z,r,index){
 }
 
 function nursery(site,play){
-  const {m,rect,at}=site,colors=[0x2878ae,0xe6b425,0xc74836,0x419264]
-  for(let i=0;i<play.length;i++){
-    const p=play[i],q=play[(i+1)%play.length]
-    const len=distance(p,q),a=Math.atan2(q[1]-p[1],q[0]-p[0])
-    // Dos puertas abiertas en los lados rectos de la zona central.
-    const gap=len>3 && len<5?2.425:0
-    const span=gap?(len-gap)/2:len
-    const parts=gap?[span/2,len-span/2]:[len/2]
-    for(const mid of parts){
-      const [x,z]=along(p,q,mid/len)
-      at(x,z,a,()=>{
-        for(const y of [.178,.714])m.box(0,turf+y,0,span,.058,.061,iron,M.metal)
-        const n=Math.ceil(span/.244)
-        for(let j=0;j<n;j++)
-          m.box(span*((j+.5)/n-.5),turf+.44,0,.137,.539,.04,colors[(i+j)%4],M.plaster)
-        for(const s of [-1,1])m.post(s*span*.5,turf-.036,0,.851,.051,iron,M.metal,7)
-      })
-      rect(x,z,span,.091,.942,a)
-    }
-  }
+  picketFence(site,play,turf,(i,len)=>len>3 && len<5?2.425:0)
   slide(site,-18.96,25.32,{turn:-Math.PI/2,floor:turf,slats:true})
 }
 

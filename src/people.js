@@ -8,6 +8,7 @@ import { posture } from './marcha.js'
 import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
 import { benchPosture, coffeeCup, drawBook } from './bancos.js'
+import { malletMesh } from './laminas.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
 import { buildLook, torso, thigh, shin as lowerLeg, sneaker, sleeve, forearm as lowerArm } from './ropa.js'
@@ -150,6 +151,11 @@ export class People {
     this.eye=camera.eye
     const ground=(x,z)=>sim.groundY(x,z)
     const activity=sim.walker.bench
+    if(!sim.room && sim.city.instruments)for(const {seat,sticks} of sim.city.instruments){
+      if(activity?.t && activity.seat===seat)continue
+      if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<43**2)
+        for(const model of sticks)items.push({mesh:this.mallet??=malletMesh(this.renderer),model,cast:true})
+    }
     // Las tazas de las mesas libres siguen en sus platos aunque se
     // desactiven los peatones. La del jugador pasa a la mano al sentarse.
     if(!sim.room && sim.city.cafeSeats)for(const seat of sim.city.cafeSeats){
@@ -172,7 +178,7 @@ export class People {
     else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
     else if((sim.transfer||sim.drive) && !camera.inside && !camera.hideActor)drawTransfer(items,sim,this.rigs[0],this.shadow)
     else if(!sim.drive){
-      const hands=camera.inside && !!(activity?.seat.exercise || activity?.seat.cafe)
+      const hands=camera.inside && !!(activity?.seat.exercise || activity?.seat.cafe || activity?.seat.bars)
       this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground,hands)
     }
   }
@@ -199,6 +205,7 @@ export class People {
     draw(rig.chest,torso)
     if(rest?.book)drawBook(this,draw,torso,rest)
     if(rest?.cup)arm(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
+    if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
