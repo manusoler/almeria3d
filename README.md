@@ -1,9 +1,21 @@
 <h1 align="center">Almería 3D · A tu aire</h1>
 
 <p align="center">
+  <em>Un juego de exploración en 3D por los barrios de Almería, sin prisas ni objetivos obligatorios.<br>Se juega en el navegador, sin instalar nada y también sin conexión.</em>
+</p>
+
+<p align="center">
   <strong><a href="https://almeria3d.es/">▶ Jugar en almeria3d.es</a></strong>
+  · <a href="#jugar-y-descargar">Descargar</a>
   · <a href="GUIA.md">Guía</a>
+  · <a href="#controles">Controles</a>
   · <a href="#jugar-en-local">Jugar en local</a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/licencia-Apache%202.0-blue" alt="Licencia Apache 2.0">
+  <img src="https://img.shields.io/badge/navegador-WebGL%202-informational" alt="Funciona en navegadores con WebGL 2">
+  <img src="https://img.shields.io/badge/idioma-espa%C3%B1ol-lightgrey" alt="En español">
 </p>
 
 <a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">
@@ -12,6 +24,61 @@
 <p align="center"><sub>Mirador del Cable Inglés · <a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">Empezar aquí</a></sub></p>
 
 Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en bici, en patinete, en coche, en taxi o en autobús y cruzar la bahía a vela. Tú eliges la ruta y la hora del día.
+
+## Contenido
+
+- [Qué vas a encontrar](#qué-vas-a-encontrar)
+- [Elige tu primera parada](#elige-tu-primera-parada)
+- [Jugar y descargar](#jugar-y-descargar)
+- [Cómo moverte](#cómo-moverte) y [controles](#controles)
+- [Requisitos](#requisitos)
+- [Para desarrolladores](#para-desarrolladores)
+- [Autoría y licencia](#autoría-y-licencia)
+
+## Qué vas a encontrar
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://almeria3d.es/?real&amp;lugar=30&amp;vista=Conducir11"><img src="docs/capturas/galCabina11.jpg" width="100%" alt="Vista en primera persona desde la cabina de un autobús de la línea 11, con el salpicadero y los retrovisores"></a>
+      <br><strong>Una ciudad con calles reales.</strong> El mapa incluido parte del callejero de OpenStreetMap, con relieve y ortofoto del IGN. Puedes <a href="GUIA.md#buscar-una-dirección">buscar una dirección</a> o un comercio y pedir una ruta GPS con voz. Lee qué es real y qué está interpretado en <a href="GUIA.md#precisión-y-calles-reales">Precisión y calles reales</a>.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://almeria3d.es/?lugar=75&amp;vista=Taxista"><img src="docs/capturas/galTaxista.jpg" width="100%" alt="Fila de taxis blancos frente a la antigua estación de ferrocarril"></a>
+      <br><strong>Muchas formas de moverte.</strong> A pie, en <a href="GUIA.md#en-bicicleta">bicicleta</a>, en patinete eléctrico, en coche, como pasajero o conductor de <a href="GUIA.md#transporte">autobús y taxi</a>, en monopatín y a vela en la <a href="GUIA.md#travesía-de-la-faluca">faluca</a>. Hay tráfico, peatones, semáforos y avisos de parada.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="GUIA.md#visitas-interiores"><img src="docs/capturas/galInterior3.jpg" width="100%" alt="El protagonista en la nave central de la Catedral, frente al altar"></a>
+      <br><strong>Edificios para visitar por dentro.</strong> La Catedral y su claustro, el Teatro Cervantes, el Auditorio, los museos de Almería y de la Guitarra, la antigua estación, un hipermercado o un centro comercial con cines. Consulta las <a href="GUIA.md#visitas-interiores">visitas interiores</a>.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://almeria3d.es/?real&amp;offline&amp;plan=noria"><img src="docs/capturas/galNoria.jpg" width="100%" alt="La noria iluminada de la Feria de noche"></a>
+      <br><strong>Planes por toda la ciudad.</strong> La pestaña <a href="GUIA.md#qué-hacer">Qué hacer</a> reúne las actividades del mapa. Sube a la noria, toca la guitarra, el piano o el xilófono, dirige un cuarteto, toma churros, colúmpiate o guía a un perro por un circuito de agility.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://almeria3d.es/?garaje"><img src="docs/capturas/galGaraje0.jpg" width="100%" alt="Un deportivo naranja sobre la plataforma giratoria del garaje"></a>
+      <br><strong>Garaje con doce coches.</strong> Elige modelo y color en el <a href="GUIA.md#garaje">garaje</a>. Cada uno tiene su distancia entre ejes, respuesta del motor y radio de giro. Al volante hay retrovisores, intermitentes, faros y cámara de marcha atrás.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://almeria3d.es/?real&amp;offline&amp;barrio=El%20Zapillo&amp;vista=TravesiaLuz"><img src="docs/capturas/galNocheFaluca.jpg" width="100%" alt="La faluca Almariya navega de noche con los faroles encendidos frente a la costa"></a>
+      <br><strong>De día y de noche.</strong> Cambia la hora o activa el ciclo de día y noche. La <a href="GUIA.md#cámara-aérea">cámara aérea</a> y la tecla <kbd>K</kbd> sirven para hacer fotos sin interfaz.
+    </td>
+  </tr>
+</table>
+
+Además:
+
+- **Teclado, ratón, mando y pantalla táctil.** Las mismas acciones con cualquiera de ellos, con vibración si el dispositivo la admite.
+- **Tu partida se queda contigo.** La posición, los ajustes, los lugares descubiertos y las calles recorridas se guardan en el navegador. No hay cuentas y el juego no necesita tu ubicación.
+- **Funciona sin conexión.** La versión portátil es un único archivo HTML con la ciudad, las texturas y el sonido.
+- **Se adapta al equipo.** Hay varios niveles de calidad gráfica y un modo de ahorro de fotogramas. Si el navegador no ofrece WebGL 2, se usa un renderizador por software más sencillo.
+- **Tu propio mapa.** Puedes [importar un extracto de OpenStreetMap](GUIA.md#precisión-y-calles-reales) y guardar una copia del juego con esos datos.
+
+Más capturas en los mosaicos de [vehículos](docs/movilidad.jpg), [transporte](docs/transporte.jpg), [conducción](docs/conductor.jpg), [garaje](docs/garaje.jpg) e [interiores](docs/interiores.jpg). Algunas fotos muestran versiones anteriores.
 
 ## Elige tu primera parada
 
@@ -47,6 +114,17 @@ En el [paseo de los pájaros](GUIA.md#el-paseo-de-los-pájaros), prueba **Jugar 
 
 > Si pasas por el [IES Bahía de Almería](https://almeria3d.es/?real&lugar=42), acércate al arco de entrada. Hay alguien esperándote para saludarte.
 
+## Jugar y descargar
+
+| Quiero... | Cómo |
+| --- | --- |
+| **Jugar ya** | Abre [almeria3d.es](https://almeria3d.es/) en el ordenador, el móvil o la tableta. No hay que instalar nada ni registrarse. |
+| **Tenerlo en el móvil como una app** | En iPhone, usa **Compartir → Añadir a pantalla de inicio** con la versión alojada y ábrela desde ese icono para jugar sin las barras del navegador. Esa copia guarda su propia partida. |
+| **Descargarlo y jugar sin conexión** | Consigue `Almeria.html` y ábrelo con doble clic. Mira en las [versiones publicadas](../../releases/latest) del repositorio o [genéralo tú](#jugar-en-local) con `npm run build`. |
+| **Ponerlo en mi web** | Es una página estática. Sigue la [instalación y actualización](SUBIR.md). |
+
+La primera vez empiezas a pie junto al coche, en el aparcamiento de Carrefour. Después el juego continúa donde lo dejaste. Para volver al principio abre [una partida desde el inicio](https://almeria3d.es/?inicio).
+
 ## Cómo moverte
 
 En tu primera partida apareces a pie junto al coche, en Carrefour. El juego elige al azar el aspecto de la protagonista y lo recuerda en ese navegador.
@@ -55,9 +133,57 @@ En tu primera partida apareces a pie junto al coche, en Carrefour. El juego elig
 - **Móvil** · Mueve la palanca izquierda, arrastra para mirar y toca el radar para abrir el mapa.
 - **Mando** · Mueve la palanca izquierda para caminar, la derecha para mirar y pulsa <kbd>A</kbd> para interactuar.
 
-Consulta [todos los controles](GUIA.md#controles), los [paseos por los barrios](GUIA.md#paseos-por-los-34-barrios) y las [salidas en transporte público](GUIA.md#transporte). La partida y los ajustes se guardan en el dispositivo.
+### Controles
 
-## Jugar en local
+Lo básico en cada dispositivo:
+
+| Acción | Teclado y ratón | Mando | Pantalla táctil |
+| --- | --- | --- | --- |
+| Moverte o conducir | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o flechas | Palanca izquierda. Gatillos para acelerar y frenar | Palanca izquierda y pedales |
+| Mirar alrededor | Arrastrar con el ratón | Palanca derecha | Arrastrar con el dedo |
+| Correr | <kbd>Mayús</kbd> | Botón frontal izquierdo | Palanca hasta el borde |
+| Interactuar, subir y bajar | <kbd>F</kbd> o <kbd>E</kbd> | <kbd>A</kbd> (botón inferior) | Botón de la acción |
+| Cambiar de cámara | <kbd>V</kbd> o <kbd>C</kbd> | <kbd>Y</kbd> (botón superior) | Botón de cámara |
+| Mapa | <kbd>M</kbd> | Botón central | Tocar el radar |
+| Pausa y ajustes | <kbd>Esc</kbd> o <kbd>P</kbd> | Botón central | Botón en pantalla |
+| Saltar | <kbd>Espacio</kbd> | Botón derecho | Botón en pantalla |
+| Sacar el patinete | <kbd>G</kbd> | Cruceta arriba | Botón del patinete |
+
+El resto de teclas:
+
+| Tecla | Acción |
+| --- | --- |
+| <kbd>Espacio</kbd> | Saltar a pie o en monopatín. Como pasajero, acelerar el tiempo |
+| <kbd>Q</kbd> | Mirar atrás |
+| <kbd>R</kbd> | Recuperar el coche, devolver la bici o salir de un atasco |
+| <kbd>I</kbd> | Garaje y elección de coche |
+| <kbd>O</kbd> | Cámara aérea |
+| <kbd>B</kbd> | Claxon, timbre o repetir un diálogo |
+| <kbd>U</kbd> | Dirección asistida en bici, patinete o autobús. Piloto automático de la faluca |
+| <kbd>L</kbd> | Faros del coche y luz de la bici o el patinete |
+| <kbd>Z</kbd> <kbd>X</kbd> <kbd>J</kbd> | Intermitentes y luces de emergencia |
+| <kbd>T</kbd> | Cambiar la hora |
+| <kbd>K</kbd> | Guardar una captura |
+| <kbd>H</kbd> | Ocultar o recuperar la interfaz |
+| <kbd>N</kbd> | Activar o silenciar el sonido |
+
+Varias teclas cambian de función según la actividad. La [tabla completa de controles](GUIA.md#controles) lo detalla, junto con el uso del mando en los menús. La barra de ayuda del juego muestra los botones del dispositivo que estés usando.
+
+Consulta también los [paseos por los barrios](GUIA.md#paseos-por-los-34-barrios) y las [salidas en transporte público](GUIA.md#transporte). La partida y los ajustes se guardan en el dispositivo.
+
+## Requisitos
+
+- **Para jugar**, un navegador actual en ordenador, móvil o tableta. Va mejor con la aceleración gráfica activada y WebGL 2. Sin WebGL 2 se usa el renderizador por software, con menos resolución e iluminación simplificada.
+- **Para la copia sin conexión**, el archivo `Almeria.html`, que ocupa unos 37 MiB. No necesita Node ni servidor.
+- **Para compilar o desarrollar**, Node.js 22.23 o posterior.
+
+Si algo no va fino, mira [Si tienes problemas](GUIA.md#si-tienes-problemas).
+
+## Para desarrolladores
+
+El juego está escrito en JavaScript con módulos ES y dibuja con WebGL 2. Las únicas dependencias son de desarrollo: esbuild para compilar y sharp para preparar las texturas de la versión web.
+
+### Jugar en local
 
 Necesitas **Node.js 22.23 o posterior**. Desde la carpeta del proyecto, instala las dependencias y arranca el servidor local.
 
@@ -68,13 +194,48 @@ npm start
 
 Abre [127.0.0.1:4173](http://127.0.0.1:4173/). Para jugar sin conexión, ejecuta `npm run build` y abre `Almeria.html` con doble clic. El archivo incluye la ciudad, las texturas y el sonido.
 
+Los lanzadores [Jugar.command](Jugar.command) para Linux y macOS y [Jugar.cmd](Jugar.cmd) para Windows intentan incorporar el mapa y abrir el navegador. Si no encuentran Node, abren `Almeria.html` directamente.
+
+### Comandos
+
 | Tarea | Comando |
 | --- | --- |
+| Servidor de desarrollo en el puerto 4173 | `npm start` |
 | Comprobar el juego | `npm test` |
+| Generar `Almeria.html` | `npm run build` |
 | Preparar la web estática en `dist/` | `npm run web` |
 | Generar también la versión portátil y el ZIP | `npm run servidor` |
+| Incorporar el mapa y abrir el navegador | `npm run jugar` |
+| Actualizar la cartografía empaquetada | `npm run mapa` |
+| Comprobar el paso de los autobuses | `npm run conduccion` |
+| Simular viajes en autobús y taxi | `npm run trayectos` |
 
-Para alojarlo en tu propio servidor, consulta la [instalación y actualización](SUBIR.md) y la [guía de Nginx, Cloudflare y GitHub](docs/publicacion.md).
+`Almeria.html`, `dist/`, el ZIP y `para-subir/` son resultados locales y quedan fuera de Git. Añade `?offline` a la dirección local para evitar descargas, `?local&offline` para el plano aproximado o `?real&offline` para la cartografía incluida. Las [opciones para desarrollo](GUIA.md#opciones-para-desarrollo) y las [comprobaciones de transporte](GUIA.md#comprobaciones-de-transporte) explican el resto de parámetros.
+
+### Pruebas
+
+`npm test` ejecuta la batería completa con el ejecutor de Node. Para iterar sobre una parte, indica los archivos.
+
+```bash
+node --test tests/animacion.test.mjs tests/render.test.mjs
+```
+
+### Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `index.html`, `src/main.js` | Arranque de la aplicación |
+| `src/` | Motor y contenido del juego |
+| `tests/` | Pruebas |
+| `tools/` | Servidor local, compilación, publicación y generadores |
+| `assets/` | Mapa comprimido y texturas |
+| `docs/` | Capturas, galería, atribuciones y ejemplos de configuración del servidor |
+
+Las convenciones del motor están en [AGENTS.md](AGENTS.md) y el estado del trabajo en [ESTADO.md](ESTADO.md).
+
+### Publicarlo en tu servidor
+
+Para alojarlo en tu propio servidor, consulta la [instalación y actualización](SUBIR.md) y la [guía de Nginx, Cloudflare y GitHub](docs/publicacion.md). El código vive en `master` y la rama `web` contiene la versión compilada lista para instalar.
 
 ## Autoría y licencia
 
