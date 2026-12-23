@@ -29,4 +29,8 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 
 `npm run build` genera `Almeria.html` para abrirlo directamente. `npm run servidor` genera también `dist/`, el ZIP y `para-subir/`. Estos resultados locales están en `.gitignore`.
 
-Revisa `git status` y `git diff --check` antes de guardar cambios. Respeta las modificaciones ajenas. El código vive en `master`. Cuando se pida publicar la versión jugable en Git, `npm run publicar` parte de un commit limpio en `master`, compila, prueba y envía el código y la rama estática `web` en un único push atómico. La instalación en el alojamiento es un paso independiente que se explica en [SUBIR.md](SUBIR.md).
+Revisa `git status` y `git diff --check` antes de guardar cambios. Respeta las modificaciones ajenas. El código vive en `master`.
+
+**Después de cada commit en `master`, ejecuta `npm run publicar` con el árbol de trabajo limpio.** El comando compila, ejecuta las pruebas y crea el commit de `web` antes de enviar ambas ramas a `origin` en un único push atómico. Si la compilación es idéntica, reutiliza el commit de `web` existente. Si falla la publicación, corrige el problema y vuelve a intentarlo. Nunca hagas push de `master` por separado.
+
+Comprueba que `origin/master` apunta al commit publicado y que `origin/web` coincide con `dist/`. Si existe una rama local `web`, actualízala solo por avance rápido. La instalación en el alojamiento es un paso independiente que se explica en [SUBIR.md](SUBIR.md).
