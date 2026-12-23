@@ -11,6 +11,7 @@ import { busContact,takeBus } from '../src/bus-control.js'
 import { busPath,nextDeparture } from '../src/bus-trip.js'
 import { isArticulated } from '../src/bus-types.js'
 import { towRear } from '../src/surbus.js'
+import { checkContacts } from './contactos.mjs'
 import { lineTrace } from '../src/platforms.js'
 
 const args=process.argv.slice(2)
@@ -22,6 +23,7 @@ function option(key,otherwise=null){
   return value
 }
 const hz=option('fps',20),quality=option('calidad',1),line=option('linea'),ref=option('parada')
+const contacts=args.includes('--contactos')
 const verbose=args.includes('--detalle'),interactive=args.includes('--trafico')
 if(!hz || hz>120 || quality>3)throw new Error('Indica de 1 a 120 fps y calidad de 0 a 3')
 const map=await readData(await readFile(new URL('../assets/almeria.json.gz',import.meta.url)))
@@ -69,6 +71,10 @@ function run(d){
     n++
     while(w.path?.departure===from){
       sim.update(1/hz,input)
+      if(contacts){
+        try{checkContacts(sim,c)}
+        catch(e){return error(from,e.message+' a '+w.s.toFixed(2)+' m del inicio del tramo')}
+      }
       if(w.waiting && !w.exchange && Math.abs(c.speed)<.05)sim.serviceAction()
       if(w.trip-mark>1.18){mark=w.trip;stopped=0}
       else stopped+=1/hz

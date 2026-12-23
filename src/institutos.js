@@ -363,7 +363,7 @@ function drawAdela(site){
 function azconaGrounds(site){
   const {m,tree,city,point:p}=site
   const visit=city.entrances.get(46)
-  Object.assign(visit,{p:p(-9,-7),access:p(0,59.15),face:p(0,44.5),pitch:-.111,
+  Object.assign(visit,{p:p(-9,-7),access:p(0,54.64),face:p(0,44.5),pitch:-.111,
     carAccess:p(9,52.83),roadside:[...p(0,41),-.138]})
   const cream=0xf0cd91
   m.floor(-9,-.05,-15,106,38,0xcabb9d,M.tile,[0,0,29,10])
@@ -397,7 +397,7 @@ function azconaGrounds(site){
 function padreGrounds(site){
   const {m,tree,city,point:p}=site
   const visit=city.entrances.get(47)
-  Object.assign(visit,{p:p(11,51),access:p(0,59.32),face:p(0,35),pitch:-.079,
+  Object.assign(visit,{p:p(11,51),access:p(0,52.44),face:p(0,35),pitch:-.079,
     carAccess:p(-4.3,53.01),roadside:[...p(0,42.59),-.103]})
   m.floor(12,-.07,0,102.2,88.82,0xdbceb9,M.tile,[0,0,33,26])
   classroomBlock(site,31.82,22.64,51.358,24.97,3,white,carmine,{main:true,brick:true})

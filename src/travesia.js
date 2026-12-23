@@ -71,7 +71,7 @@ export function landBoat(sim){
     sim.placeWalker(...access,heading(access,face))
     sim.resetCamera()
     sim.camera.pitch=pitch
-    sim.traffic?.reset(sim.player)
+    sim.traffic?.reset(sim.player,sim.car)
     sim.sports.update(sim)
     sim.streetTimer=0
     sim.announce('Desembarco · '+trip.to.name)

@@ -29,7 +29,7 @@ export function leaveTrack(sim){
 export function workout(sim,dt,input){
   const t=sim.training,p=sim.walker
   if(!t)return false
-  if(input.forward<-.17 || Math.abs(input.right)>.42 || sim.scooter || sim.drive || sim.goal){
+  if(input.forward<-.17 || Math.abs(input.right)>.42 || sim.rider || sim.drive || sim.goal){
     leaveTrack(sim)
     return false
   }

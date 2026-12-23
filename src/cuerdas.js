@@ -51,7 +51,7 @@ export const musicStand={
 
 export function playGuitar(sim,command){
   const s=sim.roomState
-  if(!s?.playing || s.piano)return false
+  if(!s?.playing || s.piano || s.conductor)return false
   const {notes}=chords[s.chord]
   if(command==='chordNext' || command==='chordPrev' || command==='silence'){
     const dir=command==='silence'?0:command==='chordNext'?1:-1

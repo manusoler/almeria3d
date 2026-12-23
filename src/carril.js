@@ -85,15 +85,15 @@ function cycleLine({e,reverse,t},route){
 }
 
 export function cycleAssist(sim,preferred=sim.route){
-  const s=sim.scooter
+  const s=sim.bike||sim.scooter
   if(s.lane){
     s.lane=null
-    sim.announce('Patinete · Dirección manual')
+    sim.announce((sim.bike?'Bicicleta':'Patinete')+' · Dirección manual')
     return false
   }
   const start=trackNear(sim)
   if(!start){
-    sim.announce('Alinea el patinete con el carril bici')
+    sim.announce(sim.bike?'Alinea la bici con el carril':'Alinea el patinete con el carril bici')
     return false
   }
   s.lane=cycleLine(start,preferred)
@@ -130,7 +130,7 @@ function trafficLimit(sim,lane,v){
 // Pure pursuit only supplies a steering demand and a speed ceiling. The
 // regular tyre, lean, brake, collision and throttle model remains in control.
 export function followCycleway(sim,input,wheelbase){
-  const {walker:p,scooter:s}=sim,lane=s.lane
+  const p=sim.walker,s=sim.bike||sim.scooter,lane=s.lane
   if(Math.abs(input.right)>.27 || input.forward<0 && s.speed<.085){
     cycleAssist(sim)
     return null

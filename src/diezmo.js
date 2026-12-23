@@ -103,7 +103,7 @@ function pergola(world,m){
     for(let j=0;j<4;j++)plant(city,1571.54+31*s,-307.4+j*6.353,'bench',1.72,s>0?-Math.PI/2:Math.PI/2)
   }
   for(const [x,z,r] of [[1512.57,-309.76,1.825],[1512.08,-290.82,1.762]])fountain(city,m,x,z,r,7)
-  const rack={part(x,z,w,d,h,draw,a){
+  const rack={city,part(x,z,w,d,h,draw,a){
     if(!city.site(x,z,w,d,a,0))return false
     city.solid(x,z,w,d,a,h)
     m.at(pose(x,city.land.base(x,z),z,a),draw)

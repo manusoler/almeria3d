@@ -137,7 +137,7 @@ export class Neighbours{
       return
     }
     let near=null
-    const idle=Math.abs(p.speed)<.35 && !sim.drive && !sim.scooter && !sim.transfer
+    const idle=Math.abs(p.speed)<.35 && !sim.drive && !sim.rider && !sim.transfer
     for(const a of this.cast){
       const dx=p.x-a.x,dz=p.z-a.z
       if(Math.abs(dx)>24 || Math.abs(dz)>24)continue
@@ -181,14 +181,14 @@ export class Neighbours{
     if(this.message && (sim.time>this.message.until || this.message.who!==near || near.distance>8.3))this.message=null
     const a=this.contact
     const t=this.message?sim.time-this.message.start:99
-    p.gesture=!sim.drive && !sim.scooter && !p.jump && a && a.distance>.95 && p.speed<2.66?smooth(.063,.418,t)*(1-smooth(.911,1.444,t)):0
+    p.gesture=!sim.drive && !sim.rider && !p.jump && a && a.distance>.95 && p.speed<2.66?smooth(.063,.418,t)*(1-smooth(.911,1.444,t)):0
     p.elapsed=t
     const looking=a && Math.abs(angle(sim.camera.yaw-heading([p.x,p.z],[a.x,a.z])))<.94
     const pause=a && !a.sport && idle && !sim.lookBack && !p.jump && looking && sim.view===0 && !this.override
     this.still=pause?this.still+dt:0
     const zoom=this.still>.248 && this.message?.who===a
     this.zoom=damp(this.zoom,zoom?1:0,zoom?4.7:8.4,dt)
-    if(!a || sim.drive || sim.scooter || sim.view!==0 || sim.lookBack)this.zoom=0
+    if(!a || sim.drive || sim.rider || sim.view!==0 || sim.lookBack)this.zoom=0
   }
   view(camera,aspect){
     const t=this.zoom,a=this.contact

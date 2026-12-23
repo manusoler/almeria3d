@@ -47,7 +47,7 @@ export function telescope(city,m,x,y,z,yaw,pitch=.025){
 
 export function nearbyScope(sim){
   const p=sim.walker
-  if(!sim.city.scopes || sim.camera.scope || sim.drive || sim.scooter || sim.ride || sim.room || sim.passenger ||
+  if(!sim.city.scopes || sim.camera.scope || sim.drive || sim.rider || sim.ride || sim.room || sim.passenger ||
     sim.training || sim.transfer || p.bench || p.onDeck || p.airY!=null || sim.neighbours.contact)return
   return sim.city.scopes.find(({x,z,yaw,y})=>{
     if((p.x-x)**2+(p.z-z)**2>2.42**2 || Math.abs(p.y-y)>.39)return false

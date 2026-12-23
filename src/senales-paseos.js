@@ -35,7 +35,32 @@ function marker(world,[x,z],back,next,{from,to,icon}){
     for(const h of [.319,2.067,3.029])m.post(0,h,0,.061,.092,gold,M.metal,9)
     arrow(m,from,back,2.331,0x066264)
     arrow(m,to,next,2.802,0x993819)
-    if(icon==='flower'){
+    if(icon==='agua'){
+      m.at(pose(0,3.122,0,next-Math.PI/2),()=>{
+        m.post(0,0,0,.097,.077,0x3784a2,M.porcelain,10,.281)
+        for(const s of [-1,0,1]){
+          const end=[s*.17,s?.329:.431,0]
+          m.tube([0,.058,0],end,.028,.022,cream,M.porcelain,6)
+          m.ellipsoid(...end,.049,.059,.046,0x60ceeb,M.porcelain,6,4)
+        }
+      })
+    }else if(icon==='skate'){
+      m.at(pose(0,3.263,0,next-Math.PI/2,0,.242),()=>{
+        m.box(0,0,0,.49,.063,.17,gold,M.iroko)
+        for(const s of [-1,1]){
+          m.tube([s*.236,0,0],[s*.337,.053,0],.04,.034,gold,M.iroko,7)
+          m.tube([s*.158,-.079,-.096],[s*.158,-.079,.096],.057,.057,cream,M.rubber,9)
+        }
+      })
+    }else if(icon==='music'){
+      m.at(pose(0,3.235,0,next-Math.PI/2),()=>{
+        for(const s of [-1,1]){
+          m.ellipsoid(s*.138,-.036+s*.038,0,.107,.079,.054,cream,M.porcelain,9,6)
+          m.box(s*.138+.081,.112+s*.038,0,.046,.314,.048,gold,M.metal)
+        }
+        m.tube([-.064,.235,0],[.231,.311,0],.047,.048,gold,M.metal,6)
+      })
+    }else if(icon==='flower'){
       m.at(pose(0,3.257,0,next),()=>{
         for(let i=0;i<8;i++){
           const a=i*Math.PI/4
@@ -67,11 +92,12 @@ function marker(world,[x,z],back,next,{from,to,icon}){
 function* signRoute(world,plan,labels){
   if(!plan?.points)return
   const {city}=world,{points,onCrossing}=plan,signs=plan.signs=[]
-  const paths=labels.icon==='sail'?[city.litoral.walk,city.litoral.coast,city.litoral.patio,city.litoral.doors]:
-    [plan,city.vega?.walk,...(city.courses||[]).map(c=>c.walk)]
+  const paths=labels.group|| (labels.icon==='sail'?[city.litoral.walk,city.litoral.coast,city.litoral.patio,city.litoral.doors]:
+    [plan,city.vega?.walk,...(city.courses||[]).map(c=>c.walk)])
   const bird=labels.icon==='bird'
   function place(p,back,next,spacing){
     if(signs.some(s=>distance([s.x,s.z],p)<spacing))return
+    if(labels.group?.some(w=>w!==plan && w.signs?.some(s=>distance([s.x,s.z],p)<10.5)))return
     const a=next+angle(back-next)/2
     for(const side of [-2.26,2.26,-3.39,3.39]){
       const x=p[0]+side*Math.sin(a),z=p[1]-side*Math.cos(a)
@@ -100,6 +126,11 @@ function* signRoute(world,plan,labels){
 }
 
 export function* walkingSigns(world){
+  const group=Object.values(world.city.nueva?.walks||{})
+  for(const plan of group){
+    const {from,to,icon}=plan
+    yield* signRoute(world,plan,{from,to,icon,group})
+  }
   yield* signRoute(world,world.city.birdWalk,{from:'San Luis',to:'La Loma',icon:'bird'})
   for(const course of world.city.courses||[]){
     yield* signRoute(world,course.walk,{from:course.dog,to:course.long?'Lago':'Cine',icon:'paw'})

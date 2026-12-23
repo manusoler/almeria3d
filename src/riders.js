@@ -1,6 +1,7 @@
 import { clearCoach } from './bus-traffic.js'
+import { canSpawn, entersPlayer } from './contactos.js'
 import { busHit } from './surbus.js'
-import { clearCrossing,holdCrossing } from './crossing.js'
+import { clearCrossing,clearReverse,holdCrossing } from './crossing.js'
 import { angle,clamp,damp,len2,mix,offset,random,smooth,turn } from './math.js'
 import { pathLevel } from './cycleways.js'
 import { newScooter,scooterRadius,wheelbase } from './scooter.js'
@@ -64,7 +65,7 @@ export class Riders{
     this.rng=random(12)
     this.serial=0
   }
-  populate(edges,player,first,q){
+  populate(edges,player,first,q,car){
     const paths=edges.filter(e=>bike(e) && e.len>3.6)
     if(!paths.length)return
     const rng=this.rng
@@ -81,7 +82,9 @@ export class Riders{
       const speed=3.92+rng()*1.64
       const a={...newScooter(),x,z,yaw,
         speed,base:speed,crouch:1,dist:d,e,reverse,next,stuck:0,style:1+Math.floor(rng()*7)}
-      if(this.serial++%2===0)a.cycle=ciclo(angle(d))
+      if(this.serial%2===0)a.cycle=ciclo(angle(d))
+      if(!canSpawn(this.traffic,a,'rider',player,car))continue
+      this.serial++
       fit(this.city,a)
       this.list.push(a)
     }
@@ -94,7 +97,7 @@ export class Riders{
     for(const extra of [.436,1.346,2.74,3.38])for(const s of [side,-side]){
       const [x,z]=offset([a.x,a.z],s*(a.e.road.width*.5+extra)-laneOffset(a.e),-.284,a.yaw)
       if((extra>1.5 && a.next) || this.city.collision(x,z,.51) || this.city.net.surface(x,z,.12,true) ||
-        len2(player.x-x,player.z-z)<.88 || len2(car.x-x,car.z-z)<2.78 ||
+        !player.onDeck && len2(player.x-x,player.z-z)<.88 || len2(car.x-x,car.z-z)<2.78 ||
         traffic.hitCar(x,z,1.37) || this.list.some(b=>b!==a && len2(x-(b.rest?.x??b.x),z-(b.rest?.z??b.z))<1.38) ||
         traffic.peds.some(b=>len2(x-b.x,z-b.z)<.83))continue
       if([.25,.5,.75].some(t=>this.city.collision(mix(a.x,x,t),mix(a.z,z,t),.32)))continue
@@ -132,45 +135,48 @@ export class Riders{
       a.evadeX=rx*dir;a.evadeZ=rz*dir;a.evade=time;a.rang=time
     }
   }
-  rest(a,dt,player){
+  rest(a,dt,player,car,rider){
     const {x,z,heading}=a.rest,dx=x-a.x,dz=z-a.z
     const dist=len2(dx,dz),step=Math.min(dist,dt*1.29)
     const t=step/(dist||1)
     const u=a.x+dx*t,v=a.z+dz*t
-    if(len2(u-player.x,v-player.z)<Math.min(.791,len2(a.x-player.x,a.z-player.z)) || this.traffic.hitCar(u,v,1.11) || this.city.collision(u,v,.253)){
+    const yaw=turn(a.yaw,heading,6.6,dt)
+    if(entersPlayer(this.traffic,a,{x:u,z:v,yaw},'rider',player,car,rider) ||
+      this.traffic.hitCar(u,v,1.11) || this.city.collision(u,v,.253)){
       a.rest=null
       return false
     }
-    a.x=u;a.z=v;a.yaw=turn(a.yaw,heading,6.6,dt)
+    a.x=u;a.z=v;a.yaw=yaw
     a.speed=0;a.steer=damp(a.steer,0,9,dt);a.lean=damp(a.lean,0,11.54,dt)
     a.crouch=damp(a.crouch,0,7.44,dt)
     a.stuck+=dt;a.brake=dist>.02
     roll(this.city,a,step,dt)
     return true
   }
-  turnClear(a,p,player,car){
-    if(len2(p.x-player.x,p.z-player.z)<1.17 || len2(p.x-car.x,p.z-car.z)<2.78 ||
+  turnClear(a,p,player,car,rider){
+    if(!player.onDeck && len2(p.x-player.x,p.z-player.z)<1.17 || len2(p.x-car.x,p.z-car.z)<2.78 ||
       this.traffic.hitCar(p.x,p.z,1.16) || this.city.collision(p.x,p.z,.305) ||
       this.traffic.peds.some(b=>len2(p.x-b.x,p.z-b.z)<.87) ||
-      this.list.some(b=>b!==a && len2(p.x-b.x,p.z-b.z)<1.73))return false
+      this.list.some(b=>b!==a && len2(p.x-b.x,p.z-b.z)<1.73) ||
+      entersPlayer(this.traffic,a,p,'rider',player,car,rider))return false
     for(const z of a.cycle?[delantera,trasera]:[-wheelbase*.5,wheelbase*.5]){
       const [x,v]=offset([p.x,p.z],0,z,p.yaw)
       if(this.city.collision(x,v,.168) || this.traffic.hitCar(x,v,1.01))return false
     }
     return true
   }
-  turnBack(a,dt,player,car){
+  turnBack(a,dt,player,car,rider){
     if(!a.turning){
       const radius=laneOffset(a.e),rear=a.cycle?trasera:wheelbase*.5
       const center=offset([a.x,a.z],-radius,rear,a.yaw)
       const move={radius,rear,center,yaw:a.yaw,t:0,theta:0}
-      for(let i=1;i<=12;i++)if(!this.turnClear(a,arc(move,Math.PI*i/12),player,car))return false
+      for(let i=1;i<=12;i++)if(!this.turnClear(a,arc(move,Math.PI*i/12),player,car,rider))return false
       a.turning=move
       a.stuck=0
     }
     const move=a.turning,t=Math.min(1,move.t+dt/3.15)
     const theta=Math.PI*smooth(0,1,t),p=arc(move,theta)
-    if(!this.turnClear(a,p,player,car)){
+    if(!this.turnClear(a,p,player,car,rider)){
       a.speed=0;a.brake=true;a.stuck+=dt
       roll(this.city,a,0,dt)
       return true
@@ -195,8 +201,30 @@ export class Riders{
     this.list=this.list.filter(a=>{
       const near=len2(a.x-player.x,a.z-player.z)
       if(near>143 || a.stuck>4.5 && near>32)return false
-      const startX=a.x,startZ=a.z,crossing=a.crossing
-      if(clearCoach(this.traffic,car,a,dt,true) || clearCrossing(this.traffic,a,dt,true)){
+      const aside=clearReverse(this.traffic,a,'rider',dt,player,car,scooter)
+      if(aside){
+        // Apartar la bici a pie. Sólo gira la rueda por el avance en
+        // su propio eje, también si se está cruzando en diagonal.
+        const d=(aside.x-a.x)*Math.sin(a.yaw)-(aside.z-a.z)*Math.cos(a.yaw)
+        a.x=aside.x;a.z=aside.z
+        a.speed=0;a.brake=true;a.turning=a.rest=null
+        a.steer=damp(a.steer,0,9,dt);a.lean=damp(a.lean,0,11.54,dt)
+        roll(this.city,a,d,dt)
+        return true
+      }
+      const startX=a.x,startZ=a.z,startYaw=a.yaw,crossing=a.crossing
+      if(clearCoach(this.traffic,car,a,dt,true) || clearCrossing(this.traffic,a,dt,true,player,car,scooter)){
+        const last={x:startX,z:startZ,yaw:startYaw,cycle:a.cycle}
+        // Si al apartarse del autobús el giro barre la carrocería, mover
+        // lateralmente ambas ruedas antes de enderezar el manillar.
+        if(entersPlayer(this.traffic,last,a,'rider',player,car,scooter)){
+          a.yaw=startYaw
+          if(entersPlayer(this.traffic,last,a,'rider',player,car,scooter)){
+            Object.assign(a,last,{speed:0,brake:true})
+            roll(this.city,a,0,dt)
+            return true
+          }
+        }
         a.turning=null
         const dx=a.x-startX,dz=a.z-startZ
         const sign=dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw)<0?-1:1
@@ -215,7 +243,7 @@ export class Riders{
         roll(this.city,a,0,dt)
         return true
       }
-      if(a.turning)return this.turnBack(a,dt,player,car)
+      if(a.turning)return this.turnBack(a,dt,player,car,scooter)
       if(!a.next && a.e.road.oneway && a.stuck>.342 && a.e.len-a.dist<4.64)this.pullOver(a,player,car)
       // A slow group at walking pace can occupy a shared lane for
       // hundreds of metres. Let the following rider pass at a free verge.
@@ -227,7 +255,7 @@ export class Riders{
         const left=(a.x-player.x)*Math.cos(a.yaw)+(a.z-player.z)*Math.sin(a.yaw)
         this.pullOver(a,player,car,left<-.069?-1:1)
       }
-      if(a.rest && this.rest(a,dt,player))return true
+      if(a.rest && this.rest(a,dt,player,car,scooter))return true
       let target=a.base
       const ahead=a.e.len-a.dist,nx=Math.sin(a.yaw),nz=-Math.cos(a.yaw)
       if(!a.next && ahead<6)target=Math.min(target,Math.max(0,ahead-.75))
@@ -238,7 +266,7 @@ export class Riders{
         const f=u*nx+v*nz
         if(f>-.12 && f<len+5 && Math.abs(u*nz-v*nx)<half)target=Math.min(target,Math.max(0,(f-len)*1.46))
       }
-      avoid(player,.841,1.61)
+      if(!player.onDeck)avoid(player,.841,1.61)
       avoid(car,1.67,3.126)
       for(const b of this.list)avoid(b,.777,2.4)
       for(const b of this.traffic.peds)avoid(b,.728,1.1)
@@ -255,7 +283,7 @@ export class Riders{
       a.accel=damp(a.accel,dv/Math.max(.001,dt),8.2,dt)
       a.crouch=damp(a.crouch,smooth(.002,4.2,a.speed),7.92,dt)
       a.stuck=a.speed<.096?a.stuck+dt:0
-      if(a.stuck>2.91 && !a.e.road.oneway && this.turnBack(a,dt,player,car))return true
+      if(a.stuck>2.91 && !a.e.road.oneway && this.turnBack(a,dt,player,car,scooter))return true
       let e=a.e,d=a.dist+a.speed*dt,rev=a.reverse,next=a.next
       for(let i=0;i<7 && next && d>=e.len;i++){
         d-=e.len
@@ -270,16 +298,15 @@ export class Riders{
         x=mix(a.x,x,maxStep/reach)
         z=mix(a.z,z,maxStep/reach)
       }
-      // In a queue allow room for both axles even if a rider is coming
-      // out of a bend and the forward look-ahead missed the rear wheel.
-      if(scooter && near<1.53 && len2(x-player.x,z-player.z)<Math.min(a.cycle?1.47:1.039,near)){
+      const heading=turn(a.yaw,yaw,9.96,dt)
+      if(entersPlayer(this.traffic,a,{x,z,yaw:heading},'rider',player,car,scooter)){
         a.brake=true
         a.speed=0
         roll(this.city,a,0,dt)
         return true
       }
       const delta=angle(yaw-a.yaw)
-      a.yaw=turn(a.yaw,yaw,9.96,dt)
+      a.yaw=heading
       a.steer=damp(a.steer,clamp(delta*.744,-.51,.51),12.2,dt)
       const span=a.cycle?trasera-delantera:wheelbase
       a.lean=damp(a.lean,clamp(-a.speed*a.speed*Math.tan(a.steer)/(9.81*span),-.28,.28),8,dt)

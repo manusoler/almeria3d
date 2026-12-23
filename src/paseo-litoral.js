@@ -2,26 +2,12 @@ import { offset, along } from './math.js'
 import { alongBeach } from './carmen-plan.js'
 import { palmeral } from './paseo-mar.js'
 import { districtEntry } from './rincones.js'
-import { connectStreet, faceWalk, walkingPath } from './paseos.js'
+import { connectStreet, faceWalk, gardenPath, walkingPath } from './paseos.js'
 
 const west='El Zapillo',east='Nueva Almería'
 const frame=o=>(u,v)=>offset(o,u,v,o[2])
 const boardwalk=u=>along([1480,1721],[1737,1937],u)
 const name='Paseo Marítimo Carmen de Burgos'
-
-// Al definir cada tramo de jardín, conservar sus vértices para
-// pavimentarlo. Las aceras existentes y las calzadas se dejan libres.
-function shorePath(plan,start){
-  const path=walkingPath(start)
-  const trail=(width,road,...points)=>{
-    const start=path.points.at(-1)
-    const previous=plan.trails.find(t=>t.width===width && t.points.at(-1)===start)
-    if(previous)previous.points.push(...points)
-    else plan.trails.push({width,points:[start,...points]})
-    path.leg(road,...points)
-  }
-  return {...path,trail}
-}
 
 function toBeach({leg,trail},plan,local){
   const p=frame(plan.light),q=frame(plan.play)
@@ -67,7 +53,7 @@ function toGarden({leg,trail},plan,local){
 // palmeras. La avenida del Mediterráneo tiene dos calzadas separadas.
 function toPatio(city,garden,patio){
   const q=frame(city.litoral.play),room=city.rooms.get(15)
-  const {leg,trail,points,edges}=shorePath(city.litoral,garden.access)
+  const {leg,trail,points,edges}=gardenPath(city.litoral,garden.access)
   if(city.survey){
     trail(2.35,garden.description,q(20.64,27.283),q(35.81,27.94),[1635.87,1781.94])
     leg(garden.description,[1641.41,1787.1],[1644.78,1790.24])
@@ -88,7 +74,7 @@ function toPatio(city,garden,patio){
 
 function toDoors(city,stern,plaza){
   const plan=city.litoral,g=frame(plan.ship)
-  const {leg,trail,points,edges}=shorePath(plan,stern.access)
+  const {leg,trail,points,edges}=gardenPath(plan,stern.access)
   const garden='Jardín de la faluca Almariya'
   if(city.survey)trail(2.53,garden,g(-11.154,-12.78),[1764.3,1868.9],[1754.41,1861.02],[1748.59,1859.59])
   else trail(2.53,garden,g(-10,-12.783),[1764.25,1869.64])
@@ -107,7 +93,7 @@ export function* connectShore(city){
   const local=!city.survey
   const start=city.districtViews.get(west),end=city.districtViews.get(east)
   plan.trails=[]
-  const path=shorePath(plan,start.access)
+  const path=gardenPath(plan,start.access)
   toBeach(path,plan,local)
   const ramp=local?boardwalk(.229):alongBeach(palmeral,3.546)
   path.leg(name,ramp)

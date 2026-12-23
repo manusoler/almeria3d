@@ -16,7 +16,7 @@ import { juventudPlots } from './juventud-plan.js'
 import { goletaPlots } from './goleta-plan.js'
 import { molinosPlots, molinosLow } from './molinos-plan.js'
 import { regionesPlots, isRegiones } from './regiones-plan.js'
-import { nuevaPlots } from './nueva-plan.js'
+import { nuevaGarden, nuevaPlan, nuevaPlots } from './nueva-plan.js'
 import { eastPlots } from './east-plan.js'
 import { sportsPlots } from './sports-plan.js'
 import { isPaseo, paseoProps } from './paseo.js'
@@ -169,6 +169,7 @@ export class City {
     this.birdWalk=birdWalkPlan(this)
     this.vega=vegaPlan(this)
     this.litoral=shorePlan(this)
+    this.nueva=nuevaPlan(this)
     yield
     this.blocks=new Grid(40)
     this.buildings=[]
@@ -176,6 +177,9 @@ export class City {
     this.entrances=new Map()
     this.features=new Grid(56)
     this.obstacles=new Grid(36)
+    // Desde la primera caja de un articulado hay que ver hasta
+    // el extremo del remolque, incluso al cruzar el borde de celda.
+    this.parkedCars=new Grid(20)
     this.streetProps=[]
     this.halls=[]
     this.courts=[]
@@ -433,6 +437,7 @@ export class City {
     this.features.insert(obj,box)
     this.streetProps.push(obj)
     if (radius) this.obstacles.insert(obj,box,radius+4)
+    if(type==='parked')this.parkedCars.insert(obj,box,17)
     return obj
   }
   objectAt(x,z,r) {
@@ -450,10 +455,11 @@ export class City {
   *makeProps() {
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
-    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) || this.litoral?.onCrossing?.(x,z)
+    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) ||
+      this.litoral?.onCrossing?.(x,z) || this.nueva?.onCrossing?.(x,z)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
-      if(onCrossing(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z))return
+      if(onCrossing(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z) || nuevaGarden(this.nueva,x,z))return
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
       if(this.map.source==='local' && recreation(x,z))return
       if(this.map.source==='local' && x>1071 && x<1125 && z> -688 && z< -606)return
@@ -624,7 +630,7 @@ export class City {
       }
     }
   }
-  collision(x,z,r=0.32,y=0) {
+  collision(x,z,r=0.32,y=0,terrainOnly=false) {
     if (x<EXTENT[0]+2 || z<EXTENT[1]+2 || x>EXTENT[2]-2 || z>EXTENT[3]-2) return 'edge'
     if (this.land.water(x,z)) return 'water'
     if (x>2080 && x<5260 && this.land.channel.edge(x,z)<-1.6){
@@ -632,7 +638,7 @@ export class City {
       if(!cross || cross.delta>sidewalk(cross.e.road)+.48)return 'river'
     }
     if (this.buildingAt(x,z,r,y)) return 'wall'
-    if (this.objectAt(x,z,r)) return 'prop'
+    if (!terrainOnly && this.objectAt(x,z,r)) return 'prop'
     return null
   }
   safeSpawn(x,z,drive=true,preferred=null) {

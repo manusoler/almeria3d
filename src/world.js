@@ -21,11 +21,14 @@ import { walkingSigns } from './senales-paseos.js'
 import { dogPark } from './pista-canina.js'
 import { bizet } from './bizet.js'
 import { connectShore } from './paseo-litoral.js'
+import { nuevaParks } from './san-isidro.js'
+import { elOcho } from './el-ocho.js'
 import { linkHarbours, padillaGardens, shoreTrails } from './jardines-padilla.js'
 import { zapilloSquares } from './zapillo.js'
 import { vegaGardens } from './jardines-vega.js'
 import { drawDogs } from './perro.js'
 import { araceli } from './araceli.js'
+import { prepareBikeVisits } from './bicicleta.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
 import { stopEntrances } from './arrivals.js'
 import { addBays, addTaxiRanks, ParkedCars } from './parking.js'
@@ -125,6 +128,8 @@ export class World {
     if(city.birdWalk?.garden)yield* greekPark(this,city.birdWalk.garden)
     yield
     connectParks(city)
+    if(city.nueva?.rink)yield* elOcho(this,city.nueva.rink)
+    if(city.nueva)yield* nuevaParks(this,city.nueva)
     if(city.vega?.bizet)yield* dogPark(this,city.vega.bizet)
     if(city.vega?.andarax)yield* dogPark(this,city.vega.andarax)
     if(city.vega?.square)yield* bizet(this,city.vega)
@@ -137,7 +142,7 @@ export class World {
     yield
     yield* connectShore(city)
     yield* shoreTrails(this)
-    city.fountains=[...(city.plazaEspana?.fountains||[]),...(city.litoral?.fountains||[])]
+    city.fountains=[...(city.plazaEspana?.fountains||[]),...(city.litoral?.fountains||[]),...(city.nueva?.fountains||[])]
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
@@ -147,6 +152,7 @@ export class World {
     yield* addCycleParking(city)
     yield
     yield* walkingSigns(this)
+    yield* prepareBikeVisits(city)
     swingStops(city)
     yield* seatNeighbours(city)
     yield* placeFlocks(city)
@@ -284,6 +290,7 @@ export class World {
     for (const obj of this.background.concat(this.landmarks,this.hands,this.movingParts)) if(obj.mesh)this.renderer.free(obj.mesh)
     this.fair.dispose()
     this.cars.dispose()
+    if(this.bikeMeshes)for(const mesh of this.bikeMeshes.values())this.renderer.free(mesh)
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
     if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
     if(this.boom)this.renderer.free(this.boom)

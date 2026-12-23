@@ -26,6 +26,17 @@ La primera vez, el juego elige al azar el aspecto de la protagonista y lo guarda
 
 En la [entrada del IES Bahía de Almería](https://almeria3d.es/?real&lugar=42), avanza hacia el arco. El autor te saluda al acercarte. Pulsa **B** o toca el bocadillo si quieres volver a oírlo.
 
+## Qué hacer
+
+Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo) y [los churros](https://almeria3d.es/?real&offline&plan=Churros). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
+
+- **Ir** empieza directamente. Pulsa el nombre del plan o su estrella en el mapa para leer la ficha y elegir entre **Empezar** y **Ruta GPS**.
+- Si varios planes comparten entrada, la ficha te dice cuántos hay. Pulsa **3 planes aquí** en el Conservatorio para visitar la sala, escuchar el ensayo o dirigir el cuarteto. Con el mando, cambia de plan con ← y → en ese selector.
+- **Ruta GPS** conserva tu posición. Si vas en vehículo, aparca al llegar y sigue a pie hasta el acceso. Pulsa **F**, **A** en el mando o el botón de la actividad. En una puerta compartida, el juego recuerda qué has elegido.
+- Con el **mando**, recorre las filas con ↑ y ↓. Pasa del nombre a **Ir** con → y confirma con **A**. Desde la ficha también puedes marcar el GPS.
+
+Los planes disponibles dependen del plano y del tráfico. Para viajar como pasajero activa el tráfico en Pausa. Los enlaces con `?plan=` dejan a salvo tu posición guardada, igual que los de la galería.
+
 ## Paseos por los 34 barrios
 
 Abre **M → Lugares** y cambia «Todos los lugares» por **Barrios**. Selecciona uno para ver la distancia, pedir una ruta GPS o viajar a pie o en coche. Cuando haya varias vistas, elige una y pulsa **Ir**. Cada barrio tiene un banco con vistas. Si vas andando, acércate por delante a un banco libre y pulsa **F** para sentarte. Para levantarte, vuelve a pulsar **F** o empieza a caminar.
@@ -48,6 +59,40 @@ En el mapa incluido puedes probar estos recorridos desde la [galería de los bar
 - **La Chanca y Barranco Caballar.** Sube al [Mesón Gitano](https://almeria3d.es/?real&offline&barrio=La%20Chanca&vista=Escalera) o sigue la [escalinata del faro](https://almeria3d.es/?real&offline&barrio=Barranco%20Caballar&vista=Subida). En los dos miradores hay prismáticos. Pulsa **F** detrás del visor, apunta con el ratón, el dedo o el mando y cambia entre **2×, 4× y 8×** con **V** o tocando el indicador. Pulsa **F** para salir.
 - **Puerto de Almería.** Sube por la [escalera de la grúa amarilla](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Escalera), rodea la cabina de madera y prueba los [prismáticos de Ribera I](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Prismaticos). También puedes ir directamente a la [pasarela](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Mirador). En el muelle de Pechina sigue la [descarga del granelero](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Carga) o acércate a las [tolvas](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Tolva) y espera a que se abran las cucharas.
 - **Del puerto a la playa.** Observa los [pesqueros de Pescadería](https://almeria3d.es/?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](https://almeria3d.es/?real&offline&lugar=33&vista=Bahia). En [San Miguel](https://almeria3d.es/?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En el [Zapillo](https://almeria3d.es/?real&offline&lugar=4&vista=Carril), con el tráfico activado, verás pasar bicicletas y patinetes por el carril bici. En [Costacabana](https://almeria3d.es/?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
+
+### Nueva Andalucía y el parque de San Isidro
+
+Desde la [plaza de Nueva Andalucía](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa), junto al centro vecinal y «Vida», pulsa **F** para caminar hasta la fuente de la esfera. En **Qué hacer → Paseos con GPS** también puedes ir del estanque a Padre Méndez, de los juegos al Conservatorio o del quiosco Luis Marín a El Ocho. Para recorrer un paseo al revés, marca el otro extremo en el mapa.
+
+En la [terraza de la calle Santiago](https://almeria3d.es/?real&offline&plan=Churros), prueba **V** en primera persona para ver el café y el plato de churros. Si pulsas **F** a mitad de un sorbo o de un bocado, la protagonista deja primero la taza o el churro sobre la mesa.
+
+#### El Ocho
+
+Entra desde la [puerta de la pista](https://almeria3d.es/?real&offline&lugar=48&vista=Ocho) con **F** o empieza [sobre el monopatín](https://almeria3d.es/?real&offline&plan=Monopatin). La guía recorre las rampas en forma de ocho. Intenta completar los cuatro saltos en la misma sesión. El juego conserva tu mejor puntuación.
+
+| Acción | Teclado | Mando | Pantalla |
+|---|---|---|---|
+| Impulsarte, frenar y girar | W, S, A y D | Gatillos y palanca izquierda | Palanca |
+| Ollie o kickflip | Espacio o G | B o ↑ | Saltar o Kickflip |
+| Girar la tabla en el salto | A o D al saltar | Palanca a un lado | Palanca a un lado |
+| Alternar guía y patinaje libre | U | → | Guiada o Libre |
+| Cambiar la cámara | V | Y | Cámara |
+| Empezar de nuevo | R | X | ↻ |
+| Salir de la pista | F | A | Salir |
+
+#### Ensayo en el Conservatorio
+
+En la [sala de audiciones del Julián Arcas](https://almeria3d.es/?real&offline&lugar=49&vista=Interior), busca la butaca de ensayo o acércate al atril. El cuarteto interpreta «Palmeras de San Isidro», un vals para dos violines, viola y violonchelo.
+
+| Acción | Teclado | Mando | Pantalla |
+|---|---|---|---|
+| [Escuchar el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo), pausar y continuar | Espacio | A | Pausar o Continuar |
+| [Dirigir el cuarteto](https://almeria3d.es/?real&offline&plan=Batuta) y marcar cada pulso | Espacio | A | Empezar y marcar el pulso |
+| Cambiar el tempo al dirigir | ↑ y ↓ | ↑ y ↓ | + y − |
+| Destacar un instrumento | ← y → | ← y → | Flechas laterales |
+| Cambiar la cámara | V | Y | Cámara |
+| Repetir | R | X | ↻ |
+| Levantarte o dejar la batuta | F | B | Volver |
 
 ### De la plaza de la Luz al Auditorio
 
@@ -222,21 +267,43 @@ Abre [el garaje](https://almeria3d.es/?garaje) o pulsa **I** durante el juego. E
 3. Pulsa **Elegir coche** o **Intro** para conservar el modelo y el color en este navegador. **Esc** sale sin guardar. Si estás trabajando con un taxi o Surbus, la selección se aplica a tu coche personal cuando vuelvas a usarlo.
 4. Si acabas de empezar, aparecerás a pie frente a Carrefour. Sube con **F** y conduce con **WASD**. Cada modelo tiene una distancia entre ejes, respuesta del motor y radio de giro propios.
 
+## En bicicleta
+
+Busca **M → Lugares → Bicicletas** o escribe «aparcabicis» en el mapa. Acércate a la bici que quieras y pulsa **F**, **A** en el mando o el botón de la bici. En un soporte compartido, **G** saca el patinete. También puedes salir desde [Nueva Andalucía](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=Bicicleta) o usar **Qué hacer → Coger una bicicleta** para empezar ya montado.
+
+| Acción | Teclado | Mando | Pantalla |
+|---|---|---|---|
+| Pedalear y girar | W, A y D | RT y palanca izquierda | ↑ y palanca |
+| Esprintar | Mayús + W | LB + RT | Esprint |
+| Frenar y retroceder | S | LT | ↓ |
+| Frenar sin retroceder | Espacio | B | Freno |
+| Timbre | B | ↓ | Campanilla |
+| Luz | L | Pulsar la palanca derecha | Faro |
+| Seguir el carril bici | U | → | Seguir carril |
+| Cambiar de vista | V | Y | Cámara |
+| Bajar o volver a montar | F | A | Caminar o bicicleta |
+
+Al bajar en marcha, la bici frena primero. Junto a cualquier aparcabicis se devuelve el préstamo. En otro sitio, la bici queda a tu lado si hay espacio libre fuera de la calzada. Si coincide con la entrada de un edificio, elige entre entrar y volver a montar. Para devolverla desde el sillín, pulsa **R**. Al cerrar el juego durante un paseo en bici se guardan la posición y la luz. La vuelta empieza en reposo.
+
 ## Transporte
 
 [Elige un vehículo en la galería](docs/galeria.html#grupo10) o mira [seis capturas de la conducción](docs/conductor.jpg).
 
 Desde **M → Lugares → Todos los lugares → Transporte** hay accesos directos. El tráfico debe estar activo para viajar como pasajero.
 
+**Si rozas otro vehículo**, suelta el acelerador y gira hacia el hueco libre. Un roce lateral permite seguir avanzando. Ante un obstáculo de frente, mantén **S**, **LT** o **↓** para frenar y retroceder. Si un coche está pegado detrás, mantén pulsado el control de marcha atrás. El conductor puede dejarte unos dos metros de margen si tiene sitio. Los peatones y quienes van en bici, en patinete o con un carrito también buscan un hueco a un lado. Funciona en coche, en bici y en patinete.
+
+Si al aparecer dos vehículos ya se solapan, el juego los separa poco a poco por el lado libre. Esa corrección no suma distancia al recorrido.
+
 - **Patinete eléctrico.** Pulsa **G** a pie en el exterior o elige **Patinete · Avenida del Mediterráneo → En patinete**. Acelera con **W**, gira con **A** y **D**, frena con **S** o **Espacio** y toca el timbre con **B** para avisar a los peatones que tienes delante. Pulsa **G** o **F** para detenerte y bajar. Con **L** o el botón del faro puedes iluminar el carril. El GPS da preferencia al carril bici. Hay otros patinetes circulando.
-- **Recoger un patinete.** En **M → Carrefour Almería** elige [Coger patinete junto a los carros](https://almeria3d.es/?lugar=30&vista=Recogida) y pulsa **Ir**. Acércate a uno de los tres patinetes, míralo y pulsa **F**. Vuelve a pulsar **F** para frenar y bajar. Si hay espacio, podrás dejarlo a tu lado y cogerlo de nuevo. Si el paso es estrecho, vuelve a su soporte. El filtro **Patinetes** del mapa muestra los 180 puntos del juego. También puedes buscar [Patinetes Manuel Azaña](https://almeria3d.es/?buscar=Patinetes+Manuel+Aza%C3%B1a).
-- **Seguir carril.** En los tramos con carril bici independiente, orienta el patinete en el sentido de marcha y pulsa **U** o **Seguir carril**. Mantén **W** para acelerar. La dirección toma las curvas y reduce la velocidad con el tráfico y al final del tramo. En bifurcaciones, intenta seguir el GPS si continúa por el carril bici. Gira a mano o pulsa **U** para recuperar el control.
+- **Recoger un patinete.** En **M → Carrefour Almería** elige [Coger patinete junto a los carros](https://almeria3d.es/?lugar=30&vista=Recogida) y pulsa **Ir**. Acércate a uno de los tres patinetes, míralo y pulsa **F**. Vuelve a pulsar **F** para frenar y bajar. Si hay espacio, podrás dejarlo a tu lado y cogerlo de nuevo. Si el paso es estrecho, vuelve a su soporte. El filtro **Patinetes** del mapa muestra los 179 puntos del mapa incluido. También puedes buscar [Patinetes Manuel Azaña](https://almeria3d.es/?buscar=Patinetes+Manuel+Aza%C3%B1a).
+- **Seguir carril.** En los tramos con carril bici independiente, orienta el patinete o la bici en el sentido de marcha y pulsa **U** o **Seguir carril**. Mantén **W** para acelerar. La dirección toma las curvas y reduce la velocidad con el tráfico y al final del tramo. En bifurcaciones, intenta seguir el GPS si continúa por el carril bici. Gira a mano o pulsa **U** para recuperar el control.
 - **Surbus.** Ve a **Parque Carrefour → Ir a pie** para ver la L3. Elige **Ver la L11 articulada** para la otra línea. En **Estadio Mediterráneo** están la L19 hacia Universidad Norte y la L30 hacia el centro. En la parada, **F** abre una lista corta con las opciones disponibles: subir, conducir esa línea o pasar a otra. Elige con **W** y **S** y acepta con **F**. **Esc** la cierra. **B** e **Y** siguen funcionando como atajos sin abrir la lista y los botones de la pantalla táctil actúan directamente. Si ya se ha ido, «Esperar y subir» salta la espera. En marcha, **F** solicita la próxima parada y otra pulsación cancela el aviso. Con las puertas abiertas, **F** baja al momento.
 - **Conducir el Surbus.** En el mapa, elige [L3 desde Carrefour](https://almeria3d.es/?lugar=30&vista=Conducir3), [L11 articulada](https://almeria3d.es/?lugar=30&vista=Conducir11), [L19 del Estadio](https://almeria3d.es/?lugar=74&vista=Conducir19), [L30 hacia el centro](https://almeria3d.es/?lugar=74&vista=Conducir30) o [microbús de la L1 en la Alcazaba](https://almeria3d.es/?lugar=0&vista=Conducir1). En cualquier parada con salidas usa **B** para elegir la línea y **Y** para ponerte al volante. Mantén **W** para cerrar puertas y acelerar. La dirección asistida sigue el carril y frena en la parada. Pulsa **Y** para abrir las puertas, espera a que suban y bajen los viajeros y mantén **W** para continuar.
 - **Opciones al volante.** Con el Surbus o el taxi parados, **F** reúne en una lista bajar, abrir o cerrar puertas, recoger o dejar al pasajero, cambiar la asistencia y volver a la parada. Las teclas **Y**, **U** y **R** siguen haciendo lo mismo sin abrirla.
 - **Dirección manual.** Pulsa **U** o gira con **A** y **D**. **Espacio** frena. Vuelve al carril en el sentido de la línea y pulsa **U** para retomar la ayuda. **R** vuelve a la última parada, **F** permite bajar y volver a subir junto a la puerta. Con **V** dos veces verás el salpicadero, la próxima parada, las puertas y los retrovisores. Los botones de la pantalla táctil ofrecen las mismas acciones.
 - **Avisos de parada.** Al arrancar oirás la próxima parada, tanto en el asiento del conductor como entre los pasajeros. El autobús en modo asistido acciona los intermitentes y se detiene ante un semáforo en rojo. Si llevas el volante, mantén **W** para que se ponga en marcha al cambiar a verde.
-- **Voz del GPS.** Con una ruta marcada en el coche, el taxi o el patinete, el navegador anuncia los giros y la salida de cada rotonda. Ambas voces funcionan sin conexión. Puedes activar cada una en **Esc → Ajustes** o silenciar el juego entero con **N**.
+- **Voz del GPS.** Con una ruta marcada en el coche, el taxi, la bici o el patinete, el navegador anuncia los giros y la salida de cada rotonda. Ambas voces funcionan sin conexión. Puedes activar cada una en **Esc → Ajustes** o silenciar el juego entero con **N**.
 - **Planificar un viaje.** En **M → Todos los lugares → Paradas de Surbus**, busca una calle, una parada o una línea como «L3». Toca una parada, escoge el sentido y pulsa **Ver línea**. La línea azul recorre las paradas del autobús. La ruta amarilla te guía hasta el poste. **Ir a pie** te lleva allí con el autobús esperando.
 - **Elegir dónde bajar.** A bordo del Surbus, abre **M → Próximas paradas**, escoge una y pulsa **Bajar en esta parada**. Cuando le toque, el aviso se activa y bajas a la acera. Para anularlo, elige esa misma parada y pulsa **Cancelar bajada**.
 - **Al volante de un taxi.** Ve a **La Intermodal → Ir a pie** y pulsa **Y** junto a la fila, o usa el [acceso de taxista](https://almeria3d.es/?lugar=75&vista=Taxista). El primer pasajero quiere ir al Estadio. Al acelerar con **W**, la dirección te ayuda a salir de la fila. Si giras o das marcha atrás, tomas el control desde el primer metro. **M** permite cambiar el destino. Con el taxi detenido, **Y** deja salir al pasajero y vuelve a encender el piloto de taxi libre. Otra pulsación recoge al siguiente. El contador de kilómetros se reinicia al empezar el nuevo viaje. Para recuperar tu coche, usa **M → Carrefour Almería → Ir a pie**.
@@ -253,22 +320,22 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | --- | --- |
 | W, A, S, D | Caminar, acelerar, frenar, dar marcha atrás y girar |
 | Flechas | Avanzar y retroceder. A pie, las laterales giran la vista |
-| Mayús | Correr |
+| Mayús | Correr o esprintar en bici |
 | F o E | **F** para embarcar o dejar el piano. Ambas teclas permiten entrar y salir, sentarse y levantarse, usar los prismáticos, usar un vehículo, solicitar parada o acceder al Cable Inglés. En paradas, filas de taxis y al volante de un Surbus o un taxi parados abre la lista de opciones. A pie y lejos de todo ofrece traer el coche, sacar el patinete o abrir el mapa |
-| G | Sacar o guardar el patinete. Pedal del [piano](#piano-del-auditorio) o regreso a pie tras la [travesía](#travesía-de-la-faluca). En los instrumentos de láminas, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros). En los [circuitos caninos](#circuitos-caninos), salir con el GPS hacia el cine o el lago |
+| G | Sacar o guardar el patinete. Hacer un kickflip en El Ocho. Pedal del [piano](#piano-del-auditorio) o regreso a pie tras la [travesía](#travesía-de-la-faluca). En los instrumentos de láminas, iniciar el [paseo de los pájaros](#el-paseo-de-los-pájaros). En los [circuitos caninos](#circuitos-caninos), salir con el GPS hacia el cine o el lago |
 | I | Garaje y elección de coche |
 | O | Cámara aérea del lugar actual o de la selección del mapa |
-| Espacio | Saltar a pie, dar la orden de salto en los circuitos caninos, frenar o acelerar el tiempo como pasajero |
-| R | Recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación. En los circuitos caninos y la faluca, volver a la salida. En el piano, escuchar o ensayar |
+| Espacio | Saltar a pie o en monopatín, marcar el pulso del cuarteto, dar la orden de salto en los circuitos caninos, frenar o acelerar el tiempo como pasajero |
+| R | Devolver la bici, recuperar el coche o salir de un atasco. En marcha pide una segunda pulsación. En los circuitos caninos y la faluca, volver a la salida. En el piano, escuchar o ensayar |
 | V o C | Cambiar de cámara o ajustar los aumentos de los prismáticos. A bordo de la faluca hay cuatro vistas |
 | Arrastrar con el ratón o el dedo | Mirar alrededor |
 | Q | Mirar atrás |
 | M | Abrir o cerrar el mapa |
 | K | Guardar una captura del juego |
 | H | Ocultar o recuperar la interfaz |
-| B | Repetir un diálogo, otra línea en una parada, timbre del patinete o claxon del coche |
-| U | Piloto automático en la faluca, salir o repetir carrera, dirección asistida en patinete o en un Surbus |
-| L | Luz del patinete o faros del coche |
+| B | Repetir un diálogo, otra línea en una parada, timbre de bici y patinete, o claxon del coche |
+| U | Piloto automático en la faluca, salir o repetir carrera, alternar la guía de El Ocho o activar la dirección asistida en bici, en patinete o en un Surbus |
+| L | Luz del patinete o de la bici y faros del coche |
 | Z, X, J | Intermitentes y luces de emergencia |
 | T | Cambiar la hora |
 | N | Activar o silenciar el sonido |
@@ -365,5 +432,7 @@ Datos cartográficos © [colaboradores de OpenStreetMap](https://www.openstreetm
 `npm run conduccion` comprueba que la carrocería y el remolque del autobús caben a lo largo de cada tramo. `npm run conduccion -- --trafico` prueba al volante siete salidas desde el mapa, incluidas las dos de la UAL. Admite `--linea 11 --parada 56`, `--calidad 0`, `--fps 20`, `--tramos 2` y `--detalle`. Añade `--todas` para conducir desde cada cabecera incluida en el mapa.
 
 `npm run trayectos` simula un viaje hasta la siguiente parada para cada combinación de línea, sentido y parada de salida. También prueba los destinos de taxi desde la Intermodal. Usa la cartografía incluida y el motor de circulación del juego sin abrir una ventana. Puede tardar varios minutos.
+
+Añade `--contactos` a cualquiera de las pruebas con tráfico para comprobar en cada fotograma si hay espacio alrededor del vehículo del jugador, incluso junto a los coches aparcados. Al bajar también se comprueba que el primer paso quede libre. Por ejemplo, `npm run conduccion -- --trafico --contactos` o `npm run trayectos -- --contactos --fps 30`. Si las carrocerías o los cuerpos se solapan más de un centímetro, la prueba indica con quién y en qué punto del recorrido.
 
 Para comprobar una parte, usa `npm run trayectos -- --linea 3`, `npm run trayectos -- --parada 56` o `npm run trayectos -- --taxi`. Con `--detalle` se imprime el resultado individual. Las situaciones de tráfico cambian según la hora de la simulación y la calidad gráfica.

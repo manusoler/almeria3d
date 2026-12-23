@@ -4,11 +4,14 @@ import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { masonry } from './architecture.js'
 import { fence, precinct, sheet } from './precinct.js'
-import { conservatorio } from './nueva-plan.js'
-import { directionSign, ovalBed, path, plant } from './landscape.js'
-import { pose, random, TAU, offset } from './math.js'
+import { conservatorio, prepareGardens } from './nueva-plan.js'
+import { directionSign } from './landscape.js'
+import { pose, random, offset } from './math.js'
 import { fountain } from './rambla.js'
 import { slide } from './parks.js'
+import { skateTerrace } from './el-ocho.js'
+import { concertEntrance } from './audiciones.js'
+import { civicCentre } from './centro-vecinal.js'
 
 const ivory=0xf6efdc,white=0xfbf9ef,sand=0xdfba8a,blue=0x275f79,night=0x26373e,coral=0xad322f
 const red=0xc3232f,azure=0x17789f,copper=0xab6746,stone=0xb6aea1,steel=0xa9aeb1
@@ -67,7 +70,12 @@ function banner(m,x,z,color,name,h){
 }
 
 function music(site){
-  if(site.survey)return padreMusic(site)
+  if(site.survey)padreMusic(site)
+  else localMusic(site)
+  concertEntrance(site)
+}
+
+function localMusic(site){
   const {m,tree,local,part,block}=site
   if(local)m.floor(0,-.05,0,60.65,93.61,0xe5ddd4,M.tile,[0,0,17,28])
   civicBlock(site,13.07,-30,25.9,24.34,6,sand,{span:3.794,main:true})
@@ -100,14 +108,16 @@ function music(site){
   tree(-15.582,9.673,'tree',7.717)
 }
 
-export function nueva(world){
+export function* nueva(world){
   precinct(world,conservatorio,[60,92],[13.07,-30,25.9,24.34],/conservatorio|juli.n arcas/i,49,music,{survey:[1013.27,104.82,1,-.0917],dimensions:[27,94],margin:6})
+  yield
   services(world)
+  yield
   const {city}=world
   if(city.map.source!=='local'&&!city.survey)return
+  skateTerrace(city)
   const m=new LandmarkMesh()
-  if(city.survey)avenueGardens(world,m)
-  else neighborhoodPark(world,m)
+  if(city.nueva)prepareGardens(city,city.nueva)
   fountain(city,m,1006,325,6.109,16)
   directionSign(city,m,1047,302,-1.62,[['ESTACIÓN',0],['CENTRO',0],['AV. PADRE MÉNDEZ',1]])
   directionSign(city,m,1352,49,-.025,[['A. DEL MEDITERRÁNEO',1],['CENTRO',-1]])
@@ -165,58 +175,6 @@ export function playTower(city,m,x,z,yaw=0) {
     city.solid(...p(0,3.05),1.31,2.06,yaw,1.44)
   })
 }
-export function neighborhoodPark(world,m){
-  const {city}=world
-  fountain(city,m,1218,-109,4.03,12)
-  fountain(city,m,1177,75,2.7,8)
-  const a=[1289,-146],b=[1220,-109]
-  for(let i=0;i<14;i++){
-    const q=i*TAU/14
-    const x=b[0]+Math.cos(q)*14.4,z=b[1]+Math.sin(q)*13.03
-    plant(city,x,z,'bench',1.8,q+Math.PI*.5)
-    plant(city,x+Math.cos(q)*4.641,z+Math.sin(q)*4.641,i%2?'palm':'tree',8.331+i%4)
-  }
-  for(const s of [-1,1])for(let i=0;i<5;i++){
-    const z=62+i*10.4,x=1177+s*11.37
-    plant(city,x,z,i%2?'tree':'palm',6.82+i*.98)
-    if(i%2!==0)plant(city,x-2.389*s,z+1,'bench',1.8,Math.PI*.5*s)
-  }
-  playTower(city,m,1184,95,.044)
-  playTower(city,m,1281,-156,-.423)
-  swingSet(world,m,1297,-133,-.169)
-  playTower(city,m,1271,-133,-.513)
-  swingSet(world,m,1298,-167,.2)
-  swingSet(world,m,1217,-145,.022)
-  path(city,m,[1196,-83],[1206,-100],3.7)
-  path(city,m,[1220,-126],[1219,-166],4.24)
-  path(city,m,[1232,-102],[1260,-102],3.7)
-  path(city,m,[1192,-86],[1201,-165],2.78)
-  path(city,m,[1197,-165],[1246,-146],3.8)
-  path(city,m,[1260,-102],[1307,-114],3.01)
-  path(city,m,[1307,-114],[1310,-166],3.27)
-  for(const [x,z,r,d] of [[1212,-159,5.25,4.27],[1194,-141,4.65,7.35],[1243,-87,6.29,5.115],
-    [1234,-138,7.16,4.192],[1230,-161,5.87,8.781],[1271,-115,5.018,3.211],[1300,-119,5.061,4.485],
-    [1275,-170,6.112,3.73],[1183,106,4.863,2.58],[1190,-99,3.31,6.84]])ovalBed(city,m,x,z,r,d,.24,1)
-  for(let i=0;i<8;i++){
-    plant(city,1267+i*6.28,-114-i,'palm',7.016+1.48*(i%3))
-    plant(city,1270+i*5.61,-177-i,'tree',7.85+i*.16)
-    plant(city,1199+i*5.472,-151-4.1*(i%3),'tree',6.76+i*.277)
-    plant(city,1197+i*6.388,-79.77,i%2?'lamp':'tree',7)
-    if(i%2===0)plant(city,1315-i*.92,-120-i*7.58,'tree',7.16)
-    plant(city,1273+i*5.24,-134.31-i,'bench',1.78,-.19)
-  }
-  for(const [x,z] of [[1269,-125],[1291,-124],[1309,-152],[1272,-160],[1214,-116],[1198,-130],[1237,-114]])plant(city,x,z,'lamp',6.47)
-  const x=a[0]+2,z=a[1]+33.05
-  if(city.site(x,z,5.26,.431,-.2,0)){
-    m.at(pose(x,city.land.base(x,z),z,-.2),()=>{
-      for(const s of [-1,1])m.post(s*2.238,-.224,0,2.286,.077,night,M.metal,6)
-      m.box(0,1.417,0,4.831,1.208,.152,0x276252,M.plaster)
-      letters(m,'NUEVA ANDALUCÍA',[0,1.606,.085],[1,0],4.572,.486)
-      letters(m,'PARQUE DE SAN ISIDRO',[0,1.151,.085],[1,0],4.425,.316)
-    })
-  }
-}
-
 export function entrySign(m,x,z,title,subtitle,color,w=8.036,y=3.62){
   const n=Math.max(2,Math.floor(w/1.94))
   m.at(pose(x,0,z,0),()=>{
@@ -255,7 +213,8 @@ function services(world) {
     m.box(-6.798,5.668,10.743,.673,2.006,.189,0x1b9b66,M.plaster)
     for(const u of [-12.663,15.137])site.tree(u,12.134,'tree',6.912)
   })
-  precinct(world,[1449.1,-130,east],[38,27],[0,0,32.61,21.72],/vecinal|municipal|andaluc.a/i,null,site=>{
+  if(world.city.nueva?.hub)civicCentre(world,world.city.nueva)
+  else precinct(world,[1449.1,-130,east],[38,27],[0,0,32.61,21.72],/vecinal|municipal|andaluc.a/i,null,site=>{
     civicBlock(site,0,0,32.61,21.72,2,0xefd263,{trim:night,main:true})
     entrySign(site.m,0,10.862,'CENTRO VECINAL NUEVA ANDALUCÍA','AYUNTAMIENTO DE ALMERÍA',0xde812b,13.21)
     for(const u of [-13,-9,10,14])site.tree(u,13.12,'palm',8.771)
@@ -311,39 +270,4 @@ function padreMusic(site){
   tree(-12.72,-43.49,'palm',12.46)
   for(const a of [-12.22,8.231])tree(a,-49.274,'lamp',6.279)
   for(const s of [-1,1])fence(site,[s*3.743-5.627,-49],[s>0?10.94:-14.36,-49],night,stone,false,.362,2.417)
-}
-
-function avenueGardens(world,m){
-  const {city}=world
-  const x=1311,z=-134.219
-  const sign=(u,v,title,two,w=5.32)=>{
-    m.at(pose(u,city.land.base(u,v),v,.021),()=>{
-      for(const s of [-1,1])m.post(s*(w*.44),-.305,0,2.591,.077,night,M.metal,6)
-      m.box(0,1.619,0,w,1.291,.175,0x25604d,M.plaster)
-      letters(m,title,[0,1.851,.094],[1,0],w-.231,.622)
-      letters(m,two,[0,1.34,.094],[1,0],w-.333,.374)
-    })
-  }
-  sign(x,-122.782,'NUEVA ANDALUCÍA','PARQUE DE SAN ISIDRO',6.54)
-  for(let i=0;i<12;i++){
-    const u=1287.52+10.641*i
-    if(i>4)plant(city,u,-126.44,i%2?'tree':'palm',7.4+i%4)
-    if(i%3===0)plant(city,u,-142.87,'lamp',5.64)
-    if(i%2!==0)plant(city,u,-124.887,'bench',1.8,.021)
-    if(i%2===0)plant(city,u,-140.71,'bench',1.8,Math.PI+.021)
-  }
-  swingSet(world,m,1328,-133.5,.146)
-  plant(city,1333.08,-129.789,'tree',8.55)
-  playTower(city,m,1316,-135.761,-.193)
-  playTower(city,m,1390.61,-134.883,-.141)
-  path(city,m,[1288,-132],[1411,-131],3.71)
-  ovalBed(city,m,1382.12,-140.78,7.11,2.771,-.05,1)
-  for(const [u,v] of [[1218,-109],[1177,75]]){
-    fountain(city,m,u,v,u>1200?3.18:2.284,10)
-    for(let j=0;j<6;j++){
-      const a=j*TAU/6
-      plant(city,u+Math.cos(a)*7.63,v+Math.sin(a)*7.14,'bench',1.8,a+Math.PI*.5)
-    }
-  }
-  for(let j=0;j<11;j++)plant(city,1152+j*13.187,69.21,j%2?'tree':'palm',6.82+j*.375)
 }

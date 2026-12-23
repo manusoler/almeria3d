@@ -3,6 +3,7 @@ import { coastZ } from './almeria.js'
 
 import { personal } from './body-spec.js'
 import { Announcements } from './announcements.js'
+import { BowSound } from './arcos.js'
 import { PianoSound } from './martillos.js'
 import { GuitarSound } from './pulsacion.js'
 import { chimes } from './repique.js'
@@ -86,7 +87,7 @@ export class Sound {
   mute(value) {
     this.enabled=!value
     if(this.enabled)this.unlock()
-    else {this.voice.stop(true);this.guitar?.silence();this.piano?.silence()}
+    else {this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
     this.volume()
   }
   volume() {
@@ -94,7 +95,7 @@ export class Sound {
   }
   togglePause(pause){
     this.paused=pause
-    if(pause){this.voice.stop(true);this.guitar?.silence();this.piano?.silence()}
+    if(pause){this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
     this.volume()
   }
   hit(freq,level,duration,noise=false,type='sine',drop=1,delay=0){
@@ -117,6 +118,10 @@ export class Sound {
   }
   effect(name,value=0) {
     switch(name) {
+      case 'bike':
+        this.hit(386,.091,.068,true)
+        this.hit(1281,.053,.054,false,'sine',.68,.041)
+        break
       case 'piano':
         if(this.enabled && !this.paused)this.piano?.play(value)
         break
@@ -173,6 +178,19 @@ export class Sound {
       case 'splitRun':
         this.hit(1153,.052,.098)
         break
+      case 'pop':
+        this.hit(2143,.214*value,.066,true)
+        this.hit(488,.106,.083,false,'triangle',.46)
+        this.hit(1314,.085,.054,true,'sine',1,.036)
+        break
+      case 'board':
+        // Los dos ejes tocan la pista con una pequeña separación.
+        for(const delay of [0,.038]){
+          this.hit(1628,.265*value,.116,true,'sine',1,delay)
+          this.hit(283,.219*value,.084,false,'triangle',.62,delay)
+        }
+        break
+      case 'finishSkate':
       case 'finishRun':
         this.hit(840,.111,.193)
         this.hit(1278,.092,.243,false,'sine',1,.134)
@@ -261,6 +279,8 @@ export class Sound {
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
     this.voice.update(this,sim)
+    if(sim.roomState?.conductor && sim.roomState.playing)this.quartet??=new BowSound(this.ctx,this.master)
+    this.quartet?.update(sim.roomState)
     if(this.piano?.voices.size && !sim.roomState?.piano)this.piano.silence()
     if(sim.city?.bells){
       chimes(this,sim,this.heardAt)
@@ -306,7 +326,7 @@ export class Sound {
       this.ballHeight=height
     }
     this.ball=ball
-    const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.scooter?.speed??c.speed)
+    const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.rider?.speed??c.speed)
     const set=(slot,value,k=.05)=>slot.setTargetAtTime(value,t,k)
     const water=fountainSound(sim)
     if(water){
@@ -322,6 +342,16 @@ export class Sound {
     this.byWater=!!water
     set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
     set(this.rotor.frequency,122+v*63.1,.035)
+    if(sim.skate){
+      const {speed,air,turn,distance}=sim.skate
+      const contact=air?0:smooth(.15,7,speed)
+      set(this.master.gain,.58)
+      for(const bed of [this.surf.gain,this.engine.gain])set(bed,0)
+      set(this.wind.gain,.027+speed*.006)
+      set(this.road.gain,contact*(.134+.018*Math.sin(distance*10)),.018)
+      set(this.skid.gain,contact*Math.abs(turn)*.059,.028)
+      return
+    }
     if(sim.voyage){
       const flow=sim.voyage.speed/8
       set(this.master.gain,.58)
@@ -361,9 +391,9 @@ export class Sound {
     for(const {osc,multiple} of this.notes)set(osc.frequency,rpm*multiple*(personal(c)?.pitch||1))
     set(this.engine.gain,driver?.105+.16*throttle+.094*c.rev:.069/(1+sim.toCar*.35))
     set(this.motorFilter.frequency,143+rpm*2+throttle*263)
-    set(this.wind.gain,.038+(sim.scooter?.149*v/6.95:.25*v/45))
+    set(this.wind.gain,.038+(sim.rider?.149*v/6.95:.25*v/45))
     const wash=sim.city?.tunnel
-    set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.scooter?.081*v/6.95:.003)
+    set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.rider?.081*v/6.95:.003)
     set(this.skid.gain,driver?smooth(1.43,5.22,c.slide+(input.brake?v*.22:0))*.27:0)
     const beach=coastZ(sim.player.x)-sim.player.z
     set(this.surf.gain,(1-smooth(5,192,Math.abs(beach)))*(.139+.087*Math.sin(sim.time*.597)),.25)

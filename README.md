@@ -11,9 +11,11 @@
 </a>
 <p align="center"><sub>Mirador del Cable Inglés · <a href="https://almeria3d.es/?real&amp;lugar=33&amp;vista=Bahia">Empezar aquí</a></sub></p>
 
-Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en patinete, en coche, en taxi o en autobús y cruzar la bahía a vela. Tú eliges la ruta y la hora del día.
+Recorre **34 barrios de Almería** desde el navegador. Busca tu calle, entra en el Teatro Cervantes o sube al mirador para ver los ferris. Puedes ir a pie, en bici, en patinete, en coche, en taxi o en autobús y cruzar la bahía a vela. Tú eliges la ruta y la hora del día.
 
 ## Elige tu primera parada
+
+Abre **[Qué hacer](GUIA.md#qué-hacer)** desde el mapa o la pausa. Busca un plan, como [subir a la noria](https://almeria3d.es/?real&offline&plan=noria), o elige **Por cercanía**. Pulsa **Ir** para empezar o abre la ficha y marca **Ruta GPS** para llegar por tu cuenta.
 
 Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://almeria3d.es/), podrás continuar donde dejaste tu partida.
 
@@ -28,6 +30,14 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![Canela salta a través del aro frente a los toldos de colores](docs/capturas/galAroBizet.jpg)](https://almeria3d.es/?real&offline&barrio=Cortijo%20Grande&vista=Agility) | [![Trufa en la meta del circuito del Andarax](docs/capturas/galTrufa.jpg)](https://almeria3d.es/?real&offline&barrio=Vega%20de%20Ac%C3%A1&vista=Agility) |
 | **[Navega desde El Palmeral](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia)** | **[Toca el piano del Auditorio](https://almeria3d.es/?real&offline&lugar=15&vista=Piano)** |
 | [![Faluca Almariya a vela en la bahía de Almería](docs/capturas/galBahiaPadilla.jpg)](https://almeria3d.es/?real&offline&barrio=El%20Zapillo&vista=Travesia) | [![La protagonista toca el piano de cola en el escenario del Maestro Padilla](docs/capturas/galPianoPadilla.jpg)](https://almeria3d.es/?real&offline&lugar=15&vista=Piano) |
+| **[Toma churros en Santiago](https://almeria3d.es/?real&offline&plan=Churros)** | **[Escucha al cuarteto del Julián Arcas](https://almeria3d.es/?real&offline&plan=Ensayo)** |
+| [![La protagonista desayuna en la terraza del quiosco Luis Marín](docs/capturas/galChurros.jpg)](https://almeria3d.es/?real&offline&plan=Churros) | [![Ensayo de cuerda desde una butaca de la sala de audiciones](docs/capturas/galEnsayo.jpg)](https://almeria3d.es/?real&offline&plan=Ensayo) |
+| **[Prueba el monopatín en El Ocho](https://almeria3d.es/?real&offline&plan=Monopatin)** | **[Sal en bici por Almería](https://almeria3d.es/?real&offline&plan=bici)** |
+| [![Un kickflip sobre las rampas del parque de San Isidro](docs/capturas/galMonopatin.jpg)](https://almeria3d.es/?real&offline&plan=Monopatin) | [![Una ciclista pedalea junto a la avenida Padre Méndez](docs/capturas/galCiclista.jpg)](https://almeria3d.es/?real&offline&plan=bici) |
+
+Acércate a un aparcabicis y pulsa **F** para [coger una bici](GUIA.md#en-bicicleta). Pedalea con **W**, esprinta con **Mayús** y pulsa **F** para bajarte. Puedes devolverla en cualquier aparcabicis.
+
+En [Nueva Andalucía](GUIA.md#nueva-andalucía-y-el-parque-de-san-isidro), prueba un kickflip con **G** en El Ocho o [dirige al cuarteto](https://almeria3d.es/?real&offline&plan=Batuta) marcando el compás con **Espacio**.
 
 En la [travesía de la faluca](GUIA.md#travesía-de-la-faluca), pulsa **U** para que el piloto te lleve entre las ocho parejas de boyas. Al llegar, pulsa **G** para volver a pie por el paseo marítimo. En el [piano del Auditorio](GUIA.md#piano-del-auditorio), pulsa **R** para escuchar «Brisa de levante» y sigue las teclas iluminadas.
 

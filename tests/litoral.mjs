@@ -6,7 +6,7 @@ import { sailing } from '../src/bahia.js'
 import { alongBeach, beachU, beachV, localBeach, promenadeOrigin } from '../src/carmen-plan.js'
 import { stopChoices } from '../src/choices.js'
 import { carCollision } from '../src/driving.js'
-import { along, distance, heading, nearest, offset, TAU } from '../src/math.js'
+import { along, distance, nearest, offset, TAU } from '../src/math.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { palmeral } from '../src/paseo-mar.js'
 import { walkAshore } from '../src/paseo-litoral.js'
@@ -17,6 +17,8 @@ import { SURFACE } from '../src/terrain.js'
 import { playPiano } from '../src/teclado.js'
 import { Traffic } from '../src/traffic.js'
 import { channelOutline, inChannel } from '../src/travesia.js'
+
+import { advance,follow } from './a-pie.mjs'
 
 const west='El Zapillo',east='Nueva Almería'
 const visits=[
@@ -29,21 +31,6 @@ const routes=[
   [districtEntry(east,'Popa'),districtEntry(east,'Plaza'),'doors'],
   [districtEntry(west,'Palmeral'),districtEntry(east,'Faluca'),'coast']
 ]
-function advance(sim,t,keys={}){
-  for(let n=0;n<Math.round(30*t);n++)sim.update(1/30,keys)
-}
-function follow(sim,points){
-  for(const q of points){
-    const limit=Math.ceil((distance(at(sim.player),q)+8)*30)
-    for(let i=0;distance(at(sim.player),q)>.15;i++){
-      assert.ok(i<limit,'Paso interrumpido en '+q)
-      const d=distance(at(sim.player),q)
-      sim.camera.yaw=heading(at(sim.player),q)
-      sim.update(1/30,{forward:d<.82?.69:1,run:d>1.82})
-    }
-  }
-}
-
 export function checkShore(check,city,world,plan){
   const title=plan+' · El Zapillo y Nueva Almería · '
   const shore=city.litoral

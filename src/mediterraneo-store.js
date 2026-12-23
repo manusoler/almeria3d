@@ -1,5 +1,5 @@
 import { promenade } from './paseantes.js'
-import { bicycle } from './bicycle.js'
+import { bikeRack } from './bicycle.js'
 import { M, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, offset, random } from './math.js'
@@ -178,11 +178,12 @@ function amenities(m,city){
     m.box(.439,.88,.599,.231,.067,.042,black,M.rubber)
   })
   city.solid(...point(7.23,49.839),1.5,1.147,a,2.378)
+  const add=bikeRack(city,'Carrefour Almería')
   for(const [i,c] of [0x303338,0x44929e,null,0xae302a,0x334571].entries()){
     const u=42.2+i*.99
     for(const v of [49.697,50.534])m.post(u,.051,v,.849,.026,silver,M.metal,8)
     m.box(u,.904,50.11,.056,.055,.86,silver,M.chrome)
-    if(c)m.at(pose(u+.133,.078,50.107,i%2?-1.488:1.524),()=>bicycle(m,c))
+    if(c)m.at(pose(u+.133,.078,50.107,i%2?-1.488:1.524),()=>add(m.transform,c))
   }
   city.solid(...point(44.192,50.11),4.726,1.739,a,1.12)
 }

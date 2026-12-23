@@ -1,25 +1,25 @@
-import { bodySpec } from './body-spec.js'
+import { trafficSpec } from './body-spec.js'
+import { canSpawn, entersPlayer, entersScenery, leavingProp, trafficConflict } from './contactos.js'
 import { rollWheels } from './chassis.js'
 import { cadence } from './marcha.js'
 import { drawStrollers, Strollers } from './paseantes.js'
 import { drawNeighbours } from './bancos.js'
-import { giveWay,clearCrossing } from './crossing.js'
-import { avoidParked, lanePoint, alongCurb, checkLane } from './lane-space.js'
+import { giveWay,clearCrossing,clearReverse,passOnFoot,stepOut } from './crossing.js'
+import { avoidParked, lanePoint, alongCurb, checkLane, passingCoaches } from './lane-space.js'
 import { taxiDriving, taxiMerge } from './taxi-ride.js'
 import { pathLevel } from './cycleways.js'
-import { clearCoach, makeRoom, riderGap, vehicleGap, yieldToCoach } from './bus-traffic.js'
-import { design,isArticulated } from './bus-types.js'
+import { clearCoach, letBackOut, makeRoom, riderGap, vehicleGap, yieldToCoach } from './bus-traffic.js'
+import { design,isArticulated,pivot,tow,trailer } from './bus-types.js'
 import { Riders } from './riders.js'
-import { CycleView } from './ciclistas.js'
 import { fleet } from './fleet.js'
 import { athletes } from './cronometro.js'
 import { runningPosition } from './sports-plan.js'
 import { isPaseo } from './paseo.js'
-import { angle, clamp, curvePose, damp, distance, len2, mix, offset, pose, random, turn } from './math.js'
+import { angle, clamp, curvePose, damp, distance, len2, mix, nearest, offset, pose, random, turn } from './math.js'
 import { M, Mesh } from './mesh.js'
 import { simpleVehicle, vehiclePaints } from './props.js'
 import { signalPhase, signalColor } from './network.js'
-import { Surbus, busCall, busHit, followHitch, trailerPose } from './surbus.js'
+import { Surbus, busCall, busHit, followHitch, towRear, trailerPose } from './surbus.js'
 
 // Una misma avenida puede estar dividida en tramos más cortos que
 // el propio autobús. Medir hasta las franjas por los tramos que ya
@@ -141,7 +141,151 @@ function lanePose(a,walk) {
   return [...lanePoint(a,walk),a.e.yaw+(a.reverse?Math.PI:0)]
 }
 
-const wheelSpecs=vehiclePaints.map((_,i)=>bodySpec(i))
+// En un taxi o Surbus de pasajeros el recorrido se guarda como una
+// cadena de tramos. Consultar el próximo giro sin adelantar el vehículo.
+function passengerPath(a,parked){
+  const frame=d=>{
+    const v={...a,corner:a.corner && {...a.corner},dist:a.dist+d,odometer:(a.odometer||0)+d}
+    for(let i=0;i<8 && v.dist>v.e.len;i++){
+      const link=v.choice||v.service?.next
+      if(!link)break
+      v.dist-=v.e.len
+      v.e=link.e;v.reverse=link.reverse
+      if(v.corner)v.corner.next=true
+      v.service=link;v.choice=null
+    }
+    let [x,z,yaw]=lanePose(v,false)
+    if(v.hire)[x,z,yaw]=taxiMerge(v,x,z,yaw)
+    return {x,z,yaw}
+  }
+  return {parked,blocked:a.stuck,assist:true,path:{frame},s:0}
+}
+
+// La vía puede estrecharse por debajo del margen que se pide para
+// maniobrar. Si el coche ya está arrimado, dejar que se aleje sin
+// reducir la separación que tenía al empezar a girar.
+function easingOut(city,a,q,r){
+  const hit=city.collision(q.x,q.z,r)
+  if(!hit)return true
+  if(hit==='prop')return leavingProp(city,city.objectAt(q.x,q.z,r),a,q.x,q.z,0,r)
+  if(hit!=='wall' || city.collision(q.x,q.z,.61))return false
+  const b=city.buildingAt(q.x,q.z,r)
+  if(!b || city.buildingAt(a.x,a.z,r)!==b)return false
+  for(const ring of [b.points,...(b.holes||[])])for(let i=0;i<ring.length;i++){
+    const u=ring[i],v=ring[(i+1)%ring.length],d=nearest(q.x,q.z,u,v).d
+    if(d<r && d<nearest(a.x,a.z,u,v).d-1e-8)return false
+  }
+  return true
+}
+
+// Avanzar unos centímetros entre dos frenadas no deshace por sí solo
+// un atasco. Contar también el tiempo cediendo el paso en el cruce.
+const heldUp=(c,seconds=4)=>c?.bus && (c.work?.blocked>seconds || c.work?.yielding>seconds)
+
+// Entre una fachada y un coche en paralelo, unos centímetros de
+// marcha atrás no despejan la esquina. Conservar la maniobra hasta
+// que haya paso y comprobar la zaga de nuevo en cada fotograma.
+function backFromWall(traffic,a,car,dt){
+  if(heldUp(car) && !(a.door>.01)){
+    const side=Math.sign(a.withdraw),d=Math.min(dt*.89,Math.abs(a.withdraw))
+    const s=Math.sin(a.yaw),c=Math.cos(a.yaw)
+    for(const slope of [.38,.16,0,-.29,.58]){
+      const h=side*slope
+      const q={x:a.x+d*(-s+h*c),z:a.z+d*(c+h*s),yaw:a.yaw}
+      if(trafficConflict(traffic,a,q,car) || entersPlayer(traffic,a,q,'car',car,car) ||
+        entersScenery(traffic,a,q) || !easingOut(traffic.city,a,q,.872))continue
+      if(traffic.city.collision(q.x-1.36*s,q.z+1.36*c,.818))continue
+      a.withdraw-=side*d
+      a.x=q.x;a.z=q.z;a.dist-=d
+      a.y=traffic.city.land.base(a.x,a.z)+.018
+      a.speed=0;a.stuck+=dt;a.braking=true;a.slowPass=1.27
+      a.steer=-Math.atan(h)
+      rollWheels(a,trafficSpec(a),-d,h*d,0)
+      a.odometer=(a.odometer||0)-d
+      return true
+    }
+  }
+  a.withdraw=0
+  return false
+}
+
+// Cuando dos carriles se estrechan en un giro no basta con parar los
+// dos coches. A paso de maniobra, arrimarse al lado libre y conservar
+// el avance sobre el carril. El control de contacto incluye las dos
+// cajas de un articulado y también los vehículos que van detrás.
+function passAside(traffic,a,hit,dt,player,car,rider){
+  const fixed=hit.actor?.type==='parked'
+  if(a.carrying && !fixed || a.door>.01 || hit.hit!=='car')return
+  const tight=a.bus && heldUp(car) && Math.hypot(a.x-car.x,a.z-car.z)<32
+  if(a.stuck<.54 && !a.passing && hit.actor!==car && !tight)return
+  const b=hit.actor,s=Math.sin(a.yaw),c=Math.cos(a.yaw)
+  const right=hit.nx*c+hit.nz*s,forward=hit.nx*s-hit.nz*c
+  const dx=b.x-a.x,dz=b.z-a.z
+  if(fixed && !a.pass)avoidParked(traffic.city,a,b)
+  const following=!fixed && Math.cos(a.yaw-b.yaw)>.76 && dx*s-dz*c>2.31 && Math.abs(dx*c+dz*s)<1.41
+  // En una cola el último coche puede dejar sitio para que gire la
+  // trasera del autobús. Asegurarse antes de que tiene libre la zaga.
+  const giveRoom=b.bus && a.stuck>2.66 && (b.stuck>2.66 || b.work?.blocked>2.66)
+  if(following && !giveRoom)return
+  const theta=a.bus?angle(a.e.yaw+(a.reverse?Math.PI:0)-a.yaw):0
+  // Con otro coche pegado por detrás, la normal apunta hacia delante.
+  // En ese caso salir por el lado del giro, también si es a la izquierda.
+  const side=fixed?Math.sign(a.pass?.amount)||-Math.sign(dx*c+dz*s)||1:
+    Math.abs(right)>.162?Math.sign(right):(tight && forward>.5 && Math.sign(theta))||1
+  const v=forward<-.46?-1:1
+  if(!a.bus && a.stuck>1.3 && !following && player===car && heldUp(car,7.4) &&
+    Math.abs(right)>.45 && Math.hypot(car.x-a.x,car.z-a.z)<14 &&
+    traffic.city.collision(a.x,a.z,.872)==='wall')a.withdraw=side*3.65
+  const steps=giveRoom?[[-.78,0],[-.67,.31],[-.51,.64],[-.67,-.31],[-.51,-.64]]:[]
+  if(!following)steps.push([1,0],[1,.42],[.79,.72],[.34,.74],[0,.64],[.83,-.4],[.57,-.72],[0,-.64],[v*.52,.67],[v,.23])
+  // En un giro muy cerrado el morro puede quedar ante el bordillo y
+  // la trasera junto al coche de detrás. Probar un pequeño contragiro
+  // de salida, dejando espacio a ambos extremos del autobús.
+  if(a.bus && (a.stuck>2.66 || tight)){
+    if(Math.abs(theta)>.043){
+      const w=Math.sign(theta)*.148
+      steps.push([.33,.16,w],[0,.18,w],[-.21,.2,w],[-.34,.58,w],[-.412,0,w])
+    }
+    // Con la zaga junto a un muro puede quedar sitio para girar sólo
+    // el morro. Conservar casi fijo el eje trasero de la primera caja.
+    if((a.stuck>3.68 || tight) && !a.articulated){
+      const direction=Math.cos(b.yaw-a.yaw)<-.78?side:Math.sign(theta)||side
+      const w=direction*.144,h=w*side*design(a).axles[1]
+      // Si el morro encuentra el bordillo, orientarlo antes de
+      // desplazar todo el autobús de lado en cada intento.
+      if(tight && Math.abs(theta)>.26)steps.unshift([.87,h,w],[.55,h,w],[.19,h,w],[0,h,w],[0,0,w],[-.11,h,w])
+      steps.push([.1,h,w],[0,h,w],[-.11,h,w],[.16,h*1.72,w],[0,h*.36,w],[-.1,0,w*.5])
+      // De frente, apartarse del otro autobús puede cerrar la salida
+      // junto a una fachada. Probar también el giro hacia el carril.
+      if(tight && a.stuck>3.68 && Math.abs(theta)>.043){
+        const steer=Math.sign(theta)*.144,across=steer*side*design(a).axles[1]
+        steps.push([.23,across*1.54,steer],[.11,across*1.4,steer],[.1,across,steer],[0,0,steer])
+      }
+    }
+  }
+  const q={}
+  for(const [f,h,w=0] of steps){
+    const across=side*h
+    q.yaw=a.yaw+w*dt
+    q.x=a.x+(s*f+c*across)*dt
+    q.z=a.z+(-c*f+s*across)*dt
+    if(trafficConflict(traffic,a,q) || entersPlayer(traffic,a,q,'car',player,car,rider))continue
+    if(!easingOut(traffic.city,a,q,a.bus?1.12:.872))continue
+    const d=(Math.sign(f)||v)*(a.bus?4:1.35),r=a.bus?1.07:.808
+    const entersKerb=d=>traffic.city.collision(q.x+Math.sin(q.yaw)*d,q.z-Math.cos(q.yaw)*d,r) &&
+      !traffic.city.collision(a.x+s*d,a.z-c*d,r)
+    if(entersKerb(d) || w && entersKerb(-d))continue
+    a.edgeSpace=(a.edgeSpace||0)+across*dt
+    a.dist=Math.max(0,a.dist+(f-a.speed)*dt)
+    // Para el vehículo de detrás estamos parados al ceder el paso.
+    // Las ruedas sí deben recorrer el arco con su signo real.
+    q.travel=f*dt
+    q.side=across*dt
+    a.speed=Math.max(0,f)
+    a.passing=true
+    return q
+  }
+}
 
 export class Traffic {
   constructor(city) {
@@ -156,13 +300,15 @@ export class Traffic {
     this.serial=0
     this.cooldown=0
   }
-  reset(player) {
+  reset(player,car=player.bus!=null?player:null,rider=null) {
+    this.cabin=null
+    this.onboard=false
     this.cars.length=this.peds.length=0
     this.riders.reset()
-    this.strollers.reset(player)
+    this.strollers.reset(player,car,this,rider)
     this.rng=random(91)
     this.serial=0
-    this.populate(player,true)
+    this.populate(player,true,car)
     this.cooldown=.64
   }
   // A passenger is still part of the street after the door closes. Pick
@@ -221,7 +367,7 @@ export class Traffic {
     this.cars.push(a)
     return a
   }
-  populate(player,first=false) {
+  populate(player,first=false,car=null) {
     if(!this.enabled) return
     const {x,z}=player,r=this.rng
     const edges=[...this.city.net.grid.near(x,z,178)]
@@ -272,18 +418,20 @@ export class Traffic {
         if(agent.bus){
           const samples=agent.line===1?[-3.29,3.29]:agent.articulated?[-4.7,3.456,6.874,9.43,11.633]:[-5.21,4.981]
           if(samples.some(d=>this.city.collision(...offset([u,v],0,d,agent.yaw),1.194)))continue
-          busCount++
         }
         agent.x=u;agent.z=v
+        if(!canSpawn(this,agent,walk?'walker':'car',player,car))continue
+        if(agent.bus)busCount++
         agent.y=(walk?this.city.stepAt(u,v):null)??this.city.land.base(u,v)+(walk?pathLevel(this.city.net,u,v)??-.094:.015)
         group.push(agent)
       }
     }
-    this.riders.populate(edges,player,first,this.quality)
+    this.riders.populate(edges,player,first,this.quality,car)
   }
-  hitCar(x,z,radius,busRadius=radius) {
+  hitCar(x,z,radius,busRadius=radius,skip=null) {
     if(!this.enabled) return false
     return this.cars.some(a=>{
+      if(a===skip)return false
       const dx=x-a.x,dz=z-a.z
       if(a.bus)return dx*dx+dz*dz<289 && busHit(a,x,z,busRadius)
       if(dx*dx+dz*dz>16)return false
@@ -308,7 +456,20 @@ export class Traffic {
     let target=a.base
     a.age+=dt
     if(!walk){
-      if(near<28 && makeRoom(this,car,a,dt))return true
+      if(!this.onboard && (player===car && !car.bus || scooter) && (a.given || near<7) &&
+        letBackOut(this,a,player,car,scooter,dt))return true
+      if(a.withdraw && player===car && backFromWall(this,a,car,dt))return true
+      if(player===car && near<28 && makeRoom(this,car,a,dt))return true
+      // Si un segundo autobús está atravesado en el cruce, dejarle
+      // espacio también en la calzada que cruza al autobús del jugador.
+      if(player===car && heldUp(car) && !a.bus && near<38){
+        for(const v of this.cars)if(v.bus && v.stuck>3.16 && !v.door && Math.hypot(a.x-v.x,a.z-v.z)<15 &&
+          makeRoom(this,v,a,dt,passengerPath(v,car)))return true
+      }
+      if(this.cabin && a!==this.cabin && near<29){
+        if(this.approach && makeRoom(this,this.cabin,a,dt,this.approach))return true
+        target=Math.min(target,yieldToCoach(a,this.cabin))
+      }
       if(a.slowPass>0){
         a.slowPass-=dt
         if(a.articulated)followHitch(a,this.city)
@@ -325,11 +486,21 @@ export class Traffic {
       if(a.corner)target=Math.min(target,Math.max(3.2,8.35-2.14*Math.abs(a.corner.change)))
       // In short two-way connectors the two lane centres can come
       // closer than the width of a car. Both drivers keep right to pass.
-      const parked=player!==car && Math.abs(car.speed)<.13
-      const bypass=parked?avoidParked(this.city,a,car):0
+      // Si dos morros han quedado frente a frente, pasar por el lado
+      // libre cuando el jugador está parado. El que espera detrás en
+      // su mismo carril sigue guardando la fila.
+      const faceToFace=!car.bus && (a.pass || a.stuck>1.3 && Math.cos(a.yaw-car.yaw)<-.76)
+      const parked=(player!==car || faceToFace) && Math.abs(car.speed)<.13
+      const bypass=a.pass?.parked || parked?avoidParked(this.city,a,a.pass?.parked||car):0
       let space=0
       const opposite=car.bus && near<29?[...this.cars,car]:this.cars
       for(const other of opposite)if(other!==a && Math.cos(other.yaw-a.yaw)<-.835){
+        if(a.bus && other.bus && other!==car){
+          const gain=passingCoaches(a,other)
+          space=Math.max(space,gain)
+          if(gain>.21)target=Math.min(target,4.52)
+          continue
+        }
         const x=other.x-a.x,z=other.z-a.z
         const ahead=nx*x+nz*z
         if(ahead< -5 || ahead>13.6)continue
@@ -347,14 +518,22 @@ export class Traffic {
       if(bypass)target=Math.min(target,4.2)
       if(a.stuck>2.66)a.cautious=time+2.35
       // Car following and a shared light phase for opposing approaches.
+      let waitForTail=false,crossing=Infinity
       const following=(o,buffer,halfWidth)=>{
         if(a.bus){buffer+=a.line===1?1.948:a.articulated?3.235:3.721;halfWidth+=a.line===1?.061:.256}
-        if(o.bus){buffer+=o.line===1?1.957:o.articulated?2.894:3.722;halfWidth+=o.line===1?.076:.294}
+        if(o.bus)halfWidth+=o.line===1?.076:.294
         const x=o.x-a.x,z=o.z-a.z
         const d=nx*x+nz*z
         const lateral=Math.abs(nx*z-nz*x)
         if (d<=0 || d>22 || lateral>halfWidth) return
         const parallel=Math.cos(a.yaw-o.yaw)
+        // Al enderezarse, la zaga vuelve a ocupar el centro del carril.
+        // Reservarle sitio aunque el eje del remolque esté en otro carril
+        // y el semáforo lleve tiempo en rojo.
+        if(o.articulated && parallel>.81 && lateral<2.3){
+          buffer+=pivot+tow+trailer.end-2.25
+          if(d<buffer)waitForTail=true
+        }else if(o.bus)buffer+=o.line===1?1.957:o.articulated?2.894:3.722
         if(a.cautious>time){
           // A stopped queue on a traffic circle needs room to turn. Reduce
           // separation at walking pace and release side-by-side vehicles.
@@ -382,18 +561,28 @@ export class Traffic {
           if(d<2.52 && (d+1.6<theirGap || theirGap>0 && Math.abs(d-theirGap)<=1.6 && a.id<o.id))return
         }
         const forward=Math.max(0,parallel*(o.speed||0))
-        target=Math.min(target,Math.max(0,(d-buffer)*1.12+forward*.42))
+        const limit=Math.max(0,(d-buffer)*1.12+forward*.42)
+        target=Math.min(target,limit)
+        // Al esperar detrás del jugador conservar el hueco, también
+        // después de varios segundos parado en un semáforo.
+        if(o===player && !this.onboard && !o.bus && parallel>.76 &&
+          (o===car || scooter) && lateral<(o===car?1.79:1.16))crossing=Math.min(crossing,limit)
       }
       if(car.bus){
         if(near<45 || player!==car)target=Math.min(target,yieldToCoach(a,car))
       }else following(car,6.32,2.24)
-      if(player!==car && !this.onboard){
+      if(player!==car && !this.onboard && !player.onDeck){
         following(player,4.24,1.52)
         if(near<29)target=Math.min(target,crossingLimit(a,player,scooter))
       }
       for(const other of this.cars) if(other!==a) {
         following(other,5.45,1.93)
         if(other.articulated)following({...trailerPose(other),speed:other.speed},6.91,2.184)
+        // Al cruzar una calle, la carrocería del autobús puede ocupar
+        // el paso aunque el conductor ya esté en la manzana siguiente.
+        if(a.carrying && other.bus && Math.abs(Math.cos(other.yaw-a.yaw))<.81 &&
+          (other.x-a.x)*Math.sin(other.yaw)-(other.z-a.z)*Math.cos(other.yaw)>0)
+          crossing=Math.min(crossing,yieldToCoach(a,other))
         if(!end.signal && end.junction && toJunction<18 && (other.reverse?other.e.from:other.e.to)===end){
           const across=Math.abs(e.dx*other.e.dx+e.dz*other.e.dz)<.72
           const priority=other.e.road.roundabout!==e.road.roundabout?!!other.e.road.roundabout:
@@ -405,6 +594,15 @@ export class Traffic {
       }
       for(const p of this.peds){following(p,3.8,1.4);giveWay(a,p)}
       for(const p of this.riders.list){following(p,4.22,1.48);giveWay(a,p)}
+      // Si dos conductores esperan por la distancia de cortesía, avanzar
+      // despacio hasta el margen físico. Siguen mandando el semáforo,
+      // la parada y el espacio real. Si dos autobuses se siguen muy
+      // cerca en el giro, conservar el hueco. Tras el tiempo de una
+      // parada, sólo el de delante puede reanudar el avance lento.
+      const inLine=a.bus && player===car && near<13 && heldUp(car) && Math.cos(a.yaw-car.yaw)>.5 &&
+        ((a.x-car.x)*nx+(a.z-car.z)*nz<0 || !heldUp(car,7.4))
+      if(a.cautious>time && !waitForTail && !inLine)target=Math.max(target,.943)
+      target=Math.min(target,crossing)
       if (!e.road.major) target*=.7
       const light=(phase,ahead)=>{
         const state=signalColor(time,phase)
@@ -434,8 +632,23 @@ export class Traffic {
       }
       a.braking=a.speed>target+1 || target<.4
     } else {
-      if(clearCoach(this,car,a,dt))return true
-      if(clearCrossing(this,a,dt))return true
+      const aside=clearReverse(this,a,'walker',dt,player,car,scooter)
+      if(aside){
+        const dx=aside.x-a.x,dz=aside.z-a.z,d=len2(dx,dz)
+        a.x=aside.x;a.z=aside.z;a.speed=d/dt;a.gait=clamp(a.speed,0,1)
+        if(d)a.yaw=turn(a.yaw,Math.atan2(dx,-dz),9,dt)
+        a.phase+=d*cadence(a.speed)
+        a.y=this.city.stepAt(a.x,a.z)??this.city.land.base(a.x,a.z)+(pathLevel(this.city.net,a.x,a.z)??-.094)
+        return true
+      }
+      if(a.yielding && stepOut(this,a,dt,player,car,scooter))return true
+      if(a.crossing || car.bus){
+        const last={x:a.x,z:a.z,y:a.y,yaw:a.yaw,phase:a.phase}
+        if(clearCoach(this,car,a,dt) || clearCrossing(this,a,dt,false,player,car,scooter)){
+          if(entersPlayer(this,last,a,'walker',player,car,scooter))Object.assign(a,last,{speed:0,gait:0})
+          return true
+        }
+      }
       if(scooter && near<4.8 && !(a.rang>0))this.riders.stepAside(a,player)
       if(this.hitCar(a.x+nx,a.z+nz,1.52))target=0
       // At a crossing both the pedestrian and the driver can yield.
@@ -465,13 +678,14 @@ export class Traffic {
         a.evadeX=rx*dir;a.evadeZ=rz*dir;a.evade=.67
       }else if(a.rang>0){
         a.rang-=dt
-      }else if(player!==car && near<1.66){
+      }else if(player!==car && !player.onDeck && near<1.66){
         a.evadeX=(a.x-player.x)/(near||1);a.evadeZ=(a.z-player.z)/(near||1);a.evade=.38
       }
       if(a.evade>0) {
         a.evade-=dt
         const x=a.x+a.evadeX*dt*2.7,z=a.z+a.evadeZ*dt*2.7
-        if(!this.city.collision(x,z,.25) && (!this.hitCar(x,z,.398) || a.clearing && this.hitCar(a.x,a.z,.437))){
+        if(!this.city.collision(x,z,.25) && (!this.hitCar(x,z,.398) || a.clearing && this.hitCar(a.x,a.z,.437)) &&
+          !entersPlayer(this,a,{x,z},'walker',player,car,scooter)){
           if(a.evade<=0)a.clearing=false
           a.x=x;a.z=z;a.yaw=turn(a.yaw,Math.atan2(a.evadeX,-a.evadeZ),9,dt)
           a.phase+=dt*8.15;a.y=this.city.land.base(x,z)+.07;a.gait=1
@@ -479,7 +693,7 @@ export class Traffic {
         }
       }
       a.clearing=false
-      if(near<1.15 || len2(a.x-car.x,a.z-car.z)<2.6)target=0
+      if(!player.onDeck && near<1.15 || len2(a.x-car.x,a.z-car.z)<2.6)target=0
     }
     a.speed+=clamp(target-a.speed,-dt*9,dt*3.47)
     a.stuck=a.speed<.24?a.stuck+dt:0
@@ -507,24 +721,38 @@ export class Traffic {
     const step=len2(u-a.x,v-a.z)
     const smooth=walk && step>0?Math.min(k,2.2*dt/step):k
     let x=mix(a.x,u,smooth),z=mix(a.z,v,smooth)
-    if(!walk && car.bus && near<29){
+    // Al salir de detrás de un coche aparcado, orientar el morro
+    // hacia el hueco y limitar el desplazamiento lateral de cada paso.
+    if(a.pass?.parked){
+      const cross=nz*(a.x-x)+nx*(z-a.z),limit=1.18*dt
+      const correction=clamp(cross,-limit,limit)-cross
+      x-=nz*correction
+      z+=nx*correction
+      targetAngle+=clamp((cross+correction)/(Math.max(1.9,a.speed)*dt),-.28,.28)
+    }
+    const coach=car.bus && near<29?car:null
+    const tight=a.stuck>=.54 || a.passing || a.articulated && coach?.work?.blocked>2.66 || a.bus && heldUp(coach)
+    if(!walk && coach && !tight){
       const heading=turn(a.yaw,targetAngle,7.8,dt)
-      let gap=vehicleGap(car,{...a,x,z,yaw:heading})
+      const pose={...a,x,z,yaw:heading}
+      if(pose.articulated)towRear(pose)
+      let gap=vehicleGap(car,pose)
       const current=vehicleGap(car,a)
       // A bus close behind can prevent a lead vehicle from recentring
       // itself. Accelerate along its present tangent until the rear can
       // swing clear. This also keeps its itinerary and stop cursor live.
-      if(a.bus && gap<.27 && gap<current && a.speed>0 && Math.cos(a.yaw-car.yaw)>.81 &&
-        (a.x-car.x)*nx+(a.z-car.z)*nz>3.64){
+      if(gap<.27 && gap<current && a.speed>0 && (a.x-car.x)*nx+(a.z-car.z)*nz>3.64){
         const tx=a.x+nx*a.speed*dt,tz=a.z+nz*a.speed*dt
-        const direct=vehicleGap(car,{...a,x:tx,z:tz})
+        const straight={...a,x:tx,z:tz}
+        if(straight.articulated)towRear(straight)
+        const direct=vehicleGap(car,straight)
         if(direct>current && !this.city.collision(tx,tz,a.bus?1.115:.864)){
           x=tx;z=tz
           targetAngle=a.yaw;gap=direct
         }
       }
       if(gap<.268 && gap<current){
-        a.dist-=a.speed*dt
+        a.dist=Math.max(0,a.dist-a.speed*dt)
         a.braking=true
         a.speed=0
         return true
@@ -560,7 +788,58 @@ export class Traffic {
       }
     }
     const previous=a.yaw
-    const yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt)
+    let yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt),manoeuvre
+    const leading=coach && a.bus && (a.x-car.x)*nx+(a.z-car.z)*nz>3.64
+    if(!walk && (a.pass || this.cabin && a!==this.cabin || leading) &&
+      entersPlayer(this,a,{x,z,yaw},'car',player,car,scooter)){
+      // Al adelantar, no recuperar la trayectoria si aún hay un
+      // coche a la altura de la zaga. Continuar por la tangente.
+      const tx=a.x+nx*a.speed*dt,tz=a.z+nz*a.speed*dt
+      if(!this.city.collision(tx,tz,a.bus?1.115:.864)){x=tx;z=tz;yaw=a.yaw}
+    }
+    if(!walk){
+      const waiting=tight?coach:null
+      let hit=trafficConflict(this,a,{x,z,yaw},waiting)
+      // Si al recuperar el centro del carril se invade la vía de al
+      // lado, terminar de rebasar al otro vehículo sin girar la zaga.
+      if(hit && a.speed>0 && Math.cos(targetAngle-a.yaw)>.86){
+        const tx=a.x+nx*a.speed*dt,tz=a.z+nz*a.speed*dt
+        if(!this.city.collision(tx,tz,a.bus?1.115:.864) && !trafficConflict(this,a,{x:tx,z:tz,yaw:a.yaw},waiting)){
+          x=tx;z=tz;yaw=a.yaw;hit=null
+        }
+      }
+      if(hit){
+        manoeuvre=passAside(this,a,hit,dt,player,car,scooter)
+        if(manoeuvre){x=manoeuvre.x;z=manoeuvre.z;yaw=manoeuvre.yaw;hit=null}
+      }else a.passing=false
+      if(a.carrying)a.obstruction=hit
+      if(hit){
+        if(hit.hit==='pedestrian'){
+          const p=hit.actor
+          if(this.peds.includes(p))p.yielding={v:a,x:-hit.nx,z:-hit.nz,remaining:.48}
+          else giveWay(a,p,{x,z,yaw,bus:a.bus,articulated:a.articulated,
+            busAngle:a.busAngle,line:a.line,style:a.style,modelId:a.modelId})
+        }
+        a.dist=Math.max(0,a.dist-a.speed*dt)
+        a.speed=0
+        a.braking=true
+        return true
+      }
+    }
+    const proposed={x,z,yaw}
+    const blocked=entersPlayer(this,a,proposed,walk?'walker':'car',player,car,scooter)
+    if(blocked){
+      const pass=walk && (blocked.hit==='pedestrian' || blocked.actor?.type==='parked')
+      const free=pass && passOnFoot(this,a,proposed,blocked,dt,player,car,scooter)
+      if(!free){
+        a.dist=Math.max(0,a.dist-a.speed*dt)
+        a.speed=0
+        if(walk)a.gait=0
+        else a.braking=true
+        return true
+      }
+      x=free.x;z=free.z;yaw=free.yaw
+    }else if(walk)a.waitSince=null
     // El barrido lateral en una curva puede alcanzar el carril bici
     // incluso al terminar de frenar. Comprueba la pose que se va a dibujar.
     if(!walk)for(const p of this.riders.list){
@@ -578,13 +857,14 @@ export class Traffic {
     a.x=x;a.z=z;a.yaw=yaw
     if(!walk){
       const yawRate=angle(a.yaw-previous)/Math.max(.0001,dt)
-      const b=a.bus?design(a):wheelSpecs[a.modelId??a.style]||wheelSpecs[9]
+      const b=a.bus?design(a):trafficSpec(a)
       const [front,rear]=b.axles
       a.steer=damp(a.steer||0,clamp(Math.atan2(yawRate*(rear-front),Math.max(1.7,a.speed)),-.57,.57),9.2,dt)
-      rollWheels(a,b,a.speed*dt,rear*yawRate*dt,yawRate*dt)
+      const travel=manoeuvre?.travel??a.speed*dt
+      rollWheels(a,b,travel,manoeuvre?.side??rear*yawRate*dt,yawRate*dt)
       a.lean=damp(a.lean||0,clamp(yawRate*a.speed*.004,-.046,.046),8,dt)
       a.dive=damp(a.dive||0,a.braking && a.speed>.5?-.018:0,7,dt)
-      a.odometer=(a.odometer||0)+dt*a.speed
+      a.odometer=(a.odometer||0)+travel
       const turnAngle=a.corner?.change||0
       a.signal=Math.abs(turnAngle)>.33?Math.sign(turnAngle):0
       if(a.hire){
@@ -605,20 +885,22 @@ export class Traffic {
   }
   step(dt,player,car,time,scooter=null) {
     if(!this.enabled) return
-    this.onboard=this.cars.some(a=>a.carrying)
+    this.cabin=this.cars.find(a=>a.carrying)
+    this.onboard=!!this.cabin
+    this.approach=this.cabin?.stuck>.82 && !(this.cabin.door>.01)?passengerPath(this.cabin,car):null
     this.cooldown-=dt
-    if(this.cooldown<=0){this.populate(player);this.cooldown=.71}
+    if(this.cooldown<=0){this.populate(player,false,car);this.cooldown=.71}
     this.cars=this.cars.filter(a=>this.updateAgent(a,dt,player,car,time,false,scooter))
     this.peds=this.peds.filter(a=>this.updateAgent(a,dt,player,car,time,true,scooter))
     this.riders.step(dt,player,car,scooter)
-    this.strollers.step(dt,player)
+    this.strollers.step(dt,player,car,scooter,this)
   }
 }
 
 export class TrafficView {
   constructor(renderer,people){
     this.people=people
-    this.cycles=new CycleView(people)
+    this.cycles=people.cycles
     this.fleet=fleet(renderer)
     this.r=renderer
     this.bodies=vehiclePaints.map((col,i)=>{

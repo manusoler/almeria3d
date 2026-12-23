@@ -4,7 +4,7 @@ import { parasol } from './merenderos.js'
 import { accesses, beachBlock } from './paseo-mar.js'
 import { promenadeV } from './carmen-plan.js'
 import { seated } from './seated.js'
-import { bicycle } from './bicycle.js'
+import { bikeRack } from './bicycle.js'
 
 const ivory=0xf5ebd8,pale=0xfffff1,navy=0x20385a,metal=0xa7a6a4,red=0xc3412e
 const fabric=[0x14798a,0xe64639,0x3663a4,0xe69d31,0xcfc1a6,0xc6604a,0x429057,0x994984]
@@ -79,13 +79,14 @@ export function summer(zone,access=accesses,frontAt=promenadeV){
 
 function pickup(zone,u,v,a,n){
   const {m,clear,at,prop}=zone
+  const add=bikeRack(zone.city,zone.p(0,0)[0]>4000?'Costacabana':'Paseo marítimo')
   for(let j=0;j<n;j++){
     const [x,z]=offset([u,v],(j-n*.5)*.916,0,a)
     if(!clear(x,z,.56))continue
     at(x,z,a,()=>{
       for(const s of [-1,1])m.post(0,-.17,.411*s,.985,.032,metal,M.metal,6)
       m.tube([0,.81,-.411],[0,.81,.411],.031,.031,metal,M.metal,6)
-      if(j%3!==1)m.at(pose(.134,.031,.082,Math.PI*.48),()=>bicycle(m,[navy,red,0x389164][j%3]))
+      if(j%3!==1)m.at(pose(.134,.031,.082,Math.PI*.48),()=>add(m.transform,[navy,red,0x389164][j%3]))
     })
     prop(x,z,.366,1.04)
   }

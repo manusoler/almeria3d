@@ -504,7 +504,7 @@ export class SoftwareRenderer {
       const l=this.rider
       const u=(v[a*7]+v[b*7]+v[c*7])/3-l.x,t=(v[a*7+2]+v[b*7+2]+v[c*7+2])/3-l.z
       const front=u*l.dx+t*l.dz,side=Math.abs(u*l.dz-t*l.dx)
-      if(front>0 && front<23)power+=night*smooth(1,5,front)*(1-smooth(5,23,front))*(1-smooth(front*.115,.33+front*.37,side))*1.26
+      if(front>0 && front<23)power+=night*smooth(1,5,front)*(1-smooth(5,23,front))*(1-smooth(front*.115,.33+front*.37,side))*1.26*(l.power??1)
     }
     if(mat===M.lake){r=76;g=127;bl=134;power=.21}
     if(this.hall?.id===1002 && mat===M.balustrade){

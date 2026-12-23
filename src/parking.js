@@ -102,6 +102,12 @@ export function* addBays(city){
   for(const p of city.birdWalk?.crossings||[])reserve(p,7.322)
   for(const p of city.vega?.crossings||[])reserve(p,7.322)
   for(const p of city.litoral?.crossings||[])reserve(p,7.322)
+  for(const p of city.nueva?.crossings||[])reserve(p,7.322)
+  if(city.nueva?.sidewalk){
+    const [[x,z],[u,v]]=city.nueva.sidewalk
+    const n=Math.ceil(len2(u-x,v-z)/3)
+    for(let i=0;i<=n;i++)reserve([x+(u-x)*i/n,z+(v-z)*i/n],2.332)
+  }
   for(const p of city.litoral?.entrances||[])reserve(p,7.16)
   const blocked=(x,z)=>(city.survey && (medianPools(x,z) || beachWalk(x,z))) || keep.cell(x,z).some(p=>(p.x-x)**2+(p.z-z)**2<p.r*p.r)
   for(const e of city.net.edges){

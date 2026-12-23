@@ -3,7 +3,7 @@ import { makeRoute } from './network.js'
 
 export function canApproach(sim){
   const p=sim.walker
-  return !sim.agility && !sim.voyage && !sim.drive && !sim.scooter && !sim.ride && !sim.room && !sim.passenger &&
+  return !sim.skate && !sim.agility && !sim.voyage && !sim.drive && !sim.rider && !sim.ride && !sim.room && !sim.passenger &&
     !sim.training && !sim.transfer && !sim.camera.scope && !p.onDeck && !p.bench && p.airY==null && !sim.neighbours.contact
 }
 
@@ -18,6 +18,20 @@ export function walkingPath(start){
     }
   }
   return {points,edges,leg}
+}
+
+// Al definir cada tramo de jardín, conservar sus vértices para
+// pavimentarlo. Las aceras existentes y las calzadas se dejan libres.
+export function gardenPath(plan,start){
+  const path=walkingPath(start)
+  const trail=(width,road,...points)=>{
+    const start=path.points.at(-1)
+    const previous=plan.trails.find(t=>t.width===width && t.points.at(-1)===start)
+    if(previous)previous.points.push(...points)
+    else plan.trails.push({width,points:[start,...points]})
+    path.leg(road,...points)
+  }
+  return {...path,trail}
 }
 
 // La red termina en la calle. Prolongar el GPS hasta la posición exacta

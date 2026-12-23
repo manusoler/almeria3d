@@ -996,6 +996,16 @@ void main() {
         illumination+=vec3(.39,.55,1.)*inner*(.081+aisle*.087);
         illumination+=vec3(.87,.652,.48)*edgeLight*.39;
         illumination*=1.-.137*below*edgeLight;
+      } else if(uRoom==49) {
+        float stage=1.-smoothstep(-2.87,-.37,uv.y);
+        vec2 spot=vec2(uv.x,uv.y+5.52)*vec2(.195,.238);
+        float centre=1.-smoothstep(.42,1.31,length(spot));
+        float sconces=pow(.5+.5*cos(uv.y*1.72713),3.);
+        float sides=(1.-smoothstep(.02,1.61,edge.x))*(1.-smoothstep(.43,2.77,abs(y-2.54)));
+        vec3 amber=vec3(1.,.638,.334);
+        illumination=illumination*.71+vec3(.243,.217,.183)*ao;
+        illumination+=vec3(1.,.887,.769)*stage*(.231+.378*centre)*(.62+.38*hemi);
+        illumination+=amber*(sides*sconces*.824+.066);
       } else if(uRoom==15) {
         float stage=1.-smoothstep(-13.,-6.,uv.y);
         float cones=pow(.5+.5*cos(uv.y*1.39626),2.);
@@ -1033,7 +1043,7 @@ void main() {
       float strength=inside*(1.-smoothstep(9.,49.,reach))*smoothstep(.12,1.78,reach)*falloff;
       illumination+=vec3(1.,.96,.84)*night*strength*1.39;
     }
-    if(uRider.w>.5) {
+    if(uRider.w>0.) {
       vec3 v=vPos-uRider.xyz;
       float reach=dot(v.xz,uRiderAxis.xz);
       if(reach>0. && reach<23.) {
@@ -1042,7 +1052,7 @@ void main() {
         float r=length(axis/(vec2(.042)+reach*vec2(.385,.235)));
         float spread=1.-smoothstep(.37,1.08,r);
         float strength=spread*(1.-smoothstep(5.,23.,reach))*(.62+exp(-r*r*5.));
-        illumination+=vec3(.895,.956,1.)*night*strength*1.47;
+        illumination+=vec3(.895,.956,1.)*night*strength*1.47*uRider.w;
       }
     }
     if(dist<95.){

@@ -4,6 +4,20 @@ import { stopChoices, choiceTitle, touchNotice, padNotice } from '../src/choices
 
 const walker=boarding=>({car:{},boarding})
 
+test('Junto a una puerta o al coche se puede recuperar la bicicleta aparcada',()=>{
+  const bike={},s={...walker(),parkedBike:bike,bikePickup:bike,doorway:{label:'Carrefour'}}
+  assert.deepEqual(stopChoices(s),[
+    {id:'board',key:'F',label:'Entrar · Carrefour'},
+    {id:'bike',key:'B',label:'Volver a la bici'}
+  ])
+  delete s.doorway
+  assert.deepEqual(stopChoices(s),[])
+  s.nearCar=true
+  assert.deepEqual(stopChoices(s).map(o=>o.label),['Subir al vehículo','Volver a la bici'])
+  s.bikeTarget=0
+  assert.deepEqual(stopChoices(s),[])
+})
+
 test('una parada con varias opciones las ofrece en una lista', () => {
   const stop={name:'Carrefour'},departure={line:3}
   const list=stopChoices(walker({stop,departure,label:'Subir · L3',index:0,count:2}))

@@ -1,5 +1,5 @@
 import { forecourt } from './forecourt.js'
-import { hangSwings, smallSwing } from './balanceo.js'
+import { hangSwings, nestSwing, smallSwing, strapSwing } from './balanceo.js'
 import { M, UP, tint } from './mesh.js'
 import { along, distance, offset, pose, smooth, TAU } from './math.js'
 
@@ -23,6 +23,21 @@ export function swings({m,world,p,h,a,y,at,prop},u,v){
   })
   const [x,z]=p(u,v)
   hangSwings(world,smallSwing,x,y+h(u,v)+beam,z,a,[-.825,.825])
+}
+
+export function mixedSwings(site,u,v,bar=steel,legs=steel,floor=0){
+  const {m,at,prop}=site
+  at(u,v,0,()=>{
+    m.tube([-4.12,2.42+floor,0],[4.12,2.42+floor,0],.083,.083,bar,M.metal,9)
+    for(const x of [-3.965,0,3.966])for(const s of [-1,1]){
+      m.tube([x,-.379,s*1.517],[x,2.46+floor,0],.077,.077,legs,M.metal,8)
+      prop(u+x,v+s*1.517,.097,2.472)
+    }
+  })
+  const [x,z]=site.p(u,v),y=site.y+site.h(u,v)+2.381+floor
+  const first=hangSwings(site.world,strapSwing,x,y,z,site.a,[-3.011,-1.428])
+  hangSwings(site.world,nestSwing,x,y,z,site.a,[1.956])
+  return first
 }
 
 export function picketFence(site,play,turf,gate){

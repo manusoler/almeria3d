@@ -1,10 +1,17 @@
 import { clamp, distance } from './math.js'
 import { tradeNames } from './locales.js'
+import { bikeStations } from './bicicleta.js'
 import { parkingPoints } from './patinetes.js'
 import { facadeLabel } from './portales.js'
 import { terms } from './search.js'
 
-const directories=new WeakMap(),stations=new WeakMap()
+const directories=new WeakMap(),stations=new WeakMap(),bicycles=new WeakMap()
+function bicycleBays(city){
+  if(!bicycles.has(city))bicycles.set(city,bikeStations(city).map(t=>({
+    ...t,search:terms(t.name+' bici bicis aparcabicis bicicleta pedalear ciclismo').join(' ')
+  })))
+  return bicycles.get(city)
+}
 function cycleBays(city){
   if(!stations.has(city))stations.set(city,parkingPoints(city).map(t=>({
     ...t,search:terms(t.name+' aparcabicis patinete').join(' '),
@@ -26,8 +33,9 @@ export function directory(city){
 }
 export function localMatches(city,term,here,mode){
   const entries=[]
-  if(mode==='scooters' || !mode && term.some(t=>t.startsWith('patinet')||t.startsWith('aparcabici'))){
-    const choices=cycleBays(city).filter(t=>term.every(q=>t.search.includes(q)))
+  for(const [kind,places,word] of [['bikes',bicycleBays,'bici'],['scooters',cycleBays,'patinet']]){
+    if(mode!==kind && (mode || !term.some(t=>t.startsWith(word)||t.startsWith('aparcabici'))))continue
+    const choices=places(city).filter(t=>term.every(q=>t.search.includes(q)))
     choices.sort((a,b)=>distance(a.p,here)-distance(b.p,here))
     if(mode)return choices
     for(const item of choices)entries.push({item,priority:0,d:distance(here,item.p)})
@@ -90,12 +98,12 @@ export function addressEntry(city,query,here){
 export function localMarkers(city,xy,hits,w,h,scale,mode,selected){
   if(!mode || scale<.325)return
   const doors=mode==='doors'
-  for(const item of mode==='scooters'?cycleBays(city):directory(city)){
+  for(const item of mode==='scooters'?cycleBays(city):mode==='bikes'?bicycleBays(city):directory(city)){
     if(doors!==!!item.door)continue
     const [u,v]=xy(item.p)
     if(u<0 || v<0 || u>w || v>h)continue
     if(hits.some(s=>(u-s.u)**2+(v-s.v)**2<127))continue
-    const name=doors?item.premise.number:item.dock!=null?item.description:item.name
+    const name=doors?item.premise.number:item.dock!=null||item.bikeId!=null?item.description:item.name
     const text=scale>.68 || selected===item?
       name.length>23?name.slice(0,21).trim()+'…':name:null
     hits.push({item,u,v,text})

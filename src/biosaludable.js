@@ -92,6 +92,8 @@ function station({m,city,p,a,y,h},u,v,turn,level,model){
   const seat=city.prop('wall',x,z,yaw,model.drop?.581:.734,model.drop?1.64:1.689)
   seat.y=y+h(u,v)+level
   seat.exercise=model
+  const stops=city.exerciseStops??=[]
+  stops.push(seat)
   // Los pies quedan sobre una loseta horizontal, también en el lado
   // del jardín que desciende hacia el quiosco.
   const width=2.123,depth=2.523

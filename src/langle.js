@@ -3,7 +3,7 @@ import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, offset, random } from './math.js'
 import { framed, frontage, prism } from './facade.js'
 import { letters } from './lettering.js'
-import { bicycle } from './bicycle.js'
+import { bikeRack } from './bicycle.js'
 import { places } from './almeria.js'
 
 const ivory=0xffedd6,cream=0xfff8ea,peach=0xe6bfa6,pink=0xd4a292,granite=0x9c6f5c
@@ -163,9 +163,10 @@ function station(world,m,y){
   for(const [start,end] of [[west,left],[right,east]])frontage(m,start,end,w=>cornerWindows(m,w))
   concave(m)
   arcade(m,post)
+  const add=bikeRack(city,'Antigua estación')
   for(let i=0;i<3;i++){
     const u=-8.115+1.049*i
-    m.at(pose(u,.043,-1.516,1.317),()=>bicycle(m,[0x48586e,0xb9431f,0x667356][i]))
+    m.at(pose(u,.043,-1.516,1.317),()=>add(m.transform,[0x48586e,0xb9431f,0x667356][i]))
     post(u,-1.56,.459,1.048)
   }
   world.clock(x,y+8.544,z,-1.575,yaw,.62)

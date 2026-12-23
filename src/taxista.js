@@ -1,13 +1,14 @@
 import { places } from './almeria.js'
 import { angle, clamp,curvePose,distance, offset, smooth } from './math.js'
 import { atRank,departureLane,taxiRoute } from './taxi-ride.js'
+import { freeStep } from './contactos.js'
 
 // Each call is a new passenger in the same car. Trip length belongs to the
 // passenger, while the odometer used for wheel rotation belongs to the car.
 const destinations=[9,30,51,75,3,7,15,12,43,52,36,53,61,44,66,8,46,24]
 export function takeTaxi(sim){
   const rank=atRank(sim)?.taxi
-  if(!rank || rank.departed || sim.drive || sim.passenger || sim.scooter || sim.transfer)return false
+  if(!rank || rank.departed || sim.drive || sim.passenger || sim.rider || sim.transfer)return false
   if(sim.car.work?.rank)sim.car.work.rank.departed=false
   const c=sim.car
   rank.departed=true
@@ -74,7 +75,11 @@ function kerb(sim){
       const xy=offset([c.x,c.z],s*d,.796,c.yaw)
       if(sim.city.collision(...xy,.328)||sim.traffic?.hitCar(...xy,1.244)){free=false;break}
     }
-    if(free)return {s,u}
+    if(free){
+      const sill=offset([c.x,c.z],s*1.44,.962,c.yaw)
+      const step=freeStep(sim,...offset([c.x,c.z],s*u,.962,c.yaw),sill,.285)
+      if(step)return {s,u,steps:[step]}
+    }
   }
 }
 export function taxiKey(sim){

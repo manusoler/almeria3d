@@ -1,6 +1,6 @@
 import { M } from './mesh.js'
-import { pose, TAU } from './math.js'
-import { biela, corona as base, delantera, eje, manillar, pedal, piñon, plato,
+import { mul, pose, TAU } from './math.js'
+import { biela, corona as base, delantera, eje, faro, manillar, pedal, piñon, plato,
   potencia as stem, rueda, separacion, trasera } from './pedaleo.js'
 
 const alloy=0xb9c0c3,tyre=0x292c2e,dark=0x242931,cream=0xece7cc,amber=0xff9318
@@ -92,7 +92,7 @@ export function bikeFork(m,finish,detail){
   }
   if(detail){
     rod(m,[0,y,z],[0,y,z-.063],dark,.036,10,true)
-    m.ellipsoid(0,y,z-.066,.03,.03,.009,0xfff0ce,M.head,12,5)
+    m.ellipsoid(...faro,.03,.03,.009,0xfff0ce,M.scooterHead,12,5)
   }
 }
 
@@ -123,9 +123,25 @@ export function bicycle(m,finish=0xaa3125){
   })
 }
 
+// Conservamos la transformación con que se colocaba cada bici en la
+// maqueta. Los soportes siguen en la malla fija. Sólo se retira la unidad
+// prestada, incluso si hay dos del mismo color en la misma fila.
+export function bikeRack(city,name){
+  const rack={name,bikes:[]}
+  return (model,finish)=>{
+    const all=city.bicycles??=[]
+    if(!rack.bikes.length)(city.bikeRacks??=[]).push(rack)
+    const bike={id:all.length,x:model[12],y:model[13],z:model[14],model,finish,
+      yaw:Math.atan2(-model[8],model[10])+Math.PI/2}
+    rack.bikes.push(bike)
+    all.push(bike)
+  }
+}
+
 export function bikeStand(site,x,z,yaw=0,count=6,bikes=[0x336a8c,0x972d32,null,0x293535]){
   const width=count*.873
   return site.part(x,z,width,2.139,.93,m=>{
+    const add=bikeRack(site.city)
     for(let i=0;i<count;i++){
       const u=(i+.5-count*.5)*.873
       for(const v of [-.516,.542]){
@@ -134,7 +150,7 @@ export function bikeStand(site,x,z,yaw=0,count=6,bikes=[0x336a8c,0x972d32,null,0
       }
       m.tube([u,.815,-.516],[u,.815,.542],.027,.027,alloy,M.metal,6)
       const c=bikes[i]
-      if(c)m.at(pose(u+.122,-.031,0,i%2?1.483:-1.55),()=>bicycle(m,c))
+      if(c)add(mul(m.transform,pose(u+.122,-.012,0,i%2?1.483:-1.55)),c)
     }
   },yaw)
 }

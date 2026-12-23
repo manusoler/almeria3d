@@ -51,8 +51,9 @@ export function checkPlaza(check,city,world){
     const sim=new Simulation(city,{traffic:new Traffic(city)})
     assert.ok(sim.visit(visit('Cafe'),false))
     assert.ok(sim.walker.bench?.seat.cafe)
-    assert.equal(city.cafeSeats.length,4)
-    for(const [index,seat] of city.cafeSeats.entries()){
+    const seats=city.cafeSeats.filter(o=>inside(o.x,o.z,city.plazaEspana.park.points))
+    assert.equal(seats.length,4)
+    for(const [index,seat] of seats.entries()){
       const {stand,cup,side}=seat.cafe
       const hz=[20,30,60,120][index]
       const run=s=>{for(let i=0;i<Math.round(s*hz);i++)sim.update(1/hz)}

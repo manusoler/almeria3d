@@ -4,6 +4,7 @@ import { angle, clamp, damp, mix, mul, offset, point, pose, smooth } from './mat
 export const rueda=.345,trasera=.54,delantera=-.53
 export const eje=[0,.289,.105],biela=.161,separacion=.144,plato=.098,piñon=.046
 export const manillar=[.24,1.044,-.399]
+export const faro=[0,manillar[1],manillar[2]-.066]
 export const corona=[0,.716,-.375],potencia=[0,.822,-.337]
 const rake=Math.atan2(potencia[2]-corona[2],potencia[1]-corona[1])
 const direccion=pose(...corona,0,rake)
@@ -36,7 +37,7 @@ function pieDeApoyo(a,c,dt){
   }
 }
 
-export function pedalear(a,dist,dt){
+export function pedalear(a,dist,dt,base=a){
   if(dt<=0)return
   const c=a.cycle,vel=dist/dt
   const empuje=a.brake || a.rest?0:smooth(.35,1.44,vel)*(1-smooth(.22,.38,Math.abs(a.steer)))
@@ -48,7 +49,7 @@ export function pedalear(a,dist,dt){
   const media=dist<0?1:empuje+(anterior-c.impulso)/(10*dt)
   c.t=angle(c.t+dist/rueda*piñon/plato*media)
   c.apoyo=damp(c.apoyo,1-smooth(.12,.97,vel),5.7,dt)
-  pieDeApoyo(a,c,dt)
+  pieDeApoyo(base,c,dt)
 }
 
 // El cuerpo sale del sillín antes de bajar la cadera. El pie izquierdo

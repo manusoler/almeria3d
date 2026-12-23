@@ -4,6 +4,7 @@ import { angle, clamp, damp, distance, heading, offset, point, pose, turn } from
 import { makeRoute, routeProgress } from './network.js'
 import { design as body, mini } from './bus-types.js'
 import { busEnds } from './surbus.js'
+import { freeStep } from './contactos.js'
 
 const here=v=>[v.x,v.z]
 const front=v=>body(v).doors[0]
@@ -39,7 +40,7 @@ export function nextCall(a){
 
 export function boardingOffer(sim){
   if(sim.car.bus && sim.nearCar)return null
-  if(!sim.traffic?.enabled || sim.passenger || sim.drive || sim.scooter || sim.room ||
+  if(!sim.traffic?.enabled || sim.passenger || sim.drive || sim.rider || sim.room ||
     sim.ride || sim.walker.onDeck || sim.walker.jump>.25)return null
   const p=here(sim.player)
   let stop=besideStop(sim)
@@ -122,7 +123,7 @@ function pavement(sim,v){
   let best=null,score=Infinity
   const tryPoint=(p,penalty)=>{
     if(city.collision(...p,.414) || sim.touchCar(...p) || sim.traffic?.hitCar(...p,1.1) ||
-      sim.traffic?.hitPerson(...p,.41))return
+      sim.traffic?.hitPerson(...p,.41) || !freeStep(sim,...p))return
     const road=city.net.surface(...p,1.12,true)
     const cost=penalty+(road && road.delta<.29?16:0)+Math.abs(city.land.base(...p)-v.y)*3
     if(cost<score){score=cost;best=p}

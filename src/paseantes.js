@@ -1,4 +1,6 @@
 import { cadence } from './marcha.js'
+import { canSpawn, entersPlayer } from './contactos.js'
+import { clearReverse } from './crossing.js'
 import { M, Mesh } from './mesh.js'
 import { clamp, damp, len2, offset, pose, TAU } from './math.js'
 
@@ -30,17 +32,18 @@ export class Strollers{
     this.paths=city.promenades||[]
     this.list=[]
   }
-  reset(player){
+  reset(player,car,traffic,rider){
     this.list.length=0
-    this.step(0,player)
+    this.step(0,player,car,rider,traffic)
   }
-  step(dt,player){
+  step(dt,player,car,rider,traffic=null){
     if(!this.paths.length)return
     for(const path of this.paths){
       const inRange=len2(player.x-path.x,player.z-path.z)<107+path.length*.5
       if(!inRange || this.list.some(p=>p.path===path))continue
       for(const [d,style,base,pushing=false] of path.people){
-        this.list.push({...sidewalkPose(path,d),d,path,style,base,pushing,gait:1,phase:cadence(base)*d,speed:base})
+        const p={...sidewalkPose(path,d),d,path,style,base,pushing,gait:1,phase:cadence(base)*d,speed:base}
+        if(!traffic || canSpawn(traffic,p,'stroller',player,car,rider))this.list.push(p)
       }
     }
     const group=this.list
@@ -51,12 +54,25 @@ export class Strollers{
         group.splice(i,1)
         continue
       }
+      const last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,pushing:p.pushing,shift:p.shift,d:p.d,phase:p.phase,corner:p.corner}
       const dirX=Math.sin(p.yaw),dirZ=-Math.cos(p.yaw)
+      const aside=clearReverse(traffic,p,'stroller',dt,player,car,rider)
+      if(aside){
+        const dx=aside.x-p.x,dz=aside.z-p.z,step=len2(dx,dz)
+        // Conservar el desplazamiento sobre el paseo al volver a andar.
+        p.d=(p.d+path.lap+dx*dirX+dz*dirZ)%path.lap
+        p.shift=(p.shift||0)+dz*dirX-dx*dirZ
+        p.x=aside.x;p.z=aside.z
+        if(typeof path.y==='function')p.y=path.y(p.x,p.z)
+        p.speed=0;p.gait=clamp(step/dt,0,1)
+        p.phase+=step*cadence(step/dt)
+        continue
+      }
       const occupied=b=>{
         const x=b.x-p.x,z=b.z-p.z,forward=x*dirX+z*dirZ
         return forward>.04 && forward<(p.pushing?2.16:1.04) && Math.abs(x*dirZ-z*dirX)<.59
       }
-      const wait=occupied(player)||group.some(other=>other!==p && occupied(other))
+      const wait=!player.onDeck && occupied(player) || group.some(other=>other!==p && occupied(other))
       p.speed=damp(p.speed,wait?0:p.base*(p.corner?.56:1),wait?9.8:4.71,dt)
       p.d=(p.d+p.speed*dt)%path.lap
       p.gait=clamp(p.speed/.97,0,1)
@@ -68,7 +84,7 @@ export class Strollers{
       const x=player.x-p.x,z=player.z-p.z,cs=Math.cos(p.yaw),sn=Math.sin(p.yaw)
       const along=x*sn-z*cs,side=x*cs+z*sn
       let shift=0
-      if(Math.abs(along)<(p.pushing?4.1:3.34) && Math.abs(side)<.931){
+      if(!player.onDeck && Math.abs(along)<(p.pushing?4.1:3.34) && Math.abs(side)<.931){
         const away=p.yieldSide || (side>.023?-1:side<-.023?1:-1)
         if(Math.abs(side)<.814 || p.yieldSide){
           // Al dar la vuelta, el eje lateral gira bajo los pies del
@@ -82,7 +98,6 @@ export class Strollers{
         }
       }else p.yieldSide=0
       const value=p.shift||0
-      if(!value && !shift)continue
       const next=value+clamp(shift-value,-dt*1.564,dt*1.564)
       const blocked=k=>{
         const u=p.x+cs*k,v=p.z+sn*k
@@ -93,6 +108,9 @@ export class Strollers{
       p.x+=cs*p.shift
       p.z+=sn*p.shift
       if(p.shift && typeof path.y==='function')p.y=path.y(p.x,p.z)
+      if(entersPlayer(traffic,last,p,'stroller',player,car,rider)){
+        Object.assign(p,last,{speed:0,gait:0})
+      }
     }
   }
   hit(x,z,r){

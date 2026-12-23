@@ -1,5 +1,7 @@
 import { coachPeople } from './coach-people.js'
 import { taxiClient } from './taxista.js'
+import { CycleView } from './ciclistas.js'
+import { cyclist } from './bicicleta.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
@@ -8,6 +10,7 @@ import { posture } from './marcha.js'
 import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
 import { benchPosture, coffeeCup, drawBook } from './bancos.js'
+import { churroMesh } from './desayuno.js'
 import { malletMesh } from './laminas.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
@@ -16,6 +19,9 @@ import { createHands } from './manos.js'
 import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
 import { lightRig } from './peatones.js'
+import { drawQuartet } from './interpretes.js'
+import { stringMeshes } from './violines.js'
+import { drawSkater, skateMeshes } from './patinador.js'
 import { drawHelm, drawPianist } from './posturas-litoral.js'
 
 // Top, trousers, complexion, hair, footwear, head. Choose once per browser.
@@ -110,6 +116,7 @@ export class People {
   // With `staged`, the caller runs build() and may yield between figures.
   constructor(renderer,staged=false,appearance=0){
     this.scooters=new ScooterView(renderer)
+    this.cycles=new CycleView(this)
     this.renderer=renderer
     this.far=[]
     this.rigs=[]
@@ -151,6 +158,10 @@ export class People {
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
     if(camera.voyage)return drawHelm(items,this.rigs[0],camera)
+    if(camera.roomState?.conductor){
+      drawQuartet(items,this.rigs,this.strings??=stringMeshes(this.renderer),camera)
+      if(camera.roomState.playing)return
+    }
     if(camera.roomState?.piano && camera.roomState.playing)return drawPianist(items,this.rigs[0],camera)
     const ground=(x,z)=>sim.groundY(x,z)
     const activity=sim.walker.bench
@@ -163,8 +174,10 @@ export class People {
     // desactiven los peatones. La del jugador pasa a la mano al sentarse.
     if(!sim.room && sim.city.cafeSeats)for(const seat of sim.city.cafeSeats){
       if(activity?.cafe && activity.seat===seat)continue
-      if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<31**2)
+      if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<31**2){
         items.push({mesh:this.cup??=coffeeCup(this.renderer),model:seat.cafe.cup,cast:true})
+        if(seat.cafe.churro)items.push({mesh:this.churro??=churroMesh(this.renderer),model:seat.cafe.churro,cast:true})
+      }
     }
     if(!sim.room && sim.sports)this.drawSports(items,sim.sports,camera,sim.time)
     if(!sim.room)for(const a of sim.neighbours?.cast||[]){
@@ -176,6 +189,8 @@ export class People {
       coachPeople(this,items,sim,camera)
       if(sim.drive)return
     }
+    if(sim.bike)return this.cycles.draw(items,cyclist(sim.walker,sim.bike),sim.time,camera.inside)
+    if(sim.skate)return drawSkater(items,this.rigs[0],this.board??=skateMeshes(this.renderer),this.scooters.helmet,sim)
     if(sim.passenger)this.draw(items,{...sim.walker,speed:0},0,sim.time,camera.inside,true)
     else if(sim.scooter)this.drawScooter(items,sim.walker,sim.scooter,0,sim.time,camera.inside,camera.hideActor)
     else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
@@ -208,6 +223,7 @@ export class People {
     draw(rig.chest,torso)
     if(rest?.book)drawBook(this,draw,torso,rest)
     if(rest?.cup)arm(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
+    if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mul(root,rest.churro))
     if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))

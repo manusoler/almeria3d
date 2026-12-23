@@ -21,19 +21,19 @@ export class CycleView{
       return this.people.renderer.upload(m)
     }
     const parts=this.models[+detail]??={
-      wheel:make(bikeWheel),cranks:make(bikeCranks),pedal:make(bikePedal),frames:[],forks:[],
+      wheel:make(bikeWheel),cranks:make(bikeCranks),pedal:make(bikePedal),frames:{},forks:{},
       helmet:detail?this.people.scooters.helmet:make(m=>{
         m.ellipsoid(0,.154,.006,.118,.115,.15,0xf4f2e7,M.paint,10,5)
         m.ellipsoid(0,.111,.008,.119,.052,.151,0x1f595c,M.rubber,10,4)
       })
     }
-    parts.frames[id]??=make(m=>bikeFrame(m,colors[id],detail))
-    parts.forks[id]??=make(m=>bikeFork(m,colors[id],detail))
+    parts.frames[id]??=make(m=>bikeFrame(m,id,detail))
+    parts.forks[id]??=make(m=>bikeFork(m,id,detail))
     return parts
   }
-  draw(items,a,time){
+  draw(items,a,time,inside=false){
     const people=this.people,rig=people.rigAt(a,a.style)
-    const id=a.style%colors.length
+    const id=a.finish??colors[a.style%colors.length]
     const parts=this.load(rig===people.rigs[a.style],id)
     const {torso,cabeza,horq,lado}=posturaCiclista(a,time)
     const root=pose(a.x,a.y,a.z,a.yaw,a.pitch,a.lean*(1-a.cycle.apoyo))
@@ -45,9 +45,12 @@ export class CycleView{
     draw(parts.wheel,pose(0,rueda,trasera,0,a.spin))
     draw(parts.wheel,mul(horq,pose(0,rueda,delantera,0,a.frontSpin)))
     draw(parts.cranks,pose(...eje,0,-a.cycle.t))
-    draw(rig.chest,torso)
-    draw(rig.head.animated(time),cabeza)
-    draw(parts.helmet,cabeza)
+    if(!inside){
+      draw(rig.chest,torso)
+      draw(rig.head.animated(time),cabeza)
+      if(rig.head.cap)draw(rig.head.cap,cabeza)
+      draw(parts.helmet,cabeza)
+    }
     for(const s of [-1,1]){
       const {cadera,plataforma,zapato,tobillo,mano,muñeca}=lado(s)
       draw(parts.pedal,plataforma)
@@ -56,7 +59,9 @@ export class CycleView{
       draw(rig.foot,zapato)
       const shoulder=point(torso,[rig.shoulder*s,.433,0])
       const [elbow,hand]=joint(shoulder,muñeca,[s*.53,-1,.591],.29,.261)
-      drawArm(draw,rig,s,bone(shoulder,elbow,right),bone(elbow,hand,right))
+      const forearm=bone(elbow,hand,right)
+      if(inside && rig.gripArm)draw(rig.gripArm,forearm)
+      else drawArm(draw,rig,s,bone(shoulder,elbow,right),forearm)
       draw(rig.grips[s>0?1:0],mano)
     }
   }

@@ -77,7 +77,7 @@ export function startle(sim,time=sim.time){
   for(const g of city.flocks.cell(x,z)){
     if(Math.abs(y-g.y)>2.35)continue
     const d=len2(x-g.x,z-g.z),flight=flights.get(g)
-    const near=sim.drive?6.6:sim.scooter?4.6:3.74
+    const near=sim.drive?6.6:sim.rider?4.6:3.74
     if(!flight || time>flight.end+.15){
       if(d<near)flights.set(g,{start:time,end:time+g.period})
     }else if(d<near+1.27 && time>flight.end-2 && time<flight.end){

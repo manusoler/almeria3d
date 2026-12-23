@@ -1,5 +1,5 @@
-// Where the player left off, kept between visits. Only plain situations
-// are recorded: on foot in the street or at the wheel of the personal car.
+// Where the player left off, kept between visits. Ordinary positions
+// are recorded: on foot, on a borrowed bicycle or in the personal car.
 // Inside a building the street door is kept. A passenger, or the driver of
 // a Surbus or a taxi, is left on foot beside the vehicle. A driver finds
 // their own car where the service vehicle stood. The Ferris wheel keeps the
@@ -7,8 +7,31 @@
 import { places } from './almeria.js'
 import { districtEntry } from './rincones.js'
 import { tours } from './tours.js'
+import { heading } from './math.js'
 
 export const gameKey='almeria.partida.v1'
+
+// Las dos cartografías comparten los módulos y la distancia de la pista.
+// La marca se guarda al completar los cuatro, incluso antes de bajar.
+export const skateKey='almeria.ocho.marca'
+export function syncSkate(game,env=globalThis){
+  const stores=['localStorage']
+  if(env.location?.protocol==='file:')stores.push('sessionStorage')
+  let best=game.skateBest||0
+  for(const key of stores)try{
+    const n=Number(env[key].getItem(skateKey))
+    if(Number.isSafeInteger(n) && n>best)best=n
+  }catch{}
+  if(!best)return
+  game.skateBest=best
+  if(game.skate){
+    game.skate.best=best
+    if(game.skate.points<best)game.skate.record=false
+  }
+  for(const key of stores)try{
+    if(Number(env[key].getItem(skateKey))!==best)env[key].setItem(skateKey,String(best))
+  }catch{}
+}
 
 // Cada pista tiene su propio tiempo. Al volver de otra pestaña se
 // conserva el menor, aunque la carrera empezase con una marca anterior.
@@ -59,12 +82,17 @@ export function snapshot(sim){
   const {car,walker}=sim
   const service=!!(car.bus || car.work)
   const drive=!!sim.drive && !sim.passenger && !service
-  // On the scooter the player is saved on foot at the same point.
+  // La bicicleta conserva la posición del peatón. Identificar el préstamo
+  // por su soporte físico además del índice por si cambia la cartografía.
+  const home=sim.city.bicycles?.[sim.bike?.home]
+  const bike=home && {home:home.id,x:home.x,z:home.z,lights:sim.bike.lights}
   const ride=sim.passenger?.vehicle||(service && sim.drive?car:null)
   // A passenger steps out to the right, onto the pavement, when it is free.
   let kerb=ride && {x:ride.x+Math.cos(ride.yaw)*3.6,z:ride.z+Math.sin(ride.yaw)*3.6,yaw:ride.yaw}
   if(kerb && sim.city.collision?.(kerb.x,kerb.z,.36))kerb={x:ride.x,z:ride.z,yaw:ride.yaw}
-  const foot=ride?kerb:sim.room || sim.ride?sim.outside||walker:walker
+  const rink=sim.skate?.rink
+  const foot=rink?{x:rink.access[0],z:rink.access[1],yaw:heading(rink.access,rink.face)}:
+    ride?kerb:sim.room || sim.ride?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
   const goal=sim.goal,p=goal?.p
@@ -72,9 +100,11 @@ export function snapshot(sim){
     !goal || goal.parked?null:
     Number.isInteger(goal.id)?{place:goal.id}:
     goal.district?{district:goal.name,...(goal.corner && {corner:goal.corner})}:
-    goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]}:null
+    goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),
+      p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10],...(goal.activity && {activity:goal.activity})}:null
   return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && !sim.ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
-    driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0)}
+    driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0),
+    ...(bike && {bike}),...(sim.distanceCycled>0 && {cycled:Math.round(sim.distanceCycled)})}
 }
 
 // The saved game in the shape Simulation.resumeFrom() expects, or null
@@ -95,7 +125,12 @@ export function restorable(data,map,color=0){
   const goal=tour?null:Number.isInteger(gps.place) && places[gps.place]?{id:gps.place}:
     gps.district?districtEntry(gps.district,gps.corner):
     typeof gps.name==='string' && gps.name.length<120 && Array.isArray(gps.p) && gps.p.length===2 && gps.p.every(v=>Number.isFinite(v) && Math.abs(v)<20000)?{name:gps.name,p:[gps.p[0],gps.p[1]]}:null
-  return {car,walker,player,drive,goal,tour,deck,camera:{yaw:player.yaw,pitch:drive?.203:.15},
+  if(goal?.p && typeof gps.activity==='string' && gps.activity.length<120)goal.activity=gps.activity
+  const loan=data.bike
+  const bike=!drive && !deck && Number.isSafeInteger(loan?.home) && loan.home>=0 &&
+    Number.isFinite(loan.x) && Number.isFinite(loan.z) &&
+    {home:loan.home,x:loan.x,z:loan.z,lights:loan.lights!==false}
+  return {car,walker,player,drive,goal,tour,deck,...(bike && {bike}),camera:{yaw:player.yaw,pitch:drive?.203:.15},
     view:[0,1,2].includes(data.view)?data.view:0,time:0,
-    distanceDriven:metres(data.driven),distanceWalked:metres(data.walked),distanceScooted:metres(data.scooted)}
+    distanceDriven:metres(data.driven),distanceWalked:metres(data.walked),distanceScooted:metres(data.scooted),distanceCycled:metres(data.cycled)}
 }

@@ -1,4 +1,5 @@
 import { angle,clamp,mix,smooth } from './math.js'
+import { parkedAtSection } from './contactos.js'
 import { towRear } from './surbus.js'
 
 import { articulated, trailer } from './bus-types.js'
@@ -14,11 +15,11 @@ for(let j=-13;j<=13;j++)for(let k=-13;k<=13;k++){
 choices.sort((a,b)=>a.cost-b.cost)
 function conflict(city,p,body,r){
   const u=Math.sin(p.yaw),v=Math.cos(p.yaw)
-  for(const z of body){
+  for(const z of body.probes){
     const hit=city.collision(p.x-z*u,p.z+z*v,r)
     if(hit && hit!=='edge')return true
   }
-  return false
+  return parkedAtSection(city,p,body,r-body.radius)
 }
 function freePose(city,p,body,r){
   const u=Math.cos(p.yaw),v=Math.sin(p.yaw)
@@ -48,7 +49,6 @@ export function clearance(city,path,b,curve){
   const n=Math.ceil(path.total/.623),dx=path.total/n
   const base=Array.from({length:n+1},(_,i)=>path.frame(i*dx))
   const frames=base.map(p=>({...p}))
-  const body=b.probes,tail=trailer.probes
   const problems=new Set()
   let changed=false
   for(let pass=0;pass<7;pass++){
@@ -59,8 +59,8 @@ export function clearance(city,path,b,curve){
       const p=frames[i],q=base[i]
       const check=!pass || problems.has(i)
       let moved=false
-      if(check && conflict(city,p,body,radius)){
-        const adjust=freePose(city,q,body,radius)
+      if(check && conflict(city,p,b,radius)){
+        const adjust=freePose(city,q,b,radius)
         if(adjust){
           apply(frames,base,i,adjust,radiusSteps)
           moved=true
@@ -70,8 +70,8 @@ export function clearance(city,path,b,curve){
         const hitch={...p,rearAxle:axle}
         const rear=towRear(hitch)
         axle=hitch.rearAxle
-        if(check && conflict(city,rear,tail,radius)){
-          const adjust=freePose(city,rear,tail,radius)
+        if(check && conflict(city,rear,trailer,radius)){
+          const adjust=freePose(city,rear,trailer,radius)
           if(adjust){
             // A lateral movement of the hitch leads the rear axle.
             const shift=-adjust.turn*2.761

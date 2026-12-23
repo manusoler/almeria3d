@@ -3,8 +3,19 @@
 // short list instead of asking the player to remember a key for each.
 const metres=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
 export function stopChoices(sim){
-  if(sim.voyage || sim.nearbyHarbour || sim.agility || sim.nearbyCourse)return []
-  if(sim.passenger || sim.scooter || sim.ride || sim.room || sim.walker?.bench || sim.camera?.scope || sim.car.work?.exchange)return []
+  if(sim.nearbyPlan)return []
+  const bike=sim.bikePickup
+  if(bike){
+    if(sim.bikeTarget!=null)return []
+    // El aparcamiento puede coincidir con una puerta o con el coche.
+    // Mantener ambas acciones sin obligar a alejarse de la bicicleta.
+    const door=sim.doorway
+    const label=door?'Entrar · '+door.label:sim.nearCar?'Subir al vehículo':null
+    if(!label)return []
+    return [{id:'board',key:'F',label},{id:'bike',key:'B',label:bike===sim.parkedBike?'Volver a la bici':'Coger bicicleta'}]
+  }
+  if(sim.skate || sim.nearbyRink || sim.voyage || sim.nearbyHarbour || sim.agility || sim.nearbyCourse)return []
+  if(sim.passenger || sim.rider || sim.ride || sim.room || sim.walker?.bench || sim.camera?.scope || sim.car.work?.exchange)return []
   if(sim.drive){
     // At the wheel of a stationary Surbus or taxi. A private car just opens its door.
     const {bus,work,speed=0}=sim.car,taxi=work?.kind==='taxi'

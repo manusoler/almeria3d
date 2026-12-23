@@ -1,5 +1,6 @@
 import { angle, clamp, heading, mix, offset, smooth } from './math.js'
 import { cadence } from './marcha.js'
+import { stepAthlete } from './paso-pista.js'
 
 // Cada marca contiene tiempo, distancia hasta el aro, desplazamiento
 // transversal y giro en la pista. Los apoyos avanzan con el recorrido.
@@ -79,8 +80,18 @@ function fromHands(p,[a,h,b]){
   const [x,z]=offset([p.x,p.z],a*p.size,b*p.size,p.yaw)
   return [x,p.y+h*p.size,z]
 }
-function anchor(court,path,t,size,point,lift=0){
-  return fromHands({...position(court,path,t),size,y:court.y+lift},point)
+function anchor(court,path,t,p,point,lift=0){
+  // El bote y el pase deben volver a las manos aunque el jugador se
+  // haya apartado de su marca. El aro permanece en la pista.
+  const q=position(court,path,t)
+  if(p.trackStep){q.x+=p.trackStep.dx;q.z+=p.trackStep.dz}
+  return fromHands({...q,size:p.size,y:court.y+lift},point)
+}
+// Al soltar el balón, recordar el origen del tiro o del pase. El
+// lanzador puede volver a su marca mientras el balón sigue en el aire.
+function launch(ball,time,from){
+  if(!ball.launch || Math.abs(ball.launch.time-time)>.0001)ball.launch={time,from}
+  return ball.launch.from
 }
 function dribble(p,t,cycles,r,gather=0){
   // La velocidad vertical se invierte al tocar el suelo. La mano se
@@ -125,10 +136,12 @@ function setBall(ball,court,time,p,players){
   }
 }
 
-export function solo(court,p,ball,time){
+export function solo(court,p,ball,time,sim){
   const t=time%8.2,shot=2.4,arc=1.04,caught=shot+arc+.99
+  if(t<shot || t>=caught)ball.launch=null
   const r=ball.radius
   move(p,court,practice,t,leap(t-shot,.187),pulse(t,1.63,2.05,2.28)+.66*pulse(t,2.54,2.68,2.88))
+  if(sim)stepAthlete(sim,p)
   let pos
   if(t<1.68)pos=dribble(p,t/1.68,3,r,smooth(1.48,1.68,t))
   else if(t<shot){
@@ -138,8 +151,9 @@ export function solo(court,p,ball,time){
   }else if(t<caught){
     carry(p,release,r,1-smooth(shot+.12,shot+.54,t))
     carry(p,hold,r,smooth(caught-.37,caught-.08,t))
-    pos=basket(court,ball,anchor(court,practice,shot,p.size,release,leap(0,.187)),
-      anchor(court,practice,caught,p.size,hold),t-shot,arc)
+    const start=launch(ball,time-t+shot,anchor(court,practice,shot,p,release,leap(0,.187)))
+    pos=basket(court,ball,start,
+      anchor(court,practice,caught,p,hold),t-shot,arc)
   }else if(t<5.16){
     carry(p,hold,r)
     pos=fromHands(p,hold)
@@ -149,8 +163,9 @@ export function solo(court,p,ball,time){
 
 // Dos contra dos a media pista. Tras cada canasta los defensores sacan
 // el balón. Las posiciones finales coinciden con el inicio del otro equipo.
-export function pickup(court,team,ball,time){
+export function pickup(court,team,ball,time,sim){
   const t=time%10.4,shot=4.8,arc=1.02,caught=shot+arc+.99
+  if(t<2.04 || t>=2.68 && t<shot || t>=caught)ball.launch=null
   const [a,b,c,d]=time%20.8<10.4?team:[team[2],team[3],team[0],team[1]]
   const r=ball.radius
   move(a,court,guard,t,0,.37+.31*pulse(t,1.44,1.79,2.04))
@@ -158,6 +173,11 @@ export function pickup(court,team,ball,time){
   move(b,court,wing,t,leap(t-shot,.245),.94*pulse(t,4.04,4.4,4.65)+.72*pulse(t,5,5.12,5.38)+.35*change)
   move(c,court,rebound,t,0,.37+.23*pulse(t,1.1,1.82,2.39))
   move(d,court,defense,t,leap(t-4.91,.198),.35*(1-change)+.53*pulse(t,4.31,4.56,4.75))
+  // El receptor del pase o del rebote elige primero por dónde pasar.
+  if(sim){
+    const order=t<2.04?[a,b,c,d]:t<shot?[b,a,c,d]:[c,b,a,d]
+    for(const p of order)stepAthlete(sim,p,team)
+  }
   guardBall(c,pulse(t,1.27,2.1,3.31),1-smooth(3.24,3.85,t))
   guardBall(d,pulse(t,3.48,4.87,5.86),1-smooth(5.96,6.52,t))
   guardBall(a,pulse(t,7.23,8,9.3),smooth(7.13,7.59,t))
@@ -171,7 +191,8 @@ export function pickup(court,team,ball,time){
   }else if(t<2.68){
     carry(a,pass,r,1-smooth(2.12,2.46,t))
     carry(b,hold,r,smooth(2.17,2.56,t))
-    pos=flight(anchor(court,guard,2.04,1,pass),anchor(court,wing,2.68,1,hold),t-2.04,.64)
+    const start=launch(ball,time-t+2.04,anchor(court,guard,2.04,a,pass))
+    pos=flight(start,anchor(court,wing,2.68,b,hold),t-2.04,.64)
   }else if(t<4.17){
     pos=dribble(b,(t-2.68)/1.49,3,r,1-smooth(2.68,2.87,t)+smooth(3.97,4.17,t))
   }else if(t<shot){
@@ -181,8 +202,9 @@ export function pickup(court,team,ball,time){
   }else if(t<caught){
     carry(b,release,r,1-smooth(shot+.17,shot+.63,t))
     carry(c,hold,r,smooth(caught-.4,caught-.07,t))
-    pos=basket(court,ball,anchor(court,wing,shot,1,release,leap(0,.245)),
-      anchor(court,rebound,caught,1,hold),t-shot,arc)
+    const start=launch(ball,time-t+shot,anchor(court,wing,shot,b,release,leap(0,.245)))
+    pos=basket(court,ball,start,
+      anchor(court,rebound,caught,c,hold),t-shot,arc)
   }else pos=dribble(c,(t-caught)/(10.4-caught),7,r,1-smooth(caught,caught+.21,t))
   setBall(ball,court,time,pos,team)
 }

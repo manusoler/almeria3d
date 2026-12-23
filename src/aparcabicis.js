@@ -1,7 +1,7 @@
-import { clamp, distance, len2, offset, pose, random, seedAt } from './math.js'
+import { along, clamp, distance, len2, mul, offset, pose, random, seedAt } from './math.js'
 import { M, Mesh } from './mesh.js'
 import { pathLevel } from './cycleways.js'
-import { bicycle } from './bicycle.js'
+import { bicycle, bikeRack } from './bicycle.js'
 import { parkedScooter, scooterColors } from './scooter-mesh.js'
 import { letters } from './lettering.js'
 import { places } from './almeria.js'
@@ -31,7 +31,7 @@ function allowed(city,p,yaw,anchors){
   }
   return true
 }
-function stand(city,x,z,capacity,anchors){
+function stand(city,x,z,capacity,anchors,localName){
   const net=city.net,rng=random(seedAt(x,z)+643)
   const road=net.nearest(x,z,{drive:true,radius:14})||net.nearest(x,z,{radius:37})
   if(!road || city.survey && beachWalk(x,z))return
@@ -64,27 +64,65 @@ function stand(city,x,z,capacity,anchors){
   const {points,yaw}=best
   const j=Math.floor(rng()*points.length)
   const sign=rng()<.5?1:-1
-  const row=city.bikeStands??=[]
-  const obj={points,yaw,docks:[],name:road.e.road.name}
-  row.push(obj)
+  const obj={points,yaw,docks:[],name:localName||road.e.road.name}
+  if(!localName)(city.bikeStands??=[]).push(obj)
+  const add=bikeRack(city,obj.name)
+  let firstFree,loaned=0
   for(let i=0;i<points.length;i++){
-    const [x,z]=points[i],type=i===j?2:rng()<.57?1:rng()<.314?2:0
+    const [x,z]=points[i],type=localName?+(i%3!==1):i===j?2:rng()<.57?1:rng()<.314?2:0
     const support=city.prop('bikeStand',x,z,yaw,.307,1.084,type)
     support.y=at(city,x,z)
     support.post=i===(sign<0?0:points.length-1)?sign:0
     if(type===2){
       const [u,v]=offset([x,z],.234,-.107,yaw)
       obj.docks.push(dock(city,u,at(city,u,v),v,yaw+(rng()<.5?Math.PI:0)+.076,Math.floor(rng()*3)))
-    }
+    }else if(type===1){rackModel(add,support);loaned++}
+    else firstFree??=support
     for(const d of [-.558,.558])city.prop('wall',...offset([x,z],.07,d,yaw),yaw,.226,.92)
+  }
+  if(!loaned && firstFree){
+    firstFree.variant=1
+    rackModel(add,firstFree)
+  }
+  return true
+}
+
+export function rackModel(add,o){
+  const frame=pose(o.x,o.y,o.z,o.yaw)
+  const model=mul(frame,pose(.142,-.013,0,o.seed%2===0?1.54:-1.515,0,-.033))
+  add(model,bicycleColors[Math.abs(o.seed)%bicycleColors.length])
+}
+
+// El plano aproximado carece de nodos de aparcamiento. Repartir filas
+// junto a los principales destinos sólo donde quedan libres las aceras.
+function* localBays(city,anchors){
+  // Mantener libre el camino entre la llegada a pie y la puerta incluso
+  // en explanadas que no tienen un tramo de acera en la red de calles.
+  for(const [id,room] of city.rooms){
+    const start=anchors[id],door=room.doors[0],length=distance(start,door)
+    for(let d=3;d<length;d+=3)anchors.push(along(start,door,d/length))
+  }
+  for(const id of [30,49,4,8,15,19,36,64,3,33,0,9,38,47,63]){
+    const place=city.entrances.get(id)||places[id],[x,z]=place.access||place.p
+    if(city.bicycles?.some(b=>len2(b.x-x,b.z-z)<35))continue
+    const road=city.net.nearest(x,z,{drive:true,radius:90})
+    if(!road)continue
+    const e=road.e,yaw=Math.atan2(e.dz,e.dx)
+    let done=false
+    for(let i=0;i<24 && !done;i++)for(const side of [1,-1]){
+      const u=(i%2?1:-1)*Math.floor((i+1)/2)*3.056
+      const at=offset([road.x,road.z],u,side*(e.road.width/2+3.103),yaw)
+      if(stand(city,...at,8,anchors,place.name)){done=true;break}
+    }
+    yield
   }
 }
 
 export function* addCycleParking(city){
-  if(!city.map.racks?.length)return
   const anchors=places.map(p=>(city.entrances.get(p.id)||p).access||p.p)
+  if(city.map.source==='local')yield* localBays(city,anchors)
   let count=0
-  for(const [x,z,n] of city.map.racks){
+  for(const [x,z,n] of city.map.racks||[]){
     if(city.survey && len2(x-1753,z+161)<31)continue
     stand(city,x,z,n,anchors)
     if(++count%12===0)yield
@@ -92,7 +130,6 @@ export function* addCycleParking(city){
 }
 
 export function drawStand(m,o){
-  const c=bicycleColors[Math.abs(o.seed)%bicycleColors.length]
   for(const v of [-.481,.481]){
     m.post(0,-.082,v,.901,.024,alloy,M.metal,7)
     m.box(0,.011,v,.134,.043,.125,alloy,M.metal)
@@ -101,7 +138,6 @@ export function drawStand(m,o){
   m.tube([0,.813,-.481],[0,.813,.481],.025,.025,alloy,M.metal,8)
   m.box(0,.659,0,.033,.247,.421,0x33526c,M.metal)
   for(const s of [-1,1])letters(m,'P',[s*.024,.667,0],[0,-s],.24,.281,0xf5f2ee)
-  if(o.variant===1)m.at(pose(.142,-.013,0,o.seed%2===0?1.54:-1.515,0,-.033),()=>bicycle(m,c))
   if(o.post){
     const x=o.post*.26
     m.post(x,-.158,-.458,2.413,.039,alloy,M.metal,8)
@@ -130,4 +166,16 @@ export function parkedRides(world,items,camera){
   }
   for(const p of world.city.docks||[])if(p.dock!==camera.emptyDock)draw(p)
   if(camera.parkedRide)draw(camera.parkedRide)
+  const drawBike=b=>{
+    if((b.x-x)**2+(b.z-z)**2>96*96)return
+    const cache=world.bikeMeshes??=new Map()
+    if(!cache.has(b.finish)){
+      const m=new Mesh()
+      bicycle(m,b.finish)
+      cache.set(b.finish,world.renderer.upload(m))
+    }
+    items.push({mesh:cache.get(b.finish),model:b.model,cast:true})
+  }
+  for(const b of world.city.bicycles||[])if(b.id!==camera.emptyBike)drawBike(b)
+  if(camera.parkedBike)drawBike(camera.parkedBike)
 }

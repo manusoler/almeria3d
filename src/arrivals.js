@@ -1,4 +1,5 @@
 import { places } from './almeria.js'
+import { nearestBike } from './bicicleta.js'
 import { districtEntry, districtOptions } from './rincones.js'
 
 // The gallery can point to an additional view in a square or a sports hall.
@@ -42,7 +43,10 @@ const closeViews={
 // The directions use opposite platforms on the airport dual carriageway.
 // On the compact schematic map they share a two-way access road.
 export function stopEntrances(city){
+  const plaza=city.nueva?.main
+  if(plaza)city.entrances.set(48,{...places[48],...plaza,p:plaza.face,roadside:[...plaza.face,-.064]})
   if(city.survey){
+    if(plaza)return
     const access=[1310.17,-115.496],face=[1311,-135]
     city.entrances.set(48,{...places[48],p:face,access,face,pitch:-.044,carAccess:[1290,-89],roadside:[1310,-122,-.048]})
     return
@@ -69,8 +73,8 @@ export function otherView(item,city) {
   return {name:closeViews[angle],place:galleryEntry(new URLSearchParams({lugar:id,vista:angle}))}
 }
 const cabin=()=>({...places[64],access:[3067.888,287],pitch:-.22,variant:'Cabina'})
-// Las dos fichas del litoral comparten con su barrio el punto de
-// embarque y la salida al agua, distintos en cada plano.
+const nuevaCorners=['Bicicleta','Vida','Quiosco','Churros','Estanque','Esfera','Juegos','Ocho','Monopatin','Padre','Conservatorio','Columpio']
+// Las fichas del litoral comparten con su barrio el embarque y la salida.
 const coast={
   4:{district:'El Zapillo',pier:'Palmeral'},
   15:{district:'Nueva Almería',pier:'Faluca'}
@@ -83,13 +87,15 @@ export function galleryEntry(options){
   const name=options.get('vista')
   if(!p || options.has('coche') && !(p.id===9 && ['Barrera','ParkingEstadio'].includes(name)))return p||null
   if((p.id===36 || p.id===70) && (name==='Cien' || name==='Vuelta'))return {...p,trial:name==='Vuelta'?400:100}
+  if(name==='Bicicleta' && [4,8,15,19,30,49].includes(p.id))return {...p,variant:name}
   if(p.id===30 && name==='Recogida')return {...p,variant:name}
   if(p.id===8 && (name==='Reloj' || name==='Anden'))return {...p,variant:name}
   if(p.id===33 && name==='Bahia')return {...p,variant:name,face:[-135,1056],pitch:.046}
   if(p.id===64 && name==='Noria')return {...p,variant:name}
   if(p.id===64 && name==='Cabina')return cabin()
-  if(name==='Interior' && [3,8,15,23,30].includes(p.id))return {...p,indoor:true}
-  if(p.id===8 && name==='Maqueta' || p.id===15 && name==='Piano')return {...p,indoor:true,insideAt:name}
+  if(name==='Interior' && [3,8,15,23,30,49].includes(p.id))return {...p,indoor:true}
+  if(p.id===8 && name==='Maqueta' || p.id===15 && name==='Piano' || p.id===49 && (name==='Batuta' || name==='Ensayo'))return {...p,indoor:true,insideAt:name}
+  if(p.id===48 && nuevaCorners.includes(name))return districtEntry('Nueva Andalucía',name)
   const shore=coast[p.id]
   if(shore && (name===shore.pier || name==='Travesia'))return districtEntry(shore.district,name)
   if(p.id===23 && ['Cines','PlantaAlta','Tiendas'].includes(name))return {...p,indoor:true,insideAt:name}
@@ -272,12 +278,23 @@ export function otherViews(item,city,traffic){
       {name:'100 m · Recta con cronómetro',place:pick('Cien')},
       {name:'400 m · Vuelta con cronómetro',place:pick('Vuelta')})
   }
+  if([4,8,15,19,30,49].includes(id) && city.bicycles?.length){
+    const site=city.entrances?.get(id)||item
+    const place=nearestBike(city,site.access||site.p)
+    if(place)choices.push({name:'Coger una bicicleta',place})
+  }
   if(id===30 && city.survey && city.docks?.length)choices.push({name:'Coger patinete junto a los carros',place:pick('Recogida')})
   if(id===33)choices.push({name:'Ferri desde el mirador',place:pick('Bahia')})
   if(id===8)for(const [key,view] of Object.entries(city.entrances?.get(id)?.views||{}))
     choices.push({name:view.description,place:pick(key)})
   if(id===8 && city.rooms?.has(8))choices.push({name:'Tren en miniatura',place:pick('Maqueta')})
   if(id===15 && city.rooms?.get(15)?.arrivals?.Piano)choices.push({name:'Tocar el piano de cola',place:pick('Piano')})
+  if(id===49 && city.rooms?.get(49)?.arrivals?.Ensayo)choices.push({name:'Ver el ensayo del cuarteto',place:pick('Ensayo')})
+  if(id===49 && city.rooms?.get(49)?.arrivals?.Batuta)choices.push({name:'Dirigir el cuarteto',place:pick('Batuta')})
+  if(id===48 && city.nueva?.main){
+    const options=districtOptions(districtEntry('Nueva Andalucía'),city)
+    choices.push(...options.filter(v=>nuevaCorners.includes(v.place.corner)))
+  }
   const shore=coast[id]
   if(shore)for(const {key,description} of city.districtViews?.get(shore.district)?.angles||[]){
     if(key===shore.pier || key==='Travesia')choices.push({name:description,place:pick(key)})

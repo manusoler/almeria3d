@@ -6,15 +6,18 @@ const groups=new WeakMap()
 
 // Leave the player's own car on the approach. At a hairpin an offset along
 // the tangent may actually put it in front of the bus on the departing arm.
-function beforeStop(s){
+function beforeStop(s,back=46){
   let link=s.departures[0].link
-  let d=(s.reverse?s.e.len-s.d:s.d)-46
+  let d=(s.reverse?s.e.len-s.d:s.d)-back
   for(let i=0;d<0 && i<32 && link.previous;i++){
     link=link.previous
     d+=link.e.len
   }
   if(d<0)return offset(s.p,0,35,s.e.yaw+(s.reverse?Math.PI:0))
+  // El cruce de llegada puede ser también el primer giro de vuelta.
+  // Evitar los conectores donde no cabe un coche entre ambos cruces.
   const {e,reverse}=link
+  if(back===46 && e.len<5 && (e.from.junction||e.to.junction))return beforeStop(s,link.previous?64:32)
   return along(e.a,e.b,reverse?1-d/e.len:d/e.len)
 }
 
@@ -35,6 +38,16 @@ export function boardingPlaces(city){
       [1.71,-1.34],[.24,-1.68],[-.58,-1.34],[-.32,1.39],[1.42,3.55],[0,5.16]]){
       const q=offset(p,u,v,yaw)
       if(!city.collision(...q,.41) && !city.net.surface(...q,.19,true)){
+        access=q
+        break
+      }
+    }
+    // En aceras muy estrechas el poste puede estar pegado a una fachada.
+    // Probar el borde de la acera antes de buscar un paso libre en la
+    // calzada, donde va a quedar el autobús con las puertas abiertas.
+    if(!access)for(const [u,v] of [[-.56,3.55],[-.56,-5.24],[-.56,-6.27],[-.63,-6.85],[-.72,5.16]]){
+      const q=offset(p,u,v,yaw)
+      if(!city.collision(...q,.35) && !city.net.surface(...q,-.15,true)){
         access=q
         break
       }

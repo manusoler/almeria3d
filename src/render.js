@@ -575,7 +575,7 @@ export class Renderer {
     this.scene.vec3('uEye',eye)
     this.scene.vec4('uCar',car.x,car.z,Math.sin(car.yaw),-Math.cos(car.yaw))
     const lamp=camera.rider
-    this.scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?1:-1):0)
+    this.scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?lamp.power??1:-1):0)
     if(lamp)this.scene.vec3('uRiderAxis',[lamp.dx,lamp.pitch,lamp.dz])
     this.scene.vec4('uEffects',car.y,car.lights?1:0,Math.tan(car.pitch||0),backing(car)||car.speed<-.12?-1:car.brake?1:0)
     const hall=this.hall

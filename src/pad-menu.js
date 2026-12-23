@@ -75,6 +75,7 @@ export class PadMenu {
       const step=dy>0?'nextElementSibling':'previousElementSibling'
       for(let el=current[step];el;el=el[step]){
         if(!visible(el))continue
+        if(current.dataset?.padColumn && el.dataset?.padColumn!==current.dataset.padColumn)continue
         focusControl(el)
         return true
       }

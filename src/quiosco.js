@@ -143,6 +143,8 @@ export function kiosk(world,p,yaw,floor){
   const access=seat.cafe.stand,face=offset(access,7.36,4.61,seat.yaw)
   return [
     {key:'Quiosco',description:'Terraza del quiosco',access:p(-106.84,27.23),face:p(-114.44,23.77),pitch:.026},
-    {key:'Cafe',description:'Tomar un café',seat,access,face,pitch:.148}
+    {key:'Cafe',description:'Tomar un café',seat,access,face,pitch:.148,
+      activityInfo:{group:'cafe',icon:'cafe',venue:'Plaza de España · Ciudad Jardín',
+        hint:'Toma asiento bajo una sombrilla junto a las fuentes.',aliases:'desayunar terraza quiosco cafetería'}}
   ]
 }

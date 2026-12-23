@@ -1036,12 +1036,12 @@ import { otherView } from '../src/arrivals.js'
 
 test('Entrar desde la calle y volver al exterior mantiene el coche y el GPS',()=>{
   const sim=new Simulation(city)
-  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[3,8,15,30])
+  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[3,8,15,30,49])
   for(const [id,r] of city.rooms){
     sim.visit(places[id],false)
     const car=at(sim.car)
     assert.equal(sim.doorway,null)
-    tick(sim,8.5,{forward:1,run:true})
+    tick(sim,id===49?12:8.5,{forward:1,run:true})
     assert.equal(sim.doorway?.id,id)
     sim.target(places[9])
     const outdoor=at(sim.walker),streetCount=sim.visited.size
@@ -1061,10 +1061,18 @@ test('Entrar desde la calle y volver al exterior mantiene el coche y el GPS',()=
       }
     }
     const progress=distance(entry,at(sim.walker))
-    assert.ok(progress>({3:8,8:5.51,15:31,30:55})[id],r.name+' '+progress)
+    assert.ok(progress>({3:8,8:5.51,15:31,30:55,49:11})[id],r.name+' '+progress)
     if(id===15)close(sim.walker.y,r.y+1.148,.07)
     assert.equal(sim.visited.size,streetCount)
     assert.equal(sim.goal.id,9)
+    if(id===49){
+      assert.equal(sim.roomAction,'Dirigir el cuarteto')
+      sim.interact()
+      assert.equal(sim.roomAction,'Dejar la batuta')
+      sim.interact()
+      tick(sim,1.43,{forward:-1})
+      assert.equal(sim.roomAction,undefined)
+    }
     sim.interact()
     assert.ok(!sim.room && !sim.drive && !sim.camera.framed)
     // En la estación el pasillo conduce a la segunda puerta del andén.
@@ -1077,7 +1085,7 @@ test('Entrar desde la calle y volver al exterior mantiene el coche y el GPS',()=
 })
 test('Las vistas de interior se abren a pie y respetan el regreso al coche',()=>{
   const sim=new Simulation(city)
-  for(const id of [3,8,15,30]){
+  for(const id of [3,8,15,30,49]){
     const direct=otherView(places[id],city)
     const link='lugar='+id+'&vista=Interior'
     assert.deepEqual(galleryEntry(new URLSearchParams(link)),direct.place)

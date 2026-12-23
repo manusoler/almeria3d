@@ -63,6 +63,7 @@ export function hangSwings(world,model,x,y,z,yaw,centres){
     return (time,active)=>pose(a,y,b,yaw,active?.seat===seat?active.angle:idle(seat,time))
   })
   world.movingPart(seatMesh(model),x,z,164,...motions)
+  return city.swings.at(-centres.length)
 }
 
 export function swingStops(city){
@@ -77,9 +78,10 @@ export function swingStops(city){
     if(height<.359 || height>.703 || city.collision(...access,.356) ||
       city.net.surface(...access,.378,true) || Math.abs(walkLevel(city,...access)-seat.y)>.156)continue
     seat.swingHeight=height
-    if(!stops.has(name)){
+    if(!stops.has(name) || seat.swingPark){
       const face=offset(access,swing===strapSwing?-8.314:-5.56,8.314,yaw)
-      stops.set(name,{seat,p:access,access,face,pitch:.13,description:'Columpios del parque'})
+      const description=seat.swingPark?'Columpios de '+seat.swingPark:'Columpios del parque'
+      stops.set(name,{seat,p:access,access,face,pitch:.13,description})
     }
   }
 }

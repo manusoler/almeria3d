@@ -1,6 +1,7 @@
 import { rollWheels } from './chassis.js'
 import { signalColor } from './network.js'
 import { coachLimit, crowded } from './bus-traffic.js'
+import { coachParked, coachPeople, leavingProp, freeStep } from './contactos.js'
 import { isArticulated, mini, trailer } from './bus-types.js'
 import { angle,clamp,damp,distance,offset,point,pose,smooth } from './math.js'
 import { busHit,followHitch,trailerPose } from './surbus.js'
@@ -19,27 +20,32 @@ export function busFit(c,city){
 }
 
 export function busContact(city,traffic,v,previous){
-  if(crowded(traffic,v,previous))return 'car'
-  const part=(body,type)=>{
+  if(crowded(traffic,v,previous) || coachParked(city,v,previous))return 'car'
+  if(traffic?.peds && coachPeople(traffic,v,previous))return 'pedestrian'
+  const part=(body,type,last)=>{
     const nx=Math.sin(body.yaw),nz=Math.cos(body.yaw)
     for(const d of type.probes){
       const x=body.x-nx*d,z=body.z+nz*d
       const hit=city.collision(x,z,type.radius)
-      if(hit && (hit!=='edge' || d<=0))return hit
-      if(traffic?.hitPerson(x,z,type.radius+.064))return 'pedestrian'
+      if(hit && (hit!=='edge' || d<=0)){
+        if(hit!=='prop' || !last || !leavingProp(city,city.objectAt(x,z,type.radius),last,x,z,d,type.radius))return hit
+      }
+      if(!traffic?.peds && traffic?.hitPerson?.(x,z,type.radius+.064))return 'pedestrian'
     }
     return null
   }
-  return part(v,design(v))||(v.articulated?part(trailerPose(v),trailer):null)
+  return part(v,design(v),previous)||(v.articulated?part(trailerPose(v),trailer,previous && trailerPose(previous)):null)
 }
 
-function passengerKerb(city,c,door,span){
+function passengerKerb(city,c,door,span,sim=null){
+  const sill=offset(here(c),1.78,door,c.yaw)
+  if(city.collision(...sill,.217))return
   for(const u of [span,span-.64,span+.47,2.218]){
     for(const dz of [0,.383,-.383,.917,-.917]){
       const [x,z]=offset(here(c),u,door+dz,c.yaw)
-      if(!city.collision(x,z,.34) && !city.collision(...offset(here(c),1.78,door,c.yaw),.217)){
-        return {x,z,u,dz}
-      }
+      if(city.collision(x,z,.34))continue
+      const step=sim && freeStep(sim,x,z,sill,.285)
+      if(!sim || step)return {x,z,u,dz,step}
     }
   }
 }
@@ -73,7 +79,7 @@ function nextLeg(sim,path){
 }
 
 export function takeBus(sim,departure){
-  if(!departure?.link || sim.passenger || sim.scooter || sim.transfer)return false
+  if(!departure?.link || sim.passenger || sim.rider || sim.transfer)return false
   const c=sim.car,articulated=isArticulated(departure.line)
   const path=busPath(sim.city,departure,articulated)
   if(!path)return false
@@ -91,7 +97,7 @@ export function takeBus(sim,departure){
     speed:0,steer:0,spin:0,odometer:0,heave:0,chassis:null,wheels:null,travel:start.yaw,slide:0,dive:0,lean:0,gear:1,
     rev:0,brake:true,braking:true,door:1,signal:0,hazards:false,turned:false,carrying:true})
   sim.drive=true
-  sim.scooter=sim.taxiRank=sim.transfer=sim.chosenBus=sim.tour=null
+  sim.bike=sim.scooter=sim.taxiRank=sim.transfer=sim.chosenBus=sim.tour=null
   sim.exitRequested=false
   nextLeg(sim,path)
   sim.resetCamera()
@@ -175,9 +181,10 @@ export function busKey(sim){
     const stop=path.departure.next
     const next=nextDeparture(path.departure)
     const [entrance,exit]=design(c).doors
-    const off=passengerKerb(sim.city,c,exit,3.152)
-    const on=passengerKerb(sim.city,c,entrance,3.39)
-    w.exchange={t:0,station:stop,off,on,change:next?busPath(sim.city,next,c.articulated):null}
+    const off=passengerKerb(sim.city,c,exit,3.152,sim)
+    const on=passengerKerb(sim.city,c,entrance,3.39,sim)
+    const steps=[off?.step,on?.step].filter(Boolean)
+    w.exchange={t:0,station:stop,off,on,steps,change:next?busPath(sim.city,next,c.articulated):null}
     w.waiting=false
     c.requested=false
     c.displayName=stop.name
@@ -207,9 +214,11 @@ export function exitBus(sim){
   if(c.door<.995){w.exit=true;return}
   w.exit=false
   for(const v of design(c).doors){
+    const door=offset(here(c),design(c).width*.5+.38,v,c.yaw)
     for(const u of [2.236,2.94,1.914,3.493,4.118]){
       const p=offset(here(c),u,v,c.yaw)
-      if(sim.city.collision(...p,.382) || sim.traffic?.hitCar(...p,1.399) || sim.traffic?.hitPerson(...p,.359))continue
+      if(sim.city.collision(...p,.382) || sim.traffic?.hitCar(...p,1.399) ||
+        sim.traffic?.hitPerson(...p,.359) || !freeStep(sim,...p,door))continue
       sim.drive=false
       sim.placeWalker(...p,c.yaw+Math.PI*.44)
       sim.resetCamera()

@@ -39,8 +39,8 @@ const alternative = {
   'Parque del Diezmo':'parque de carrefour fuente parque del generalife jardines',
   'IES Azcona':'instituto secundaria padre mendez',
   'Avenida Padre Méndez':'calle padre mendez colegio ceip adela diaz',
-  'Real Conservatorio Profesional de Música':'julian arcas conservatorio musica danza',
-  'Plaza de Nueva Andalucía':'parque de san isidro calle santiago centro vecinal',
+  'Real Conservatorio Profesional de Música':'julian arcas conservatorio musica danza sala de audiciones cuarteto cuerda batuta violin viola violonchelo dirigir',
+  'Plaza de Nueva Andalucía':'parque de san isidro calle santiago centro vecinal el ocho skatepark monopatin patinar churros churreria quiosco kiosco luis marin fuente esfera homenaje madres vida',
   'Pista de atletismo del Anexo':'campo anexo de los juegos mediterraneos campo de entrenamiento pista anexa estadio de la ud almeria',
   'Palacio de los Juegos Mediterráneos':'pabellon de deportes palacio de los deportes pabellon de los juegos mediterraneos belladona',
   'Glorieta de los Juegos Mediterráneos':'fuente de los juegos mediterraneos rotonda del estadio',
@@ -112,7 +112,8 @@ export function landmarksFor(words,city=null) {
 }
 
 export function tip(item,player=null){
-  if(item.district && item.roomId)return item.description+' · Acércate a la puerta para entrar'
+  if(item.bikeId!=null)return 'F para coger la bicicleta junto al soporte'
+  if(item.district && item.roomId && !item.angles)return item.description+' · Acércate a la puerta para entrar'
   if(item.district && item.description)return item.name+' · '+item.description
   if(item.dock!=null)return 'F para coger el patinete junto al soporte'
   if(item.id===70)return 'Cruza el pórtico para llegar a la pista azul'

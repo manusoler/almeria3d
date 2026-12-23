@@ -1,4 +1,5 @@
-import { personal,roadBody } from './body-spec.js'
+import { coupe,personal,roadBody } from './body-spec.js'
+import { chassis,movement,probe,slideContact } from './contactos.js'
 import { fitChassis,rollWheels } from './chassis.js'
 import { angle,clamp,damp,len2,mix,nearest,smooth } from './math.js'
 import { SURFACE } from './terrain.js'
@@ -8,18 +9,17 @@ import { leaveRank } from './taxista.js'
 
 const gravity=9.81
 
+function carMotion(sim,c,b,dt){
+  const r=b===coupe?.893:b.w-.016
+  const reach=b===coupe?1.395:b.n+.044-r
+  return movement(sim,c,q=>chassis(q,b),2.52,(x,z,yaw)=>{
+    const sn=Math.sin(yaw)*reach,cs=Math.cos(yaw)*reach
+    return probe(sim,x+sn,z-cs,r) || probe(sim,x,z,r) || probe(sim,x-sn,z+cs,r)
+  },dt)
+}
+
 export function carCollision(city,x,z,yaw,traffic,body){
-  const r=body?body.w-.016:.893
-  const reach=body?body.n+.044-r:1.395
-  const sn=Math.sin(yaw),cs=Math.cos(yaw)
-  for(const shift of [-reach,0,reach]){
-    const a=x-sn*shift,b=z+cs*shift
-    const hit=city.collision(a,b,r)
-    if(hit)return {hit,x:a,z:b,r}
-    if(traffic?.hitCar(a,b,1.64))return {hit:'car'}
-    if(traffic?.hitPerson(a,b,.846))return {hit:'pedestrian'}
-  }
-  return null
+  return carMotion({city,traffic},{x,z,yaw},body||coupe,0)(x,z,yaw)
 }
 
 // Six overlapping ranges. Engine speed depends on wheel speed in the
@@ -138,20 +138,23 @@ function wallNormal(city,contact){
 }
 
 function move(sim,c,s,b,dx,dz,turn,ds,dt){
-  const collision=(x,z,a)=>carCollision(sim.city,c.x+x,c.z+z,c.yaw+a,sim.traffic,b)
+  const blocked=carMotion(sim,c,b,dt)
+  if(!dx && !dz && !turn)return
+  const collision=(x,z,a)=>blocked(c.x+x,c.z+z,c.yaw+a)
   const hit=collision(dx,dz,turn)
   const old=c.speed,heading=c.yaw
   if(hit){
-    const {hit:kind}=hit
+    const straight=turn && !c.work?.lane?collision(dx,dz,0):hit
+    const kind=straight?.hit==='pedestrian'?'pedestrian':hit.hit
     if((kind==='edge' || kind==='water') && sim.time-sim.lastNotice>3){
       sim.lastNotice=sim.time
       sim.announce(kind==='edge'?'Límite del mapa':'Orilla del Mediterráneo')
     }
     let speed=Math.abs(old)
-    if(kind!=='pedestrian' && !c.work?.lane && turn && !collision(dx,dz,0)){
+    if(!straight){
       // The nose or tail brushed the verge. Allow the car to straighten.
       turn=0
-      c.speed*=.976
+      c.speed*=Math.exp(-2.915*dt)
       s.yawRate=0
       speed=0
     }else{
@@ -163,22 +166,22 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
         if(collision(dx*f,dz*f,turn*f))hi=f
         else lo=f
       }
-      const normal=kind==='wall' && wallNormal(sim.city,hit)
-      let slide=false
-      if(normal && !c.work?.lane && speed>.25){
-        const [nx,nz]=normal,into=nx*dx+nz*dz
-        const loss=clamp(Math.abs(into)/(len2(dx,dz)||1),0,1)
-        const x=dx-(1-lo)*into*nx,z=dz-(1-lo)*into*nz
-        if(loss<.67 && into<0 && !collision(x,z,0)){
-          turn=0
-          dx=x;dz=z
-          c.speed*=1-loss*loss*.81-.26*dt
-          ds=c.speed*dt
-          speed*=loss
-          slide=true
+      let normal=straight
+      if(straight.hit==='wall'){
+        const wall=wallNormal(sim.city,straight)
+        if(wall){
+          const [nx,nz]=wall,into=nx*dx+nz*dz
+          if(into<0)normal={nx,nz,delta:-(1-lo)*into}
         }
       }
-      if(!slide){
+      const step=normal.nx!=null && !c.work?.lane && speed>0 && slideContact(normal,dx,dz,.67)
+      if(step && !collision(step.x,step.z,0)){
+        turn=0
+        dx=step.x;dz=step.z
+        c.speed*=Math.exp(-dt*(.26+step.loss*step.loss*8))
+        ds=dx*Math.sin(heading)-dz*Math.cos(heading)
+        speed*=step.loss
+      }else{
         dx*=lo;dz*=lo;ds*=lo;turn*=lo
         c.speed=c.work?.lane || kind==='pedestrian' || speed<1.6?0:-Math.sign(old)*Math.min(1.62,speed*.095)
         c.brake=true
@@ -206,6 +209,9 @@ export function driveCar(sim,dt,input){
   const s=c.chassis?.body===b?c.chassis:fitChassis(c,sim.city)
   const old=c.speed,speed=Math.abs(old),gas=input.forward
   const brake=input.brake || sim.exitRequested
+  // El contacto puede invertir brevemente la velocidad. La petición
+  // de marcha atrás dura hasta que el jugador suelte el control.
+  c.backing=!brake && gas<-.16
   const grip=surface(sim.city,c,b)
   const next=traction(c,s,model,gas,brake,grip,dt)
   c.speed=parkingSpeed(sim.city.land.carPark,c,beltLimit(sim.city.tunnel,next,dt),dt)
@@ -224,12 +230,12 @@ export function driveCar(sim,dt,input){
     s.yawRate=turn/dt
     s.side=0
     lateral=c.speed*s.yawRate
-    move(sim,c,s,model?.b,dx,dz,turn,c.speed*dt,dt)
-  }else if(v || s.side || s.yawRate){
+    move(sim,c,s,b,dx,dz,turn,c.speed*dt,dt)
+  }else{
     const turn=s.yawRate*dt,mid=c.yaw+turn*.5
     const sn=Math.sin(mid),cs=Math.cos(mid)
     const ds=v*dt
-    move(sim,c,s,model?.b,sn*ds+cs*s.side*dt,-cs*ds+sn*s.side*dt,turn,ds,dt)
+    move(sim,c,s,b,sn*ds+cs*s.side*dt,-cs*ds+sn*s.side*dt,turn,ds,dt)
   }
   gearbox(c,s,gas,model?.max??45,dt)
   fitChassis(c,sim.city,dt,(c.speed-old)/dt,lateral)

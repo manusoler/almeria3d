@@ -22,6 +22,11 @@ const dogKeys={ArrowLeft:'service',KeyA:'service',ArrowRight:'assist',KeyD:'assi
 const barKeys={ArrowLeft:'barLeft',ArrowRight:'barRight',Space:'strike',KeyR:'echo',Backspace:'freePlay',KeyG:'birdWalk'}
 for(let i=1;i<=8;i++)barKeys['Digit'+i]=barKeys['Numpad'+i]='bar'+i
 const barPad={enter:'strike',jump:'enter',reset:'echo',service:'barLeft',assist:'barRight',horn:'freePlay',scooter:'birdWalk'}
+const batonKeys={Space:'beat',ArrowUp:'faster',KeyW:'faster',ArrowDown:'slower',KeyS:'slower',
+  ArrowLeft:'prevPart',KeyA:'prevPart',ArrowRight:'nextPart',KeyD:'nextPart'}
+const batonPad={enter:'beat',jump:'enter',scooter:'faster',horn:'slower',service:'prevPart',assist:'nextPart'}
+const keysByMode={agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
+const padByMode={bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
@@ -36,6 +41,9 @@ const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 // How hard and how long the pad shakes for a game event, or null.
 export function rumbleFor(name,value){
+  if(name==='board')return {strong:clamp(value*.46,0,.54),weak:.33,ms:72}
+  if(name==='pop')return {strong:0,weak:.24,ms:48}
+  if(name==='finishSkate')return {strong:.34,weak:.52,ms:156}
   if(name==='bump'){
     const speed=Math.abs(typeof value==='number'?value:value?.speed)||3
     const strong=Math.min(1,.25+speed*.06)
@@ -66,7 +74,7 @@ export class Input {
     document.addEventListener('keydown',e=>{
       if(e.ctrlKey || e.metaKey || e.altKey)return
       const mode=playing?.()
-      const command=mode && (mode==='agility'?dogKeys:mode==='bars'?barKeys:mode==='piano'?pianoKeys:guitarKeys)[e.code]
+      const command=keysByMode[mode]?.[e.code]
       if(!command && !controls.has(e.code))return
       keys()
       if(e.target.matches('input,select,textarea') && e.code!=='Escape')return
@@ -211,7 +219,7 @@ export class Input {
         if(press(i) && !this.padState[i]){
           const mode=this.playing?.()
           if(mode==='agility')this.act(name==='scooter'?'parkWalk':name)
-          else this.act(mode && (mode==='bars'?barPad:mode==='piano'?pianoPad:guitarPad)[name] || name)
+          else this.act(padByMode[mode]?.[name] || name)
         }
         this.padState[i]=press(i)
       }
@@ -224,9 +232,9 @@ export class Input {
     const arrows=axis(down('ArrowRight'),down('ArrowLeft'))
     return {
       right:clamp(x+axis(down('KeyD'),down('KeyA'))+dead(sx)+(drive?arrows:0),-1,1),
-      forward:clamp(y+axis(down('KeyW')||down('ArrowUp'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
+      forward:clamp(y+axis(down('KeyW')||down('ArrowUp')||down('SprintBike'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
       turn:drive?0:arrows, lookX:rx, lookY:ry,
-      brake:brake||down('Space'), run:sprint||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
+      brake:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
       back:back||down('KeyQ')
     }
   }

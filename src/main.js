@@ -1,7 +1,10 @@
 import { addressEntry } from './map-fronts.js'
+import { activityEntry,beginActivity } from './actividades.js'
+import { takeBike } from './bicicleta.js'
 import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
 import { playPiano, silencePiano } from './teclado.js'
+import { conduct } from './batuta.js'
 import { playGuitar } from './cuerdas.js'
 import { playBars } from './eco.js'
 import { walkAshore } from './paseo-litoral.js'
@@ -20,9 +23,10 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { cleanRoute, courseKey, gameKey, gameKeyFor, snapshot, restorable, syncBest } from './partida.js'
+import { cleanRoute, courseKey, gameKey, gameKeyFor, skateKey, snapshot, restorable, syncBest, syncSkate } from './partida.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
+import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
@@ -41,7 +45,7 @@ const options=new URLSearchParams(location.search)
 const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.get('vista'))
 // A link to a place or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
-const visiting=!!entry || ['buscar','garaje','vuelo'].some(key=>options.has(key))
+const visiting=!!entry || ['plan','buscar','garaje','vuelo'].some(key=>options.has(key))
 let resumed=false,resumedAt=-1e9,savedGame=''
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -90,8 +94,8 @@ byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
   playing:()=>!panel && (sim?.agility?'agility':sim?.music?'bars':
-    sim?.roomState?.playing && (sim.roomState.piano?'piano':'guitar')),
-  active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.scooter),
+    sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
+  active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
@@ -186,6 +190,7 @@ async function chooseCity(data) {
   const game=new Simulation(city,{traffic,announce:message=>hud.note(message),event:(name,value)=>{
     sound.effect(name,value)
     input.rumble(name,value)
+    if(name==='finishSkate')syncSkate(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
     if(name==='street')saveSetting(streetKey,[...game.visited])
     if(name==='tour'){
@@ -201,6 +206,7 @@ async function chooseCity(data) {
       }
     }
   }})
+  if(city.nueva?.rink)syncSkate(game)
   for(const course of city.courses||[])syncBest(game,course)
   game.parkTones=prefs.parkTones
   game.skipBudget=11
@@ -220,7 +226,7 @@ async function chooseCity(data) {
     if(current!==previous)saveSetting(key,current)
     return current
   })
-  if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted))game.resumeFrom(sim)
+  if(sim && (changed || sim.goal || sim.distanceWalked || sim.distanceDriven || sim.distanceScooted || sim.distanceCycled))game.resumeFrom(sim)
   else if(entry){
     game.visit(entry,options.has('coche'))
     if(game.drive && options.get('vista')==='Conductor'){
@@ -228,6 +234,11 @@ async function chooseCity(data) {
       game.resetCamera()
       game.hour=20.33
     }else if(game.drive && options.get('vista')==='Calzada')game.resetCamera()
+  }
+  else if(options.has('plan')){
+    const item=activityEntry(game,options.get('plan'))
+    if(item)beginActivity(game,item)
+    else game.announce('Plan no disponible en este mapa')
   }
   else if(options.has('buscar')){
     const query=options.get('buscar')
@@ -282,6 +293,7 @@ async function chooseCity(data) {
 addEventListener('storage',e=>{
   if(!e.newValue)return
   const course=sim?.city.courses?.find(c=>e.key===courseKey(c.name))
+  if(sim && e.key===skateKey)syncSkate(sim)
   if(course)syncBest(sim,course)
 })
 
@@ -333,7 +345,7 @@ function show(name,place=null) {
       row.append(label,count,bar)
       return row
     }))
-    write(byId('stats'),asDistance(sim.distanceDriven)+' en coche · '+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
+    write(byId('stats'),asDistance(sim.distanceDriven)+' en coche · '+(sim.distanceCycled?asDistance(sim.distanceCycled)+' en bici · ':'')+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
   }
   if(name==='air'){
     air.open(sim,place)
@@ -344,7 +356,7 @@ function show(name,place=null) {
     garage.open(sim)
     renderer.setNavigation(atlas.dashboard(sim))
   }
-  if(name==='map')big.open()
+  if(name==='map')big.open(place==='activities')
   else if(name!=='dataPage')sim.taxiRank=null
   if(name==='dataPage')dataPanel()
   if(!name){hud.update(0,true);dirty=true}
@@ -413,6 +425,7 @@ function offerChoices(keep,direct=false){
       else if(id==='recover')sim.recover()
       else if(id==='assist')sim.switchAssist()
       else if(id==='scooter')sim.toggleScooter()
+      else if(id==='bike')takeBike(sim)
       else if(id==='map')show('map')
       else if(sim.interact()==='taxi')show('map')
       changed=true;hud.update(0,true)
@@ -428,7 +441,7 @@ function offerChoices(keep,direct=false){
 function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
-  if(!panel && (playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
+  if(!panel && (conduct(sim,name)||playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
   if(!panel && (name==='scooter' && walkAshore(sim) || sim.agility && name==='parkWalk' && followPark(sim))){
     changed=true
     hud.update(0,true)
@@ -447,6 +460,7 @@ function action(name,direct=false){
       else show(!panel || panel==='credits'?'pause':'')
       break
     case 'map':show(panel==='map'?'':'map');break
+    case 'activities':show('map','activities');break
     case 'info':show('pause');break
     case 'data':show('dataPage');break
     case 'credits':show('credits');break
@@ -458,6 +472,11 @@ function action(name,direct=false){
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
     case 'reset':
+      if(!panel && sim.skate){
+        startSkate(sim,sim.skate.rink)
+        hud.update(0,true)
+        break
+      }
       if(!panel && sim.voyage){
         setSail(sim,sim.voyage.from)
         hud.update(0,true)
@@ -491,22 +510,23 @@ function action(name,direct=false){
       if(name==='assist'){sim.switchAssist();changed=true;hud.update(0,true)}
       if(name==='service'){sim.serviceAction();changed=true;hud.update(0,true)}
       if(name==='scooter'){sim.toggleScooter();changed=true;hud.update(0,true)}
+      if(name==='bike'){takeBike(sim);changed=true;hud.update(0,true)}
       if(name==='leftSignal')sim.indicate(-1)
       if(name==='rightSignal')sim.indicate(1)
       if(name==='hazards')sim.indicate(0)
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
       if(name==='talk')sim.neighbours.greet(sim,true)
-      if(name==='horn' && !sim.voyage){
-        if(!sim.drive && !sim.scooter && sim.neighbours.greet(sim,true))break
-        if(sim.scooter)sim.traffic?.riders.bell(sim.player,sim.car)
-        if(sim.drive||sim.scooter)sound.effect(sim.scooter?'bell':'horn')
+      if(name==='horn' && !sim.voyage && !sim.skate){
+        if(!sim.drive && !sim.rider && sim.neighbours.greet(sim,true))break
+        if(sim.rider)sim.traffic?.riders.bell(sim.player,sim.car)
+        if(sim.drive||sim.rider)sound.effect(sim.rider?'bell':'horn')
         else if(sim.switchLine()){changed=true;hud.update(0,true)}
       }
-      if(name==='lights' && !sim.voyage){
-        const vehicle=sim.scooter||sim.car
+      if(name==='lights' && !sim.voyage && !sim.skate){
+        const vehicle=sim.rider||sim.car
         vehicle.lights=!vehicle.lights
-        hud.note(sim.scooter?(vehicle.lights?'Luz del patinete encendida':'Luz del patinete apagada'):(vehicle.lights?'Faros encendidos':'Faros apagados'))
+        hud.note(sim.rider?((sim.bike?'Luz de la bici':'Luz del patinete')+(vehicle.lights?' encendida':' apagada')):(vehicle.lights?'Faros encendidos':'Faros apagados'))
         hud.update(0,true)
       }
       if(name==='hud')hud.toggle()
@@ -537,7 +557,7 @@ function settings(){
       else if(key==='vibration')input.vibration=el.checked
       else {
         if(sim.passenger)sim.recover()
-        sim.traffic.enabled=el.checked;sim.traffic.reset(sim.player)
+        sim.traffic.enabled=el.checked;sim.traffic.reset(sim.player,sim.car,sim.rider)
       }
       save();dirty=true
     }
@@ -589,7 +609,7 @@ function settings(){
   })
   window.addEventListener('blur',()=>{
     if(!panel && sim && (Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
-      sim.roomState?.piano && sim.roomState.mode==='listen'))show('pause')
+      sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play'))show('pause')
   })
 }
 

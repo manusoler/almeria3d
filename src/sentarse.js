@@ -17,7 +17,7 @@ function blocked(sim,x,z){
 
 export function availableBench(sim){
   const p=sim.walker
-  if(sim.drive || sim.scooter || sim.passenger || sim.ride || sim.room || sim.transfer || sim.training ||
+  if(sim.drive || sim.rider || sim.passenger || sim.ride || sim.room || sim.transfer || sim.training ||
      sim.neighbours.contact || p.onDeck || p.bench || p.airY!=null || p.speed>2.65)return
   let best=2.14,offer
   for(const seat of sim.city.obstacles.cell(p.x,p.z)){

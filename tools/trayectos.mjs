@@ -9,6 +9,8 @@ import { Simulation,at } from '../src/simulation.js'
 import { boardingPlaces } from '../src/platforms.js'
 import { distance } from '../src/math.js'
 import { places } from '../src/almeria.js'
+import { freeStep } from '../src/contactos.js'
+import { checkContacts } from './contactos.mjs'
 
 const args=process.argv.slice(2)
 function value(key,defaultValue){
@@ -21,6 +23,7 @@ const line=value('linea'),stop=value('parada'),taxi=value('lugar')
 const onlyTaxi=args.includes('--taxi') || taxi!=null
 const onlyBus=args.includes('--bus') || line!=null || stop!=null
 const part=value('grupo'),hz=value('fps',20)
+const contacts=args.includes('--contactos')
 if(part>2 || hz<10 || hz>120 || onlyBus && onlyTaxi)throw new Error('Selección no válida')
 const map=await readData(await readFile(new URL('../assets/almeria.json.gz',import.meta.url)))
 const city=new City(map)
@@ -45,6 +48,7 @@ function exercise(label,quality,prepare,destination){
     let held=0
     for(let i=0;i<limit && sim.passenger;i++){
       sim.update(dt)
+      if(contacts)checkContacts(sim,v)
       if(sim.passenger && p.bus && !p.wait && !p.called)sim.interact()
       held=v.speed>.1?0:held+dt
       if(held>65)throw new Error('Sin avance')
@@ -54,6 +58,7 @@ function exercise(label,quality,prepare,destination){
     if(!p.bus && distance(end,at(v))>5.5)throw new Error('Taxi lejos del acceso')
     if(distance(end,at(sim.player))>(p.bus?29:19))throw new Error('Salida lejos de la acera')
     if(sim.drive || city.collision(...at(sim.player),.32))throw new Error('Salida ocupada')
+    if(contacts && !freeStep(sim,...at(sim.player)))throw new Error('Sin espacio al bajar del vehículo')
     if(args.includes('--detalle'))console.log('OK',label,Math.round(sim.time)+' s')
     passed++
   }catch(err){

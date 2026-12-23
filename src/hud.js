@@ -7,10 +7,12 @@ import { destination } from './almeria.js'
 import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
 import { scopeReading } from './prismaticos.js'
+import { BatonPanel } from './compas.js'
 import { PianoPanel } from './ensayo.js'
 import { GuitarPanel } from './tocar.js'
 import { PercussionPanel } from './percusion.js'
 import { Helm } from './timon.js'
+import { SkatePanel } from './marcador-ocho.js'
 import { DogPanel } from './marcador-canino.js'
 
 export const byId=id=>document.getElementById(id)
@@ -92,13 +94,14 @@ function seatAction(seat,activity){
   if(seat.swing)return activity?'Bajarse':'Columpiarse'
   if(seat.bars)return activity?'Dejar de tocar':'Tocar el '+seat.bars.name.toLowerCase()
   if(activity)return 'Levantarse'
+  if(seat.cafe?.churro)return 'Café con churros'
   return seat.cafe?'Tomar un café':'Sentarse'
 }
 
 function walkMode(sim,speed,looking){
   const seat=sim.walker.bench?.seat
   if(seat?.exercise)return seat.exercise.name
-  if(seat?.cafe)return 'Tomando café'
+  if(seat?.cafe)return seat.cafe.churro?'Café con churros':'Tomando café'
   if(seat?.bars)return seat.bars.name
   if(seat)return seat.swing?'Columpio':'Descansando'
   if(sim.ride)return 'Noria'
@@ -120,8 +123,10 @@ export class Hud {
     this.timer=0
     this.hidden=false
     this.instrument=new GuitarPanel(byId('instrument'),act)
+    this.baton=new BatonPanel(byId('batuta'))
     this.piano=new PianoPanel(byId('piano'),act)
     this.percussion=new PercussionPanel(byId('percussion'),act)
+    this.skate=new SkatePanel(byId('skate'))
     this.dogs=new DogPanel(byId('dogPanel'))
     this.helm=new Helm(byId('helm'))
     addEventListener('resize',()=>this.fitStreet())
@@ -150,10 +155,27 @@ export class Hud {
     const el=byId('activityHelp'),touch=this.touch?.matches
     const {voyage,roomState}=this.sim
     let text=''
-    if(voyage){
+    if(this.sim.bike){
+      text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
+        touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
+        'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
+    }else if(this.sim.skate){
+      text='Salta en las cuatro rampas de El Ocho. '+(this.pad?
+        'B salta y ↑ hace un kickflip. Inclina la palanca a un lado al saltar para girar la tabla. Pulsa → para patinar libremente, X para repetir y A para salir.':
+        touch?'Pulsa Saltar o Kickflip. Inclina la palanca a un lado al saltar para girar la tabla. Toca Guiada para patinar libremente y ↻ para repetir.':
+        'Espacio salta y G hace un kickflip. Añade A o D para girar la tabla. Cambia a libre con U. Usa W y S para impulsarte y frenar, R para repetir y F para salir.')
+    }else if(voyage){
       text=this.pad?'Palanca izquierda para ajustar la vela y girar. B frena y → activa el piloto. Al llegar, pulsa ↑ para volver a pie.':
         touch?'Mueve la palanca arriba o abajo para ajustar la vela y a los lados para girar. Toca Piloto para seguir las boyas. Al llegar, puedes volver a pie.':
         'W y S ajustan la vela. A y D mueven el timón. Espacio frena y U activa el piloto. Al llegar, pulsa G para volver a pie.'
+    }else if(roomState?.listening){
+      text=this.pad?'A pone en pausa el ensayo o lo reanuda. Y cambia de vista. ← y → destacan un instrumento. B te levanta de la butaca.':
+        touch?'Pulsa la cámara para ver a un músico de cerca. Elige a quién escuchar con las flechas y pulsa Volver para levantarte.':
+        'Espacio pausa y reanuda. Cambia de vista con V y de instrumento con ← y →. Pulsa R para repetir y F para levantarte.'
+    }else if(roomState?.conductor && roomState.playing){
+      text=this.pad?'A empieza y marca los pulsos. Ajusta el tempo con ↑ y ↓. Con ← y → destaca una voz. Y cambia de vista, X reinicia y B deja la batuta.':
+        touch?'Pulsa Empezar. Marca el pulso cuando se ilumine cada número. Ajusta el tempo con + y − y destaca una voz con las flechas.':
+        'Espacio empieza y marca cada pulso. ↑ y ↓ ajustan el tempo. ← y → destacan una voz. V cambia de vista, R reinicia y F deja la batuta.'
     }else if(roomState?.piano && roomState.playing){
       text=this.pad?'Elige la nota con ← y → y toca con A. Usa ↑ para la octava y ↓ para el pedal. Pulsa X para escuchar o ensayar y B para dejar el piano.':
         touch?'Desliza un dedo por las teclas o toca un acorde con varios dedos. Pulsa Escuchar y después sigue las teclas verdes a tu ritmo.':
@@ -218,10 +240,12 @@ export class Hud {
   }
   update(dt,force=false) {
     if(this.hidden&&!force) return
-    const sim=this.sim, car=sim.car, scooter=sim.scooter, walking=!sim.drive&&!scooter
+    const sim=this.sim, car=sim.car, rider=sim.rider, walking=!sim.drive&&!rider
     this.instrument.update(sim)
     this.percussion.update(sim)
+    this.baton.update(sim.roomState,this.pad,this.touch?.matches)
     this.piano.update(sim,this.pad,this.touch?.matches)
+    this.skate.update(sim.skate,this.pad,this.touch?.matches)
     this.dogs.update(sim.agility,this.pad,this.touch?.matches)
     this.helm.update(sim.voyage,this.pad,this.touch?.matches)
     document.body.classList.toggle('playing',!!(sim.music||sim.roomState?.playing))
@@ -246,7 +270,7 @@ export class Hud {
     const speed=Math.abs(sim.player.speed)
     this.elapsed=speed>.185?this.elapsed+dt:0
     this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
-    if (!sim.agility && (this.miniWait<=0 || force)) {
+    if (!sim.skate && !sim.agility && (this.miniWait<=0 || force)) {
       // Waiting at the kerb doesn't change the street plan. Check the
       // camera and navigation often so movement is reflected straight away.
       const yaw=sim.voyage?.yaw??sim.camera.yaw
@@ -259,13 +283,14 @@ export class Hud {
       }
       this.miniWait=sim.voyage?1/15:1/25
     }
-    const display=passenger?'passenger':walking?'walk':scooter?'scooter':sim.view===2?'cockpit':'drive'
+    const display=passenger?'passenger':walking?'walk':rider?sim.bike?'bike':'scooter':sim.view===2?'cockpit':'drive'
     if (display!==this.last || force){
       this.last=display
       document.body.classList.toggle('walking',walking)
       document.body.classList.toggle('passenger',!!passenger)
-      document.body.classList.toggle('cockpit',display==='cockpit'||!!scooter)
-      document.body.classList.toggle('scooting',!!scooter)
+      document.body.classList.toggle('cockpit',display==='cockpit'||!!rider)
+      document.body.classList.toggle('scooting',!!rider)
+      byId('sprintBike').hidden=!sim.bike
       byId('bellTouch').hidden=walking
       byId('footStatus').hidden=!walking
       byId('meter').hidden=walking
@@ -275,9 +300,9 @@ export class Hud {
     }
     if(this.dialWait<=0&&!walking) {
       this.dialWait=1/30
-      if(!scooter)dial(byId('dial'),car.rev)
+      if(!rider)dial(byId('dial'),car.rev)
       write(byId('speed'),Math.round(speed*3.6))
-      write(byId('gear'),scooter?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
+      write(byId('gear'),sim.bike?'BICI':rider?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
     }
     const sensor=sim.drive && !car.bus && car.sonar
     const sonar=byId('sonar')
@@ -332,26 +357,32 @@ export class Hud {
       }
       const doorway=sim.doorway,door=byId('doorHint')
       const ride=sim.canRide || !!sim.ride
-      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.agility && !sim.voyage
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.skate && !sim.agility && !sim.voyage
       byId('scooterTouch').hidden=!canUse
-      const pickup=canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
+      const cycle=canUse && !offer && sim.bikePickup
+      const pickup=cycle || canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
+      const pickName=cycle?cycle===sim.parkedBike?'Volver a la bici':'Coger bicicleta':
+        pickup===sim.parkedRide?'Volver al patinete':'Coger patinete'
       const free=canUse && !pickup && !ride && !doorway && !offer && !sim.nearCar && !sim.canBoard
       const scope=looking?'Dejar prismáticos':free && sim.nearbyScope?'Usar prismáticos':''
       const seat=activity?.seat||(free && sim.nearbyBench?.seat)
       const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':seat?.bars?'music':'bench'
       const bench=seatAction(seat,activity)
       const lever=sim.roomAction
+      const rink=free && sim.nearbyRink
       const course=free && sim.nearbyCourse
       const walk=free && !scope && !bench && sim.nearbyWalk
       const harbour=sim.nearbyHarbour
-      const use=harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
+      const plan=sim.nearbyPlan
+      byId('enterTouch').dataset.action=cycle && !plan?'bike':'enter'
+      const use=plan?plan.goal?'Empezar paseo':plan.name:rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
       const light=byId('riderLight')
-      const lamp=scooter||(sim.drive?car:null)
+      const lamp=rider||(sim.drive?car:null)
       light.hidden=!lamp
-      light.classList.toggle('car',!scooter)
+      light.classList.toggle('car',!rider)
       if(lamp){
         light.setAttribute('aria-pressed',String(!!lamp.lights))
-        const label=scooter?'Luz del patinete':'Faros'
+        const label=sim.bike?'Luz de la bici':rider?'Luz del patinete':'Faros'
         if(light.title!==label+' (L)'){light.title=label+' (L)';light.setAttribute('aria-label',label)}
       }
       const line=byId('otherLine')
@@ -365,10 +396,10 @@ export class Hud {
       driveBus.hidden=!offer?.departure
       if(!driveBus.hidden)write(driveBus.lastElementChild,'Conducir L'+offer.departure.line)
       const inBus=sim.drive && car.bus
-      assist.hidden=scooter?!sim.onCycleTrack:!inBus || !car.work.path
+      assist.hidden=rider?!sim.onCycleTrack:!inBus || !car.work.path
       if(!assist.hidden){
-        const on=scooter?!!scooter.lane:car.work.assist
-        write(assist.lastElementChild,scooter?(scooter.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
+        const on=rider?!!rider.lane:car.work.assist
+        write(assist.lastElementChild,rider?(rider.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
         assist.classList.toggle('free',!on)
         assist.setAttribute('aria-pressed',String(on))
       }
@@ -384,17 +415,19 @@ export class Hud {
       }else if(passenger)write(door.lastElementChild,!passenger.bus?(passenger.called?'Continuar':'Bajar del taxi'):passenger.wait?'Bajar aquí':passenger.called?'Cancelar aviso':'Pedir parada')
       else if(offer)write(door.lastElementChild,offer.label)
       else if(ride)write(door.lastElementChild,sim.ride?'Bajar de la noria':'Subir a la noria')
+      else if(cycle && sim.bikeTarget!=null)write(door.lastElementChild,pickName)
       else if(doorway)write(door.lastElementChild,'Entrar · '+doorway.label)
+      else if(cycle && sim.nearCar)write(door.lastElementChild,'Subir al vehículo')
       else if(exit)write(door.lastElementChild,exit)
-      else if(pickup)write(door.lastElementChild,pickup===sim.parkedRide?'Volver al patinete':'Coger patinete')
-      if(walking)htmlIcon(byId('enterTouch'),harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      else if(pickup)write(door.lastElementChild,pickName)
+      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':activity?seatIcon:'walk')
-      byId('enterTouch').setAttribute('aria-label',use||'Subir o bajar')
-      const main=scooter?(scooter.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?'Coger patinete':sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
-      const move=exercise?controls('W/↑','Acelerar','info'):controls('WASD',looking?'Apuntar':walking?'Caminar':'Conducir','info')
+      byId('enterTouch').setAttribute('aria-label',use||(pickup?pickName:'Subir o bajar'))
+      const main=rider?(rider.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?pickName:sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
+      const move=exercise?controls('W/↑','Acelerar','info'):controls('WASD',looking?'Apuntar':walking?'Caminar':sim.bike?'Pedalear':'Conducir','info')
       const hint=passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':move)+
         (use?controls('F',use,'enter'):walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
-        (canUse?controls('G','Patinete','scooter'):scooter?controls('B','Timbre','horn'):'')+
+        (canUse?controls('G','Patinete','scooter'):rider?controls('B','Timbre','horn'):'')+
         controls('V',looking?'Aumentos':'Cámara','view')+controls('M','Mapa','map')
       if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint;this.fitStreet()}
       byId('tips').classList.toggle('fade',!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar))
@@ -410,7 +443,8 @@ export class Hud {
         write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
         write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')
         const stop=inBus && car.work.signal?'Semáforo · ':inBus && sim.goal.busStop && car.requested?'Parada solicitada · ':sim.tour?(sim.tour.index+1)+'/'+sim.stopCount+' · ':sim.drive && car.work?.kind==='taxi' && car.work.customer?'Taxi · ':''
-        write(nav.querySelector('small'),stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):(sim.goal.parkWalk?sim.goal.description:sim.goal.name)+(turn?' · '+asDistance(sim.remaining):'')))
+        const tail=sim.lastMetres && (rider || sim.drive)
+        write(nav.querySelector('small'),tail?'Sigue a pie · '+sim.goal.name:stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):(sim.goal.parkWalk && !sim.goal.activity?sim.goal.description:sim.goal.name)+(turn?' · '+asDistance(sim.remaining):'')))
       }
     }
   }

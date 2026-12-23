@@ -58,7 +58,7 @@ export function drawNeighbours(view,items,city,camera,time,occupied){
 
 const hand=(s,pos,up)=>({pos,up,pole:[s*.84,-1,.37],shape:'loose',weight:1})
 
-const sipPeriod=11.53
+export const sipPeriod=11.53
 export function cupLift(time){
   const phase=time%sipPeriod
   return smooth(2.73,3.98,phase)*(1-smooth(5.06,6.45,phase))

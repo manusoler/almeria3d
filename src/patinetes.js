@@ -1,9 +1,10 @@
 import { distance, heading, len2, offset } from './math.js'
+import { parkingClear } from './contactos.js'
 
 // The hired colour and stand belong to one play session. Other sessions,
 // including map previews, must not inherit a missing scooter.
 export function nearbyRide(sim){
-  if(sim.drive || sim.scooter || sim.passenger || sim.room || sim.ride || sim.walker.onDeck || sim.transfer)return
+  if(sim.drive || sim.rider || sim.passenger || sim.room || sim.ride || sim.walker.onDeck || sim.transfer)return
   const p=sim.walker,own=sim.parkedRide
   if(own && len2(own.x-p.x,own.z-p.z)<2.518)return own
   let pick=null,best=2.881
@@ -58,7 +59,7 @@ export function parkRide(sim,s){
         !sim.touchCar(a,b) && !sim.traffic?.hitCar(a,b,1.27) && !sim.traffic?.hitPerson(a,b,.487) &&
         Math.abs(sim.groundY(a,b)-y)<.235
     }
-    if(!free(0)||!free(-.467)||!free(.467))continue
+    if(!free(0)||!free(-.467)||!free(.467)||!parkingClear(sim,{x:p[0],z:p[1],yaw},false))continue
     const v=sim.groundY(...p)
     return {x:p[0],z:p[1],y:v+.005,yaw,finish:s.finish,dock:s.dock,departure:yaw,pitch:s.pitch}
   }

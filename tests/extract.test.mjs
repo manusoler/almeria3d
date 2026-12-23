@@ -10,6 +10,7 @@ import { City } from '../src/city.js'
 import { World } from '../src/world.js'
 import { Traffic } from '../src/traffic.js'
 import { riderGap } from '../src/bus-traffic.js'
+import { contact,person,strollerParts,twoWheels,vehicleParts } from '../src/contactos.js'
 import { places } from '../src/almeria.js'
 import { distance,along,heading,offset } from '../src/math.js'
 import { districtEntry } from '../src/rincones.js'
@@ -205,6 +206,29 @@ verify('Las plantas y cuerpos retranqueados conservan el callejero de origen y a
   }
 })
 
+verify('En California y Cortijo Grande el giro libra la fila aparcada con ambos tipos de Surbus',async()=>{
+  const {busPath}=await import('../src/bus-trip.js')
+  const {towRear}=await import('../src/surbus.js')
+  for(const [line,ref,to] of [[4,279,56],[12,166,41],[18,166,41]]){
+    const departure=city.transit.find(s=>s.ref===ref).departures.find(d=>d.line===line && d.next.ref===to)
+    const path=busPath(city,departure)
+    const v={bus:true,line,articulated:line===12}
+    let alongside=false
+    for(let i=0,n=Math.ceil(path.total/.14);i<=n;i++){
+      Object.assign(v,path.frame(path.total*i/n))
+      if(v.articulated)towRear(v)
+      const bodies=vehicleParts(v)
+      for(const car of city.parkedCars.cell(v.x,v.z)){
+        if(Math.hypot(car.x-v.x,car.z-v.z)>16 || car.departed)continue
+        alongside=true
+        const [parked]=vehicleParts(car)
+        assert.ok(!bodies.some(body=>contact(body,parked)),'L'+line+' · '+i)
+      }
+    }
+    assert.ok(alongside)
+  }
+})
+
 verify('Cada salida de Surbus se aborda desde su acera y reconoce la siguiente parada en la línea',async()=>{
   const { boardingPlaces,lineTrace }=await import('../src/platforms.js')
   const { lineMatches }=await import('../src/map-transit.js')
@@ -220,6 +244,17 @@ verify('Cada salida de Surbus se aborda desde su acera y reconoce la siguiente p
     assert.equal(plan.stops[0].ref,d.next.ref,tag)
     assert.ok(stopClip(d.next),tag+' · '+d.next.name)
     assert.ok(sim.visit({...item,departure:d},false),tag)
+    const road=city.net.nearest(sim.car.x,sim.car.z,{drive:true,radius:5})?.e.road
+    assert.ok(!road?.roundabout,tag+' · coche estacionado en la glorieta')
+    const body=vehicleParts(sim.car,true)[0],walker=person(sim.player,.318)
+    for(const v of sim.traffic.cars)for(const part of vehicleParts(v)){
+      assert.ok(!contact(body,part),tag+' · coche aparcado')
+      assert.ok(!contact(walker,part),tag+' · esperando en la acera')
+      for(const car of city.parkedCars.cell(v.x,v.z)){
+        if(car.departed || Math.hypot(car.x-part.x,car.z-part.z)>9)continue
+        assert.ok(!contact(part,vehicleParts(car)[0]),tag+' · fila junto a la acera')
+      }
+    }
     const offer=sim.boarding
     assert.ok(offer?.vehicle,tag)
     assert.equal(offer.departure===d,true,tag)
@@ -868,6 +903,65 @@ verify('La dirección del patinete sigue el carril del Zapillo y cede al mando d
   s.interact()
   tick(s,2.1)
   assert.ok(!s.scooter && !s.viewpoint(0).rider)
+})
+
+verify('Los vehículos, peatones y ciclistas se cruzan en Nueva Andalucía sin atravesarse',()=>{
+  const sim=game()
+  sim.traffic.quality=2
+  sim.visit(places[48],false)
+  let encounters=0,crossings=0,passes=0
+  // La primera tanda de coches llega al cruce de la plaza al cabo de casi un minuto.
+  for(let i=0;i<20*70;i++){
+    sim.update(1/20)
+    const {cars:motors,peds,riders,strollers}=sim.traffic
+    const cars=motors.filter(a=>distance(at(a),at(sim.player))<80)
+    for(let j=0;j<cars.length;j++)for(let k=0;k<j;k++){
+      const a=cars[j],b=cars[k]
+      if(distance(at(a),at(b))>(a.bus||b.bus?27:6))continue
+      for(const u of vehicleParts(a))for(const v of vehicleParts(b)){
+        const hit=contact(u,v,.7)
+        if(!hit)continue
+        assert.ok(hit.gap>=-.7001,'Cruce de '+a.id+' y '+b.id+' en '+at(a))
+        if(Math.abs(Math.cos(a.yaw-b.yaw))<.96)encounters++
+      }
+    }
+    const people=[
+      ...peds.map(p=>[p,[person(p)]]),
+      ...strollers.list.map(p=>[p,strollerParts(p)]),
+      ...riders.list.map(p=>[p,[twoWheels(p,p.cycle)]])
+    ]
+    for(const [a,body] of [...people,...cars.map(v=>[v,vehicleParts(v)])]){
+      for(const parked of city.parkedCars.cell(a.x,a.z)){
+        if(parked.departed || Math.hypot(a.x-parked.x,a.z-parked.z)>(a.bus?16:5.1))continue
+        const [other]=vehicleParts(parked)
+        assert.ok(!body.some(u=>contact(u,other)),'Coche aparcado en '+at(parked)+' y paso por '+at(a))
+      }
+    }
+    for(let j=0;j<people.length;j++){
+      const [a,body]=people[j]
+      for(const car of cars){
+        const range=car.bus?15:4.7
+        if(Math.abs(car.x-a.x)>range || Math.abs(car.z-a.z)>range)continue
+        for(const v of vehicleParts(car))for(const u of body){
+          const hit=contact(v,u,.48)
+          if(!hit)continue
+          assert.ok(hit.gap>=-.4801,'Vehículo '+car.id+' y peatón o ciclista en '+at(a))
+          passes++
+        }
+      }
+      for(let k=0;k<j;k++){
+        const [b,other]=people[k]
+        if(Math.abs(a.x-b.x)>3 || Math.abs(a.z-b.z)>3)continue
+        for(const u of body)for(const v of other){
+          const hit=contact(u,v,.35)
+          if(!hit)continue
+          assert.ok(hit.gap>=-.3501,'Paso compartido en '+at(a)+' y '+at(b))
+          if(a.cycle || b.cycle)crossings++
+        }
+      }
+    }
+  }
+  assert.ok(encounters>0 && crossings>0 && passes>0)
 })
 
 verify('En la plaza de Barcelona la bici deja terminar el giro del coche y sigue por su carril',()=>{

@@ -1,4 +1,4 @@
-import { hangSwings, nestSwing, strapSwing } from './balanceo.js'
+import { mixedSwings } from './columpios.js'
 import { M } from './mesh.js'
 import { pose, TAU, offset } from './math.js'
 import { slide } from './parks.js'
@@ -38,20 +38,6 @@ function tower(site,u,v,a,h){
 }
 
 const slate=0x5d6e76
-function swings(site,u,v){
-  const {m,at,prop}=site
-  at(u,v,0,()=>{
-    m.tube([-4.12,2.42,0],[4.12,2.42,0],.083,.083,metal,M.metal,9)
-    for(const x of [-3.965,0,3.966])for(const s of [-1,1]){
-      m.tube([x,-.379,s*1.517],[x,2.46,0],.077,.077,metal,M.metal,8)
-      prop(u+x,v+s*1.517,.097,2.472)
-    }
-  })
-  const [x,z]=site.p(u,v),y=site.y+site.h(u,v)+2.381
-  hangSwings(site.world,strapSwing,x,y,z,site.a,[-3.011,-1.428])
-  hangSwings(site.world,nestSwing,x,y,z,site.a,[1.956])
-}
-
 export function elenaPezzi(site){
   const {m,tree,patch,at,rect,prop}=site
   // Around 214 square metres. Keep the two paths under the trees
@@ -61,7 +47,7 @@ export function elenaPezzi(site){
   spot(site,.756,-40.872,5.01,8.162,blue,-.051)
   spot(site,.7,-36.694,4.467,2.414,red,-.039)
   spot(site,.31,-42.582,3.417,1.738,red,-.036)
-  swings(site,1.36,-47.351)
+  mixedSwings(site,1.36,-47.351,metal,metal)
   tower(site,-2.132,-39.609,-Math.PI*.5,1.685)
   tower(site,3.965,-36.2,0,1.178)
   tower(site,-1.613,-34.617,Math.PI*.5,1.291)

@@ -31,6 +31,11 @@ export function bodySpec(style){
     tyreWidth:type===0 || type===9?.244:type===6 || type===7?.188:.209}
 }
 
+// La carrocería del tráfico conserva sus medidas al aparcar, arrancar
+// desde una parada de taxi o retroceder para dejar paso.
+const fleet=versions.map((_,id)=>bodySpec(id))
+export const trafficSpec=v=>fleet[v.modelId??v.variant??v.style]||fleet[0]
+
 // Negative index is the hand-built sports coupé. Taxi models only appear
 // at a rank. The other bodies can be selected as the player's own car.
 export const catalogue=[

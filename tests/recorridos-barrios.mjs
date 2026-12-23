@@ -16,6 +16,9 @@ import { Simulation, at } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { SURFACE } from '../src/terrain.js'
 import { checkBirds } from './pajaros.mjs'
+import { checkActivities } from './actividades.mjs'
+import { checkAthletes } from './paso-pista.mjs'
+import { checkNueva } from './nueva-andalucia.mjs'
 import { checkShore } from './litoral.mjs'
 import { checkVega } from './vega.mjs'
 
@@ -25,6 +28,9 @@ const tick=(sim,s,keys={},hz=30)=>{
 const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
 
 export function checkDistricts(check,city,world,plan){
+  checkAthletes(check,city,plan)
+  checkActivities(check,city,plan)
+  checkNueva(check,city,plan)
   checkBirds(check,city,plan)
   checkVega(check,city,plan)
   checkShore(check,city,world,plan)
@@ -144,8 +150,14 @@ export function checkDistricts(check,city,world,plan){
           assert.ok(sim.leaveRoom())
         }else{
           assert.ok(!sim.room && !sim.drive,label)
-          close(distance([x,z],destination(q,false)),0,.02)
           assert.ok(!city.collision(x,z,.334),label)
+          if(q.skate){
+            assert.equal(sim.skate?.rink,q.skate,label)
+            close(distance([x,z],q.skate.point(sim.skate.u,sim.skate.v)),0,.001)
+            assert.ok(sim.interact() && !sim.skate,label)
+          }
+          close(distance(at(sim.walker),destination(q,false)),0,.02)
+          assert.ok(!city.collision(...at(sim.walker),.334),label)
         }
       }
     }
@@ -369,7 +381,8 @@ export function checkDistricts(check,city,world,plan){
   check(plan+' · Cada columpio mantiene las manos en las cadenas, los pies libres y el encuadre estable',()=>{
     const sim=new Simulation(city)
     const seats=city.swings.filter(o=>o.swingHeight)
-    assert.equal(seats.length,city.survey?14:10)
+    assert.equal(seats.length,city.survey?16:14)
+    assert.equal(city.swingStops.get('Nueva Andalucía').seat.swingPark,'San Isidro')
     assert.equal(city.swingStops.size,city.survey?7:4)
     assert.ok(city.swingStops.has('El Zapillo'))
     assert.ok(city.swingStops.has('La Loma'))

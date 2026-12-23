@@ -84,8 +84,8 @@ export class Announcements {
     const bus=p?.bus?p:driver
     const dialog=sim.neighbours?.message
     const voice=dialog?.who.entry.voice
-    const active=bus?this.busVoice:this.gpsVoice && !p && !sim.room && !sim.ride && (sim.drive || sim.scooter)
-    const source=voice?dialog:active && (bus || sim.scooter || c)
+    const active=bus?this.busVoice:this.gpsVoice && !p && !sim.room && !sim.ride && (sim.drive || sim.bike || sim.scooter)
+    const source=voice?dialog:active && (bus || sim.bike || sim.scooter || c)
     if(source!==this.source){
       this.stop()
       this.source=source

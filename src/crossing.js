@@ -2,11 +2,120 @@ import { design, pivot, trailer } from './bus-types.js'
 import { trailerPose } from './surbus.js'
 import { riderGap } from './bus-traffic.js'
 import { clamp,len2,nearest,turn } from './math.js'
+import { boundsIn,chassis,contact,entersPlayer,person,strollerParts,twoWheels } from './contactos.js'
+
+// Al iniciar la marcha atrás, dejar salir también a quienes esperan
+// justo detrás del paragolpes. Elegir un lado donde quepan ambas ruedas
+// o el carrito entero antes de dar el primer paso hacia él.
+export function clearReverse(traffic,a,kind,dt,player,car,rider){
+  const driving=player===car && !car.bus
+  const v=driving?car:rider
+  if(!v?.backing || v.speed>.08 || !traffic || traffic.onboard || !dt ||
+    Math.abs(player.x-a.x)>5.6 || Math.abs(player.z-a.z)>5.6)return
+  const b=driving?chassis(car):twoWheels(player,rider.cycle)
+  const bike=kind==='rider'
+  const parts=bike?[twoWheels(a,a.cycle)]:kind==='walker'?[person(a)]:strollerParts(a)
+  let left=Infinity,right=-Infinity,front=Infinity,back=-Infinity
+  for(const p of parts){
+    const {x,z,w,n}=boundsIn(b,p)
+    left=Math.min(left,x-w);right=Math.max(right,x+w)
+    front=Math.min(front,z-n);back=Math.max(back,z+n)
+  }
+  const rear=b.n+b.r,width=b.w+b.r+.138
+  if(back<rear-.22 || front>rear+.89 || left>width || right< -width)return
+  const {city}=traffic
+  const kerb=!city.net.surface(a.x,a.z,.09,true)
+  const blocked=(x,z,r)=>city.collision(x,z,r) || traffic.neighbours?.blocks(x,z,r) ||
+    kerb && city.net.surface(x,z,.09,true)
+  const side=left+right<0?-1:1
+  for(const sign of [side,-side]){
+    const d=sign>0?width-left:width+right
+    if(d<1e-5)return {x:a.x,z:a.z}
+    // Si la acera se corta junto a la esquina redondeada, empezar en
+    // diagonal para rodear el saliente antes de pasar al otro lado.
+    const away=sign!==side && front<rear+.054?.54:0
+    const dx=sign*b.u-away*b.v,dz=sign*b.v+away*b.u
+    const to={x:a.x+dx*d,z:a.z+dz*d,yaw:a.yaw}
+    if(entersPlayer(traffic,a,to,kind,player,car,rider))continue
+    const free=p=>{
+      const r=p.w+p.r,n=Math.ceil(d*Math.hypot(dx,dz)/.22)
+      for(let i=1;i<=n;i++){
+        const x=p.x+dx*d*i/n,z=p.z+dz*d*i/n
+        if(blocked(x,z,r) || p.n && (blocked(x-p.v*p.n,z+p.u*p.n,r) ||
+          blocked(x+p.v*p.n,z-p.u*p.n,r)))return false
+      }
+      return true
+    }
+    if(!parts.every(free))continue
+    const step=Math.min(d,(bike?1.27:1.55)*dt/Math.hypot(dx,dz))
+    return {x:a.x+dx*step,z:a.z+dz*step}
+  }
+}
+
+// Dos peatones que se encuentran de frente toman cada uno su derecha.
+// En un roce oblicuo se prefiere la tangente que más avanza por la acera.
+// Comprobar el otro lado si hay un muro, un carrito u otra rueda cerca.
+export function passOnFoot(traffic,p,step,hit,dt,player,car,rider){
+  const dx=step.x-p.x,dz=step.z-p.z
+  const length=Math.hypot(dx,dz),d=Math.min(length,1.81*dt)
+  if(d<1e-6)return
+  // La tangente parte de los pies. La normal en la posición prevista
+  // ya habría girado y haría que el primer paso recortara la curva.
+  const {nx,nz}=contact(person(p),hit.obstacle,length+.03) || hit
+  const right=p.holdSideUntil>p.age?p.walkSide:dx*nz-dz*nx<-.14*d?-1:1
+  for(const s of [right,-right]){
+    // Antes de cambiar de lado dar al otro caminante la oportunidad
+    // de pasar. Si los dos se desplazan a la vez se persiguen de lado.
+    if(s!==right && p.age<(p.waitSince??=p.age)+.34)break
+    // En el hueco entre el carrito y quien lo empuja, dejar un poco
+    // más de margen para rodear ambos en un solo movimiento.
+    for(const angle of [0,.39,.78,1.12]){
+      const along=s*d*Math.cos(angle),away=d*Math.sin(angle)
+      const x=p.x+nz*along+nx*away,z=p.z-nx*along+nz*away
+      if(traffic.city.collision(x,z,.221) || traffic.neighbours?.blocks(x,z,.338))break
+      if(entersPlayer(traffic,p,{x,z},'walker',player,car,rider))continue
+      // Si la derecha termina en una pared, conservar la nueva elección
+      // al volver al centro para no repetir el mismo paso lateral.
+      p.walkSide=s
+      p.holdSideUntil=p.age+.47
+      p.waitSince=null
+      return {x,z,yaw:turn(p.yaw,Math.atan2(x-p.x,p.z-z),7,dt)}
+    }
+  }
+}
+
+// Un peatón al lado de un autobús que gira necesita salir del barrido
+// de la zaga aunque ya haya terminado de cruzar delante de la cabina.
+export function stepOut(traffic,p,dt,player,car,rider){
+  const q=p.yielding
+  q.remaining-=dt
+  if(!traffic.cars.includes(q.v) || q.remaining<0){p.yielding=null;return false}
+  const speed=Math.max(1.63,p.base)
+  const radius=traffic.city.collision(p.x,p.z,.248)?.17:.248
+  for(const angle of [0,.68,-.68,1.22,-1.22,1.57,-1.57]){
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const dx=q.x*c-q.z*s,dz=q.z*c+q.x*s
+    const x=p.x+speed*dt*dx,z=p.z+speed*dt*dz
+    if(traffic.city.collision(x,z,radius))continue
+    if(traffic.hitCar(x,z,.39,.39,q.v) && !traffic.hitCar(p.x,p.z,.39,.39,q.v))continue
+    if(entersPlayer(traffic,p,{x,z},'walker',player,car,rider))continue
+    p.crossing=null
+    p.x=x;p.z=z
+    p.yaw=turn(p.yaw,Math.atan2(dx,-dz),8.1,dt)
+    p.speed=speed
+    p.gait=1;p.phase+=speed*dt*3.74
+    p.y=traffic.city.land.base(x,z)+.086
+    const t=nearest(x,z,p.e.a,p.e.b).t
+    p.dist=clamp((p.reverse?1-t:t)*p.e.len,0,p.e.len-.005)
+    return true
+  }
+  return false
+}
 
 // Complete an interrupted crossing. A rider can come to rest directly
 // ahead of a yielding bumper, and then his normal look-ahead sees that
 // same bumper. Steer into free space before following the path again.
-export function clearCrossing(traffic,p,dt,bike=false){
+export function clearCrossing(traffic,p,dt,bike=false,player=null,car=null,rider=null){
   const v=p.crossing
   if(!v)return false
   const tail=bike && v.articulated && (p.z-v.z)*Math.cos(v.yaw)-(p.x-v.x)*Math.sin(v.yaw)>pivot
@@ -46,8 +155,15 @@ export function clearCrossing(traffic,p,dt,bike=false){
     const x=p.x+mx,z=p.z+mz
     if(traffic.city.collision(x,z,radius))continue
     if(traffic.hitCar(x,z,.447) && !traffic.hitCar(p.x,p.z,.447))continue
+    // Detrás del primer ciclista puede haber otro esperando. Buscar
+    // una diagonal en el mismo paso si la primera salida está ocupada.
+    let yaw=turn(p.yaw,Math.atan2(mx,-mz)+(backwards?Math.PI:0),7.89,dt)
+    if(entersPlayer(traffic,p,{x,z,yaw},bike?'rider':'walker',player,car,rider)){
+      yaw=p.yaw
+      if(!bike || entersPlayer(traffic,p,{x,z,yaw},'rider',player,car,rider))continue
+    }
     p.x=x;p.z=z
-    p.yaw=turn(p.yaw,Math.atan2(mx,-mz)+(backwards?Math.PI:0),7.89,dt)
+    p.yaw=yaw
     p.speed=backwards?0:speed
     p.stuck=0
     p.gait=1

@@ -74,6 +74,8 @@ const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:tru
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
 const rooms=[
   ['Centro','Palco','Ver desde el palco'],
+  ['Nueva Andalucía','Ensayo','Ver el ensayo del cuarteto'],
+  ['Nueva Andalucía','Batuta','Dirigir el cuarteto'],
   ['Nueva Almería','Piano','Tocar el piano de cola'],
   ['Oliveros','Maqueta','Tren en miniatura'],
   ['Casco histórico','Tocar','Tocar la guitarra'],
@@ -128,7 +130,7 @@ export function districtOptions(item,city){
   const ref=corners[item.name]
   const room=city.rooms?.get(view?view.roomId:ref)
   if(room){
-    options.push({name:'Visitar el interior',place:districtEntry(item.name,'Interior')})
+    options.push({name:room.playAt==='Batuta'?'Sala de audiciones · Julián Arcas':'Visitar el interior',place:districtEntry(item.name,'Interior')})
     for(const [district,key,name] of rooms)
       if(district===item.name && room.arrivals?.[key])
         options.push({name,place:districtEntry(item.name,key)})
@@ -143,7 +145,7 @@ export function districtOptions(item,city){
   }
   if(city.restStops?.has(item.name))
     options.push({name:'Descansar en un banco',place:districtEntry(item.name,'Banco')})
-  if(city.swingStops?.has(item.name))
-    options.push({name:'Columpiarse en el parque',place:districtEntry(item.name,'Columpio')})
+  const swing=city.swingStops?.get(item.name)
+  if(swing)options.push({name:'Columpiarse en '+(swing.seat.swingPark||'el parque'),place:districtEntry(item.name,'Columpio')})
   return options
 }

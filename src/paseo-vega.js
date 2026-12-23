@@ -135,6 +135,8 @@ export function* connectVega(city){
     const game=views.find(v=>v.key==='Agility')
     game.parkWalk=walk
     game.streetWalk=gate.streetWalk
+    const bars=views.find(v=>v.key==='Dominadas')
+    if(bars)bars.streetGate=gate.streetWalk?.points[0]
     yield
   }
 }
@@ -143,7 +145,8 @@ export function nearbyWalk(sim){
   if(sim.goal || !canApproach(sim))return
   const p=[sim.walker.x,sim.walker.z]
   const close=link=>distance(p,link.access)<2.2
-  return sim.city.vega?.links?.find(close) || sim.city.litoral?.links?.find(close)
+  return sim.city.vega?.links?.find(close) || sim.city.litoral?.links?.find(close) ||
+    sim.city.nueva?.links?.find(close)
 }
 
 export function followPark(sim){

@@ -1,4 +1,7 @@
 import { landBoat, nearbyHarbour, sailLook, sailStep, sailView, setSail, toggleHelm } from './travesia.js'
+import { nuevaLocation } from './nueva-plan.js'
+import { accessWalk } from './acceso-pie.js'
+import { activities } from './actividades.js'
 import { villaPlaza } from './villa-plan.js'
 import { accelerate,finishStep,takeOff } from './marcha.js'
 import { restStep } from './descanso.js'
@@ -7,10 +10,11 @@ import { swingFrame } from './balanceo.js'
 import { approachBars, musicView } from './baquetas.js'
 import { aim, changeZoom, nearbyScope, observe, putAway, scopeView } from './prismaticos.js'
 import { districtVisit } from './rincones.js'
-import { joinWalk, streetRoute } from './paseos.js'
+import { canApproach, faceWalk, joinWalk, streetRoute } from './paseos.js'
 import { followPark, nearbyWalk } from './paseo-vega.js'
 import { birdRoute } from './paseo-pajaros.js'
 import { bar } from './ejercicio.js'
+import { leaveSkate, nearbyRink, skateAssist, skateJump, skateStep, skateView, startSkate } from './monopatin.js'
 import { courseStep, courseView, nearbyCourse, signalDog, startCourse } from './circuito-canino.js'
 import { startle } from './bandadas.js'
 import { Neighbours } from './vecindario.js'
@@ -29,6 +33,7 @@ import { blindSpots } from './mirrors.js'
 import { boardingOffer, boardBus, changeLine, movePassenger, passengerView, passengerCamera, stopRequest, leavePassenger, releaseSeat } from './passenger.js'
 import { walkLevel } from './suelo.js'
 import { cycleAssist, trackNear } from './carril.js'
+import { bikeLamp, bikeStep, handlebarView, leaveBike, nearbyBike, nearestBike, resumeBike, stopBike, takeBike } from './bicicleta.js'
 import { nearbyRide, parkingPoints } from './patinetes.js'
 import { mount, dismount, scooterStep, scooterLamp } from './scooter.js'
 import { riderPose } from './equilibrio.js'
@@ -38,9 +43,11 @@ import { advanceTransfer, beginTransfer, transferView } from './transfer.js'
 import { angle, clamp, damp, distance, heading, len2, mix, nearest, offset, point, smooth, turn } from './math.js'
 import { makeRoute, routeProgress } from './network.js'
 import { arrivalView, cablePath, cableWidth, district, places, destination } from './almeria.js'
-import { personal } from './body-spec.js'
+import { personal, roadBody } from './body-spec.js'
 import { bodyFrame, fitChassis } from './chassis.js'
 import { carCollision,driveCar } from './driving.js'
+import { movement,person,probe,slideContact,freeStep } from './contactos.js'
+import { roofAngle } from './camara-trafico.js'
 import { SURFACE } from './terrain.js'
 
 export const cameraNames=['Seguimiento','Panorámica','Primera persona']
@@ -48,10 +55,42 @@ export const asDistance=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Ma
 export const at=(obj)=>[obj.x,obj.z]
 export const newDriver=()=>({
   x:0,y:0,z:0,yaw:0,speed:0,steer:0,spin:0,roll:0,lean:0,dive:0,pitch:0,heave:0,chassis:null,wheels:null,
-  reverse:0,sonar:null,work:null,odometer:0,indicated:0,bus:false,articulated:false,carrying:false,color:0,brake:false,signal:0,hazards:false,turned:false,travel:0,slide:0,lights:true,gear:1,rev:0
+  reverse:0,backing:false,sonar:null,work:null,odometer:0,indicated:0,bus:false,articulated:false,carrying:false,color:0,brake:false,signal:0,hazards:false,turned:false,travel:0,slide:0,lights:true,gear:1,rev:0
 })
 const carrefour=places[30]
 const noInput={forward:0,right:0,turn:0,run:false,brake:false,back:false,lookX:0,lookY:0}
+
+// La vía a la que se ancla una llegada puede acabar dentro de la
+// glorieta. Comprobar el coche entero y buscar una calle de acceso
+// junto al bordillo antes de dejarlo allí mientras el jugador va a pie.
+function parkNear(city,x,z,body){
+  const car=city.safeSpawn(x,z,true)
+  const grid=city.net.grid
+  if(!car || !grid)return car
+  const radius=Math.hypot(body.w,body.n)
+  const inCircle=(u,v)=>{
+    for(const e of grid.cell(u,v))if(e.road.roundabout &&
+      nearest(u,v,e.a,e.b).d<e.road.width*.5+radius)return true
+    return false
+  }
+  if(!inCircle(car.x,car.z))return car
+  let best=Infinity,choice
+  for(const e of grid.near(x,z,78)){
+    const r=e.road
+    if(r.roundabout || r.foot || r.private || e.len<8.5)continue
+    const d=clamp(nearest(x,z,e.a,e.b).t*e.len,3.8,e.len-3.8)
+    for(const at of [d,e.len*.5])for(const s of r.oneway?[1]:[1,-1]){
+      const curb=Math.max(0,r.width*.5-body.w-.215)*s
+      const [u,v]=offset(e.a,curb,-at,e.yaw)
+      const cost=len2(x-u,z-v)+(r.parking?0:r.major||e.services?.length?24:7)
+      if(cost>=best || cost>103 || inCircle(u,v))continue
+      const yaw=e.yaw+(s<0?Math.PI:0)
+      if(carCollision(city,u,v,yaw,null,body))continue
+      best=cost;choice={x:u,z:v,yaw,e}
+    }
+  }
+  return choice||car
+}
 
 export function deckAt(x,z,route=cablePath) {
   let best=null
@@ -69,7 +108,12 @@ export function deckAt(x,z,route=cablePath) {
 }
 
 function slide(city,p,dx,dz,blocked) {
-  if (!blocked(p.x+dx,p.z+dz)) {p.x+=dx;p.z+=dz;return}
+  const hit=blocked(p.x+dx,p.z+dz)
+  if (!hit) {p.x+=dx;p.z+=dz;return}
+  if(hit.nx!=null){
+    const step=slideContact(hit,dx,dz)
+    if(step && !blocked(p.x+step.x,p.z+step.z)){p.x+=step.x;p.z+=step.z;return}
+  }
   if(!p.onDeck && city.rooms)for(const r of city.rooms.values())
     if(r.nearby(p.x,p.z) && r.approaching(dx,dz,p.x,p.z))return
   // Project along the closest wall so diagonal input slides around corners.
@@ -109,17 +153,17 @@ export class Simulation {
     }
     this.car=newDriver()
     this.walker={x:0,z:0,y:0,yaw:0,speed:0,phase:0,vx:0,vz:0,vy:0,jump:0,gait:0,onDeck:false}
-    this.taxiRank=this.passenger=this.ride=this.scooter=this.parkedRide=null
+    this.taxiRank=this.passenger=this.ride=this.bike=this.parkedBike=this.scooter=this.parkedRide=null
     this.room=null
     this.view=0
     this.drive=true
     this.time=0
     this.flights=new Map()
-    this.agility=this.voyage=null
+    this.skate=this.agility=this.voyage=null
     this.bests={}
     this.hour=17.16
     this.cycle=false
-    this.distanceWalked=this.distanceScooted=0
+    this.distanceWalked=this.distanceScooted=this.distanceCycled=0
     this.distanceDriven=0
     this.found=new Set()
     // Set when the system asks for less motion: no camera shake or head bob.
@@ -143,13 +187,15 @@ export class Simulation {
     this.camera={yaw:0,pitch:.195,length:6.7,manual:0}
     this.visit(carrefour,false)
   }
+  get rider(){return this.bike||this.scooter}
   get player(){return this.drive?this.car:this.walker}
   get toCar(){return len2(this.car.x-this.walker.x,this.car.z-this.walker.z)}
   get boarding(){
-    if(this.walker.bench || this.agility || this.voyage)return null
+    if(this.walker.bench || this.skate || this.agility || this.voyage)return null
     // Two bays share a pavement with a bus stop. Honour the destination
     // selected on the map until the player steps away from that stand.
     if(this.dockTarget!=null && this.nearbyRide?.dock===this.dockTarget)return null
+    if((this.bikeTarget!=null || this.goal?.bikeId!=null) && this.bikePickup)return null
     return boardingOffer(this)
   }
   switchLine(){return changeLine(this)}
@@ -175,20 +221,59 @@ export class Simulation {
   }
   get nearbyScope(){return nearbyScope(this)}
   get nearbyHarbour(){return nearbyHarbour(this)}
+  get nearbyRink(){return nearbyRink(this)}
   get nearbyCourse(){return nearbyCourse(this)}
   get nearbyWalk(){return nearbyWalk(this)}
+  // Mantener la acción elegida al terminar el GPS. Una misma puerta
+  // permite, por ejemplo, escuchar el ensayo o dirigir el cuarteto.
+  get nearbyPlan(){
+    const plan=this.goal?.activity?this.goal:this.planHere
+    if(!plan || !canApproach(this) || distance(at(this.walker),plan.p)>1.65)return
+    const {start,goal,seat,action}=plan
+    if(goal || start.trial || start.indoor && this.doorway?.id===start.roomId ||
+       seat && this.nearbyBench?.seat===seat || action==='bike' && this.bikePickup ||
+       action==='scooter' && this.nearbyRide || action==='scope' && this.nearbyScope ||
+       start.skate && this.nearbyRink || start.course && this.nearbyCourse ||
+       start.harbour && this.nearbyHarbour || start.variant==='Cabina' && this.canRide)return plan
+  }
+  startPlanHere(plan){
+    const {start,goal,seat,action}=plan
+    this.target(null)
+    if(goal){this.target(goal);faceWalk(this);return true}
+    if(start.indoor)return this.visitRoom(this.doorway,start.insideAt)
+    if(start.trial)return this.startTrial(start)
+    if(seat)return sitDown(this,this.nearbyBench)
+    if(action==='bike')return takeBike(this)
+    if(action==='scooter')return this.toggleScooter()
+    if(action==='scope')return observe(this,this.nearbyScope)
+    if(start.skate)return startSkate(this,this.nearbyRink)
+    if(start.course)return startCourse(this,this.nearbyCourse)
+    if(start.harbour)return setSail(this,this.nearbyHarbour,start.sailCamera)
+    if(start.variant==='Cabina')return startWheel(this)
+  }
   get canRide(){
     const w=this.city.wheel
-    return !!w && !this.passenger && !this.scooter && !this.drive && !this.ride && !this.room && !this.walker.onDeck && distance(at(this.walker),w.entry)<5.88
+    return !!w && !this.passenger && !this.rider && !this.drive && !this.ride && !this.room && !this.walker.onDeck && distance(at(this.walker),w.entry)<5.88
   }
-  get nearCar(){return !this.passenger && !this.scooter && !this.ride && !this.room && !this.walker.onDeck && (this.car.bus?busNear(this.car,this.walker):this.toCar<3.65)}
+  get nearCar(){return !this.passenger && !this.rider && !this.ride && !this.room && !this.walker.onDeck && (this.car.bus?busNear(this.car,this.walker):this.toCar<3.65)}
   get doorway(){
-    if(!this.drive && !this.passenger && !this.scooter && !this.room && !this.walker.onDeck && this.city.rooms)
+    if(!this.drive && !this.passenger && !this.rider && !this.room && !this.walker.onDeck && this.city.rooms)
       for(const room of this.city.rooms.values())if(room.nearby(this.walker.x,this.walker.z))return room
     return null
   }
+  visitRoom(room,insideAt){
+    if(!this.enterRoom(room,room.arrivals?.[insideAt]))return false
+    if(insideAt && (room.playAt===insideAt || room.watchAt===insideAt) && this.roomAction)this.interact()
+    return true
+  }
+  startTrial(place){
+    const track=place.id===70?this.city.campra:this.city.track
+    if(!track || !runningTrial(this,track,place.trial))return false
+    this.sports.update(this)
+    return true
+  }
   enterRoom(room=this.doorway,position=null,silent=false){
-    if(!room || this.drive || this.room || this.passenger || this.scooter || this.walker.onDeck)return false
+    if(!room || this.drive || this.room || this.passenger || this.rider || this.walker.onDeck)return false
     const door=room.doorAt(this.walker.x,this.walker.z)
     const [u,v,a=0,pitch=.038,level=0]=position || door?.[4] || room.entry
     room.ensure()
@@ -236,13 +321,17 @@ export class Simulation {
     const dir=label==='Carrefour' && distance(at(this.car),pos)<64?heading(pos,at(this.car)):a+Math.PI
     this.placeWalker(...pos,dir)
     this.resetCamera()
-    this.traffic?.reset(this.player)
+    this.traffic?.reset(this.player,this.car)
     this.replan()
     this.announce('Salida · '+label)
     this.event('inside')
     return true
   }
   resolve(place){
+    if(place?.variant==='Bicicleta'){
+      const site=this.city.entrances?.get(place.id)||place
+      return nearestBike(this.city,site.access||site.p)||site
+    }
     if(place?.district)return place.access?place:districtVisit(this.city,place)
     if(place?.surveyView && !this.city.survey)place=places[place.id]
     const entry=this.city.entrances?.get(place?.id)
@@ -255,9 +344,10 @@ export class Simulation {
     }
     return entry||place
   }
-  get canBoard(){return !this.scooter && !this.drive && !this.room && !this.walker.onDeck && distance(at(this.walker),cablePath[0])<6}
+  get canBoard(){return !this.rider && !this.drive && !this.room && !this.walker.onDeck && distance(at(this.walker),cablePath[0])<6}
   get canLeaveDeck(){return !this.drive && this.walker.onDeck && distance(at(this.walker),cablePath[0])<5}
   get location(){
+    if(this.skate || this.nearbyRink)return {name:'El Ocho · Parque de San Isidro',area:'Nueva Andalucía'}
     if(this.voyage)return {name:'Faluca Almariya',area:'Bahía de Almería'}
     if(this.ride)return {name:'Noria de la Feria',area:'La Goleta'}
     const course=this.agility?.course||this.nearbyCourse
@@ -267,7 +357,9 @@ export class Simulation {
     const nearest=this.city.net.nearest(x,z,{named:true,drive:this.drive,radius:36})
     const area=district(x,z)
     if(!this.drive){
-      const {adela,pickup,vega}=this.city
+      const {adela,pickup,vega,nueva}=this.city
+      const garden=nuevaLocation(nueva,x,z)
+      if(garden)return {name:garden,area:'Nueva Andalucía'}
       if(vega?.gate && distance([x,z],vega.gate.access)<15)return {name:vega.gate.description,area:'Vega de Acá'}
       if(adela && len2(x-adela.x,z-adela.z)<19)return {name:'CEIP Adela Díaz',area:'Nueva Andalucía'}
       if(pickup && len2(x-pickup.x,z-pickup.z)<19)return {name:'Pistas del antiguo ferial',area}
@@ -324,12 +416,13 @@ export class Simulation {
     this.distanceDriven=previous.distanceDriven
     this.distanceWalked=previous.distanceWalked
     this.distanceScooted=previous.distanceScooted||0
+    this.distanceCycled=previous.distanceCycled||0
     this.time=previous.time
     this.sports.update(this)
     this.resetCamera()
     if(this.drive===drive && (!drive || Math.abs(angle(car.yaw-this.car.yaw))<.3))
       Object.assign(this.camera,{yaw:camera.yaw,pitch:camera.pitch})
-    this.traffic?.reset(this.player)
+    this.traffic?.reset(this.player,this.car)
     if(previous.room && !this.drive) {
       const room=this.city.rooms?.get(previous.room.id)
       if(room){
@@ -339,6 +432,7 @@ export class Simulation {
         if(this.room && previous.roomState)this.roomState={...previous.roomState}
       }
     }
+    if(previous.bike)resumeBike(this,previous)
     if(previous.scooter && !this.drive && !this.room){
       this.camera.yaw=walker.yaw
       if(mount(this,true)){
@@ -356,7 +450,10 @@ export class Simulation {
       if(goal.parked)this.goal={...goal,p:at(this.car)}
       else if(goal.district)this.goal=districtVisit(this.city,goal)
       else if(goal.id!=null)this.goal=this.resolve(places[goal.id])
-      else this.goal={p:goal.p,name:goal.name,edges:this.city.net.names.get(goal.name)?.edges}
+      else {
+        const plan=goal.activity && activities(this,goal.p).find(a=>a.activity===goal.activity)
+        this.goal=plan||{p:goal.p,name:goal.name,edges:this.city.net.names.get(goal.name)?.edges}
+      }
     }
     this.replan()
   }
@@ -364,17 +461,18 @@ export class Simulation {
     const c=this.city
     const dest=c.safeSpawn(x,z,drive,preferred)
     if (!dest) {this.announce('No hay una calle libre cerca de ese punto.');return false}
-    let car=drive?dest:c.safeSpawn(...(parking||[x,z]),true)
+    const park=(u,v)=>parkNear(c,u,v,roadBody(this.car))
+    let car=drive?dest:park(...(parking||[x,z]))
     if(!drive && car && (len2(car.x-x,car.z-z)<9 || deckAt(car.x,car.z).d<6)){
       // Park nearby, clear of the pedestrian's arrival camera and the viaduct.
       for (const [u,v] of [[0,18],[-18,8],[18,8],[0,-19],[0,38]]) {
-        const q=c.safeSpawn(...offset([x,z],u,v,car.yaw),true)
+        const q=park(...offset([x,z],u,v,car.yaw))
         if(q && len2(q.x-x,q.z-z)>11 && deckAt(q.x,q.z).d>7){car=q;break}
       }
     }
     leaveTrack(this)
     this.neighbours.reset()
-    this.agility=this.voyage=null
+    this.skate=this.agility=this.voyage=null
     this.walker.bench=null
     if(this.car.work?.rank)this.car.work.rank.departed=false
     this.car.work=this.transfer=null
@@ -383,8 +481,8 @@ export class Simulation {
       this.fitCar()
     }
     releaseSeat(this)
-    this.taxiRank=this.chosenBus=this.ride=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
-    this.dockTarget=null
+    this.taxiRank=this.chosenBus=this.ride=this.bike=this.parkedBike=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
+    this.dockTarget=this.bikeTarget=this.planHere=null
     this.drive=drive
     if (!drive) {
       const options=[[x,z],[dest.x,dest.z]]
@@ -400,7 +498,7 @@ export class Simulation {
     this.streetTimer=0
     this.resetCamera()
     this.sports.update(this)
-    this.traffic?.reset(this.player)
+    this.traffic?.reset(this.player,this.car)
     this.replan()
     return true
   }
@@ -412,7 +510,7 @@ export class Simulation {
       if(!carCollision(this.city,x,z,yaw)){
         Object.assign(this.car,{x,z,yaw,travel:yaw})
         this.fitCar()
-        this.traffic?.reset(this.player)
+        this.traffic?.reset(this.player,this.car)
         return
       }
     }
@@ -424,7 +522,7 @@ export class Simulation {
       if(!nearby || nearby.e.road.foot || carCollision(this.city,x,z,a))continue
       Object.assign(this.car,{x,z,yaw:a,travel:a})
       this.fitCar()
-      this.traffic?.reset(this.player)
+      this.traffic?.reset(this.player,this.car)
       return
     }
   }
@@ -447,6 +545,7 @@ export class Simulation {
     const to=stadiumParking?place.access:mirador?cablePath[0].slice(0,2):destination(place,drive)
     if(!this.travel(...to,drive,preferred,place.carAccess))return false
     if(!drive && place.dock!=null)this.dockTarget=place.dock
+    if(!drive && place.bikeId!=null)this.bikeTarget=place.bikeId
     if(!drive && place.face) {
       const yaw=heading(at(this.walker),place.face)
       this.walker.yaw=this.camera.yaw=yaw
@@ -478,15 +577,13 @@ export class Simulation {
       this.camera.offset=-Math.sign(side)*smooth(.49,.95,Math.abs(side))*1.46
     }
     this.target(null)
+    if(!drive && place.skate)startSkate(this,place.skate)
     if(!drive && place.course && this.nearbyCourse===place.course)startCourse(this,place.course)
     if(!drive && place.harbour)setSail(this,place.harbour,place.sailCamera)
     if(['Feria','Noria','Anillo','Surtidores','Agua','CinePlaza','SirenaLuz','Marcador'].includes(variant))this.hour=21.6
     if(variant==='Atardecer')this.hour=19.36
     if(!drive && place.district && Number.isFinite(place.hour))this.hour=place.hour
-    if(!drive && trial){
-      const track=place.id===70?this.city.campra:this.city.track
-      if(track && runningTrial(this,track,trial))this.sports.update(this)
-    }
+    if(!drive && trial)this.startTrial({...place,trial})
     const laneRide=(place.id===4 || place.id===19 || place.id===43 || variant==='PatineteEstadio') && this.city.survey && variant?.startsWith('Patinete')
     if(!drive && (place.id===76 || laneRide) && this.toggleScooter())this.camera.pitch=this.view===2?.282:place.pitch
     if(laneRide && this.scooter){
@@ -536,8 +633,7 @@ export class Simulation {
           this.placeWalker(door[0],door[1],room.approach)
           this.camera.yaw=room.approach
         }
-        if(this.enterRoom(room,room.arrivals?.[insideAt]) && room.playAt && room.playAt===insideAt && this.roomAction)
-          this.interact()
+        this.visitRoom(room,insideAt)
       }
     }
     return true
@@ -556,29 +652,31 @@ export class Simulation {
   resetCamera() {
     this.transfer=null
     const bus=this.drive && this.car.bus
-    this.camera={yaw:this.player.yaw,pitch:bus?(this.view===2?.272:.227):this.drive?.203:this.scooter?(this.view===2?.282:.146):.15,length:bus?(this.car.line===1?9.7:this.car.articulated?21.91:14.11):this.drive?6.62:this.scooter?4.3:3.46,manual:0}
+    this.camera={yaw:this.player.yaw,pitch:bus?(this.view===2?.272:.227):this.drive?.203:this.rider?(this.view===2?.282:.146):.15,length:bus?(this.car.line===1?9.7:this.car.articulated?21.91:14.11):this.drive?6.62:this.rider?4.3:3.46,manual:0}
     this.impact=0
   }
   returnToCar(){
-    this.agility=this.voyage=null
+    this.skate=this.agility=this.voyage=null
     leaveTrack(this)
     this.walker.bench=null
     releaseSeat(this)
-    this.ride=this.scooter=this.room=this.roomState=this.outside=null
+    this.ride=this.bike=this.scooter=this.room=this.roomState=this.outside=null
     this.drive=true
     this.exitRequested=false
     this.resetCamera()
-    this.traffic?.reset(this.player)
+    this.traffic?.reset(this.player,this.car)
     if(this.goal?.parked)this.goal=null
     this.replan()
     this.event('door')
   }
   recover() {
+    leaveSkate(this)
     this.agility=this.voyage=null
     putAway(this)
     this.walker.bench=null
     leaveTrack(this)
     if(this.passenger)return leavePassenger(this,'Has bajado junto a la acera')
+    if(this.bike)return leaveBike(this,true)
     if(this.scooter){
       dismount(this,true)
       this.announce('Patinete guardado · R para recuperar el coche')
@@ -605,7 +703,7 @@ export class Simulation {
       if (s && !this.walker.onDeck && len2(s.x-x,s.z-z)>2.8 && len2(s.x-x,s.z-z)<55) {
         Object.assign(this.car,newDriver(),{x:s.x,z:s.z,yaw:s.yaw,travel:s.yaw,color:this.car.color})
         this.fitCar()
-        this.traffic?.reset(this.player)
+        this.traffic?.reset(this.player,this.car)
         this.announce('Coche aparcado a '+asDistance(this.toCar))
         return
       }
@@ -631,7 +729,18 @@ export class Simulation {
     return walkLevel(this.city,x,z)
   }
   get nearbyRide(){return nearbyRide(this)}
+  get nearbyBike(){return nearbyBike(this)}
+  get bikePickup(){
+    const b=this.nearbyBike
+    if(!b)return
+    if(this.bikeTarget===b.id || this.goal?.bikeId===b.id || b===this.parkedBike)return b
+    const ride=this.nearbyRide
+    if(ride && (ride===this.parkedRide || ride.dock===this.dockTarget || ride.dock===this.goal?.dock))return
+    return b
+  }
   toggleScooter(){
+    if(this.bike)return stopBike(this)
+    if(this.skate)return skateJump(this.skate,true)
     if(this.agility || this.voyage)return false
     putAway(this)
     leaveTrack(this)
@@ -654,8 +763,9 @@ export class Simulation {
     if(this.car.work?.kind==='taxi')return taxiHint(this)
     return null
   }
-  get onCycleTrack(){return !!this.scooter && (!!this.scooter.lane || !!trackNear(this))}
+  get onCycleTrack(){return !!this.rider && (!!this.rider.lane || !!trackNear(this))}
   switchAssist(){
+    if(this.skate)return skateAssist(this.skate)
     if(this.voyage)return toggleHelm(this.voyage)
     if(this.agility)return signalDog(this.agility,'right')
     const t=this.training
@@ -665,10 +775,10 @@ export class Simulation {
       this.announce('Cronómetro detenido · Paseo libre')
       return true
     }
-    return this.scooter?cycleAssist(this):busAssist(this)
+    return this.rider?cycleAssist(this):busAssist(this)
   }
   serviceAction(){
-    if(this.voyage)return
+    if(this.skate || this.voyage)return
     if(this.agility)return signalDog(this.agility,'left')
     if(!this.drive){
       const offer=this.boarding
@@ -680,6 +790,9 @@ export class Simulation {
     else if(this.car.work?.kind==='taxi')taxiKey(this)
   }
   interact(){
+    const plan=this.nearbyPlan
+    if(plan)return this.startPlanHere(plan)
+    if(this.skate)return leaveSkate(this)
     if(this.voyage)return landBoat(this)
     const harbour=this.nearbyHarbour
     if(harbour)return setSail(this,harbour)
@@ -692,8 +805,9 @@ export class Simulation {
     if(this.passenger)return stopRequest(this)
     if(this.car.work?.exchange)return
     if(!this.drive && this.car.bus && this.nearCar)return enterBus(this)
-    if(this.scooter)return this.toggleScooter()
+    if(this.rider)return this.toggleScooter()
     if(this.ride)return leaveWheel(this)
+    if(this.bikeTarget!=null && this.bikePickup)return takeBike(this)
     if(this.canRide)return startWheel(this)
     if(this.room){
       if(!this.roomAction)return this.leaveRoom()
@@ -731,7 +845,9 @@ export class Simulation {
           this.resetCamera();this.replan();break
         }
       }
-    } else if(this.nearbyRide)return this.toggleScooter()
+    } else if(this.bikePickup)return takeBike(this)
+    else if(this.nearbyRide)return this.toggleScooter()
+    else if(startSkate(this,this.nearbyRink))return true
     else if(startCourse(this,this.nearbyCourse))return true
     else if(observe(this,this.nearbyScope))return true
     else if(sitDown(this,this.nearbyBench))return true
@@ -746,34 +862,40 @@ export class Simulation {
     c.speed=c.slide=c.steer=0
     if(c.chassis)c.chassis.side=c.chassis.yawRate=0
     this.exitRequested=false
-    for (const side of [preferred,-preferred]) for(const u of [1.62,2.1,2.72]) for(const v of [1.086,.51,0,-.9,1.7,-1.7]) {
-      const p=offset(at(c),u*side,v,c.yaw)
-      if(this.city.collision(...p,.4) || this.traffic?.hitCar(...p,1.3)) continue
-      const before=this.viewpoint(0,this.aspect)
-      this.drive=false
-      this.placeWalker(...p,target?heading(p,target):c.yaw)
-      const transfer=beginTransfer(this,before,false)
-      this.resetCamera()
-      this.transfer=transfer
-      if(target)this.camera.pitch=target[2]
-      this.replan()
-      this.event('door')
-      return true
+    for (const side of [preferred,-preferred]) {
+      const door=offset(at(c),side*(roadBody(c).w+.38),0,c.yaw)
+      if(this.city.collision(...door,.33))continue
+      for(const u of [1.62,2.1,2.72]) for(const v of [1.086,.51,0,-.9,1.7,-1.7]) {
+        const p=offset(at(c),u*side,v,c.yaw)
+        if(this.city.collision(...p,.4) || this.traffic?.hitCar(...p,1.3) || !freeStep(this,...p,door))continue
+        const before=this.viewpoint(0,this.aspect)
+        this.drive=false
+        this.placeWalker(...p,target?heading(p,target):c.yaw)
+        const transfer=beginTransfer(this,before,false)
+        this.resetCamera()
+        this.transfer=transfer
+        if(target)this.camera.pitch=target[2]
+        this.replan()
+        this.event('door')
+        return true
+      }
     }
     this.announce('Acércate a una zona con más espacio para bajar.')
     return false
   }
   jump() {
+    if(this.skate)return skateJump(this.skate)
     if(this.voyage)return
     if(this.agility)return signalDog(this.agility,'jump')
     if(this.roomState?.playing || this.music)return
     if(putAway(this))return true
     if(this.walker.bench)return rise(this.walker)
-    if(this.ride||this.passenger||this.scooter)return
+    if(this.ride||this.passenger||this.rider)return
     this.transfer=null
     if(!this.drive)takeOff(this.walker)
   }
   look(dx,dy){
+    if(this.skate)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
     if(this.roomState?.playing || this.music || this.agility)return
     if(this.camera.scope)return aim(this,dx,dy)
@@ -788,6 +910,10 @@ export class Simulation {
       const t=this.voyage
       t.camera=(t.camera+1)%4
       t.tilt=t.orbit=t.manual=0
+      return
+    }
+    if(this.skate){
+      this.skate.camera=(this.skate.camera+1)%3
       return
     }
     if(this.agility){
@@ -811,7 +937,7 @@ export class Simulation {
   laneTrip(name,via=null){
     const preferred=via&&this.city.net.route(at(this.player),via,false,true)
     if(!cycleAssist(this,preferred))return
-    const lane=this.scooter.lane
+    const lane=this.rider.lane
     this.goal={name,p:lane.nodes.at(-1),icon:'pin'}
     this.route=makeRoute(lane.nodes,false,lane.edges)
     this.route.cycleTrip=true
@@ -822,6 +948,7 @@ export class Simulation {
   startTour(id,index=0) {
     const tour=tours[id]
     if(!tour || !Number.isInteger(index) || index<0 || index>=tour.ids.length)return false
+    leaveSkate(this)
     this.agility=this.voyage=null
     this.tour={id,index}
     const stops=stopsFor(this.tour,this)
@@ -843,7 +970,12 @@ export class Simulation {
     }
   }
   target(place){
-    if(place)this.agility=this.voyage=null
+    this.planHere=null
+    this.lastMetres=false
+    if(place){
+      leaveSkate(this)
+      this.agility=this.voyage=null
+    }
     if(this.training && place)leaveTrack(this)
     this.tour=null
     this.goal=this.resolve(place)
@@ -867,13 +999,17 @@ export class Simulation {
     if(this.taxiRank && !origin)return taxiRoute(this,place)
     const start=origin||at(this.outside||this.player),goal=destination(place,this.drive)
     const deck=!origin && !this.drive && this.walker.onDeck
-    const far=!this.drive && place.id===33
-    if(!this.drive && !this.scooter && !deck){
+    const far=!this.drive && (place.id===33 || place.deck)
+    if(!this.drive && !this.rider && !deck){
       const walk=this.walkingRoute(start,place)
       if(walk)return walk
-      if(place.streetWalk)return streetRoute(this.city,start,place.streetWalk)
+      const street=accessWalk(this.city,place)
+      if(street){
+        const trail=(!place.streetWalk && joinWalk(this.city,start,street,false)) || streetRoute(this.city,start,street)
+        if(trail)return trail
+      }
     }
-    if(!deck && !far)return this.city.net.route(start,goal,this.drive,!!this.scooter)
+    if(!deck && !far)return this.city.net.route(start,goal,this.drive,!!this.rider)
     const gate=cablePath[0].slice(0,2)
     const part=deck?deckAt(...start).index:1
     let points
@@ -901,6 +1037,7 @@ export class Simulation {
     if(this.room)return
     this.routeWait-=dt
     const p=this.player
+    if(this.planHere && distance(at(p),this.planHere.p)>3.6)this.planHere=null
     this.streetTimer-=dt
     if(this.streetTimer<=0 && (this.drive || !this.walker.onDeck)){
       this.streetTimer=.21
@@ -917,7 +1054,7 @@ export class Simulation {
       if(!this.car.work.assist)this.remaining=p.left
     }else if (this.goal && !this.passenger) {
       const direct=distance(at(p),destination(this.goal,this.drive))
-      const guided=(this.goal.seat?.bars || this.goal.parkWalk) && !this.drive && !this.scooter
+      const guided=(this.goal.seat?.bars || this.goal.parkWalk) && !this.drive && !this.rider
       if(this.route){
         const progress=routeProgress(this.route,p.x,p.z)
         this.remaining=progress.left
@@ -938,21 +1075,34 @@ export class Simulation {
       }
       // The stadium lane first passes the end of the circuit on the
       // opposite side of the road. Finish only on the final approach.
-      const arrived=guided?direct<.81:
+      const arrived=guided?direct<.81:this.goal.activity && !this.drive && !this.rider?direct<1.346:
         (direct<9 && !this.route?.cycleTrip) || (this.remaining<10 && this.route && direct<150)
-      if(arrived){
-        const name=this.goal.parkWalk?this.goal.description:this.goal.name
+      // El fin de la calzada no tiene por qué coincidir con el destino.
+      // Conservar la puerta al bajar del vehículo y terminar a pie.
+      const plan=this.goal.activity && this.goal
+      const approach=plan && (this.rider || this.drive) && plan.category!=='travel' && !this.car.work
+      if(arrived && approach){
+        if(!this.lastMetres)this.announce(this.drive?'Aparca y sigue a pie':'Baja para continuar a pie')
+        this.lastMetres=true
+      }else if(arrived){
+        const name=this.goal.parkWalk && !plan?this.goal.description:this.goal.name
         this.event('arrived')
         if(this.tour)this.nextStop()
         else{
           const w=this.car.work
+          const {bikeId,dock}=this.goal
           this.target(null)
+          if(!this.drive && !this.rider){
+            if(plan)this.planHere=plan
+            if(bikeId!=null)this.bikeTarget=bikeId
+            if(dock!=null)this.dockTarget=dock
+          }
           if(this.drive && w?.kind==='taxi' && w.customer){
             w.due=true
             this.announce('Detén el taxi · Y para dejar al pasajero')
           }else this.announce('Has llegado · '+name)
         }
-      }
+      }else this.lastMetres=false
     }
     for(const original of places){
       if(this.found.has(original.id))continue
@@ -986,7 +1136,7 @@ export class Simulation {
     if(p.bench)return benchStep(this,dt,input)
     const dir=this.camera.yaw
     const wish=accelerate(p,input,dir,dt)
-    const x0=p.x,z0=p.z
+    let x0=p.x,z0=p.z
     const conveyor=this.room?.conveyor
     const onBelt=conveyor?.(...this.room.local(p.x,p.z))
     const training=workout(this,dt,input)
@@ -996,8 +1146,9 @@ export class Simulation {
         const d=deckAt(x,z);return d.outside || d.d>d.width
       })
     } else if(!training){
-      slide(this.city,p,p.vx*dt,p.vz*dt,(x,z)=>this.city.collision(x,z,.318,p.jump) ||
-        this.touchCar(x,z) || this.neighbours.blocks(x,z,.32,p) || this.traffic?.hitCar(x,z,1.08) || this.traffic?.hitPerson(x,z,.238,p))
+      const blocked=movement(this,p,q=>person(q,.318),.318,(x,z)=>probe(this,x,z,.318,p.jump,p),dt)
+      x0=p.x;z0=p.z
+      slide(this.city,p,p.vx*dt,p.vz*dt,blocked)
     }
     const target=p.onDeck?deckAt(p.x,p.z,this.city.cable).y:this.groundY(p.x,p.z)
     const belt=onBelt || conveyor?.(...this.room.local(p.x,p.z))
@@ -1020,6 +1171,10 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
+    if(this.traffic){
+      this.traffic.parkedBike=this.parkedBike
+      this.traffic.parkedRide=this.parkedRide
+    }
     this.room?.advanceMotion?.(this.roomState,dt,this)
     this.sports.update(this)
     advanceGates(this,dt)
@@ -1056,16 +1211,20 @@ export class Simulation {
       return
     }
     const steps=Math.max(1,Math.ceil(dt*120)), tick=dt/steps
-    if(this.agility || this.voyage){
-      const step=this.voyage?sailStep:courseStep
-      for(let i=0;i<steps;i++)step(this,tick,input)
-      if(this.voyage)this.lookBack=input.back
+    if(this.skate || this.agility || this.voyage){
+      if(this.skate)skateStep(this,dt,input)
+      else{
+        const step=this.voyage?sailStep:courseStep
+        for(let i=0;i<steps;i++)step(this,tick,input)
+      }
+      if(this.skate || this.voyage)this.lookBack=input.back
       this.traffic?.step(dt,this.player,this.car,this.time)
       return
     }
     for(let i=0;i<steps;i++){
       if(this.drive && this.car.bus)moveBus(this,tick,input)
       else if (this.drive) this.updateCar(tick,input)
+      else if(this.bike)bikeStep(this,tick,input)
       else if(this.scooter)scooterStep(this,tick,input)
       else this.updateWalk(tick,input)
       if(this.city.flocks)startle(this,this.time-(steps-i-1)*tick)
@@ -1076,11 +1235,11 @@ export class Simulation {
       if(blink!==this.car.flashing && this.car.flashing!=null)this.event('click',blink?1:0)
       this.car.flashing=blink
     }
-    if(!this.room)this.traffic?.step(dt,this.player,this.car,this.time,this.scooter)
+    if(!this.room)this.traffic?.step(dt,this.player,this.car,this.time,this.rider)
     reverseAssist(this,dt,input)
     if(this.drive && this.view===2)blindSpots(this.car,this.traffic)
     this.navigation(dt)
-    if(this.scooter && !input.back && this.camera.manual<=0 && (this.player.speed>.099 || this.view===2)){
+    if(this.rider && !input.back && this.camera.manual<=0 && (this.player.speed>.099 || this.view===2)){
       this.camera.yaw=turn(this.camera.yaw,this.player.yaw,this.view===2?39:8.42,dt)
       this.camera.pitch=damp(this.camera.pitch,this.view===2?.282:.146,3.83,dt)
     }
@@ -1101,8 +1260,11 @@ export class Simulation {
       camera.room=this.room
       if(this.roomState)camera.roomState={...this.roomState}
     }
+    if(this.bike)camera.rider=bikeLamp(this.player,this.bike)
     if(this.scooter)camera.rider=scooterLamp(this.player,this.scooter)
     const view=this.transfer?transferView(this,camera):camera
+    view.emptyBike=this.bike?.home??this.parkedBike?.id
+    view.parkedBike=this.parkedBike
     view.emptyDock=this.scooter?.dock??this.parkedRide?.dock
     view.parkedRide=this.parkedRide
     view.time=this.time
@@ -1115,6 +1277,7 @@ export class Simulation {
     return this.neighbours.view(view,aspect)
   }
   currentView(dt,aspect) {
+    if(this.skate)return skateView(this,aspect)
     if(this.voyage)return sailView(this,aspect)
     if(this.agility)return courseView(this,aspect)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)
@@ -1134,9 +1297,10 @@ export class Simulation {
     const speed=Math.abs(p.speed)
     const shake=this.calm?0:this.impact*Math.sin(this.time*122)*.053
     let pitch=c.pitch+shake
-    const slope=drive?this.car.pitch:(this.scooter?.pitch||0)*.62
+    const slope=drive?this.car.pitch:(this.rider?.pitch||0)*.62
     pitch-=slope*.72
     const forward=[Math.sin(yaw),-Math.cos(yaw)]
+    if(first && this.bike)return handlebarView(p,this.bike,this.time,this.hour,yaw,pitch)
     if(first && this.scooter){
       const s=this.scooter
       const [x,z]=offset(at(p),-1.591*s.lean,.266-s.crouch*.013,p.yaw)
@@ -1172,7 +1336,7 @@ export class Simulation {
     const aim=bus?2.16:drive?(wide?1.3:1.42)+(personal(p)?.lift||0)*1.71:(this.room?.aim||1.28)+Math.max(0,-pitch)*1.95
     // Keep an unobstructed view past the right shoulder on arrival. Pull
     // back to the centre on portrait screens and in tight alleyways.
-    const reach=this.room?.reach || (this.scooter?(wide?.534:.699):(wide?.72:.825))
+    const reach=this.room?.reach || (this.rider?(wide?.534:.699):(wide?.72:.825))
     if(c.offset && !c.framed)c.offset=damp(c.offset,0,6.6,dt)
     let shoulder=drive?(c.offset||0)*clamp(aspect-1,0,.78):reach*clamp(aspect*.61,.4,1)
     if(!drive && !p.onDeck && !this.room) {
@@ -1187,7 +1351,7 @@ export class Simulation {
       shoulder*=c.side??1
       // A pole just behind the right shoulder shouldn't force a first-person
       // view. Bring the camera to the centre, or over the other shoulder.
-      if(this.scooter){
+      if(this.rider){
         const blocked=side=>{
           for(let t=.31;t<4.96;t+=.36){
             const q=offset(at(p),side,t,yaw)
@@ -1212,8 +1376,8 @@ export class Simulation {
         }
       }
     }
-    const [ax,az]=offset(at(p),shoulder,0,yaw)
-    const range=(bus?(p.line===1?wide?13.01:9.55:p.articulated?wide?26.97:22.83:wide?18.56:13.177):drive?(wide?9.47:6.65):this.scooter?(wide?6.34:4.3):wide?5.26:3.55)*(1+narrow*.68)
+    let [ax,az]=offset(at(p),shoulder,0,yaw)
+    let range=(bus?(p.line===1?wide?13.01:9.55:p.articulated?wide?26.97:22.83:wide?18.56:13.177):drive?(wide?9.47:6.65):this.rider?(wide?6.34:4.3):wide?5.26:3.55)*(1+narrow*.68)
     pitch+=wide?(drive?.128:.085):0
     let ay=p.y+aim+shake-.294*seated
     if(!drive && !p.onDeck && !this.room){
@@ -1259,6 +1423,19 @@ export class Simulation {
     const climb=Math.max(0,stairPitch-pitch)
     c.climb=Math.max(climb,damp(c.climb||0,climb,7.4,dt))
     pitch+=c.climb
+    // Orbitar hacia arriba sin alejar la cámara del personaje.
+    // Al despejarse el hueco, recuperar poco a poco la altura anterior.
+    if(!this.room && !p.onDeck && !bus){
+      const top=roofAngle(this.traffic,p,ax,ay,az,forward,range)
+      c.roof=Math.max(top,damp(c.roof||0,top,5.87,dt))
+      if(c.roof>.01 && c.roof>pitch){
+        const ratio=Math.cos(c.roof)/Math.cos(Math.max(0,pitch))
+        ax=mix(p.x,ax,ratio)
+        az=mix(p.z,az,ratio)
+        range=Math.max(.19,range*ratio)
+        pitch=c.roof
+      }
+    }
     let maxLength=range
     for(let t=drive?1.44:.34;t<range+.3;t+=.27) {
       const x=ax-forward[0]*t,z=az-forward[1]*t, y=ay+t*Math.tan(pitch)
@@ -1283,6 +1460,6 @@ export class Simulation {
     }
     return {hour:this.hour,eye:[ex,ey,ez],target:[ax,ay,az],yaw,
       fov:(drive?.956:1.025)+narrow*.22+(wide?.06:0)+smooth(6,38,speed)*.156,
-      hideActor:d<(bus?3.32:drive?2.35:.69)}
+      hideActor:d<(bus?3.32:drive?2.35:.69) && (!(c.roof>.01) || ey-p.y<(drive?2.7:2.13))}
   }
 }

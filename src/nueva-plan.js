@@ -1,4 +1,89 @@
+import { nearest, offset } from './math.js'
 import { rotary } from './east-plan.js'
+import { reserveCrossings } from './cruces.js'
+import { skatingRink } from './pista-ocho.js'
+
+// El Ocho queda entre la tapia del colegio y el paseo. En el plano local
+// el vial intermedio separa la pista y el jardín de juegos.
+export function nuevaPlan(city){
+  const {map,survey,net}=city,local=map.source==='local'
+  if(!local && !survey)return
+  const plan={fountains:[],angles:[]}
+  const garden=(x,z)=>map.areas.some(a=>a.kind==='park' && a.points.some(([u,v])=>Math.abs(u-x)+Math.abs(v-z)<.26))
+  if(local || garden(1187.81,-119.57)){
+    plan.rink=skatingRink(local?[1086,-92,-.038]:[1070,-69.58,-.124])
+    plan.play=local?[1145,-93,-.068]:[1101.3,-73.758,-.12]
+    plan.basin=local?[1223.53,-113.85,-.062]:[1218.12,-108.8,-.128]
+    plan.west=local?[984,-89,-.157]:[929.71,-69.74,-.129]
+  }
+  if(local || garden(1427.06,-146.69)){
+    plan.plaza=local?[1280,-164,-.14]:[1321.85,-135.46,.016]
+    plan.extra=local?[1217,-145,-.102]:[1390.61,-134.883,-.141]
+    plan.kiosk=local?[1270.71,-133.7,-.116]:[1289.81,-133.41,-.13]
+    if(!local)plan.round=[1265.48,-137.687,-.142]
+    plan.hub=local?[1439,-132.3,-.03]:[1449.46,-138.62,.025]
+  }
+  if(local || garden(1152.4,97.48)){
+    plan.padre=local?[1177,75,1.49]:[1177.08,75.44,-.058]
+    plan.tower=local?[1185.61,93,.04]:[1244.46,73.438,-.059]
+  }
+  if(plan.rink && plan.plaza && plan.padre){
+    // Solo el plano aproximado necesita este tramo de acera junto a la
+    // vía de enlace. En el mapa real hay un paseo peatonal independiente.
+    if(local)plan.sidewalk=[[1169.386,-58],[1156.414,29.073]]
+    reserveCrossings(plan,net,local?[
+      [1413.53,-147.1],[1357,-146.8],[1319.46,-143.6],
+      [1021.28,-94.79],[1061.58,-104],[1119.08,-106],[1176.78,-104],
+      [1175.58,-78.59],[1164.8,-67.01],[1160.66,29.8],[1131,-68],[1131,41],[1083.45,51.25],[1171,41]
+    ]:[
+      [1255.03,-122],[1281.35,-125.76],[1137.18,43.97],[1118.37,54.09],[1247.93,43.26]
+    ])
+  }
+  return plan
+}
+
+// La esquina occidental del parque está al otro lado de la bisectriz
+// entre barrios. El nombre del paseo ha de seguir al jardín completo.
+export function nuevaLocation(plan,x,z){
+  if(!plan || x<913 || x>1469 || z< -194 || z>127)return
+  const inside=(spot,w,h)=>{
+    if(!spot)return false
+    const [u,v]=offset([0,0],x-spot[0],z-spot[1],-spot[2])
+    return Math.abs(u)<=w && Math.abs(v)<=h
+  }
+  if(inside(plan.hub,20,19))return 'Plaza de Nueva Andalucía'
+  if(inside(plan.kiosk,15,7))return 'Quiosco Luis Marín · Santiago'
+  if(inside(plan.play,13,10))return 'Juegos de San Isidro'
+  if(inside(plan.west,11,11))return 'La esfera · Parque de San Isidro'
+  if(inside(plan.basin,13,7))return 'Estanque de San Isidro'
+  if(plan.tower && (inside(plan.tower,14,13) || inside(plan.padre,24,16)))return 'Jardines de Padre Méndez'
+  if(plan.rink && x>plan.west[0] && x<plan.basin[0]+22 && z< -58){
+    const width=plan.basin[0]-plan.west[0]
+    const axis=plan.west[1]+(x-plan.west[0])*(plan.basin[1]-plan.west[1])/width
+    if(Math.abs(z-axis)<21)return 'Parque de San Isidro'
+  }
+}
+
+export function nuevaGarden(plan,x,z){
+  if(!plan || x<913 || x>1467 || z< -201 || z>124)return false
+  if(plan.sidewalk && z> -60 && z<31 && x>1152 && x<1173 && nearest(x,z,...plan.sidewalk).d<1.36)return true
+  if(plan.padre && z>55 && z<97 && x>1149 && x<1292)return true
+  if(plan.round && x>1256 && x<1275 && z> -157 && z< -117)return true
+  if(plan.hub && x>1420 && z> -160 && z< -116)return true
+  if(plan.plaza && x>1283 && x<1427 && z> -150 && z< -119)return true
+  if(plan.plaza && !plan.round && x>1187 && x<1315 && z> -191 && z< -78)return true
+  return !!plan.rink && x>916 && x<1250 && z> -116 && z< -58
+}
+
+// Los perfiles de la calle ya existen. Solo se nivela el suelo bajo los
+// vasos de agua y los juegos, con transición a los caminos colindantes.
+export function prepareGardens(city,plan){
+  for(const [spot,w,d,margin] of [
+    [plan.tower,4.59,4.491,2.23],[plan.plaza,10.69,5.483,2.94],[plan.extra,5.47,5.482,2.91],
+    [plan.play,11.38,7.44,2.1],[plan.west,4.29,4.29,3.8],[plan.basin,8.589,2.518,2.73],
+    [plan.padre,3.32,3.32,3.63],[plan.kiosk,5.27,5.35,4.132],[plan.round,3.72,12.58,3.98]
+  ])if(spot)city.land.platform(spot[0],spot[1],w,d,spot[2],margin)
+}
 
 // Local plan. The schools occupy long blocks on both sides of Padre Méndez.
 // The centres of the two fountains and the conservatory tie the west end to
@@ -10,7 +95,7 @@ export const conservatorio=[1019,105,-.017]
 export const nuevaPlaces=[
   ['IES Azcona',1369,-14,'plaza',[1370,46],[1371,17],-.007,[1364,39]],
   ['Avenida Padre Méndez',1051,42,'pin',[1011,49],[1007,12],-.029,[1013,42]],
-  ['Plaza de Nueva Andalucía',1289,-145,'palm',[1279,-105],[1293,-154],.029,[1261,-102]],
+  ['Plaza de Nueva Andalucía',1435,-130,'palm',[1442,-145],[1435,-130],.009,[1465,-140]],
   ['Real Conservatorio Profesional de Música',1019,105,'plaza',[1021,34],[1012,80],-.143,[1041,42]]
 ]
 
@@ -66,6 +151,8 @@ export function nuevaAndalucia({way,walk,polygon,round,data,minerals,barcelona,a
   polygon('park',[[1158,51],[1191,51],[1193,113],[1163,118]])
   polygon('plaza',[[982,52],[1147,51],[1149,132],[1053,136],[1049,155],[982,155]])
   polygon('plaza',[[963,-58],[1136,-59],[1133,31],[966,32]])
+  polygon('park',[[953,-100],[1019,-111],[1083,-114],[1170,-122],[1167,-73],[950,-75]])
+  polygon('plaza',[[1420,-156],[1457,-157],[1458,-112],[1421,-112]])
   polygon('plaza',[[1334,-60],[1408,-60],[1408,30],[1334,30]])
   for(const [x,z,z1] of [[1009,42,18],[1095,41,20],[1371,39,12]])walk('',[[x,z],[x,z1]],3.17)
   walk('',[[1017,42],[1014.43,58],[1014.37,81]],3.06)
