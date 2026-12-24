@@ -77,6 +77,7 @@
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
     <symbol id="i-paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="6" rx="2.2" ry="3.3"/><ellipse cx="15" cy="6" rx="2.2" ry="3.3"/><ellipse cx="20" cy="10" rx="2.1" ry="3"/><path d="M12 11c-2 0-3.1 1-4.9 3.2C2 20.5 6 22.3 9.2 21c2-.8 3.6-.8 5.6 0C18 22.3 22 20.5 16.9 14.2 15.1 12 14 11 12 11"/></symbol>
+    <symbol id="i-rayuela" viewBox="0 0 24 24"><path d="M9 10V6a3 3 0 0 1 6 0v4M5 10h14v6H5zM9 16v6h6v-6m-3 0v-6M9 6h6"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 6M4 4v6h6"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16M4 12l7-7m0 14-7-7"/></symbol>
@@ -91,6 +92,27 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="rayuela" role="group" aria-label="Rayuela · CEPR Padre Méndez" hidden>
+        <div class="hopInfo">
+          <div class="hopScore glass">
+            <strong><span data-icon="rayuela"></span>Rayuela</strong><b id="hopPoints"></b>
+            <span id="hopRound"></span><span id="hopBest"></span>
+          </div>
+          <div class="hopTools">
+            <button data-action="enter" class="glass" aria-label="Salir de la rayuela"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+            <button data-action="view" class="glass" title="Cambiar de vista (V)" aria-label="Cambiar de vista"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+            <button data-action="reset" class="glass" title="Repetir (R)" aria-label="Repetir desde la primera ronda"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
+          </div>
+        </div>
+        <div class="hopTray glass">
+          <div role="status" aria-atomic="true"><strong id="hopCue"></strong><small id="hopHint"></small></div>
+          <div id="hopGauge" aria-hidden="true"><i></i></div>
+          <div class="hopButtons">
+            <button data-action="jump" data-press><span id="hopAction"></span><span class="keyCap">Espacio</span><span class="padCap">B</span></button>
+            <button data-action="scooter" data-press>Dos pies<span class="keyCap">G</span><span class="padCap">↑</span></button>
+          </div>
+        </div>
+      </div>
       <div id="balanza" role="group" aria-label="El peso justo · Frutería de El Quemadero" hidden>
         <div class="scaleTools">
           <button data-action="enter" class="glass" aria-label="Dejar la balanza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>

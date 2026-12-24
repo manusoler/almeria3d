@@ -16,7 +16,7 @@ const sites=[
   ['Torrecárdenas',[1630.71,-2382.89,0.699],[1651.52,-2365.03,0.064]],
   ['San Luis',[1132.86,-892.54],[1118.24,-852.92,-0.151]],
   ['Regiones Devastadas',[1161.32,-417.07,-1.716],[1164.96,-412.48,-1.618]],
-  ['Nueva Andalucía',[996.64,49.1,-0.192],[1006.28,49,0.019]],
+  ['Nueva Andalucía',[996.64,49.1,-0.192],[1006.28,49,0.019],[999.1,43.55],[1003.6,42]],
   ['Los Molinos',[2218.11,-571.78,-2.719],[2224.97,-571.8]],
   ['El Diezmo',[1652.29,-587.87,-3.112],[1690.02,-524.6,-1.632]],
   ['La Goleta',[2258.72,369.9,0.456],[2211.13,285.32,-0.525]],
@@ -45,7 +45,7 @@ export function* reserveBenches(city){
   const local=city.map.source==='local'
   if(!city.survey && !local)return
   let count=0
-  for(const [name,included,approx,parking] of sites){
+  for(const [name,included,approx,parking,localParking] of sites){
     if(++count%12===0)yield
     const [x,z,yaw]=local?approx:included
     const existing=city.districtViews?.get(name)?.bench ||
@@ -57,6 +57,6 @@ export function* reserveBenches(city){
     if(city.collision(...access,.341))continue
     seat.neighbourhood=name
     stops.set(name,{seat,p:access,access,face:at(-15),pitch:.035,description:'Banco con vistas',
-      carAccess:local?undefined:parking})
+      carAccess:local?localParking:parking})
   }
 }

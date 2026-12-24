@@ -78,7 +78,9 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   let wrist=mul(fore,pose(0,-.261,0,s*(.14-.209*run),-.095+.069*idle-.072*gait*swing,-s*.043))
   if(move){
     const t=move.weight
-    const handle=point(fore,[0,-.261,0])
+    // Un gesto puede partir de otra postura, como los brazos abiertos
+    // para guardar el equilibrio, en las mismas coordenadas del pecho.
+    const handle=move.wristStart??point(fore,[0,-.261,0])
     // El bote está medido desde el suelo. Deshacer el giro del pecho
     // evita que la inclinación o la flexión de rodillas desvíe las manos.
     let {pos:dest,up,across}=move

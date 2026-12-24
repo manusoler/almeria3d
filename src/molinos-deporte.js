@@ -1,10 +1,12 @@
 import { M } from './mesh.js'
-import { bounds, clamp, distance, pose, TAU } from './math.js'
+import { bounds, clamp, distance, heading, offset, pose, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { sheet, precinct, fence } from './precinct.js'
 import { cortes, tenis } from './molinos-plan.js'
 import { pitch } from './stadium.js'
 import { longRectangle } from './sports-plan.js'
+import { parkingExit } from './salida-aparcamiento.js'
+import { SURFACE } from './terrain.js'
 
 const white=0xfcfcf7,pearl=0xe6e1d4,steel=0x9ca6a6,red=0xc13628,blue=0x255386,green=0x21544a
 
@@ -200,8 +202,36 @@ export function court(m,color=0x3569ab){
   }
   m.ellipsoid(-5.859,.102,2.716,.072,.072,.072,0xe1ef47,M.plain)
 }
+// Los dos tramos de servicio se interrumpen frente a las pistas. Unir
+// el firme a la misma altura que la calle y dejar un paso hasta la verja.
+function tennisAccess({city,m,point,a,s,y}){
+  city.entrances.get(62).carAccess=[2008,-507.27]
+  const start=[2018.62,-505.22],end=[2020.97,-520.11]
+  const road=parkingExit(city,'Aparcamiento de Instinción',start,end)
+  if(!road)return
+  const [cx,cz]=point(0,0),yaw=heading(start,end),d=distance(start,end),w=road.width/2
+  const at=(u,v)=>offset(start,u,-v,yaw)
+  city.land.paint([at(-w,0),at(w,0),at(w,d),at(-w,d)],SURFACE.parking)
+  const vertex=(u,v,h)=>{
+    const [x,z]=at(u,v),[dx,dz]=offset([0,0],x-cx,z-cz,-a)
+    return [dx/s,(city.land.base(x,z)+h-y)/s,dz/s]
+  }
+  const slab=(l,r,b,t,h,c,mat)=>{
+    const scale=mat===M.road?9:3.2
+    m.quad(vertex(l,b,h),vertex(r,b,h),vertex(r,t,h),vertex(l,t,h),c,mat,[l/scale,b/scale,r/scale,t/scale])
+  }
+  for(let i=0;i<10;i++){
+    const from=i*d/10,to=(i+1)*d/10
+    slab(-w,w,from,to,.006,0xf8f8ff,M.road)
+    slab(-5,-w,from,to,.012,0xc7b598,M.paving)
+  }
+  for(let i=w;i<13;i++)slab(i,i+1,2.38,5.46,.012,0xc7b598,M.paving)
+  for(let i=-2;i<=2;i++)slab(i*.74-.2,i*.74+.2,2.5,5.34,.042,white,M.stripe)
+}
+
 function tenisClub(site){
   const {m,part,free,block}=site
+  if(site.city.survey)tennisAccess(site)
   m.floor(0,.019,0,36.73,74.59,0x438572,M.plaster)
   for(const s of [-1,1]){
     for(const t of [-1,1]){

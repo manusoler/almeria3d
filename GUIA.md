@@ -85,6 +85,38 @@ Desde la [plaza de Nueva Andalucía](https://almeria3d.es/?real&offline&barrio=N
 
 En la [terraza de la calle Santiago](https://almeria3d.es/?real&offline&plan=Churros), prueba **V** en primera persona para ver el café y el plato de churros. Si pulsas **F** a mitad de un sorbo o de un bocado, la protagonista deja primero la taza o el churro sobre la mesa.
 
+#### Por la avenida Padre Méndez
+
+En **Qué hacer → Paseos con GPS** hay dos caminos para descubrir la avenida. Puedes recorrerlos en ambos sentidos.
+
+- [De Montserrat a San Isidro](https://almeria3d.es/?real&offline&plan=PaseoPadreMendez). Empieza junto al reloj de la iglesia. Cruza por el paso de peatones y entra por la cancela del patio del CEPR Padre Méndez. La rampa entre los edificios sube hasta las dos pistas. Por la puerta del fondo se sale al parque. Son 154 m en el mapa incluido y 212 m en el plano aproximado.
+- [De los juzgados al Adela Díaz](https://almeria3d.es/?real&offline&plan=PaseoJusticia). Sube la escalinata, rodea el jardín y pasa bajo las [pasarelas de vidrio](https://almeria3d.es/?real&offline&plan=Pasarelas). Vuelve a la acera y sigue hasta la verja azul del colegio. Son 308 m en el mapa incluido y 254 m en el plano aproximado. La visita a los juzgados es exterior.
+
+En la acera de enfrente, el [Colegio Ciudad de Almería](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=Cooperativa) tiene una rampa de barandilla verde y una escalera de siete peldaños. Si te desvías por la izquierda antes de subir, el pasillo lateral te lleva a [la pista de la Cooperativa](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=PistaCiudad).
+
+En **Qué hacer → Cultura y miradores** puedes entrar en la [iglesia de Montserrat](https://almeria3d.es/?real&offline&plan=Montserrat). Recorre el pasillo central y pulsa **F** o **A** junto a un banco para sentarte. Hay 78 asientos. Prueba **V** o **Y** y mira hacia arriba para ver la linterna y las vidrieras. Al salir, en la misma acera, encontrarás el [patio de palmeras del Conservatorio](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=PatioArcas).
+
+Las distancias, las puertas abiertas y los pasos por estos recintos corresponden al juego.
+
+#### Rayuela en el patio
+
+Busca la pizarra junto al gimnasio y pulsa **F** o **A** en la raya de salida. También puedes abrir [Jugar a la rayuela](https://almeria3d.es/?real&offline&plan=Rayuela) en **Qué hacer → Juegos y deporte**.
+
+1. Lanza la piedra cuando la marca pase por el centro de la barra. En la primera ronda cae en el **2**, en la segunda en el **6** y en la tercera en el **9**.
+2. Salta a la pata coja en las casillas sueltas. Usa los dos pies en **3 y 4** y en **7 y 8**. La protagonista salta por encima de la casilla de la piedra y gira en el **10**.
+3. A la vuelta, recoge la piedra cuando aparezca el aviso. Sigue saltando y vuelve a la raya de salida con los dos pies. Puedes tomarte todo el tiempo que quieras entre saltos.
+
+| Acción | Teclado | Mando | Pantalla |
+|---|---|---|---|
+| Lanzar o recoger la piedra | Espacio | B | Lanzar o Recoger |
+| Saltar a la pata coja | Espacio | B | Un pie |
+| Saltar con los dos pies | G | ↑ | Dos pies |
+| Cambiar la cámara | V | Y | Cámara |
+| Empezar de nuevo | R | X | ↻ |
+| Salir al patio | F | A | Salir |
+
+Cada lanzamiento vale entre 20 y 100 puntos. Cada salto suma 10, o 5 si has tenido que repetir el apoyo. Recoger la piedra suma otros 10. El máximo son **750 puntos**. En **Pausa → Cámara estable** la marca se queda en el centro. El juego conserva tu récord. Si cierras el juego durante una partida normal, al volver estarás de pie en la raya de salida.
+
 #### El Ocho
 
 Entra desde la [puerta de la pista](https://almeria3d.es/?real&offline&lugar=48&vista=Ocho) con **F** o empieza [sobre el monopatín](https://almeria3d.es/?real&offline&plan=Monopatin). La guía recorre las rampas en forma de ocho. Intenta completar los cuatro saltos en la misma sesión. El juego conserva tu mejor puntuación.
@@ -233,7 +265,11 @@ Los enlaces de esta sección y de la galería dejan a salvo tu posición guardad
 
 Al salir de Carrefour, las barreras del lado oeste se levantan al acercarse. En **M → Gasolinera Carrefour → Ir en coche** avanza con **W** para cruzar el túnel de lavado. Puedes parar con **Espacio** o usar **V** para ver el agua y los rodillos desde el asiento. El túnel se incluye en el mapa de la ciudad.
 
-En el mapa incluido puedes [entrar en coche al aparcamiento de Alcampo](https://almeria3d.es/?lugar=23&vista=Parking). Mantén **W** hasta cruzar la entrada azul. Dentro hay señales de salida, columnas por colores y un límite automático de 20 km/h. Aparca junto a los ascensores y pulsa **F** para bajar del coche. Acércate a la puerta azul «Centro Comercial» y pulsa de nuevo **F** para subir.
+En el mapa incluido puedes [entrar en coche al aparcamiento de Alcampo](https://almeria3d.es/?lugar=23&vista=Parking). Mantén **W** hasta cruzar la entrada azul. Dentro hay señales de salida, columnas por colores y un límite automático de 20 km/h. Aparca junto a los ascensores y pulsa **F** para bajar del coche. Acércate a la puerta azul «Centro Comercial» y pulsa de nuevo **F** para subir. Para salir en coche, marca otro destino en el GPS y sigue las flechas verdes. El GPS también te guía hasta la calle desde el aparcamiento del tenis de Los Molinos.
+
+Para visitar el **Paseo de Almería** o el **Mercado Central** en el mapa incluido, marca **Ruta GPS**. En coche llegarás a la calle Reyes Católicos para el Paseo o a González Garbín para el Mercado. Cuando veas «Aparca y sigue a pie», detente y pulsa **F**. El GPS conserva el destino y te guía hasta la entrada. En las rutas de varias paradas puedes seguir conduciendo hasta la siguiente.
+
+Si aparcaste a mano en los antiguos accesos de Conde Ofalia o de la Rambla Obispo Orberá y el GPS indica «Calle sin salida», pulsa **R**, **X** en el mando o **Pausa → Recuperar coche**. Volverás a la calle de acceso con la ruta al mismo destino.
 
 La [galería](docs/galeria.html) permite ampliar las fotos y empezar en sus ubicaciones. Marca «Llegar en coche» para aparecer en la calle de acceso. Los enlaces especiales de la galería solo cambian la salida de esa visita y no alteran la partida guardada. Vuelve a abrir el archivo principal para continuar donde la dejaste.
 

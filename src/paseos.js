@@ -3,7 +3,7 @@ import { makeRoute } from './network.js'
 
 export function canApproach(sim){
   const p=sim.walker
-  return !sim.weighing && !sim.skate && !sim.agility && !sim.voyage && !sim.drive && !sim.rider && !sim.ride && !sim.room && !sim.passenger &&
+  return !sim.rayuela && !sim.weighing && !sim.skate && !sim.agility && !sim.voyage && !sim.drive && !sim.rider && !sim.ride && !sim.room && !sim.passenger &&
     !sim.training && !sim.transfer && !sim.camera.scope && !p.onDeck && !p.bench && p.airY==null && !sim.neighbours.contact
 }
 
@@ -66,7 +66,9 @@ export function joinWalk(city,start,walk,reverse){
   }
   if(!join && !reverse && walk.leadIn)return joinWalk(city,start,walk.leadIn,false)
   if(!join)return
-  for(let d=.15;d<best;d+=.15)if(city.collision(...along(start,join,d/best),.32))return
+  if(walk.canJoin){
+    if(!walk.canJoin(start,join))return
+  }else for(let d=.15;d<best;d+=.15)if(city.collision(...along(start,join,d/best),.32))return
   const route=makeRoute([start,join,...points.slice(index+1)],false,[edges[index],...edges.slice(index)])
   route.guidedWalk=true
   return route

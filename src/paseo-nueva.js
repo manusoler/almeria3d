@@ -1,5 +1,9 @@
 import { districtEntry } from './rincones.js'
 import { connectStreet, gardenPath, walkingPath } from './paseos.js'
+import { linkFootpaths } from './enlaces-pie.js'
+import { courtPoint } from './baloncesto.js'
+import { places } from './almeria.js'
+import { offset } from './math.js'
 
 const district='Nueva Andalucía',park='Parque de San Isidro',plaza='Plaza de Nueva Andalucía'
 const padre='Avenida Padre Méndez',garden='Jardines de Padre Méndez',santiago='Calle Santiago'
@@ -74,6 +78,51 @@ function toPadre({leg,trail},local,end,sidewalk){
   }
 }
 
+// Frente a Montserrat hay que cruzar al lado norte de la avenida.
+// En la cartografía incluida la calle de servicio termina justo delante
+// de la cancela. Se entra por la acera oriental, rodeando su cabecera.
+function throughSchool({leg,trail,points},local,{p},end){
+  if(local){
+    leg(padre,[967.45,51.56],[970,51.387])
+    leg('Carrera de los Limoneros',[975,51.292],[980.21,51.16])
+    leg(padre,[1009,51.06],[1009,42],[1009,33.3])
+  }else{
+    leg(padre,[976,51.25],[990.2,51.35],[994.15,49.6],[994.15,43.514],[994.15,37.64])
+  }
+  const frontage=points.at(-1),church=local?[]:points.slice(1).reverse()
+  const approach=local?[frontage,p(0,43.65)]:[frontage,[994.46,30.5],p(0,42.72)]
+  leg(padre,...approach.slice(1))
+  leg('CEPR Padre Méndez',p(0,36),p(0,7.36),p(0,-6.8),p(0,-39.927),p(0,-45.364))
+  const parkAccess=[]
+  if(local){
+    parkAccess.push([1008.46,-67.45],[1008.28,-74.18],[1008.4,-83])
+    leg(park,parkAccess[0],parkAccess[1])
+    trail(2.57,park,parkAccess[2],end)
+  }else trail(2.57,park,end)
+  return {church,approach,parkAccess}
+}
+
+// Se sube a la terraza desde Padre Méndez y se vuelve a la avenida por
+// el lado de las palmeras. El regreso pasa por debajo de las dos pasarelas.
+function throughCourt({leg},local,{p,stair},patio,end){
+  const building='Ciudad de la Justicia'
+  const steps=p(stair,32.14)
+  if(local)leg(padre,p(-28.1,42))
+  else leg('Carretera de Ronda',p(-41.03,29.52),p(-34.82,31.93))
+  leg(building,steps,p(stair,25.25),p(-29.04,21.67),p(-29.07,-11.08),
+    p(-27.51,-16.29),p(-19.38,-17.35),p(-10.49,-17.45),p(-8.457,-15.218),patio,p(-8.51,31.84))
+  if(local){
+    leg(padre,[930.5,31.82],[943.72,31.12],[950.45,31.4],[957.738,31.4],[963.44,31.4],[984.77,31.42],
+      [1009,31.42],[1031.318,31.18],[1069.25,31.27],[1091.82,31.01],end)
+  }else{
+    const corner=p(-5.814,35.143)
+    leg(padre,corner,[943.02,36.73],[953.63,36.59],[956.55,37.18],[959.12,37.74],[962.284,37.92],
+      [966.54,36.73],[983.35,36.81],[997.34,36.85],[1005.5,35.8],[1010.84,36.89],[1024.78,36.86],
+      [1056,37.07],[1063,35.54],[1066.07,35.55],[1072.26,37.11],[1080.28,37.13],end)
+    return [padre,steps,corner]
+  }
+}
+
 function toConservatory({leg,trail},local,end){
   if(local){
     trail(2.51,park,[1133.41,-102.72],[1128.624,-100.02],[1128.884,-96.83],[1131,-73.848])
@@ -144,5 +193,113 @@ export function* connectNueva(city,plan){
     link('music',play,music,path,'Juegos','J. Arcas','music')
     connectStreet(city,play,...(local?[[1124.72,-105.544],[1133.41,-102.72]]:[]))
     connectStreet(city,music)
+    yield
+  }
+  const church=get('Montserrat'),end=get('SanIsidro')
+  if(get('Adela'))connectStreet(city,get('Adela'))
+  if(church && end){
+    const path=gardenPath(plan,church.access)
+    const access=throughSchool(path,local,plan.school,end.access)
+    link('school',church,end,path,'Montserrat','San Isidro','clock')
+    walks.school.activity='PaseoPadreMendez'
+    walks.school.aliases='avenida padre méndez colegio cepr patio iglesia parroquia reloj'
+    connectStreet(city,church,...access.church)
+    connectStreet(city,get('Nave'),...access.church,church.access,plan.church.p(0,18))
+    connectStreet(city,end,...access.parkAccess)
+    const {p}=plan.school
+    connectStreet(city,get('Colegio'),...(local?[[1009,31.42]]:[]))
+    connectStreet(city,get('Rayuela'),...access.approach,p(0,36),p(0,31.42),p(-6.93,31.15))
+    connectStreet(city,get('Patio'),...access.approach,p(0,36),p(0,0),p(4.5,-4.41))
+    yield
+  }
+  const court=get('Justicia'),adela=get('Adela'),patio=get('Pasarelas')
+  let frontage
+  if(court && adela && patio){
+    const path=walkingPath(court.access),{p}=plan.court
+    frontage=throughCourt(path,local,plan.court,patio.access,adela.access)
+    link('justice',court,adela,path,'Juzgados','Adela Díaz','bridge')
+    walks.justice.activity='PaseoJusticia'
+    walks.justice.aliases='palmeras patio pasarelas vidrio avenida padre méndez colegio carretera ronda'
+    connectStreet(city,court,...(local?[[943.72,31.12],[930,32]]:[]))
+    connectStreet(city,patio,...(local?[[943.72,31.12],[930.5,31.82]]:[p(-5.814,35.143)]),p(-8.51,31.84))
+  }
+  if(walks.school && walks.justice){
+    yield
+    const door=id=>(city.entrances.get(id)||places[id]).access
+    const connections=local?[
+      [padre,[1009,31.42],[1009,33.3]],
+      [padre,door(47),[1009,51.06]],
+      [padre,door(49),[1021,31.28],[1031.318,31.18]]
+    ]:[
+      frontage,[padre,[983.35,36.81],door(47),[994.15,37.64],[997.34,36.85]],
+      [padre,[997.34,36.85],door(49),[1005.5,35.8]],
+      [padre,[1010.84,36.89],get('Colegio').access,[1024.78,36.86]],
+      [park,end.access,[986.73,-70.29]]
+    ]
+    // Los respaldos separan los bancos de la rampa. Al levantarse se
+    // sale por el lado de la pista o por el extremo de la fila.
+    const school='CEPR Padre Méndez',{p}=plan.school,bench=local?-5.264:6.214
+    connections.push(
+      [school,p(-5.274,7.36),p(-5.274,31.42),p(5.274,31.42),p(5.274,7.36),p(-5.274,7.36)],
+      [school,p(bench,-40.2),p(bench,-5.17),p(0,-5.17)],
+      [school,p(0,-23.95),p(local?37.42:47.6,-23.95)])
+    if(get('Vida'))connections.push([plaza,home.access,get('Vida').access])
+    if(kiosk && get('Churros'))connections.push([santiago,kiosk.access,
+      offset(plan.kiosk,6.5,-.75,plan.kiosk[2]),get('Churros').access])
+    if(plan.coop){
+      const {p}=plan.coop,gate=get('Cooperativa'),pitch=get('PistaCiudad')
+      const entry=local?[[1131,41],[1131,48.337],[1127,51.25]]:
+        [[1137.18,43.97],[1137.022,53.113],[1123.155,53.739],[1118.37,54.09],[1112.743,54.504],[1106,51.362]]
+      connectStreet(city,gate,...entry)
+      connectStreet(city,pitch,...entry,gate.access,p(0,11.12),p(-14.06,11.12),p(-14.06,-11.33),p(0,-13),p(0,-24.647))
+      // Rodear el fondo de la calle de servicio por la acera y cruzar en
+      // diagonal al lado del aparcabicis, antes del paso de la avenida.
+      const north=local?[[1095.06,34.422],[1131,34.641]]:
+        [[1080.28,37.13],[1115.42,37.08],[1120.48,38.51],[1123.09,36.14],
+          [1126.31,33.72],[1130.4,36.94],[1137.08,37.43]]
+      connections.push([padre,adela.access,...north])
+    }
+    // Los paseos del Conservatorio y de los jardines comparten la acera
+    // sur de la avenida. Se entra por el oeste rodeando la fuente.
+    if(music && parkEnd){
+      if(local)connections.push([padre,[1127,51.25],[1149.14,51.25],[1154.59,50.928],
+        [1160.87,50.557],[1171.718,48.595]])
+      else{
+        const westGate=[1150.1,56.79]
+        connections.push(
+          [padre,[1137.022,53.113],westGate,[1207.2,55.35],[1219.44,57.56]],
+          [garden,westGate,[1152.2,77.08],[1154.84,76.92],[1155.49,79.35],[1157.01,81.36],
+            [1159.2,82.63],[1161.71,82.96],parkEnd.access])
+      }
+    }
+    const room=city.rooms?.get(49)
+    if(music){
+      const musicGate=[1001.846,53.806]
+      const pavement=[[994.15,49.6],[994.15,52.372],musicGate]
+      const walk=local?[[1009,51.06]]:[...pavement,[1005.24,54.097]]
+      connections.push([padre,...walk,music.access])
+      if(room && plan.arcas){
+        const {p}=plan.arcas
+        const hall={access:room.doors[0].slice(0,2),description:room.name}
+        const approach=local?[music.access,[1014.43,58],[1014.37,81],p(-4.26,-7.301)]:
+          [[994.15,43.514],...pavement,[1001.716,58.107],[1003.66,60.25]]
+        connectStreet(city,hall,...approach)
+        room.streetWalk=hall.streetWalk
+        const side=local?[]:[hall.access,p(-2.87,-42.39),p(-.608,-42.39),p(-.608,-36.421),p(-4.386,-33.1)]
+        connectStreet(city,get('PatioArcas'),...approach,...side)
+        const gallery=local?[p(8,-6.47),p(8,21)]:
+          [p(-7.12,10),p(-7.12,25.486),p(6.475,25.486),p(6.475,39.12)]
+        connections.push([room.name,plan.arcas.access,...gallery])
+      }
+    }
+    for(const aisle of plan.church.aisles)connections.push(['Iglesia de Montserrat',...aisle])
+    const c=city.adela
+    if(c?.approach)connections.push(['CEIP Adela Díaz',...c.approach,courtPoint(c,4.18,7),
+      [c.x,c.z],courtPoint(c,c.rim*1.94,0)])
+    const exits=['Patio','Rayuela','Nave','Colegio','Adela','Justicia','Pasarelas','SanIsidro','Ocho','Juegos','Estanque','Padre','PatioArcas','Cooperativa','PistaCiudad']
+    const streets=exits.map(key=>get(key)?.streetWalk).filter(Boolean)
+    if(room?.streetWalk)streets.push(room.streetWalk)
+    yield* linkFootpaths(city,Object.values(walks),connections,streets,plan.onCrossing,
+      [home.streetWalk,kiosk?.streetWalk])
   }
 }

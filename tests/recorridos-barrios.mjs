@@ -19,8 +19,10 @@ import { checkBirds } from './pajaros.mjs'
 import { checkActivities } from './actividades.mjs'
 import { checkAthletes } from './paso-pista.mjs'
 import { checkNueva } from './nueva-andalucia.mjs'
+import { checkPadre } from './padre-mendez.mjs'
 import { checkShore } from './litoral.mjs'
 import { checkRestoy } from './restoy.mjs'
+import { checkCarAccess } from './accesos-coche.mjs'
 import { checkVega } from './vega.mjs'
 
 const tick=(sim,s,keys={},hz=30)=>{
@@ -29,9 +31,11 @@ const tick=(sim,s,keys={},hz=30)=>{
 const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' frente a '+b)
 
 export function checkDistricts(check,city,world,plan){
+  checkCarAccess(check,city,plan)
   checkAthletes(check,city,plan)
   checkActivities(check,city,plan)
   checkNueva(check,city,plan)
+  checkPadre(check,city,world,plan)
   checkBirds(check,city,plan)
   checkVega(check,city,plan)
   checkShore(check,city,world,plan)

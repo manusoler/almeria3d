@@ -28,11 +28,13 @@ export class FramePacer {
 
 export function inMotion(sim,keys){
   const seat=sim.player.bench?.seat
+  const hop=sim.rayuela?.phase
   return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||
     keys.brake || keys.back || Math.abs(sim.player.speed)>.05 || sim.transfer ||
     seat?.exercise || seat?.swing || seat?.cafe || seat?.bars ||
     sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play' ||
     sim.passenger || sim.ride || sim.voyage && !sim.voyage.finish ||
+    hop==='aim' && !sim.calm || hop==='throw' || hop==='hop' || hop==='reach' ||
     sim.skate || sim.agility && !sim.agility.finish || sim.training && !sim.training.finish ||
     sim.neighbours.message || sim.neighbours.near?.sport)
 }

@@ -358,6 +358,9 @@ test('Switching terrain preserves the outing, car and GPS destination',()=>{
   driver.resumeFrom(walker)
   assert.ok(driver.walker.onDeck && !driver.drive)
   assert.deepEqual(at(driver.player),at(walker.player))
+  driver.resumeFrom(active)
+  assert.ok(driver.drive && !driver.walker.onDeck)
+  assert.deepEqual(at(driver.player),at(active.player))
 })
 test('The local bus approaches a signed stop, waits, then resumes driving',()=>{
   const traffic=new Traffic(city)

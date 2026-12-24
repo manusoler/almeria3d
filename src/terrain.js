@@ -100,11 +100,11 @@ export class Terrain {
   }
   // Level the enclosed play area and feather the rise into the surrounding
   // pavement. Road meshes, the character and the camera use the same height.
-  platform(x,z,halfW,halfD,yaw,margin=9,level=null){
+  platform(x,z,halfW,halfD,yaw,margin=9,level=null,grade=null){
     const y=level??this.base(x,z),c=Math.cos(yaw),s=Math.sin(yaw)
     const w=halfW*Math.abs(c)+halfD*Math.abs(s)+margin
     const d=halfD*Math.abs(c)+halfW*Math.abs(s)+margin
-    this.pads.insert({x,y,z,halfW,halfD,c,s,margin},{x0:x-w,x1:x+w,z0:z-d,z1:z+d})
+    this.pads.insert({x,y,z,halfW,halfD,c,s,margin,grade},{x0:x-w,x1:x+w,z0:z-d,z1:z+d})
     return y
   }
   paint(points,value) {
@@ -214,8 +214,9 @@ export class Terrain {
   padAt(x,z,h){
     if(this.pads.cells.size && this.pads.cells.has(this.pads.key(x,z)))for(const p of this.pads.cell(x,z)){
       const u=x-p.x,v=z-p.z
-      const d=Math.max(Math.abs(u*p.c+v*p.s)-p.halfW,Math.abs(v*p.c-u*p.s)-p.halfD)
-      if(d<p.margin)h=mix(p.y,h,smooth(0,p.margin,d))
+      const depth=v*p.c-u*p.s
+      const d=Math.max(Math.abs(u*p.c+v*p.s)-p.halfW,Math.abs(depth)-p.halfD)
+      if(d<p.margin)h=mix(p.y+(p.grade?p.grade(depth):0),h,smooth(0,p.margin,d))
     }
     return h
   }

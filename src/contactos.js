@@ -1,6 +1,6 @@
 import { trafficSpec, roadBody } from './body-spec.js'
 import { articulated, design, pivot, tow, trailer } from './bus-types.js'
-import { angle, clamp, heading, mix } from './math.js'
+import { angle, clamp, distance, heading, mix } from './math.js'
 import { delantera, rueda, trasera } from './pedaleo.js'
 import { towRear, trailerPose } from './surbus.js'
 
@@ -178,16 +178,28 @@ function nearbySolids(sim,p,span,omit){
 // aparcar los dos a la vez, pero nunca en el mismo sitio.
 export function parkingClear(sim,p,bike){
   const shape=twoWheels(p,bike)
+  // Al jugar se salta desde la raya hasta el cielo. Reservar la franja
+  // solo al aparcar, para que se pueda cruzar a pie o sobre dos ruedas.
+  const board=sim.city.nueva?.rayuela
+  if(board){
+    const {access,face,yaw,scale}=board,[x,z]=access
+    const strip=box({x,z,yaw},scale,-distance(access,face)-scale,scale,0)
+    if(contact(shape,strip,.036))return false
+  }
   return !nearbySolids(sim,p,1).some(b=>contact(shape,b,.036))
+}
+
+export function stepBody(x,z,from=null,r=.318){
+  const d=from?Math.hypot(x-from[0],z-from[1]):0
+  return d?box({x,z,yaw:heading(from,[x,z])},r,-r,d+r,r,'pedestrian'):person({x,z},r)
 }
 
 // Al abrir una puerta debe caber el cuerpo en la acera y en el paso
 // hasta ella. Una rueda o el extremo de un carrito pueden cortar el
 // camino aunque el centro de ambos quede lejos del punto de llegada.
 export function freeStep(sim,x,z,from=null,r=.318){
-  const d=from?Math.hypot(x-from[0],z-from[1]):0
-  const step=d?box({x,z,yaw:heading(from,[x,z])},r,-r,d+r,r,'pedestrian'):person({x,z},r)
-  return nearbySolids(sim,step,r+d*.5+.026).some(b=>contact(step,b,.026))?null:step
+  const step=stepBody(x,z,from,r)
+  return nearbySolids(sim,step,r+step.n+.026).some(b=>contact(step,b,.026))?null:step
 }
 
 function addPeople(list,traffic,locals,near){

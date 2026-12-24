@@ -4,7 +4,7 @@ import { courtPoint } from './baloncesto.js'
 import { nearestBike,takeBike } from './bicicleta.js'
 import { racePose } from './cronometro.js'
 import { distance,heading,offset } from './math.js'
-import { faceWalk } from './paseos.js'
+import { connectStreet, faceWalk } from './paseos.js'
 import { parkingPoints } from './patinetes.js'
 import { boardingPlaces } from './platforms.js'
 import { observe } from './prismaticos.js'
@@ -18,7 +18,7 @@ export const categories={
 }
 
 const highlights=['noria','Piano','Ensayo','Churros','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
-  'Agility-Canela','Maqueta','Metalofono','Palco','patinete']
+  'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
 
@@ -54,7 +54,7 @@ function indoors(city,add){
     const district=Array.from(city.districtViews||[]).find(([,v])=>v.roomId===id)?.[0]
     const access=room.doors[0].slice(0,2)
     const site=places[id]||district && districtEntry(district)||{roomId:id,name:room.name,p:access}
-    const door={access,carAccess:city.entrances?.get(id)?.carAccess}
+    const door={access,carAccess:city.entrances?.get(id)?.carAccess,streetWalk:room.streetWalk}
     for(const key of [null,...Object.keys(room.arrivals||{})]){
       const [name,hint,icon]=rooms[key||id]||[key||room.title,'Visita el interior de '+room.name+'.','door']
       const music=['piano','guitar','music'].includes(icon)
@@ -75,10 +75,16 @@ function neighbourhoods(city,add){
   for(const [court,key,where] of [[city.adela,'canastas','CEIP Adela Díaz'],[city.pickup,'partido','Antiguo recinto ferial']]){
     if(!court)continue
     const match=court===city.pickup
-    const p=courtPoint(court,4.18,match?9:7)
+    const p=courtPoint(court,4.18,match?9:7),start={p,face:courtPoint(court,3.68,0)}
+    if(court.approach){
+      start.access=p
+      start.carAccess=court.carAccess
+      start.description=where
+      connectStreet(city,start,...court.approach)
+    }
     add(key,'games',match?'Ver el partido de baloncesto':'Ver el entrenamiento de baloncesto',where,'stadium',
       match?'Acércate a la pista y escucha el saludo de los jugadores.':'Sigue los botes y los lanzamientos desde la banda.',
-      {p,face:courtPoint(court,3.68,0)},{aliases:'canasta baloncesto básquet basket'})
+      start,{aliases:'canasta baloncesto básquet basket'})
   }
   const paths=new Map(),exercises=new Set()
   const register=(walk,place)=>{

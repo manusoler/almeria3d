@@ -7,6 +7,8 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose, TAU } from './math.js'
 import { posture } from './marcha.js'
+import { hopFrame } from './rayuela.js'
+import { drawHop, hopMeshes, hopPosture } from './saltos.js'
 import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
 import { benchPosture, coffeeCup, drawBook } from './bancos.js'
@@ -191,6 +193,11 @@ export class People {
     }
     if(sim.bike)return this.cycles.draw(items,cyclist(sim.walker,sim.bike),sim.time,camera.inside)
     if(sim.skate)return drawSkater(items,this.rigs[0],this.board??=skateMeshes(this.renderer),this.scooters.helmet,sim)
+    if(sim.rayuela){
+      const actor=hopFrame(sim.rayuela)
+      drawHop(items,this.hops??=hopMeshes(this.renderer),actor)
+      return this.draw(items,actor,0,sim.time)
+    }
     if(sim.passenger)this.draw(items,{...sim.walker,speed:0},0,sim.time,camera.inside,true)
     else if(sim.scooter)this.drawScooter(items,sim.walker,sim.scooter,0,sim.time,camera.inside,camera.hideActor)
     else if(sim.ride)this.draw(items,sim.walker,0,sim.time,camera.inside,true)
@@ -209,7 +216,7 @@ export class People {
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
     const body=posture(p,time,ground,Number(seated))
     const {jump}=body
-    const rest=p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
+    const rest=p.hop?hopPosture(body,p):p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
     const [twist,lean,dip,tilt]=rest?[rest.twist,rest.lean,rest.nod,rest.tilt]:greetingPosture(p)
     if(rest){
       body.look+=rest.glance

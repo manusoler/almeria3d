@@ -32,7 +32,7 @@ import { drawDogs } from './perro.js'
 import { araceli } from './araceli.js'
 import { prepareBikeVisits } from './bicicleta.js'
 import { addCycleParking, parkedRides } from './aparcabicis.js'
-import { stopEntrances } from './arrivals.js'
+import { centreEntrances, stopEntrances } from './arrivals.js'
 import { addBays, addTaxiRanks, ParkedCars } from './parking.js'
 import { Fairground } from './feria.js'
 import { drawWasher } from './tunnel.js'
@@ -152,6 +152,7 @@ export class World {
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
+    if(city.survey)centreEntrances(city)
     connectRestoy(city)
     yield
     yield* addBays(city)
@@ -201,7 +202,7 @@ export class World {
   }
   lamps(x,z){
     if(this.cachedLights && len2(x-this.cachedLights.x,z-this.cachedLights.z)<23)return this.cachedLights.lamps
-    const lamps=[]
+    const lamps=[...this.city.fixtures.near(x,z,178)]
     for (const p of this.city.features.near(x,z,178)){
       if(p.type!=='lamp')continue
       const tall=p.height>6,r=tall?1.61:0

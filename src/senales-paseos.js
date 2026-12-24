@@ -44,6 +44,23 @@ function marker(world,[x,z],back,next,{from,to,icon}){
           m.ellipsoid(...end,.049,.059,.046,0x60ceeb,M.porcelain,6,4)
         }
       })
+    }else if(icon==='clock'){
+      m.at(pose(0,3.319,0,next-Math.PI/2),()=>{
+        m.tube([0,0,-.055],[0,0,.055],.251,.251,gold,M.metal,20)
+        m.tube([0,0,-.064],[0,0,.064],.209,.209,cream,M.porcelain,20)
+        for(const s of [-1,1]){
+          const v=s*.078
+          m.tube([-.092*s,.062,v],[0,0,v],.021,.021,iron,M.metal,5)
+          m.tube([0,0,v],[.115*s,.122,v],.02,.02,iron,M.metal,5)
+        }
+      })
+    }else if(icon==='bridge'){
+      m.at(pose(0,3.126,0,next-Math.PI/2),()=>{
+        for(const x of [-.244,.244])m.box(x,.146,0,.097,.325,.174,gold,M.metal)
+        m.box(0,.224,0,.483,.162,.133,0x497e7f,M.glass)
+        for(const h of [.147,.322])m.box(0,h,0,.659,.044,.218,cream,M.metal)
+        for(const x of [-.093,.093])m.box(x,.223,0,.026,.173,.166,cream,M.metal)
+      })
     }else if(icon==='market'){
       m.at(pose(0,3.126,0,next-Math.PI/2),()=>{
         for(let i=-2;i<=2;i++){

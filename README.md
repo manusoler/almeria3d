@@ -103,12 +103,16 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![Un kickflip sobre las rampas del parque de San Isidro](docs/capturas/galMonopatin.jpg)](https://almeria3d.es/?real&offline&plan=Monopatin) | [![Una ciclista pedalea junto a la avenida Padre Méndez](docs/capturas/galCiclista.jpg)](https://almeria3d.es/?real&offline&plan=bici) |
 | **[Pesa la fruta en El Quemadero](https://almeria3d.es/?real&offline&plan=Balanza)** | **[Entra en la plaza por la Puerta de Sol](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros)** |
 | [![Balanza con mandarinas, peras y manzanas en el mercado](docs/capturas/galBalanza.jpg)](https://almeria3d.es/?real&offline&plan=Balanza) | [![Salida del túnel de la Puerta de Sol hacia la arena](docs/capturas/galPuertaSol.jpg)](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros) |
+| **[Juega a la rayuela en Padre Méndez](https://almeria3d.es/?real&offline&plan=Rayuela)** | **[Entra en la iglesia de Montserrat](https://almeria3d.es/?real&offline&plan=Montserrat)** |
+| [![Salto sobre la piedra del patio del colegio](docs/capturas/galRayuela.jpg)](https://almeria3d.es/?real&offline&plan=Rayuela) | [![Nave de Montserrat con bancos de madera y vidrieras](docs/capturas/galNaveMontserrat.jpg)](https://almeria3d.es/?real&offline&plan=Montserrat) |
+
+Sigue el [paseo de Montserrat a San Isidro](https://almeria3d.es/?real&offline&plan=PaseoPadreMendez). Al cruzar la avenida, entra por la cancela del patio. Junto al gimnasio puedes [jugar a la rayuela](GUIA.md#rayuela-en-el-patio) con **Espacio** para saltar a la pata coja y **G** para caer con los dos pies.
 
 En [El peso justo](GUIA.md#del-mercado-de-el-quemadero-al-ruedo), prepara tres pedidos con la balanza del mercado. Al terminar, pulsa **G** para seguir a pie el [paseo de la calle Restoy](https://almeria3d.es/?real&offline&plan=Restoy) hasta el ruedo.
 
 Acércate a un aparcabicis y pulsa **F** para [coger una bici](GUIA.md#en-bicicleta). Pedalea con **W**, esprinta con **Mayús** y pulsa **F** para bajarte. Puedes devolverla en cualquier aparcabicis.
 
-En [Nueva Andalucía](GUIA.md#nueva-andalucía-y-el-parque-de-san-isidro), prueba un kickflip con **G** en El Ocho o [dirige al cuarteto](https://almeria3d.es/?real&offline&plan=Batuta) marcando el compás con **Espacio**.
+En [Nueva Andalucía](GUIA.md#nueva-andalucía-y-el-parque-de-san-isidro), pasea bajo [las pasarelas de los juzgados](https://almeria3d.es/?real&offline&plan=Pasarelas), prueba un kickflip con **G** en El Ocho o [dirige al cuarteto](https://almeria3d.es/?real&offline&plan=Batuta) marcando el compás con **Espacio**.
 
 En la [travesía de la faluca](GUIA.md#travesía-de-la-faluca), pulsa **U** para que el piloto te lleve entre las ocho parejas de boyas. Al llegar, pulsa **G** para volver a pie por el paseo marítimo. En el [piano del Auditorio](GUIA.md#piano-del-auditorio), pulsa **R** para escuchar «Brisa de levante» y sigue las teclas iluminadas.
 

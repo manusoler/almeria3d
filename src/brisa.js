@@ -4,7 +4,7 @@ import { M } from './mesh.js'
 // de la cuerda. En los pliegues se comparte la dirección de desplazamiento
 // para que no se separen las franjas al ondear.
 const front=[0,0,1]
-export function flag(m,x,y,z,width,height,colors,{stripe=1/3,slope=0,pointed=false}={}){
+export function flag(m,x,y,z,width,height,colors,{stripe=1/3,slope=0,pointed=false,stars=false}={}){
   const steps=Math.max(3,Math.ceil(width/.223))
   const point=(u,v)=>[x+u,y-v-.096*u+.036*u*Math.sin(4*u),
     z-slope*v+u*(.083+.072*Math.sin(5.43*u+.6*v))]
@@ -25,6 +25,24 @@ export function flag(m,x,y,z,width,height,colors,{stripe=1/3,slope=0,pointed=fal
     }else{
       m.quad(point(a,bottom),point(b,bottom),point(b,top),point(a,top),
         colors[j],M.pennant,[a,top,b,bottom],front)
+    }
+  }
+  // Las dos caras de la corona usan el mismo material y las mismas
+  // coordenadas que el paño para seguir sus pliegues al soplar el viento.
+  if(stars)for(let i=0;i<12;i++){
+    const t=i*Math.PI/6,u=width/2+height*Math.sin(t)/3,v=height/2-height*Math.cos(t)/3
+    for(const s of [-1,1]){
+      const vertex=(a,b)=>{
+        const q=point(a,b)
+        q[2]+=s*.024
+        return m.vertex(q,front,0xffcf39,M.pennant,a,b)
+      }
+      const k=vertex(u,v)
+      for(let j=0;j<10;j++){
+        const r=height*(j%2?.022:.056),angle=j*Math.PI/5
+        vertex(u+r*Math.sin(angle),v-r*Math.cos(angle))
+      }
+      for(let j=0;j<10;j++)m.index(k,k+j+1,k+(j+1)%10+1)
     }
   }
 }

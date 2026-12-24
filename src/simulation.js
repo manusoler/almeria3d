@@ -1,8 +1,10 @@
+import { hop, rayuelaStep, rayuelaView, startRayuela } from './rayuela.js'
 import { scaleView, startWeighing, weighStep } from './balanza.js'
 import { landBoat, nearbyHarbour, sailLook, sailStep, sailView, setSail, toggleHelm } from './travesia.js'
 import { nuevaLocation } from './nueva-plan.js'
-import { accessWalk } from './acceso-pie.js'
+import { accessWalk, walkFromCar } from './acceso-pie.js'
 import { activities } from './actividades.js'
+import { previousParking } from './partida.js'
 import { villaPlaza } from './villa-plan.js'
 import { accelerate,finishStep,takeOff } from './marcha.js'
 import { restStep } from './descanso.js'
@@ -12,6 +14,7 @@ import { approachBars, musicView } from './baquetas.js'
 import { aim, changeZoom, nearbyScope, observe, putAway, scopeView } from './prismaticos.js'
 import { districtVisit } from './rincones.js'
 import { canApproach, faceWalk, joinWalk, streetRoute } from './paseos.js'
+import { footAccess, fromFootpaths, linkedWalk } from './enlaces-pie.js'
 import { followPark, nearbyWalk } from './paseo-vega.js'
 import { birdRoute } from './paseo-pajaros.js'
 import { bar } from './ejercicio.js'
@@ -22,6 +25,7 @@ import { Neighbours } from './vecindario.js'
 import { Sports } from './pistas.js'
 import { runningTrial, leaveTrack, workout } from './cronometro.js'
 import { parkingCeiling } from './mall-plan.js'
+import { parkingLane, parkingRoute } from './salida-aparcamiento.js'
 import { underRoof, washZone } from './tunnel.js'
 import { advanceGates } from './parking-gates.js'
 import { boardingPlaces } from './platforms.js'
@@ -61,30 +65,69 @@ export const newDriver=()=>({
 const carrefour=places[30]
 const noInput={forward:0,right:0,turn:0,run:false,brake:false,back:false,lookX:0,lookY:0}
 
-// La vía a la que se ancla una llegada puede acabar dentro de la
-// glorieta. Comprobar el coche entero y buscar una calle de acceso
-// junto al bordillo antes de dejarlo allí mientras el jugador va a pie.
+// En los giros cerrados puede caber el centro del vehículo y rozar el
+// morro con un pilar. Usar también la comprobación de la marcha normal.
+function carSpot(city,x,z,body,preferred){
+  return city.safeSpawn(x,z,true,preferred,(u,v,yaw)=>!carCollision(city,u,v,yaw,null,body))
+}
+
+// Algunas vías de servicio de Padre Méndez terminan en la acera. Antes
+// de aparcar en una de sentido único, seguir los giros permitidos hasta
+// que haya una salida a la calle, incluso si hay un bucle entre plazas.
+function serviceExit(edge){
+  if(edge.road.hw!=='service' || !edge.road.oneway)return true
+  const pending=new Set([edge.to])
+  for(const node of pending)for(const e of node.edges){
+    if(e.road.foot || e.road.oneway && node===e.to)continue
+    if(e.road.hw!=='service')return true
+    pending.add(e.from===node?e.to:e.from)
+  }
+  return false
+}
+
+// En una visita a pie la llegada puede caer sobre un paso de peatones
+// o en una glorieta. Dejar libre toda la franja, aunque el paso esté
+// dibujado en el tramo contiguo al que se ancló el coche.
 function parkNear(city,x,z,body){
-  const car=city.safeSpawn(x,z,true)
+  const car=carSpot(city,x,z,body)
   const grid=city.net.grid
   if(!car || !grid)return car
   const radius=Math.hypot(body.w,body.n)
-  const inCircle=(u,v)=>{
-    for(const e of grid.cell(u,v))if(e.road.roundabout &&
-      nearest(u,v,e.a,e.b).d<e.road.width*.5+radius)return true
+  const clearance=radius+2.06
+  const blocked=(u,v)=>{
+    for(const e of grid.cell(u,v)){
+      if(e.road.roundabout && nearest(u,v,e.a,e.b).d<e.road.width*.5+radius)return true
+      if(!e.crossings)continue
+      const x=u-e.a[0],z=v-e.a[1]
+      if(Math.abs(x*e.dz-z*e.dx)>e.road.width*.5+radius)continue
+      const d=x*e.dx+z*e.dz
+      if(e.crossings.some(t=>Math.abs(t-d)<clearance))return true
+    }
     return false
   }
-  if(!inCircle(car.x,car.z))return car
+  if(!blocked(car.x,car.z) && serviceExit(car.e))return car
+  // En un mirador la primera calzada puede quedar a más de 80 m.
+  // Si el punto de llegada está lejos, buscar junto al vehículo.
+  if(len2(x-car.x,z-car.z)>24){x=car.x;z=car.z}
   let best=Infinity,choice
   for(const e of grid.near(x,z,78)){
     const r=e.road
-    if(r.roundabout || r.foot || r.private || e.len<8.5)continue
+    if(r.roundabout || r.foot || r.private || e.len<8.5 || !serviceExit(e))continue
     const d=clamp(nearest(x,z,e.a,e.b).t*e.len,3.8,e.len-3.8)
-    for(const at of [d,e.len*.5])for(const s of r.oneway?[1]:[1,-1]){
+    const spots=[d,e.len*.5]
+    for(const t of e.crossings||[])spots.push(t-clearance-.12,t+clearance+.12)
+    for(const at of spots)for(const s of r.oneway?[1]:[1,-1]){
+      if(at<3.8 || at>e.len-3.8)continue
       const curb=Math.max(0,r.width*.5-body.w-.215)*s
       const [u,v]=offset(e.a,curb,-at,e.yaw)
-      const cost=len2(x-u,z-v)+(r.parking?0:r.major||e.services?.length?24:7)
-      if(cost>=best || cost>103 || inCircle(u,v))continue
+      const gap=len2(x-u,z-v)
+      if(gap>=best || gap>103 || blocked(u,v))continue
+      // En las dársenas, la calle de servicio puede compartir asfalto
+      // con el giro de salida de varias líneas de autobús.
+      const bus=e.services?.length || grid.cell(u,v).some(q=>q.services?.length &&
+        nearest(u,v,q.a,q.b).d<q.road.width*.5+radius)
+      const cost=gap+(r.parking?0:r.major||bus?24:7)
+      if(cost>=best)continue
       const yaw=e.yaw+(s<0?Math.PI:0)
       if(carCollision(city,u,v,yaw,null,body))continue
       best=cost;choice={x:u,z:v,yaw,e}
@@ -160,7 +203,7 @@ export class Simulation {
     this.drive=true
     this.time=0
     this.flights=new Map()
-    this.skate=this.agility=this.weighing=this.voyage=null
+    this.skate=this.agility=this.weighing=this.rayuela=this.voyage=null
     this.bests={}
     this.hour=17.16
     this.cycle=false
@@ -192,7 +235,7 @@ export class Simulation {
   get player(){return this.drive?this.car:this.walker}
   get toCar(){return len2(this.car.x-this.walker.x,this.car.z-this.walker.z)}
   get boarding(){
-    if(this.walker.bench || this.skate || this.agility || this.weighing || this.voyage)return null
+    if(this.walker.bench || this.skate || this.agility || this.weighing || this.rayuela || this.voyage)return null
     // Two bays share a pavement with a bus stop. Honour the destination
     // selected on the map until the player steps away from that stand.
     if(this.dockTarget!=null && this.nearbyRide?.dock===this.dockTarget)return null
@@ -224,6 +267,10 @@ export class Simulation {
   get nearbyHarbour(){return nearbyHarbour(this)}
   get nearbyRink(){return nearbyRink(this)}
   get nearbyCourse(){return nearbyCourse(this)}
+  get nearbyRayuela(){
+    const board=this.city.nueva?.rayuela
+    if(board && canApproach(this) && distance(at(this.walker),board.access)<1.65)return board
+  }
   get nearbyScale(){
     const scale=this.city.quemadero?.scale
     if(scale && canApproach(this) && distance(at(this.walker),scale.access)<1.65)return scale
@@ -238,6 +285,7 @@ export class Simulation {
     if(goal || start.trial || start.indoor && this.doorway?.id===start.roomId ||
        seat && this.nearbyBench?.seat===seat || action==='bike' && this.bikePickup ||
        action==='scooter' && this.nearbyRide || action==='scope' && this.nearbyScope ||
+       start.rayuela && this.nearbyRayuela ||
        start.scale && this.nearbyScale || start.skate && this.nearbyRink || start.course && this.nearbyCourse ||
        start.harbour && this.nearbyHarbour || start.variant==='Cabina' && this.canRide)return plan
   }
@@ -251,6 +299,7 @@ export class Simulation {
     if(action==='bike')return takeBike(this)
     if(action==='scooter')return this.toggleScooter()
     if(action==='scope')return observe(this,this.nearbyScope)
+    if(start.rayuela)return startRayuela(this)
     if(start.scale)return startWeighing(this)
     if(start.skate)return startSkate(this,this.nearbyRink)
     if(start.course)return startCourse(this,this.nearbyCourse)
@@ -360,7 +409,10 @@ export class Simulation {
     if(course)return {name:course.long?'Pista del Andarax':'Parque canino de Bizet',area:course.long?'Vega de Acá':'Cortijo Grande'}
     if(this.room)return {name:this.room.name,area:this.room.title}
     const {x,z}=this.player
-    const nearest=this.city.net.nearest(x,z,{named:true,drive:this.drive,radius:36})
+    // Los pasadizos de los refugios discurren por debajo del Paseo.
+    // Para el rótulo de la calle usar los caminos de la superficie.
+    const nearest=this.city.net.nearest(x,z,{named:true,drive:this.drive,radius:36,
+      filter:e=>!(e.road.foot && e.road.layer<0)})
     const area=district(x,z)
     if(!this.drive){
       const {adela,pickup,vega,nueva}=this.city
@@ -394,15 +446,18 @@ export class Simulation {
   resumeFrom(previous) {
     const {car,walker,goal,drive,camera}=previous
     const outside=previous.outside || previous.player
-    this.travel(outside.x,outside.z,drive)
-    const street=this.city.net.surface(car.x,car.z,.6,true)
-    if(street && !carCollision(this.city,car.x,car.z,car.yaw) &&
+    const access=drive && !previous.city && (goal || previous.tour) && previousParking(this.city,car)
+    const relocated=access && this.travel(...access,true)
+    if(!relocated)this.travel(outside.x,outside.z,drive)
+    const street=this.city.net.surface(car.x,car.z,.6,true) || parkingLane(this.city,at(car))
+    const body=roadBody(this.car)
+    if(!relocated && street && !carCollision(this.city,car.x,car.z,car.yaw,null,body) &&
       (drive || distance(at(walker),at(this.walker))<.2 || distance(at(car),at(this.walker))>3.1)){
       Object.assign(this.car,newDriver(),{x:car.x,z:car.z,yaw:car.yaw,travel:car.yaw})
       this.fitCar()
       this.drive=drive
     }else if(!drive && distance(at(car),at(walker))>35){
-      const parked=this.city.safeSpawn(car.x,car.z,true)
+      const parked=parkNear(this.city,car.x,car.z,body)
       if(parked && distance(at(parked),at(this.walker))>3.1){
         Object.assign(this.car,{x:parked.x,z:parked.z,yaw:parked.yaw,travel:parked.yaw})
         this.fitCar()
@@ -426,7 +481,7 @@ export class Simulation {
     this.time=previous.time
     this.sports.update(this)
     this.resetCamera()
-    if(this.drive===drive && (!drive || Math.abs(angle(car.yaw-this.car.yaw))<.3))
+    if(!relocated && this.drive===drive && (!drive || Math.abs(angle(car.yaw-this.car.yaw))<.3))
       Object.assign(this.camera,{yaw:camera.yaw,pitch:camera.pitch})
     this.traffic?.reset(this.player,this.car)
     if(previous.room && !this.drive) {
@@ -462,12 +517,14 @@ export class Simulation {
       }
     }
     this.replan()
+    return !!relocated
   }
   travel(x,z,drive=this.drive,preferred=null,parking=null) {
     const c=this.city
-    const dest=c.safeSpawn(x,z,drive,preferred)
+    const body=roadBody({garage:this.car.garage})
+    const dest=drive?carSpot(c,x,z,body,preferred):c.safeSpawn(x,z,false,preferred)
     if (!dest) {this.announce('No hay una calle libre cerca de ese punto.');return false}
-    const park=(u,v)=>parkNear(c,u,v,roadBody(this.car))
+    const park=(u,v)=>parkNear(c,u,v,body)
     let car=drive?dest:park(...(parking||[x,z]))
     if(!drive && car && (len2(car.x-x,car.z-z)<9 || deckAt(car.x,car.z).d<6)){
       // Park nearby, clear of the pedestrian's arrival camera and the viaduct.
@@ -478,8 +535,9 @@ export class Simulation {
     }
     leaveTrack(this)
     this.neighbours.reset()
-    this.skate=this.agility=this.weighing=this.voyage=null
+    this.skate=this.agility=this.weighing=this.rayuela=this.voyage=null
     this.walker.bench=null
+    this.walker.onDeck=false
     if(this.car.work?.rank)this.car.work.rank.departed=false
     this.car.work=this.transfer=null
     if (car) {
@@ -513,7 +571,7 @@ export class Simulation {
   parkAtShop(place){
     if(place.parkingPose){
       const [x,z,yaw]=place.parkingPose
-      if(!carCollision(this.city,x,z,yaw)){
+      if(!carCollision(this.city,x,z,yaw,null,roadBody(this.car))){
         Object.assign(this.car,{x,z,yaw,travel:yaw})
         this.fitCar()
         this.traffic?.reset(this.player,this.car)
@@ -525,7 +583,7 @@ export class Simulation {
     for(const [u,v] of [[2.2,2.44],[2.25,-2.36],[1.84,1.52],[2.5,-1.47]]){
       const [x,z]=offset(p,u,v,a)
       const nearby=this.city.net.surface(x,z,3.8,true)
-      if(!nearby || nearby.e.road.foot || carCollision(this.city,x,z,a))continue
+      if(!nearby || nearby.e.road.foot || carCollision(this.city,x,z,a,null,roadBody(this.car)))continue
       Object.assign(this.car,{x,z,yaw:a,travel:a})
       this.fitCar()
       this.traffic?.reset(this.player,this.car)
@@ -548,7 +606,8 @@ export class Simulation {
     if(stadiumParking)drive=true
     const preferred=place.edges?r=>r.name===place.name:null
     const mirador=place.id===33 && !drive
-    const to=stadiumParking?place.access:mirador?cablePath[0].slice(0,2):destination(place,drive)
+    const to=stadiumParking?place.access:mirador?cablePath[0].slice(0,2):
+      quickDrive && place.parkingEntry || destination(place,drive)
     if(!this.travel(...to,drive,preferred,place.carAccess))return false
     if(!drive && place.dock!=null)this.dockTarget=place.dock
     if(!drive && place.bikeId!=null)this.bikeTarget=place.bikeId
@@ -583,6 +642,7 @@ export class Simulation {
       this.camera.offset=-Math.sign(side)*smooth(.49,.95,Math.abs(side))*1.46
     }
     this.target(null)
+    if(!drive && place.rayuela)startRayuela(this)
     if(!drive && place.scale)startWeighing(this)
     if(!drive && place.skate)startSkate(this,place.skate)
     if(!drive && place.course && this.nearbyCourse===place.course)startCourse(this,place.course)
@@ -663,7 +723,7 @@ export class Simulation {
     this.impact=0
   }
   returnToCar(){
-    this.skate=this.agility=this.weighing=this.voyage=null
+    this.skate=this.agility=this.weighing=this.rayuela=this.voyage=null
     leaveTrack(this)
     this.walker.bench=null
     releaseSeat(this)
@@ -676,9 +736,13 @@ export class Simulation {
     this.replan()
     this.event('door')
   }
+  get streetRecovery(){
+    if(this.drive && this.goal && !this.route && !this.car.work && !this.car.bus)
+      return previousParking(this.city,this.car,true)
+  }
   recover() {
     leaveSkate(this)
-    this.agility=this.weighing=this.voyage=null
+    this.agility=this.weighing=this.rayuela=this.voyage=null
     putAway(this)
     this.walker.bench=null
     leaveTrack(this)
@@ -694,7 +758,7 @@ export class Simulation {
     this.transfer=null
     if(this.car.bus)return recoverBus(this)
     if(this.car.work?.kind==='taxi'){
-      const p=this.city.safeSpawn(this.car.x,this.car.z,true)
+      const p=carSpot(this.city,this.car.x,this.car.z,roadBody(this.car))
       if(p){
         const {work,color}=this.car
         work.lane=null
@@ -706,7 +770,7 @@ export class Simulation {
     }
     if (!this.drive) {
       const {x,z}=this.walker
-      const s=this.city.safeSpawn(x,z,true)
+      const s=parkNear(this.city,x,z,roadBody(this.car))
       if (s && !this.walker.onDeck && len2(s.x-x,s.z-z)>2.8 && len2(s.x-x,s.z-z)<55) {
         Object.assign(this.car,newDriver(),{x:s.x,z:s.z,yaw:s.yaw,travel:s.yaw,color:this.car.color})
         this.fitCar()
@@ -715,7 +779,12 @@ export class Simulation {
         return
       }
     }
-    if (this.travel(this.player.x,this.player.z,true)) this.announce('Coche recolocado en la calzada')
+    const access=this.streetRecovery || this.drive && previousParking(this.city,this.car)
+    const {lights}=this.car
+    if(this.travel(...(access||at(this.player)),true)){
+      if(access)this.car.lights=lights
+      this.announce(access?'Coche recuperado · '+this.location.name:'Coche recolocado en la calzada')
+    }
   }
   fitCar() {
     fitChassis(this.car,this.city)
@@ -747,6 +816,7 @@ export class Simulation {
   }
   toggleScooter(){
     if(this.bike)return stopBike(this)
+    if(this.rayuela)return hop(this,2)
     if(this.skate)return skateJump(this.skate,true)
     if(this.agility || this.weighing || this.voyage)return false
     putAway(this)
@@ -772,7 +842,7 @@ export class Simulation {
   }
   get onCycleTrack(){return !!this.rider && (!!this.rider.lane || !!trackNear(this))}
   switchAssist(){
-    if(this.weighing)return false
+    if(this.weighing || this.rayuela)return false
     if(this.skate)return skateAssist(this.skate)
     if(this.voyage)return toggleHelm(this.voyage)
     if(this.agility)return signalDog(this.agility,'right')
@@ -786,7 +856,7 @@ export class Simulation {
     return this.rider?cycleAssist(this):busAssist(this)
   }
   serviceAction(){
-    if(this.skate || this.weighing || this.voyage)return
+    if(this.skate || this.weighing || this.rayuela || this.voyage)return
     if(this.agility)return signalDog(this.agility,'left')
     if(!this.drive){
       const offer=this.boarding
@@ -804,6 +874,11 @@ export class Simulation {
       this.weighing=null
       return true
     }
+    if(this.rayuela){
+      this.rayuela=null
+      return true
+    }
+    if(this.nearbyRayuela)return startRayuela(this)
     if(this.nearbyScale)return startWeighing(this)
     if(this.skate)return leaveSkate(this)
     if(this.voyage)return landBoat(this)
@@ -897,6 +972,7 @@ export class Simulation {
     return false
   }
   jump() {
+    if(this.rayuela)return hop(this,1)
     if(this.skate)return skateJump(this.skate)
     if(this.voyage)return
     if(this.agility)return signalDog(this.agility,'jump')
@@ -908,7 +984,7 @@ export class Simulation {
     if(!this.drive)takeOff(this.walker)
   }
   look(dx,dy){
-    if(this.skate)return
+    if(this.skate || this.rayuela)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
     if(this.weighing || this.roomState?.playing || this.music || this.agility)return
     if(this.camera.scope)return aim(this,dx,dy)
@@ -919,8 +995,9 @@ export class Simulation {
     this.camera.manual=2.3
   }
   changeCamera(){
-    if(this.weighing){
-      this.weighing.side=!this.weighing.side
+    const game=this.weighing||this.rayuela
+    if(game){
+      game.side=!game.side
       return
     }
     if(this.voyage){
@@ -966,7 +1043,7 @@ export class Simulation {
     const tour=tours[id]
     if(!tour || !Number.isInteger(index) || index<0 || index>=tour.ids.length)return false
     leaveSkate(this)
-    this.agility=this.weighing=this.voyage=null
+    this.agility=this.weighing=this.rayuela=this.voyage=null
     this.tour={id,index}
     const stops=stopsFor(this.tour,this)
     this.goal=stops[index]
@@ -991,7 +1068,7 @@ export class Simulation {
     this.lastMetres=false
     if(place){
       leaveSkate(this)
-      this.agility=this.weighing=this.voyage=null
+      this.agility=this.weighing=this.rayuela=this.voyage=null
     }
     if(this.training && place)leaveTrack(this)
     this.tour=null
@@ -1006,21 +1083,42 @@ export class Simulation {
     if (place) this.announce(this.route?'GPS · '+(this.goal.parkWalk?this.goal.description:place.name):'Destino marcado · Sin ruta continua')
   }
   walkingRoute(start,place){
-    const walk=place.parkWalk
+    const walk=place.parkWalk,street=footAccess(this.city,place)
     const path=walk?joinWalk(this.city,start,walk,distance(place.access,walk.points[0])<.1):
       place.seat?.bars && birdRoute(this.city,start,place)
-    return path || place.streetWalk && joinWalk(this.city,start,place.streetWalk,false)
+    // Al pedir la ruta al inicio de un plan se puede llegar por la
+    // acera. Una vez iniciado, conservar el paseo en el sentido elegido.
+    if(path && (!place.goal || !walk?.canJoin))return path
+    return street && joinWalk(this.city,start,street,false) ||
+      linkedWalk(this.city,start,destination(place,false),!!street) || path
   }
   routeTo(place,origin=null){
     if(!place)return null
     if(this.taxiRank && !origin)return taxiRoute(this,place)
+    const route=this.planRoute(place,origin)
+    return origin?route:this.avoidCar(route,place)
+  }
+  // La vista previa del mapa, el GPS y la vuelta a la acera deben dar
+  // la misma salida a pie. Las siguientes etapas empiezan en otra calle.
+  avoidCar(route,place){
+    if(!route || this.drive || this.passenger || this.rider || this.room || this.walker.onDeck ||
+      this.car.bus || place.parked || this.toCar>=12)return route
+    return walkFromCar(this.city,at(this.walker),this.car,route)
+  }
+  planRoute(place,origin){
     const start=origin||at(this.outside||this.player),goal=destination(place,this.drive)
     const deck=!origin && !this.drive && this.walker.onDeck
     const far=!this.drive && (place.id===33 || place.deck)
+    if(this.drive && !this.car.work && !this.car.bus){
+      const exit=parkingRoute(this.city,start,goal)
+      if(exit)return exit
+    }
     if(!this.drive && !this.rider && !deck){
       const walk=this.walkingRoute(start,place)
       if(walk)return walk
-      const street=accessWalk(this.city,place)
+      const street=footAccess(this.city,place)||accessWalk(this.city,place)
+      const exit=!far && fromFootpaths(this.city,start,goal,street)
+      if(exit)return exit
       if(street){
         const trail=(!place.streetWalk && joinWalk(this.city,start,street,false)) || streetRoute(this.city,start,street)
         if(trail)return trail
@@ -1029,18 +1127,23 @@ export class Simulation {
     if(!deck && !far)return this.city.net.route(start,goal,this.drive,!!this.rider)
     const gate=cablePath[0].slice(0,2)
     const part=deck?deckAt(...start).index:1
-    let points
+    let points,before=[],after=[]
     if(far){
-      const approach=deck?null:this.city.net.route(start,gate,false)
+      const approach=deck?null:(!this.rider && fromFootpaths(this.city,start,gate)) || this.city.net.route(start,gate,false)
       if(!deck && !approach && distance(start,gate)>50)return null
+      if(approach)before=approach.edges
       points=deck?[start]:[...(approach?.points||[start]),gate]
       points.push(...cablePath.slice(part,-1).map(p=>p.slice(0,2)),goal)
     }else{
-      const path=this.city.net.route(gate,goal,false)
+      // Desde el pie de la pasarela se sigue la misma ruta que al bajar,
+      // incluidos la acera y el último tramo hasta la puerta.
+      const path=this.routeTo(place,gate)
       if(!path && distance(gate,goal)>50)return null
+      if(path)after=path.edges
       points=[start,...cablePath.slice(0,part).reverse().map(p=>p.slice(0,2)),...(path?.points||[goal])]
     }
-    const route=makeRoute(points,false,points.map(()=>({road:{name:'Cable Inglés'}})))
+    const bridge=Array(points.length-1-before.length-after.length).fill({road:{name:'Cable Inglés'}})
+    const route=makeRoute(points,false,[...before,...bridge,...after])
     route.deck=true
     return route
   }
@@ -1071,7 +1174,8 @@ export class Simulation {
       if(!this.car.work.assist)this.remaining=p.left
     }else if (this.goal && !this.passenger) {
       const direct=distance(at(p),destination(this.goal,this.drive))
-      const guided=(this.goal.seat?.bars || this.goal.parkWalk) && !this.drive && !this.rider
+      const guided=!this.drive && !this.rider &&
+        (this.goal.seat?.bars || this.goal.parkWalk || this.route?.guidedWalk || footAccess(this.city,this.goal))
       if(this.route){
         const progress=routeProgress(this.route,p.x,p.z)
         this.remaining=progress.left
@@ -1081,8 +1185,8 @@ export class Simulation {
           // el GPS aún tenga una ruta válida por la calle paralela.
           const walk=this.walkingRoute(at(p),this.goal)
           if(walk){
-            this.route=walk
-            this.remaining=walk.total
+            this.route=this.avoidCar(walk,this.goal)
+            this.remaining=this.route.total
           }
           this.routeWait=1
         }
@@ -1097,7 +1201,8 @@ export class Simulation {
       // El fin de la calzada no tiene por qué coincidir con el destino.
       // Conservar la puerta al bajar del vehículo y terminar a pie.
       const plan=this.goal.activity && this.goal
-      const approach=plan && (this.rider || this.drive) && plan.category!=='travel' && !this.car.work
+      const approach=!this.car.work && (plan && (this.rider || this.drive) && plan.category!=='travel' ||
+        this.drive && !this.tour && this.goal.continueOnFoot)
       if(arrived && approach){
         if(!this.lastMetres)this.announce(this.drive?'Aparca y sigue a pie':'Baja para continuar a pie')
         this.lastMetres=true
@@ -1228,8 +1333,10 @@ export class Simulation {
       return
     }
     const steps=Math.max(1,Math.ceil(dt*120)), tick=dt/steps
-    if(this.skate || this.agility || this.weighing || this.voyage){
-      if(this.weighing){
+    if(this.skate || this.agility || this.weighing || this.rayuela || this.voyage){
+      if(this.rayuela){
+        for(let i=0;i<steps;i++)rayuelaStep(this,tick)
+      }else if(this.weighing){
         for(let i=0;i<steps;i++)weighStep(this.weighing,tick,this.calm)
       }else if(this.skate)skateStep(this,dt,input)
       else{
@@ -1272,9 +1379,9 @@ export class Simulation {
     this.lookBack=input.back
     this.neighbours.update(this,dt)
   }
-  viewpoint(dt=1/60,aspect=1.78) {
+  viewpoint(dt=1/60,aspect=1.78,height=Infinity) {
     this.aspect=aspect
-    const camera=this.passenger?passengerView(this,aspect):this.ride?wheelView(this):this.currentView(dt,aspect)
+    const camera=this.passenger?passengerView(this,aspect):this.ride?wheelView(this):this.currentView(dt,aspect,height)
     if(this.room){
       camera.room=this.room
       if(this.roomState)camera.roomState={...this.roomState}
@@ -1295,9 +1402,10 @@ export class Simulation {
     view.flights=this.flights
     return this.neighbours.view(view,aspect)
   }
-  currentView(dt,aspect) {
+  currentView(dt,aspect,height) {
     if(this.skate)return skateView(this,aspect)
     if(this.voyage)return sailView(this,aspect)
+    if(this.rayuela)return rayuelaView(this,aspect,height)
     if(this.weighing)return scaleView(this.city.quemadero.scale,this.weighing,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)

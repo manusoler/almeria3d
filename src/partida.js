@@ -11,25 +11,29 @@ import { heading } from './math.js'
 
 export const gameKey='almeria.partida.v1'
 
-// Las dos cartografías comparten los módulos y la distancia de la pista.
-// La marca se guarda al completar los cuatro, incluso antes de bajar.
+// Cada juego tiene la misma puntuación máxima en las dos cartografías.
+// Se conserva la mejor marca al terminar, incluso antes de salir.
 export const skateKey='almeria.ocho.marca'
-export function syncSkate(game,env=globalThis){
+export const rayuelaKey='almeria.rayuela.marca'
+export const syncSkate=(game,env=globalThis)=>syncPoints(game,'skate',skateKey,env)
+export const syncRayuela=(game,env=globalThis)=>syncPoints(game,'rayuela',rayuelaKey,env,750)
+function syncPoints(game,name,id,env,limit=Infinity){
   const stores=['localStorage']
   if(env.location?.protocol==='file:')stores.push('sessionStorage')
-  let best=game.skateBest||0
+  let best=game[name+'Best']||0
   for(const key of stores)try{
-    const n=Number(env[key].getItem(skateKey))
-    if(Number.isSafeInteger(n) && n>best)best=n
+    const n=Number(env[key].getItem(id))
+    if(Number.isSafeInteger(n) && n>best && n<=limit)best=n
   }catch{}
   if(!best)return
-  game.skateBest=best
-  if(game.skate){
-    game.skate.best=best
-    if(game.skate.points<best)game.skate.record=false
+  game[name+'Best']=best
+  const active=game[name]
+  if(active){
+    active.best=best
+    if(active.points<best)active.record=false
   }
   for(const key of stores)try{
-    if(Number(env[key].getItem(skateKey))!==best)env[key].setItem(skateKey,String(best))
+    if(Number(env[key].getItem(id))!==best)env[key].setItem(id,String(best))
   }catch{}
 }
 
@@ -66,6 +70,21 @@ export function syncBest(game,course,env=globalThis){
 export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
+
+// Al abrir una partida solo se reconocen las llegadas automáticas, a la
+// precisión de la posición y el giro guardados. La acción Recuperar coche
+// también puede sacar de ese tramo a quien haya aparcado a mano.
+export function previousParking(city,car,wholeLane=false){
+  if(!city.survey)return
+  const lane=wholeLane && city.net.nearest(car.x,car.z,{drive:true,radius:5})
+  for(const entry of city.entrances.values()){
+    if(!entry.previousParking)continue
+    const old=city.net.spawn(...entry.previousParking)
+    if(!old)continue
+    const {x,z,yaw}=spot(old)
+    if(lane && lane.e===old.e || x===car.x && z===car.z && yaw===car.yaw)return entry.carAccess
+  }
+}
 
 // Las partidas anteriores guardaban algunos destinos que ya no están en
 // el plano. Comparar a la precisión del GPS evita borrar una calle próxima.

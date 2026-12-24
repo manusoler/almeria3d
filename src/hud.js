@@ -13,6 +13,7 @@ import { GuitarPanel } from './tocar.js'
 import { PercussionPanel } from './percusion.js'
 import { ScalePanel } from './pedidos.js'
 import { Helm } from './timon.js'
+import { HopPanel } from './marcador-rayuela.js'
 import { SkatePanel } from './marcador-ocho.js'
 import { DogPanel } from './marcador-canino.js'
 
@@ -127,6 +128,7 @@ export class Hud {
     this.baton=new BatonPanel(byId('batuta'))
     this.piano=new PianoPanel(byId('piano'),act)
     this.percussion=new PercussionPanel(byId('percussion'),act)
+    this.hops=new HopPanel(byId('rayuela'))
     this.skate=new SkatePanel(byId('skate'))
     this.dogs=new DogPanel(byId('dogPanel'))
     this.scale=new ScalePanel(byId('balanza'))
@@ -161,6 +163,11 @@ export class Hud {
       text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
         touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
         'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
+    }else if(this.sim.rayuela){
+      text='Salta hasta el 10 sin pisar la casilla de la piedra y recógela al volver. Apoya los dos pies en las casillas dobles y en la salida. '+(this.pad?
+        'B lanza, salta con un pie y recoge. ↑ salta con los dos. Y cambia de vista, X repite y A sale.':
+        touch?'Pulsa Lanzar al pasar por el centro. Elige Un pie o Dos pies para cada salto. Pulsa Recoger al volver.':
+        'Espacio lanza, salta con un pie y recoge. G salta con los dos. V cambia de vista, R repite y F sale.')
     }else if(this.sim.weighing){
       text='Iguala el peso de cada pedido con un máximo de seis piezas. '+(this.pad?
         'Elige con ← y →. Pulsa A para añadir o entregar, ↓ para deshacer, X para vaciar y B para salir.':
@@ -254,9 +261,10 @@ export class Hud {
     this.piano.update(sim,this.pad,this.touch?.matches)
     this.skate.update(sim.skate,this.pad,this.touch?.matches)
     this.dogs.update(sim.agility,this.pad,this.touch?.matches)
+    this.hops.update(sim.rayuela)
     this.scale.update(sim.weighing)
     this.helm.update(sim.voyage,this.pad,this.touch?.matches)
-    document.body.classList.toggle('playing',!!(sim.weighing||sim.music||sim.roomState?.playing))
+    document.body.classList.toggle('playing',!!(sim.rayuela||sim.weighing||sim.music||sim.roomState?.playing))
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
     if(optic.hidden===looking)optic.hidden=!looking
@@ -365,7 +373,7 @@ export class Hud {
       }
       const doorway=sim.doorway,door=byId('doorHint')
       const ride=sim.canRide || !!sim.ride
-      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.skate && !sim.agility && !sim.weighing && !sim.voyage
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.skate && !sim.agility && !sim.weighing && !sim.rayuela && !sim.voyage
       byId('scooterTouch').hidden=!canUse
       const cycle=canUse && !offer && sim.bikePickup
       const pickup=cycle || canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
@@ -377,6 +385,7 @@ export class Hud {
       const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':seat?.bars?'music':'bench'
       const bench=seatAction(seat,activity)
       const lever=sim.roomAction
+      const rayuela=sim.nearbyRayuela
       const scale=sim.nearbyScale
       const rink=free && sim.nearbyRink
       const course=free && sim.nearbyCourse
@@ -384,7 +393,7 @@ export class Hud {
       const harbour=sim.nearbyHarbour
       const plan=sim.nearbyPlan
       byId('enterTouch').dataset.action=cycle && !plan?'bike':'enter'
-      const use=plan?plan.goal?'Empezar paseo':plan.name:scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
+      const use=plan?plan.goal?'Empezar paseo':plan.name:rayuela?'Jugar a la rayuela':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
       const light=byId('riderLight')
       const lamp=rider||(sim.drive?car:null)
       light.hidden=!lamp
@@ -429,7 +438,7 @@ export class Hud {
       else if(cycle && sim.nearCar)write(door.lastElementChild,'Subir al vehículo')
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickName)
-      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:rayuela?'rayuela':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':activity?seatIcon:'walk')
       byId('enterTouch').setAttribute('aria-label',use||(pickup?pickName:'Subir o bajar'))
       const main=rider?(rider.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?pickName:sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
@@ -448,6 +457,14 @@ export class Hud {
         const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
         const rotation=turn?turn.angle:angle(heading(at(sim.player),point)-sim.camera.yaw)
         if(!nav.firstChild)nav.innerHTML=icon('up',26)+'<div><div><b></b> <span></span></div><small></small></div>'
+        const recover=!!sim.streetRecovery
+        nav.classList.toggle('noExit',recover)
+        if(recover){
+          write(nav.querySelector('b'),'Calle sin salida')
+          write(nav.querySelector('span'),'')
+          write(nav.querySelector('small'),(this.pad?'X · ':this.touch?.matches?'Pausa → ':'R · ')+'Recuperar coche')
+          return
+        }
         navigationArrow(nav,turn,rotation)
         write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
         write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')

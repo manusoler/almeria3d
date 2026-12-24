@@ -3,11 +3,13 @@ import { LandmarkMesh } from './landmark-mesh.js'
 import { offset, pose, random } from './math.js'
 import { letters } from './lettering.js'
 import { coveredZones } from './mall-plan.js'
+import { parkingExit } from './salida-aparcamiento.js'
 
 const white=0xf5f2e9,grey=0x9c9b95,ceiling=0xcdc8bc,blue=0x175e9f,dark=0x2d383e
 const yellow=0xf4bc1b,green=0x13825a,red=0xc83035
 const zones=[0x1474a9,0xc33330,0x208157,0xd18c2d]
 const floorWhite=0xfbf1df
+const westExit=-27.768,exitLane=81.248
 
 function arrow(m,x,z,a,paint=white){
   m.at(pose(x,.037,z,a),()=>{
@@ -22,7 +24,7 @@ function header(m,x,z,yaw,label,color,w=3.08){
     for(const s of [-1,1])m.box(.369*w*s,3.631,0,.035,.71,.041,dark,M.metal)
     letters(m,label,[0,3.261,.069],[1,0],w-.248,.558,white,null,M.backlit)
     if(label==='P  LIBRE'||label==='SALIDA'||label==='TIENDAS'){
-      letters(m,label==='SALIDA'?'P  LIBRE':'SALIDA',[0,3.261,-.069],[-1,0],w-.248,.526,white,null,M.backlit)
+      letters(m,label==='P  LIBRE'?'SALIDA':'P  LIBRE',[0,3.261,-.069],[-1,0],w-.248,.526,white,null,M.backlit)
     }
   })
 }
@@ -193,7 +195,8 @@ function lanes(site,m,count){
     }
   }
   for(const u of [-33.7,-10.51,13.314,36.732]){
-    for(const s of [-1,1])header(m,u,82.956-s*1.708,s*Math.PI*.5,s===1?'SALIDA':'TIENDAS',s===1?green:blue)
+    header(m,u,exitLane,-Math.PI*.5,'SALIDA',green)
+    header(m,u,84.664,Math.PI*.5,'TIENDAS',blue)
   }
 }
 
@@ -237,11 +240,12 @@ export function parkingHall(site){
     }
     outline(site,m)
     threshold(site,m,26.753,131.618,0,8.14)
-    threshold(site,m,-27.768,132.229,0,4.603,true)
+    threshold(site,m,westExit,132.229,0,4.603,true)
     threshold(site,m,-45.694,83.166,Math.PI*.5,7.546)
     lift(site,m)
     lanes(site,m,count)
   })
+  parkingExit(city,'Salida de Alcampo',p(28.612,131.04),p(28.65,exitLane),p(westExit,exitLane),p(westExit,132.15))
   const object=world.attachLandmark(...p(0,31),m,124,224,.052,true)
   object.inMirror=true
 }

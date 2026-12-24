@@ -40,8 +40,19 @@ const closeViews={
   Futbol:'Salir al campo',Pista:'Ir a las pistas de tenis',
   Feria:'Ver la Feria de noche',Piscina:'Entrar en la piscina cubierta'
 }
-// The directions use opposite platforms on the airport dual carriageway.
-// On the compact schematic map they share a two-way access road.
+// En Conde Ofalia y Obispo Orberá el sentido único termina en la zona
+// peatonal. En coche se llega por Reyes Católicos y González Garbín.
+// Conservar la puerta para poder seguir a pie desde cada esquina.
+export function centreEntrances(city){
+  for(const [id,carAccess,roadside] of [
+    [6,[121.18,240.1],[115,229,-.025]],
+    [14,[211.14,-104.54],[174.3,-60.3,.055]]
+  ]){
+    const place=city.entrances.get(id)||places[id]
+    city.entrances.set(id,{...place,carAccess,roadside,continueOnFoot:true,previousParking:place.carAccess})
+  }
+}
+
 export function stopEntrances(city){
   const plaza=city.nueva?.main
   if(plaza)city.entrances.set(48,{...places[48],...plaza,p:plaza.face,roadside:[...plaza.face,-.064]})
@@ -52,6 +63,8 @@ export function stopEntrances(city){
     return
   }
   if(city.map.source!=='local')return
+  // The directions use opposite platforms on the airport dual carriageway.
+  // On the compact schematic map they share a two-way access road.
   const arrival=(id,dx,dz)=>{
     const place=places[id]
     const transform=([u,v],key)=>key==='CentroBus'?[u+7.82,v+20]:[u+dx,v+dz]

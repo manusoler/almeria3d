@@ -229,6 +229,27 @@ verify('En California y Cortijo Grande el giro libra la fila aparcada con ambos 
   }
 })
 
+verify('En San Telmo y en la Intermodal se aparca fuera de la glorieta y del giro de los autobuses',async()=>{
+  const { boardingPlaces }=await import('../src/platforms.js')
+  const sim=game()
+  for(const key of ['Bahia','Prismaticos']){
+    assert.ok(sim.visit(districtEntry('Barranco Caballar',key),false))
+    const street=city.net.nearest(...at(sim.car),{drive:true,radius:7})
+    assert.ok(street && !street.e.road.roundabout)
+  }
+  const item=boardingPlaces(city).find(p=>p.platform.ref===292)
+  for(const line of [1,19]){
+    const departure=item.platform.departures.find(d=>d.line===line)
+    assert.ok(sim.visit({...item,departure},false) && sim.interact())
+    const bus=sim.passenger.vehicle,start=at(bus)
+    for(let i=0;i<60*31 && distance(start,at(bus))<37;i++){
+      sim.update(1/60)
+      if(sim.passenger && !sim.passenger.wait && !sim.passenger.called)sim.interact()
+    }
+    assert.ok(distance(start,at(bus))>=37,'Salida de la L'+line)
+  }
+})
+
 verify('Cada salida de Surbus se aborda desde su acera y reconoce la siguiente parada en la línea',async()=>{
   const { boardingPlaces,lineTrace }=await import('../src/platforms.js')
   const { lineMatches }=await import('../src/map-transit.js')

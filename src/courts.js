@@ -222,8 +222,8 @@ export function roofStructure(m,w,d,eave,rise) {
 
 // Mixed-use school court. A pair of backboards is supported behind the
 // handball goals, leaving the full centre strip navigable on foot.
-export function playground(m,width=40,depth=20,track=false){
-  const red=0xad5443,edge=0xd5a557,green=0x488072
+export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0xad5443,border=0xad5443}={}){
+  const red=0xad5443,edge=0xd5a557
   const w=width*.5,d=depth*.5
   if(track){
     const r=d+1.85
@@ -239,14 +239,14 @@ export function playground(m,width=40,depth=20,track=false){
       for(let i=0;i<4;i++)arc(m,s*w,0,r+i*1.082,a,a+Math.PI,.048,.024)
     }
   }
-  m.floor(0,.033,0,width+2.32,depth+1.66,red)
-  m.floor(0,schoolBasket.floor,0,width,depth,green)
+  m.floor(0,.033,0,width+2.32,depth+1.66,border)
+  m.floor(0,schoolBasket.floor,0,width,depth,court)
   boundary(m,w,d,white)
   m.floor(0,.053,0,.066,depth,white,M.stripe)
   arc(m,0,0,2.52)
   for(const s of [-1,1]){
     m.at(pose(s*w,0,0,s===1?0:Math.PI),()=>{
-      m.floor(-2.885,.045,0,5.75,4.87,red)
+      m.floor(-2.885,.045,0,5.75,4.87,key)
       for(const j of [-1,1]){
         m.floor(-2.875,.054,2.43*j,5.75,.066,white,M.stripe)
         for(let i=0;i<=10;i++)m.box(0,i*.19+.14,j*1.5,.085,.19,.085,i%2?white:0xb72d2e,M.metal)

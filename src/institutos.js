@@ -1,6 +1,8 @@
-import { M } from './mesh.js'
+import { M, UP } from './mesh.js'
 import { azconaApproach } from './acceso-azcona.js'
-import { offset, pose, random, TAU } from './math.js'
+import { padreMendez } from './padre-mendez.js'
+import { colegioCiudad } from './colegio-ciudad.js'
+import { clamp, offset, pose, random, TAU } from './math.js'
 import { arcadeTop, masonry } from './architecture.js'
 import { bars, fence, precinct, sheet } from './precinct.js'
 import { letters } from './lettering.js'
@@ -116,13 +118,14 @@ function bahiaGate(site){
   })
 }
 
-export function yard(site,x,z,w,d,track=false,angle=0,id) {
-  const {block}=site
+export function yard(site,x,z,w,d,track=false,angle=0,id,paint) {
+  const {block}=site,rise=site.grade?.(z)??0
   if(!site.part(x,z,w+(track?d+11.2:3.98),d+(track?10.4:2.08),0,
-    m=>playground(m,w,d,track),angle))return false
+    m=>playground(m,w,d,track,paint),angle))return false
   const [u,v]=site.point(x,z)
   const court={id,kind:'school',x:u,z:v,yaw:angle+site.a,s:site.s,w:w/2,d:d/2,track,
-    y:site.y+schoolBasket.floor*site.s,rim:(w/2-schoolBasket.inset)*site.s,rimY:site.y+schoolBasket.y*site.s}
+    y:site.y+(rise+schoolBasket.floor)*site.s,rim:(w/2-schoolBasket.inset)*site.s,rimY:site.y+(rise+schoolBasket.y)*site.s}
+  if(site.grade)site.step(x,z,w+2.32,d+1.66,rise+schoolBasket.floor,angle)
   site.city.courts.push(court)
   for(const s of [-1,1]){
     for(const j of [-1,1])block(...offset([x,z],s*(w*.5+.48),j*1.5,angle),1.12,.135,2.2,angle)
@@ -193,10 +196,24 @@ function drawBahia(site){
   for(const u of [-33.41,-15.27,8.784,26.24])if(!survey || Math.abs(u)>18)tree(u,31.744,'lamp',6.194)
 }
 
-export function schools(world){
+export function* schools(world){
+  const {city}=world
   precinct(world,azcona,[71,90],[0,-34.8,61.1,14.61],/azcona/i,46,drawAzcona,{survey:[1381,-13.1,1,.0058],margin:6})
-  precinct(world,padremendez,[77,91],[-2,-34,61.6,15.77],/padre m.ndez/i,47,drawPadre,{survey:[991.75,-13.8,1,.0152],margin:7})
-  precinct(world,adela,[74,91],[2,-33,56.44,15.97],/adela d.az/i,null,drawAdela,{survey:[1081.21,-13.623,1,.0182],margin:5})
+  yield
+  if(city.nueva?.cooperative){
+    colegioCiudad(world,yard)
+    yield
+  }
+  if(city.survey || city.map.source==='local')padreMendez(world,yard)
+  else precinct(world,padremendez,[77,91],[-2,-34,61.6,15.77],/padre m.ndez/i,47,drawPadre,{margin:7})
+  yield
+  // El patio de Adela Díaz desciende hacia la avenida. La cancha se
+  // mantiene horizontal y los dos accesos se unen por el lado oeste.
+  const profile=city.survey?{survey:[1081.21,-13.623,1,.0182],dimensions:[69,88],shift:9.8,
+    level:city.land.base(1063,8),grade:adelaGrade}:{}
+  precinct(world,adela,[74,91],[2,-33,56.44,15.97],/adela d.az/i,null,drawAdela,
+    {margin:5,...profile})
+  yield
   precinct(world,bahia,[84,114],[-3.6,43.6,63.5,15.67],/bah.a de almer.a/i,42,drawBahia,{survey:[1717,-292.6,1,.0455]})
 }
 
@@ -279,16 +296,13 @@ function drawAzcona(site){
 
 function drawPadre(site){
   const {m,block,local,free,tree}=site
-  if(site.survey)padreGrounds(site)
-  else {
   if(local)m.floor(0,-.041,0,76,90,0xe6d6c6,M.tile,[0,0,24,29])
   classroomBlock(site,-2,-34,61.6,15.77,2,white,carmine,{main:true,brick:true})
   for(const s of [-1,1])classroomBlock(site,27.56*s,-3,42.15,13,2,white,carmine,{brick:true,angle:Math.PI*.5})
   yard(site,-3,-5,32,17,false,Math.PI/2)
-  }
   const v=44.6
   const line=[[-7.85,v],[-38,v],[-38,-44.5],[38,-44.5],[38,v],[7.85,v]]
-  if(!site.survey)for(let i=1;i<line.length;i++)fence(site,line[i-1],line[i],carmine,clay,true,1.04,2.573)
+  for(let i=1;i<line.length;i++)fence(site,line[i-1],line[i],carmine,clay,true,1.04,2.573)
   if(local || [-5.47,5.47].every(u=>free(u,v,4.76,.71)))m.at(pose(0,0,v,0),()=>{
     for(const s of [-1,1]){
       block(s*5.47,v,4.71,.38,2.89)
@@ -308,54 +322,107 @@ function drawPadre(site){
     }
     m.box(0,3.114,0,15.843,.231,1.378,0xb46047,M.plaster)
     m.box(0,3.618,.326,10.367,1.198,.248,white,M.plaster)
-    letters(m,'CEIP PADRE MÉNDEZ',[0,3.64,.473],[1,0],9.891,1.021,0x793533)
+    letters(m,'CEPR PADRE MÉNDEZ',[0,3.64,.473],[1,0],9.891,1.021,0x793533)
     gateWings(m,5.69,0xb82827,2.846)
   })
   for(const s of [-1,1])for(let i=0;i<4;i++){
-    if(site.survey)continue
     tree(s*(6.47+i*9.28),37.231-1.42*(i%2),i%3?'tree':'cypress',9.76+Math.sin(i+3)*1.23)
     tree(s*(5.72+i*8.373),23.731,i%2?'cypress':'tree',9.37+i*.87)
   }
-  if(!site.survey)for(const s of [-1,1])for(let i=0;i<3;i++)tree(s*16.638,-14+i*12,'bench',1.8,-Math.PI*.5*s)
+  for(const s of [-1,1])for(let i=0;i<3;i++)tree(s*16.638,-14+i*12,'bench',1.8,-Math.PI*.5*s)
 }
 
+const mainAdela={x:-5.538,z:-2.631,w:42.636,d:16.51,angle:1.4214}
+
 function drawAdela(site){
-  const {m,local,tree}=site
+  const {m,local,tree,block}=site
   if(site.survey)adelaGrounds(site)
   else {
-    if(local)m.floor(0,-.041,0,74,90,0xe9dfca,M.tile,[0,0,24,29])
+    if(local){
+      m.floor(0,-.041,0,74,90,0xe9dfca,M.tile,[0,0,24,29])
+      site.step(0,0,74,90,-.041)
+    }
     classroomBlock(site,2,-33,56.44,15.97,2,0xf2d6ae,blue,{main:true})
     classroomBlock(site,-8,18,49.12,14,2,0xe5bc9c,blue)
     classroomBlock(site,25,4,36.16,12,2,white,blue,{angle:Math.PI/2,brick:true})
     site.city.adela=yard(site,-8,-7,34,17)
   }
   const court=site.city.adela
-  if(court)site.city.addStep(court.x,court.z,2*court.w*court.s,2*court.d*court.s,court.yaw,court.y)
-  const v=44.3
+  if(court && !site.grade)site.city.addStep(court.x,court.z,2*court.w*court.s,2*court.d*court.s,court.yaw,court.y)
+  const v=site.survey?40.6:44.3
   const line=[[-3.14,v],[-36.5,v],[-36.5,-45],[36.5,-45],[36.5,v],[3.14,v]]
   if(!site.survey)for(let i=1;i<line.length;i++)fence(site,line[i-1],line[i],blue,0xa69b85,false,.924,2.4)
   if(local){
-    m.at(pose(0,0,v,0),()=>{
+    m.at(pose(0,site.grade?.(v)??0,v),()=>{
       gateWings(m,5.959,blue)
+      for(const s of [-1,1]){
+        block(s*2.92,v-1.42,.15,2.978,2.52)
+        const x=s*3.148
+        m.box(x,1.128,0,.342,3.319,.429,blue,M.metal)
+        m.box(x,.32,0,.437,1.36,.482,0xa69b85,M.plaster)
+        m.box(x,1.027,0,.472,.093,.535,white,M.marble)
+        block(x,v,.437,.482,2.784)
+      }
       m.box(0,3.22,0,9.127,.896,.493,white,M.plaster)
       letters(m,'CEIP ADELA DÍAZ',[0,3.253,.269],[1,0],8.87,.815,0x263e60)
     })
-    m.at(pose(site.survey?.65:0,0,site.survey?19.27:25.104,0),()=>{
-      m.box(0,1.604,.207,6.324,3.03,.451,ink,M.glass)
-      m.box(0,3.25,.913,8.52,.234,2.49,white,M.plaster)
-      m.box(0,3.584,1.861,7.67,1.141,.665,0x7d428c,M.plaster)
-      letters(m,'EDUCAMOS EN IGUALDAD',[0,3.619,2.221],[1,0],7.255,.638,white)
-      for(let i=0;i<4;i++){
-        m.box(0,.044+i*.087,1.954-i*.396,6.153,.103+i*.15,.442,carmine,M.plaster)
-        site.step(site.survey?.65:0,(site.survey?21.224:27.058)-i*.396,6.153,.442,.096+i*.162)
-      }
-      for(let s of [-1,1]){
-        m.tube([s*2.92,1.176,2.097],[s*2.92,1.681,.492],.051,.051,blue,M.metal,6)
-        for(let i=0;i<2;i++)m.post(s*2.92,.025,.663+i*1.324,1.592-i*.398,.052,blue,M.metal,6)
-      }
-    })
+    if(site.survey){
+      const top=site.grade(v)+.012,end=top-.169
+      m.quad([-3.14,end,v+2],[3.14,end,v+2],[3.14,top,v],[-3.14,top,v],0xe9ddd4,M.tile,[0,0,2.073,.667],UP)
+      for(const x of [-3.14,3.14])
+        m.quad([x,end-.34,v+2],[x,end-.34,v],[x,top,v],[x,end,v+2],grey,M.plaster)
+      site.city.addStep(...site.point(0,v+1),6.28,2,site.a,site.y+top,(_,z)=>-.169*(z+1)/2)
+    }
+    adelaDoor(site)
+    const p=site.point,access=p(0,48.2),carAccess=p(0,57.43)
+    site.city.nueva?.angles.push({key:'Adela',description:'CEIP Adela Díaz',access,carAccess,face:p(0,27),pitch:-.112})
+    // La calle de servicio más próxima a la cancha acaba tras la verja.
+    // La visita y el GPS del entrenamiento comparten la cancela abierta.
+    if(court){
+      court.carAccess=carAccess
+      court.approach=site.survey?[access,p(0,36.64),p(10,28),p(15.27,26)]:
+        [access,p(0,31.12),p(17.82,28),p(17.86,8.52),p(13.93,2.4)]
+    }
   }
   if(!site.survey)for(const s of [-1,1])for(let i=0;i<4;i++)tree(s*(8.479+i*7.29),34.22,'tree',7.29+i*.79)
+}
+
+// En el plano local la entrada da al lado largo. En el real ocupa el
+// testero sur del aulario. El mismo marco sostiene la escalera y su paso.
+function adelaDoor({m,survey,block,step,point,city,a,y}){
+  const b=mainAdela,angle=survey?b.angle-Math.PI/2:0
+  const origin=survey?offset([b.x,b.z],b.w/2,-3.04,b.angle):[0,25]
+  const at=(u,v)=>offset(origin,u,v,angle)
+  block(...at(0,.219),6.324,.494,3.145,angle)
+  city.addCeiling(...point(...at(0,1.066)),8.52,2.508,a+angle,y+3.038)
+  m.at(pose(origin[0],0,origin[1],angle),()=>{
+    m.box(0,1.47,.169,6.324,3.351,.565,ink,M.metal)
+    m.box(0,3.19,1.047,8.52,.234,2.49,white,M.plaster)
+    m.box(0,3.66,2.03,7.67,1.048,.665,0x7d428c,M.plaster)
+    letters(m,'EDUCAMOS EN IGUALDAD',[0,3.662,2.386],[1,0],7.255,.638,white)
+    for(let i=-2;i<=2;i++){
+      const u=i*1.195
+      m.box(u,1.852,.475,1.146,2.392,.057,blue,M.metal)
+      sheet(m,u,1.137,.511,1.024,1.399,glass,M.glass)
+      sheet(m,u,2.62,.511,1.024,.34,glass,M.glass)
+      if(Math.abs(i)<2){
+        m.box(u,1.564,.588,.829,.056,.061,grey,M.metal)
+        for(const s of [-1,1])m.box(u+s*.387,1.564,.547,.054,.062,.141,grey,M.metal)
+      }
+    }
+    for(let i=0;i<4;i++){
+      const z=2.046-i*.426,h=(i+1)*.153
+      m.box(0,h/2-.055,z,6.153,h+.11,.429,carmine,M.plaster)
+      m.box(0,h-.013,z+.205,6.166,.036,.044,0xf5c378,M.porcelain)
+      step(...at(0,z),6.153,.429,h,angle)
+    }
+    for(const s of [-1,1]){
+      const x=s*2.92
+      m.tube([x,1.176,2.151],[x,1.681,.546],.051,.051,blue,M.metal,6)
+      for(let i=0;i<2;i++)m.post(x,.025,.717+i*1.324,1.592-i*.398,.052,blue,M.metal,6)
+      block(...at(x,1.36),.105,1.648,1.71,angle)
+    }
+  })
 }
 
 // In the full map the frontage on Padre Méndez is interrupted by residential
@@ -394,43 +461,61 @@ function azconaGrounds(site){
   for(const v of [15.47,23.98,33.42])tree(-5.3,v,'tree',7.4)
 }
 
-function padreGrounds(site){
-  const {m,tree,city,point:p}=site
-  const visit=city.entrances.get(47)
-  Object.assign(visit,{p:p(11,51),access:p(0,52.44),face:p(0,35),pitch:-.079,
-    carAccess:p(-4.3,53.01),roadside:[...p(0,42.59),-.103]})
-  m.floor(12,-.07,0,102.2,88.82,0xdbceb9,M.tile,[0,0,33,26])
-  classroomBlock(site,31.82,22.64,51.358,24.97,3,white,carmine,{main:true,brick:true})
-  classroomBlock(site,-20.56,-15.381,19.65,25.106,2,white,carmine,{brick:true})
-  classroomBlock(site,-20.356,18.763,17.58,25.74,1,white,carmine,{brick:true})
-  yard(site,35.7,-25.09,34.87,18.115)
-  m.at(pose(32,0,35.01),()=>{
-    m.box(0,1.51,.182,9.98,3.254,.41,ink,M.glass)
-    for(let i=0;i<7;i++)m.box((i-3)*1.604,1.602,.43,.081,3.22,.094,carmine,M.metal)
-    m.box(0,3.32,1.063,12.22,.314,2.95,white,M.plaster)
-    sheet(m,0,3.612,2.554,8.31,.924,carmine)
-    letters(m,'PADRE MÉNDEZ',[0,4.09,2.569],[1,0],8.12,.829)
-  })
-  const edge=[[-7.88,44.6],[-37.78,44.6],[-37.78,-44.71],[62.47,-44.71],[62.47,44.6],[7.87,44.6]]
-  for(let i=1;i<edge.length;i++)fence(site,edge[i-1],edge[i],carmine,clay,true,1.04,2.573)
-  for(let i=0;i<11;i++){
-    const u=i*8.46-34
-    if(Math.abs(u)>8 && Math.abs(u-32)>5)tree(u,39.42,i%3?'tree':'cypress',8.822)
-    tree(u,-41.34,'tree',6.72+i%4)
-  }
-  for(let i=0;i<5;i++)tree(-6.219,26.72-11.71*i,i%2?'bench':'tree',i%2?1.8:8.83,-Math.PI/2)
-  for(const s of [-1,1])tree(5.11*s,34.31,'lamp',6.11)
+const rear=-30.69,ramp=-21.06
+function adelaGrade(z){
+  return 2.08*clamp((ramp-z)/(ramp-rear),0,1)-.802*clamp((z-28)/12,0,1)
 }
+
+// Entre las tapias quedan menos de tres metros. Prolongar el perfil
+// inferior bajo la otra tapia evita que el terreno corte de lado el paso.
+function partyWall({city,m,point,a,y,grade},other){
+  const u=-25.78,start=-43,end=40.6,mid=(start+end)/2
+  const [x,z]=point(u,0),[cx,cz]=other.p(0,0)
+  const [,v]=offset([0,0],x-cx,z-cz,-other.a)
+  const level=t=>Math.min(grade(t),other.y-y+other.grade(t+v))
+  const profile=t=>level(mid+t)
+  const center=point(u,mid)
+  city.land.platform(...center,3.19,(end-start)/2,a,2.72,y,profile)
+  city.addStep(...center,2.789,end-start,a,y,(_,t)=>profile(t))
+  const tile=(l,r,s,t,h,c)=>{
+    const p=(x,z)=>[u+x,level(z)+h,z]
+    m.quad(p(l,t),p(r,t),p(r,s),p(l,s),c,M.tile,[l/3,s/3,r/3,t/3],UP)
+  }
+  for(let s=start;s<end;s++){
+    const t=Math.min(s+1,end)
+    tile(-1.396,1.396,s,t,0,0xcfc1ab)
+    for(const x of [-.931,.931])tile(x-.049,x+.049,s,t,.008,0xa56146)
+  }
+  for(const z of [-35,-13,15,32]){
+    m.box(u,level(z),z,.198,.039,.398,ink,M.metal)
+    for(let i=-3;i<=3;i++)m.box(u,level(z)+.026,z+i*.051,.194,.019,.016,grey,M.metal)
+  }
+}
+
 function adelaGrounds(site){
-  const {m,tree}=site
-  m.floor(7.424,-.07,0,63.4,87,0xdec4aa,M.tile,[0,0,22,28])
-  classroomBlock(site,-5.538,-2.631,42.636,16.51,2,0xf2d6ae,blue,{main:true,angle:1.4214})
+  const {m,tree,point,grade,city,y,a}=site
+  const east=v=>38.4+.12*v
+  for(const [s,t] of [[-43,rear],[rear,ramp],[ramp,28],[28,40],[40,40.6]]){
+    const panel=(x1,x2,x3,color,rise)=>{
+      const p=(u,v)=>[u,grade(v)+rise,v]
+      m.quad(p(x1,t),p(x3,t),p(x2,s),p(x1,s),color,M.tile,[x1/3,s/3,x2/3,t/3])
+    }
+    panel(-24.47,east(s),east(t),0xdec4aa,0)
+    if(s>=ramp)panel(-3.1,3.1,3.1,0xe9ddd4,.012)
+  }
+  city.addStep(...point(9.5,-1.2),68,83.6,a,y,(x,z)=>x+9.5<=east(z-1.2)?grade(z-1.2):null)
+  const b=mainAdela
+  classroomBlock(site,b.x,b.z,b.w,b.d,2,0xf2d6ae,blue,{main:true,angle:b.angle})
   classroomBlock(site,8.437,-37.4,38.116,11.774,1,white,blue,{brick:true,angle:-.127})
   site.city.adela=yard(site,24.181,9.132,33.35,16.39,false,1.422)
-  const outline=[[-3.14,44.3],[-24.5,44.3],[-24.41,-43.1],[33.5,-47.509],[43.8,44.3],[3.14,44.3]]
+  const outline=[[-3.14,40.6],[-24.5,40.6],[-24.41,-43.1],[east(-43.1),-43.1],[east(40.6),40.6],[3.14,40.6]]
   for(let i=1;i<outline.length;i++)fence(site,outline[i-1],outline[i],blue,0xa69b85,false,.924,2.4)
+  if(city.nueva?.school)partyWall(site,city.nueva.school)
   for(let i=0;i<7;i++){
     const u=i*9.12-20.34
-    if(Math.abs(u)>4)tree(u,34.22,'tree',7.29+i*.79)
+    if(Math.abs(u)>4){
+      const o=tree(u,34.22,'tree',7.29+i*.79)
+      if(o)o.y=y+grade(34.22)
+    }
   }
 }

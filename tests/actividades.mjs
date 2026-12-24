@@ -3,7 +3,8 @@ import { activities,activityEntry,activityMarkers,activityMatches,atEntrance,beg
 import { accessWalk } from '../src/acceso-pie.js'
 import { bikeStations } from '../src/bicicleta.js'
 import { stopChoices } from '../src/choices.js'
-import { along,distance } from '../src/math.js'
+import { freeStep,parkingClear } from '../src/contactos.js'
+import { along,distance,offset } from '../src/math.js'
 import { markerAt } from '../src/map-places.js'
 import { restorable,snapshot } from '../src/partida.js'
 import { parkingPoints } from '../src/patinetes.js'
@@ -31,6 +32,7 @@ function active(sim,item){
   if(goal)return sim.route?.guidedWalk
   if(seat)return sim.walker.bench?.seat===seat
   if(p.scale)return sim.weighing
+  if(p.rayuela)return sim.rayuela
   if(p.skate)return sim.skate
   if(p.harbour)return sim.voyage
   if(p.course)return sim.agility
@@ -114,7 +116,7 @@ export function checkActivities(check,city,plan){
         const a=walk.points[i-1],b=walk.points[i],steps=Math.ceil(distance(a,b)/.1)
         for(let j=0;j<=steps;j++)assert.ok(!city.collision(...along(a,b,j/steps),.33),key)
       }
-      if(!(item.goal || item.seat || item.action || p.indoor || p.trial || p.scale || p.skate || p.harbour || p.course || key==='noria'))continue
+      if(!(item.goal || item.seat || item.action || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || key==='noria'))continue
       assert.ok(s.travel(...item.p,false),key)
       const parked=at(s.car)
       s.target(item)
@@ -152,6 +154,27 @@ export function checkActivities(check,city,plan){
       assert.ok(!s.bikePickup,place.street)
       s.interact()
       assert.ok(s.scooter && !s.bike,place.street)
+    }
+  })
+  check(title+'La bici y el patinete dejan libres la raya de salida y las casillas de la rayuela',()=>{
+    const s=new Simulation(city),board=city.nueva.rayuela
+    const rack=parkingPoints(city)[0]
+    for(const bike of [true,false]){
+      // Solo la cartografía incluida tiene patinetes de préstamo.
+      if(bike)assert.ok(beginActivity(s,activityEntry(s,'bici')))
+      else if(rack)assert.ok(s.visit(rack,false) && s.interact() && s.scooter)
+      const {access,face,yaw}=board
+      const [x,z]=offset(along(access,face,.5),-1.46,0,yaw)
+      // El centro queda al lado, pero una rueda pisa la pintura.
+      assert.ok(!parkingClear(s,{x,z,yaw:yaw+Math.PI/2},bike))
+      if(!bike && !rack)continue
+      s.placeWalker(...offset(access,bike?.903:.792,0,yaw),yaw)
+      assert.ok(s.interact() && !s.rider)
+      const parked=bike?s.parkedBike:s.parkedRide
+      assert.ok(parked && distance(at(parked),access)>1.4)
+      assert.ok(s.interact() && s.rayuela)
+      assert.ok(freeStep(s,...access))
+      assert.ok(s.interact() && !s.rayuela)
     }
   })
   check(plan+' · Al reabrir el juego se conservan el préstamo, la luz, la distancia y el plan del GPS',()=>{

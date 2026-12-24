@@ -42,6 +42,17 @@ test('El modo automático descansa por etapas y despierta al primer toque',()=>{
   assert.equal(pace.limit,60)
 })
 
+test('La rayuela mantiene el ritmo al apuntar y moverse, y descansa con la marca fija o entre saltos',()=>{
+  const sim={player:{speed:0},neighbours:{},rayuela:{phase:'aim'}}
+  assert.ok(inMotion(sim,{}))
+  sim.calm=true
+  assert.ok(!inMotion(sim,{}))
+  for(const phase of ['throw','hop','reach','ready','collect','finished']){
+    sim.rayuela.phase=phase
+    assert.equal(inMotion(sim,{}),['throw','hop','reach'].includes(phase),phase)
+  }
+})
+
 test('El viaje, un saludo y el movimiento de cámara mantienen la animación activa',()=>{
   const sim={player:{speed:0},neighbours:{}}
   assert.equal(inMotion(sim,{}),false)

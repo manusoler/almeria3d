@@ -16,7 +16,7 @@ import { juventudPlots } from './juventud-plan.js'
 import { goletaPlots } from './goleta-plan.js'
 import { molinosPlots, molinosLow } from './molinos-plan.js'
 import { regionesPlots, isRegiones } from './regiones-plan.js'
-import { nuevaGarden, nuevaPlan, nuevaPlots } from './nueva-plan.js'
+import { courtName, nuevaGarden, nuevaPlan, nuevaPlots, parishName } from './nueva-plan.js'
 import { eastPlots } from './east-plan.js'
 import { sportsPlots } from './sports-plan.js'
 import { isPaseo, paseoProps } from './paseo.js'
@@ -178,6 +178,7 @@ export class City {
     this.reserved=[]
     this.entrances=new Map()
     this.features=new Grid(56)
+    this.fixtures=new Grid(56)
     this.obstacles=new Grid(36)
     // Desde la primera caja de un articulado hay que ver hasta
     // el extremo del remolque, incluso al cruzar el borde de celda.
@@ -255,6 +256,11 @@ export class City {
       const b=original?.has(shape)?surveyedBuilding(shape):shape
       const box=bounds(b.points)
       if (box.x1-box.x0>480 || box.z1-box.z0>480) continue
+      // La planta baja y los volúmenes del tejado de Montserrat forman
+      // un solo templo hueco. Sus paredes se levantan en el mismo solar.
+      if(this.nueva?.parish && b.name===parishName && Math.hypot(box.cx-967.28,box.cz-79.33)<24)continue
+      if(this.nueva?.justice && b.name===courtName && Math.hypot(box.cx-919.82,box.cz+1.16)<24)continue
+      if(this.nueva?.cooperative && b.type==='school' && Math.hypot(box.cx-1097.49,box.cz-70.77)<.18)continue
       if(this.survey && (villaHomes(box.cx,box.cz) || generalifePlot(box.cx,box.cz) || academicPlot(box.cx,box.cz) || beachStructures(box.cx,box.cz) || hospitalPlot(box.cx,box.cz) || torreParcel(box.cx,box.cz)))continue
       if(this.survey && (len2(box.cx-3021.63,box.cz-1659.76)<3.64 || len2(box.cx-2383.385,box.cz+42.805)<2.31))continue
       if(special(box.cx,box.cz) || this.survey && (len2(box.cx-1485.7,box.cz+1562.87)<18 ||
@@ -430,6 +436,10 @@ export class City {
       if (r) for (let i=0;i<pts.length;i++) if (nearest(x,z,pts[i],pts[(i+1)%pts.length]).d<r) return b
     }
     return null
+  }
+  // Luminarias cuya carcasa ya está en la malla de un edificio.
+  fixture([x,z],y,power){
+    this.fixtures.insert([x,y,z,power],{x0:x,z0:z,x1:x,z1:z})
   }
   prop(type,x,z,yaw=0,radius=0,height=0,variant=0) {
     // Taxis queue at signed ranks or circulate in the traffic simulation.
@@ -644,12 +654,13 @@ export class City {
     if (!terrainOnly && this.objectAt(x,z,r)) return 'prop'
     return null
   }
-  safeSpawn(x,z,drive=true,preferred=null) {
+  safeSpawn(x,z,drive=true,preferred=null,fits=null) {
     const pos=this.net.spawn(x,z,drive,preferred)
     if (!pos) return null
     const free=(x,z,yaw)=>{
       if (this.collision(x,z,drive?.94:.36)) return false
-      return !drive || (!this.collision(...offset([x,z],0,1.45,yaw),.85) && !this.collision(...offset([x,z],0,-1.45,yaw),.85))
+      return !drive || (!this.collision(...offset([x,z],0,1.45,yaw),.85) &&
+        !this.collision(...offset([x,z],0,-1.45,yaw),.85) && (!fits || fits(x,z,yaw)))
     }
     if (free(pos.x,pos.z,pos.yaw)) return pos
     const edges=[...this.net.grid.near(x,z,120)].filter(e=>!drive || !e.road.foot)

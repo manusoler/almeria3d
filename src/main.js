@@ -24,7 +24,8 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { cleanRoute, courseKey, gameKey, gameKeyFor, skateKey, snapshot, restorable, syncBest, syncSkate } from './partida.js'
+import { cleanRoute, courseKey, gameKey, gameKeyFor, rayuelaKey, skateKey, snapshot, restorable, syncBest, syncRayuela, syncSkate } from './partida.js'
+import { startRayuela } from './rayuela.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { startSkate } from './monopatin.js'
@@ -47,7 +48,7 @@ const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.g
 // A link to a place or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
 const visiting=!!entry || ['plan','buscar','garaje','vuelo'].some(key=>options.has(key))
-let resumed=false,resumedAt=-1e9,savedGame=''
+let resumed='',resumedAt=-1e9,savedGame=''
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
 // The pause option overrides it once the player has chosen.
@@ -192,6 +193,7 @@ async function chooseCity(data) {
     sound.effect(name,value)
     input.rumble(name,value)
     if(name==='finishSkate')syncSkate(game)
+    if(name==='finishRayuela')syncRayuela(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
     if(name==='street')saveSetting(streetKey,[...game.visited])
     if(name==='tour'){
@@ -208,6 +210,7 @@ async function chooseCity(data) {
     }
   }})
   if(city.nueva?.rink)syncSkate(game)
+  if(city.nueva?.rayuela)syncRayuela(game)
   for(const course of city.courses||[])syncBest(game,course)
   game.parkTones=prefs.parkTones
   game.skipBudget=11
@@ -256,11 +259,12 @@ async function chooseCity(data) {
         saved.walker.onDeck=!!spot && spot.d<spot.width && !spot.outside
       }
       game.announce=()=>{}
-      game.resumeFrom(saved)
+      const relocated=game.resumeFrom(saved)
       if(saved.tour)game.startTour(saved.tour.id,saved.tour.index)
       game.announce=message=>hud.note(message)
       const {x,z}=saved.player
-      resumed=Math.hypot(game.player.x-x,game.player.z-z)<60
+      if(relocated)resumed='Partida recuperada · Coche en '+game.location.name
+      else if(Math.hypot(game.player.x-x,game.player.z-z)<60)resumed='Sigues donde lo dejaste · '+game.location.name
     }
   }
   await pause()
@@ -295,6 +299,7 @@ addEventListener('storage',e=>{
   if(!e.newValue)return
   const course=sim?.city.courses?.find(c=>e.key===courseKey(c.name))
   if(sim && e.key===skateKey)syncSkate(sim)
+  if(sim && e.key===rayuelaKey)syncRayuela(sim)
   if(course)syncBest(sim,course)
 })
 
@@ -473,6 +478,11 @@ function action(name,direct=false){
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
     case 'reset':
+      if(!panel && sim.rayuela){
+        startRayuela(sim,sim.rayuela.board)
+        hud.update(0,true)
+        break
+      }
       if(!panel && sim.skate){
         startSkate(sim,sim.skate.rink)
         hud.update(0,true)
@@ -518,13 +528,13 @@ function action(name,direct=false){
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
       if(name==='talk')sim.neighbours.greet(sim,true)
-      if(name==='horn' && !sim.weighing && !sim.voyage && !sim.skate){
+      if(name==='horn' && !sim.weighing && !sim.voyage && !sim.skate && !sim.rayuela){
         if(!sim.drive && !sim.rider && sim.neighbours.greet(sim,true))break
         if(sim.rider)sim.traffic?.riders.bell(sim.player,sim.car)
         if(sim.drive||sim.rider)sound.effect(sim.rider?'bell':'horn')
         else if(sim.switchLine()){changed=true;hud.update(0,true)}
       }
-      if(name==='lights' && !sim.voyage && !sim.skate){
+      if(name==='lights' && !sim.voyage && !sim.skate && !sim.rayuela){
         const vehicle=sim.rider||sim.car
         vehicle.lights=!vehicle.lights
         hud.note(sim.rider?((sim.bike?'Luz de la bici':'Luz del patinete')+(vehicle.lights?' encendida':' apagada')):(vehicle.lights?'Faros encendidos':'Faros apagados'))
@@ -888,7 +898,7 @@ function setupData(){
 }
 
 function draw(dt,budget,preview=null) {
-  const camera=preview||sim.viewpoint(dt,renderer.width/renderer.height)
+  const camera=preview||sim.viewpoint(dt,renderer.width/renderer.height,innerHeight)
   const items=world.visible(camera,budget)
   if(sim.drive && camera.inside && (dirty || Math.abs(dashboardTime-sim.time)>(Math.abs(sim.car.speed)>.05?.084:.5))){
     renderer.setNavigation(atlas.dashboard(sim))
@@ -1078,7 +1088,7 @@ async function start(){
   loading(81,entry?'Llegando a '+entry.name+'…':options.has('buscar')?'Localizando la dirección…':'Llegando a Carrefour…')
   await step()
   // Build the first blocks a few at a time so that the bar keeps moving.
-  const first=sim.viewpoint(.1,renderer.width/renderer.height)
+  const first=sim.viewpoint(.1,renderer.width/renderer.height,innerHeight)
   // The same 140 ms of construction as a single first frame would get.
   for(let spent=0;spent<112;spent+=28){
     world.visible(first,28)
@@ -1090,7 +1100,7 @@ async function start(){
   await step()
   byId('loading').hidden=true;busy=false
   requestAnimationFrame(frame)
-  if(resumed){resumedAt=performance.now();hud.note('Sigues donde lo dejaste · '+sim.location.name,3600)}
+  if(resumed){resumedAt=performance.now();hud.note(resumed,3600)}
   keepAwake()
   if(options.has('garaje')){
     show('garage')

@@ -23,7 +23,8 @@ export function availableBench(sim){
   for(const seat of sim.city.obstacles.cell(p.x,p.z)){
     const {x,z,y,yaw,exercise,cafe,bars}=seat
     const front=exercise||bars
-    if((seat.type!=='bench' && !seat.swingHeight && !front && !cafe) || !Number.isFinite(y) || seat.occupied && sim.traffic?.enabled)continue
+    if((seat.type!=='bench' && !seat.pew && !seat.swingHeight && !front && !cafe) ||
+       !Number.isFinite(y) || seat.occupied && sim.traffic?.enabled)continue
     const [u,v]=offset([0,0],p.x-x,p.z-z,-yaw)
     const d=Math.hypot(u,v)
     if(d>=best || Math.abs(p.y-y)>.282)continue

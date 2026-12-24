@@ -38,7 +38,7 @@ const alternative = {
   'Complejo Deportivo Rafael Florido':'pabellon municipal fronton andarax polideportivo supera',
   'Parque del Diezmo':'parque de carrefour fuente parque del generalife jardines',
   'IES Azcona':'instituto secundaria padre mendez',
-  'Avenida Padre Méndez':'calle padre mendez colegio ceip adela diaz',
+  'Avenida Padre Méndez':'calle padre mendez colegio cepr mar de alboran ceip adela diaz',
   'Real Conservatorio Profesional de Música':'julian arcas conservatorio musica danza sala de audiciones cuarteto cuerda batuta violin viola violonchelo dirigir',
   'Plaza de Nueva Andalucía':'parque de san isidro calle santiago centro vecinal el ocho skatepark monopatin patinar churros churreria quiosco kiosco luis marin fuente esfera homenaje madres vida',
   'Pista de atletismo del Anexo':'campo anexo de los juegos mediterraneos campo de entrenamiento pista anexa estadio de la ud almeria',

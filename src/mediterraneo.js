@@ -333,7 +333,9 @@ export function shoppingPark(world){
     shoppingGallery(site,porch)
     esplanade(site)
     const access=p(...porch(0,20.72))
-    city.entrances.set(23,{...places[23],p:face,access,face,pitch:-.177,carAccess:p(28.614,136.708),
-      roadside:[...face,-.119]})
+    // El vial del porche permite continuar hacia la avenida. La visita al
+    // aparcamiento empieza alineada con el carril azul de entrada al sótano.
+    city.entrances.set(23,{...places[23],p:face,access,face,pitch:-.177,
+      carAccess:p(...porch(0,30.61)),parkingEntry:p(28.614,136.708),roadside:[...face,-.119]})
   },192,946)
 }
