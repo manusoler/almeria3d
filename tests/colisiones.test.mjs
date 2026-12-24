@@ -341,6 +341,43 @@ test('El peatón rodea los paragolpes de cada modelo y reconoce cuándo queda li
   }
 })
 
+test('Al salir de una cola se sigue cediendo el paso al peatón que cruza',()=>{
+  for(const hz of [20,30,60])for(const type of ['turismo','bus']){
+    const {sim}=scene('coche'),c=sim.car,t=sim.traffic=new Traffic(sim.city)
+    c.x=18
+    const e={road:{width:4,lanes:1},a:[0,40],b:[0,-80],from:{},to:{},yaw:0,dx:0,dz:-1,len:120,crossings:[40]}
+    const a=add(sim,type,0,type==='bus'?7.86:4.19)
+    Object.assign(a,{dist:40-a.z,e,id:1,stuck:3,base:7,phase:0,age:10,gait:1,side:1})
+    const p={x:-3.6,z:0,vx:1.55,vz:0,yaw:Math.PI/2,speed:1.55}
+    for(let i=0;i<8*hz;i++){
+      assert.ok(t.updateAgent(a,1/hz,p,c,i/hz,false,null))
+      if(p.x<1)assert.equal(a.speed,0,type+' a '+hz+' fps')
+      assert.ok(!contact(vehicleParts(a)[0],person(p,.318)))
+      p.x+=p.vx/hz
+    }
+    assert.ok(a.z<0,type+' a '+hz+' fps')
+  }
+})
+
+test('Un vehículo ya sobre el paso puede avanzar sin arrimar el costado al peatón',()=>{
+  for(const hz of [20,30,60])for(const type of ['turismo','bus'])for(const side of [-1,1]){
+    const {sim}=scene('coche'),c=sim.car,t=sim.traffic=new Traffic(sim.city)
+    c.x=18
+    const e={road:{width:4,lanes:1},a:[0,40],b:[0,-80],from:{},to:{},yaw:0,dx:0,dz:-1,len:120,crossings:[40]}
+    const a=add(sim,type,side*.032,0),b=vehicleParts(a)[0]
+    Object.assign(a,{dist:40,e,id:1,stuck:0,base:7,phase:0,age:10,gait:1,side:1})
+    const p={x:a.x-side*(b.w+b.r+.319),z:-.51,yaw:side*Math.PI/2,speed:0}
+    for(let i=0;i<12*hz && a.z>=-8;i++){
+      const before={...a}
+      assert.ok(t.updateAgent(a,1/hz,p,c,i/hz,false,null))
+      assert.ok(!entersPlayer(t,before,a,'car',p,c))
+      assert.ok(!contact(vehicleParts(a)[0],person(p,.318)))
+      assert.ok(Math.hypot(a.x-before.x,a.z-before.z)<8/hz)
+    }
+    assert.ok(a.z< -8,type+' a '+hz+' fps')
+  }
+})
+
 test('Un coche aparcado no forma parte de la cola y se rebasa por el lado libre',()=>{
   for(const hz of [20,30,60])for(const side of [-1,1])for(const yaw of [0,.01357*side,-.11*side])for(const x of [.75,1.3,1.78]){
     const {sim}=scene('coche'),c=sim.car

@@ -25,8 +25,12 @@ const barPad={enter:'strike',jump:'enter',reset:'echo',service:'barLeft',assist:
 const batonKeys={Space:'beat',ArrowUp:'faster',KeyW:'faster',ArrowDown:'slower',KeyS:'slower',
   ArrowLeft:'prevPart',KeyA:'prevPart',ArrowRight:'nextPart',KeyD:'nextPart'}
 const batonPad={enter:'beat',jump:'enter',scooter:'faster',horn:'slower',service:'prevPart',assist:'nextPart'}
-const keysByMode={agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
+const scaleKeys={ArrowLeft:'fruitLeft',KeyA:'fruitLeft',ArrowRight:'fruitRight',KeyD:'fruitRight',
+  ArrowDown:'undoFruit',Backspace:'undoFruit',KeyR:'clearFruit',KeyG:'parkWalk',Space:'weigh'}
+for(let i=1;i<=3;i++)scaleKeys['Digit'+i]=scaleKeys['Numpad'+i]='fruit'+(i-1)
+const scalePad={enter:'weigh',jump:'enter',reset:'clearFruit',scooter:'parkWalk',service:'fruitLeft',assist:'fruitRight',horn:'undoFruit'}
+const keysByMode={balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
+const padByMode={balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],

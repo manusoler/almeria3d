@@ -101,6 +101,10 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | [![La protagonista desayuna en la terraza del quiosco Luis Marín](docs/capturas/galChurros.jpg)](https://almeria3d.es/?real&offline&plan=Churros) | [![Ensayo de cuerda desde una butaca de la sala de audiciones](docs/capturas/galEnsayo.jpg)](https://almeria3d.es/?real&offline&plan=Ensayo) |
 | **[Prueba el monopatín en El Ocho](https://almeria3d.es/?real&offline&plan=Monopatin)** | **[Sal en bici por Almería](https://almeria3d.es/?real&offline&plan=bici)** |
 | [![Un kickflip sobre las rampas del parque de San Isidro](docs/capturas/galMonopatin.jpg)](https://almeria3d.es/?real&offline&plan=Monopatin) | [![Una ciclista pedalea junto a la avenida Padre Méndez](docs/capturas/galCiclista.jpg)](https://almeria3d.es/?real&offline&plan=bici) |
+| **[Pesa la fruta en El Quemadero](https://almeria3d.es/?real&offline&plan=Balanza)** | **[Entra en la plaza por la Puerta de Sol](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros)** |
+| [![Balanza con mandarinas, peras y manzanas en el mercado](docs/capturas/galBalanza.jpg)](https://almeria3d.es/?real&offline&plan=Balanza) | [![Salida del túnel de la Puerta de Sol hacia la arena](docs/capturas/galPuertaSol.jpg)](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros) |
+
+En [El peso justo](GUIA.md#del-mercado-de-el-quemadero-al-ruedo), prepara tres pedidos con la balanza del mercado. Al terminar, pulsa **G** para seguir a pie el [paseo de la calle Restoy](https://almeria3d.es/?real&offline&plan=Restoy) hasta el ruedo.
 
 Acércate a un aparcabicis y pulsa **F** para [coger una bici](GUIA.md#en-bicicleta). Pedalea con **W**, esprinta con **Mayús** y pulsa **F** para bajarte. Puedes devolverla en cualquier aparcabicis.
 
@@ -205,6 +209,7 @@ Los lanzadores [Jugar.command](Jugar.command) para Linux y macOS y [Jugar.cmd](J
 | Generar `Almeria.html` | `npm run build` |
 | Preparar la web estática en `dist/` | `npm run web` |
 | Generar también la versión portátil y el ZIP | `npm run servidor` |
+| Publicar juntos el código de `master` y la compilación de `web` en Git | `npm run publicar` |
 | Incorporar el mapa y abrir el navegador | `npm run jugar` |
 | Actualizar la cartografía empaquetada | `npm run mapa` |
 | Comprobar el paso de los autobuses | `npm run conduccion` |

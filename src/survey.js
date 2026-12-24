@@ -234,6 +234,10 @@ export function surveyRoads(map){
   }
   const trackControls=new WeakSet()
   const roads=map.roads.map(road=>{
+    // El ancho genérico de la vía ocupa la acera de Restoy. Conservar
+    // ambos carriles de sentido único entre las fachadas y los pasos.
+    if(road.name==='Calle Restoy' && road.oneway && road.width===6.68)
+      return {...road,width:5.6,kerbs:[-1,-1]}
     // Los primeros metros de la subida a San Telmo quedan entre el pie
     // de los escalones y un nodo de la carretera. Completar solo a pie.
     if(road.hw==='steps' && road.points.length===27 && Math.hypot(road.points[0][0]+2579.05,road.points[0][1]-1220.6)<.04){

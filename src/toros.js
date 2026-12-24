@@ -7,6 +7,7 @@ import { letters } from './lettering.js'
 
 const ivory=0xefd6ad,stone=0xd4a875,stucco=0xffeed4,brick=0xb56743,wood=0x874936,iron=0x2d3536
 const half=TAU/40,R=44.75,delta=2*half,w=2*R*Math.tan(half)
+const sandRadius=24.34,sandLevel=.02,passage=1.91
 function windowArch(m,x,y,z,width,height,curve=0){
   const r=width*.5,mid=y+height-r
   m.box(x,y+(height-r)*.5,z,width,height-r,.093,0x26373e,M.glass)
@@ -104,6 +105,37 @@ function wall(m){
     for(let n=0;n<3;n++)m.box((i-2)*w*.2,10.936+n*.18,.567,.88-n*.206,.204,.691,ivory,M.plaster)
   }
 }
+// Las paredes se estrechan hacia la fachada en la plaza del mapa incluido.
+// Seguir el mismo perfil que las colisiones hasta el portón exterior.
+function tunnel(m,label,d){
+  const end=d(R),scale=end/R,start=d(26.34),roof=d(30.705)
+  const width=z=>passage*(1+(scale-1)*(z-24)/(end+3.11-24))+.05
+  for(const s of [-1,1]){
+    const p=(z,h,inset=0)=>[s*(width(z)-inset),h,z]
+    const strip=(lo,hi,c,mat,inset=0)=>{
+      m.quad(p(start,lo,inset),p(end,lo,inset),p(end,hi,inset),p(start,hi,inset),
+        c,mat,[0,0,(end-start)/3,(hi-lo)/2],[-s,0,0])
+    }
+    strip(-.5,4.14,stucco,M.ashlar)
+    strip(-.5,1.08,0x972d26,M.plaster,.012)
+    strip(1.08,1.16,stone,M.plaster,.025)
+    strip(1.16,1.29,wood,M.plaster,.022)
+    for(const z of [start,roof,end-.23]){
+      m.box(s*(width(z)+.097),1.81,z,.283,4.55,.29,brick,M.brick)
+      for(const h of [1.12,3.8])m.box(s*(width(z)+.091),h,z,.351,.173,.43,ivory,M.plaster)
+    }
+  }
+  m.box(0,4.18,(roof+end)/2,4.39,.24,end-roof+.06,0xdac6a0,M.plaster)
+  m.box(0,3.949,roof,4.23,.608,.32,wood,M.plaster)
+  letters(m,label,[0,3.94,roof-.18],[-1,0],3.47,.473,stucco)
+  letters(m,'RUEDO',[0,3.94,roof+.18],[1,0],2.42,.51,stucco)
+  for(const h of [3.696,4.195])m.box(0,h,roof,4.27,.039,.356,stone,M.plaster)
+  for(const t of [.22,.72]){
+    const z=roof+(end-roof)*t
+    m.box(0,4.021,z,.445,.11,1.48,iron,M.metal)
+    m.box(0,3.94,z,.326,.095,1.35,0xffe3ba,M.lamp)
+  }
+}
 function terrace(m,gap,d,index){
   const at=(d,h,s)=>[s*d*Math.tan(half),h,d]
   const segment=(a,y,b,h,c,mat=M.plaster)=>{
@@ -133,7 +165,8 @@ function terrace(m,gap,d,index){
     const u=(j+.5)*rw/3
     if(gap && Math.abs(u)<2.05)continue
     m.box(u,2.433,d(26.723),.039,1.134,.043,iron,M.metal)
-    for(const h of [2.67,2.979])m.box(u+.5*rw/3,h,d(26.723),rw/3,.022,.023,iron,M.metal)
+    const end=gap && u<0?Math.min(-1.98,u+rw/3):u+rw/3
+    for(const h of [2.67,2.979])m.box((u+end)/2,h,d(26.723),end-u,.022,.023,iron,M.metal)
   }
   // Pale stone terraces under two stacked galleries, with a red and
   // ochre barrier separating the sand from the perimeter passage.
@@ -166,15 +199,8 @@ function terrace(m,gap,d,index){
       for(const sign of [-1,1])m.tube([x+sign*.655,h-.121,d(36.936)],[x,h-.658,d(36.936)],.031,.055,ochre,M.metal,6)
     }
     m.tube([x,9.44,d(37.23)],[x,10.81,d(43.32)],.136,.136,iron,M.metal,6)
-    if(gap){
-      m.box(s*2.081,1.83,d(33.73),.19,4.36,d(41.12)-d(26.34),stucco,M.ashlar)
-      m.box(s*2.081,1.13,d(33.73),.24,.191,d(41.17)-d(26.29),wood,M.plaster)
-    }
   }
-  if(gap){
-    m.box(0,4.22,d(37.74),4.39,.24,d(44.775)-d(30.705),0xdac6a0,M.plaster)
-    m.box(0,4.041,d(37.89),.156,.102,d(42.575)-d(33.205),0xffe3ba,M.lamp)
-  }
+  if(gap)tunnel(m,gap,d)
 }
 export function bullring(world){
   const city=world.city,m=new LandmarkMesh(),inside=new LandmarkMesh(),y=city.land.arenaHeight
@@ -198,9 +224,9 @@ export function bullring(world){
     const p=(u,v)=>offset([cx,cz],u,v,yaw)
     const gate=openings.get(i)
     const shape=side=>{
-      const a=side?1.91*side:-23.92*Math.tan(half)
+      const a=side?passage*side:-23.92*Math.tan(half)
       return [p(a,24),p((side||1)*23.92*Math.tan(half),24),
-        p((side||1)*w*.5*sx,radius+(gate?3.11:.68)),p(side?1.91*sx*side:-w*.5*sx,radius+(gate?3.11:.68))]
+        p((side||1)*w*.5*sx,radius+(gate?3.11:.68)),p(side?passage*sx*side:-w*.5*sx,radius+(gate?3.11:.68))]
     }
     const parts=gate?[shape(-1),shape(1)]:[shape(0)]
     const blocked=!local && parts.some(poly=>!city.available(poly,bounds(poly)))
@@ -211,13 +237,27 @@ export function bullring(world){
       frame[0]*=sx;frame[2]*=sx
       m.at(frame,()=>gate?entrance(m,gate):wall(m))
       inside.at(pose(cx,y,cz,yaw),()=>terrace(inside,gate,radial,1+Math.floor(i/2)))
+      if(gate){
+        const roof=radial(30.705)
+        city.addCeiling(...p(0,(roof+radius)/2),4.4,radius-roof,yaw,y+3.64)
+        // Salvar el pequeño desnivel entre la arena y las baldosas.
+        const from=sandRadius-.06,to=radial(27.5),level=sandLevel+.006
+        const drop=y+level-city.land.height(...p(0,to))+.075
+        inside.at(pose(cx,y,cz,yaw),()=>{
+          inside.quad([-2,level,from],[-2,level-drop,to],[2,level-drop,to],[2,level,from],
+            ivory,M.tile,[0,0,2,2])
+        })
+        if(local)city.addStep(...p(0,(from+to)/2),4,to-from,yaw,y+level,(_,v)=>-drop*(.5+v/(to-from)))
+      }
     }
   }
   // Adjacent bays share an edge. Test every bay against the imported streets
   // before making the first bay solid.
   for(const poly of walls)city.solidShape(poly,11)
   // Twenty flat façades surround a circular sand ring of radius 24 m.
-  inside.post(cx,y-.161,cz,.181,24.34,0xe6bb78,M.sand,96)
+  inside.post(cx,y-.161,cz,.161+sandLevel,sandRadius,0xe6bb78,M.sand,96)
+  if(local)city.addStep(cx,cz,2*sandRadius,2*sandRadius,0,y+sandLevel,
+    (u,v)=>u*u+v*v<=sandRadius*sandRadius?0:null)
   for(const r of [17.36,20.72])for(let i=0;i<144;i++){
     const p=(j,u)=>[cx+Math.sin(j*TAU/144)*(r+u),y+.029,cz+Math.cos(j*TAU/144)*(r+u)]
     inside.quad(p(i,0),p(i,.085),p(i+1,.085),p(i+1,0),0xffecd4,M.stripe)

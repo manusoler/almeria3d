@@ -60,6 +60,25 @@ En el mapa incluido puedes probar estos recorridos desde la [galería de los bar
 - **Puerto de Almería.** Sube por la [escalera de la grúa amarilla](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Escalera), rodea la cabina de madera y prueba los [prismáticos de Ribera I](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Prismaticos). También puedes ir directamente a la [pasarela](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Mirador). En el muelle de Pechina sigue la [descarga del granelero](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Carga) o acércate a las [tolvas](https://almeria3d.es/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Tolva) y espera a que se abran las cucharas.
 - **Del puerto a la playa.** Observa los [pesqueros de Pescadería](https://almeria3d.es/?real&offline&barrio=Pescader%C3%ADa&vista=Flota) y los [ferris desde el Cable Inglés](https://almeria3d.es/?real&offline&lugar=33&vista=Bahia). En [San Miguel](https://almeria3d.es/?real&offline&barrio=San%20Miguel&vista=Terraza) baja desde la terraza al paseo. En el [Zapillo](https://almeria3d.es/?real&offline&lugar=4&vista=Carril), con el tráfico activado, verás pasar bicicletas y patinetes por el carril bici. En [Costacabana](https://almeria3d.es/?real&offline&barrio=Costacabana) las pasarelas de madera llegan hasta la arena.
 
+### Del mercado de El Quemadero al ruedo
+
+En la [plaza de Abastos](https://almeria3d.es/?real&offline&barrio=El%20Quemadero), busca el toldo rojo de **El peso justo**, a la derecha de Verduras. Acércate al mostrador y pulsa **F** o abre [la balanza](https://almeria3d.es/?real&offline&plan=Balanza) desde **M → Qué hacer → Juegos y deporte**.
+
+La pesa de la izquierda marca el pedido. Combina mandarinas de 80 g, peras de 130 g y manzanas de 200 g en el plato de la derecha. Caben seis piezas. Para el primer pedido de 210 g, prueba con una mandarina y una pera. Cuando la aguja quede en el centro, pulsa **Entregar**.
+
+| Acción | Teclado | Mando | Pantalla táctil |
+| --- | --- | --- | --- |
+| Añadir una pieza | **1**, **2** o **3** | **← →** y **A** | Toca la fruta |
+| Quitar la última | **↓** o **Retroceso** | **↓** | **Deshacer** |
+| Vaciar el plato | **R** | **X** | **Vaciar** |
+| Entregar el pedido | **Espacio** | **A** | **Entregar** |
+| Cambiar de vista | **V** | **Y** | Botón de cámara |
+| Dejar el puesto | **F** | **B** | **Volver** |
+
+Tras el tercer pedido verás cuántos ajustes has hecho. Elige **Otra tanda** para probar otros pesos o **Al ruedo** (**G** o **↑** en el mando) para salir con el GPS. Puedes dejar la balanza en cualquier momento. La partida guarda la posición a pie y los pedidos vuelven a empezar cuando regresas al puesto.
+
+También puedes iniciar [el paseo por Restoy](https://almeria3d.es/?real&offline&plan=Restoy) desde **Qué hacer → Paseos con GPS**. Sigue las flechas por las aceras y los pasos de peatones hasta la [Puerta de Sol](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros). Atraviesa el túnel y sal a la arena. Desde el [ruedo](https://almeria3d.es/?real&offline&barrio=Plaza%20de%20Toros&vista=Ruedo), pulsa **F**, **A** en el mando o el botón del GPS para regresar al mercado. El recorrido mide 598 m en el mapa incluido y 418 m en el plano aproximado.
+
 ### Nueva Andalucía y el parque de San Isidro
 
 Desde la [plaza de Nueva Andalucía](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa), junto al centro vecinal y «Vida», pulsa **F** para caminar hasta la fuente de la esfera. En **Qué hacer → Paseos con GPS** también puedes ir del estanque a Padre Méndez, de los juegos al Conservatorio o del quiosco Luis Marín a El Ocho. Para recorrer un paseo al revés, marca el otro extremo en el mapa.

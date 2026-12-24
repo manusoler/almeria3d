@@ -27,6 +27,7 @@ import { StreetGrades } from './grading.js'
 import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, offset, random, seedAt } from './math.js'
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
+import { marketWalkPlan } from './quemadero-plan.js'
 import { gardenPlot, vegaPlan } from './vega-plan.js'
 import { coastalGardens, shorePlan } from './litoral-plan.js'
 import { Terrain, SURFACE } from './terrain.js'
@@ -170,6 +171,7 @@ export class City {
     this.vega=vegaPlan(this)
     this.litoral=shorePlan(this)
     this.nueva=nuevaPlan(this)
+    this.quemadero=marketWalkPlan(this)
     yield
     this.blocks=new Grid(40)
     this.buildings=[]
@@ -456,7 +458,8 @@ export class City {
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
     const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) ||
-      this.litoral?.onCrossing?.(x,z) || this.nueva?.onCrossing?.(x,z)
+      this.litoral?.onCrossing?.(x,z) || this.nueva?.onCrossing?.(x,z) ||
+      this.quemadero?.onCrossing(x,z) || this.quemadero?.onPavement(x,z)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
       if(onCrossing(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z) || nuevaGarden(this.nueva,x,z))return

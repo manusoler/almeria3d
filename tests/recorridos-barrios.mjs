@@ -20,6 +20,7 @@ import { checkActivities } from './actividades.mjs'
 import { checkAthletes } from './paso-pista.mjs'
 import { checkNueva } from './nueva-andalucia.mjs'
 import { checkShore } from './litoral.mjs'
+import { checkRestoy } from './restoy.mjs'
 import { checkVega } from './vega.mjs'
 
 const tick=(sim,s,keys={},hz=30)=>{
@@ -34,6 +35,7 @@ export function checkDistricts(check,city,world,plan){
   checkBirds(check,city,plan)
   checkVega(check,city,plan)
   checkShore(check,city,world,plan)
+  checkRestoy(check,city,plan)
   check(plan+' · El filtro de barrios comparte llegadas, marcadores y GPS a pie y en coche',()=>{
     const sim=new Simulation(city)
     const list=orderedPlaces('districts',sim)

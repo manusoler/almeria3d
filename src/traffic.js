@@ -454,6 +454,7 @@ export class Traffic {
     const toJunction=e.len-a.dist
     const nx=Math.sin(a.yaw),nz=-Math.cos(a.yaw)
     let target=a.base
+    let walkingLimit=Infinity
     a.age+=dt
     if(!walk){
       if(!this.onboard && (player===car && !car.bus || scooter) && (a.given || near<7) &&
@@ -573,7 +574,11 @@ export class Traffic {
       }else following(car,6.32,2.24)
       if(player!==car && !this.onboard && !player.onDeck){
         following(player,4.24,1.52)
-        if(near<29)target=Math.min(target,crossingLimit(a,player,scooter))
+        if(near<29){
+          const limit=crossingLimit(a,player,scooter)
+          if(scooter)target=Math.min(target,limit)
+          else walkingLimit=limit
+        }
       }
       for(const other of this.cars) if(other!==a) {
         following(other,5.45,1.93)
@@ -602,7 +607,7 @@ export class Traffic {
       const inLine=a.bus && player===car && near<13 && heldUp(car) && Math.cos(a.yaw-car.yaw)>.5 &&
         ((a.x-car.x)*nx+(a.z-car.z)*nz<0 || !heldUp(car,7.4))
       if(a.cautious>time && !waitForTail && !inLine)target=Math.max(target,.943)
-      target=Math.min(target,crossing)
+      target=Math.min(target,crossing,walkingLimit)
       if (!e.road.major) target*=.7
       const light=(phase,ahead)=>{
         const state=signalColor(time,phase)
@@ -790,7 +795,13 @@ export class Traffic {
     const previous=a.yaw
     let yaw=turn(a.yaw,targetAngle,walk?7:7.8,dt),manoeuvre
     const leading=coach && a.bus && (a.x-car.x)*nx+(a.z-car.z)*nz>3.64
-    if(!walk && (a.pass || this.cabin && a!==this.cabin || leading) &&
+    // Alguien puede llegar al costado cuando el vehículo ya está sobre
+    // el paso. Al arrancar, no girar la zaga hacia el peatón. El avance
+    // recto sigue sujeto al barrido de ambas carrocerías y al tráfico.
+    const beside=!walk && player!==car && !scooter && !this.onboard && !player.onDeck &&
+      a.cautious>time && near<(a.bus?7:3) && a.speed>0 &&
+      Math.abs((player.x-a.x)*nz-(player.z-a.z)*nx)>(a.bus?design(a).width/2:trafficSpec(a).w)
+    if(!walk && (a.pass || this.cabin && a!==this.cabin || leading || beside) &&
       entersPlayer(this,a,{x,z,yaw},'car',player,car,scooter)){
       // Al adelantar, no recuperar la trayectoria si aún hay un
       // coche a la altura de la zaga. Continuar por la tangente.
@@ -808,7 +819,9 @@ export class Traffic {
           x=tx;z=tz;yaw=a.yaw;hit=null
         }
       }
-      if(hit){
+      // El avance lento para salir de una cola tampoco puede invadir
+      // las franjas mientras el peatón se acerca al carril.
+      if(hit && walkingLimit>=1){
         manoeuvre=passAside(this,a,hit,dt,player,car,scooter)
         if(manoeuvre){x=manoeuvre.x;z=manoeuvre.z;yaw=manoeuvre.yaw;hit=null}
       }else a.passing=false

@@ -72,6 +72,8 @@
     <symbol id="i-plans" viewBox="0 0 24 24"><path d="M12 22c3-3.1 8-8.3 8-13a8 8 0 0 0-16 0c0 4.7 5 9.9 8 13Z"/><path d="m12 4.2 1.4 3.1 3.3.4-2.5 2.4.7 3.4-2.9-1.6-2.9 1.6.7-3.4-2.5-2.4 3.3-.4Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-skate" viewBox="0 0 24 24"><path d="m2 9 2.3 2.5a3 3 0 0 0 2.1.9h11.2a3 3 0 0 0 2.1-.9L22 9"/><circle cx="7" cy="16.5" r="1.6"/><circle cx="17" cy="16.5" r="1.6"/></symbol>
     <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18m-5 0h10M3 7l18-2M5 7l-4 9a5 5 0 0 0 8 0L5 7M1 16h8M19 5l-4 9a5 5 0 0 0 8 0l-4-9m-4 9h8"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
     <symbol id="i-paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="6" rx="2.2" ry="3.3"/><ellipse cx="15" cy="6" rx="2.2" ry="3.3"/><ellipse cx="20" cy="10" rx="2.1" ry="3"/><path d="M12 11c-2 0-3.1 1-4.9 3.2C2 20.5 6 22.3 9.2 21c2-.8 3.6-.8 5.6 0C18 22.3 22 20.5 16.9 14.2 15.1 12 14 11 12 11"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 6M4 4v6h6"/></symbol>
@@ -88,6 +90,26 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="balanza" role="group" aria-label="El peso justo · Frutería de El Quemadero" hidden>
+        <div class="scaleTools">
+          <button data-action="enter" class="glass" aria-label="Dejar la balanza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+        </div>
+        <div class="orderTicket glass" role="status" aria-atomic="true">
+          <div><small id="orderNumber"></small><strong id="orderGrams"></strong></div>
+          <div><small>En el plato</small><strong id="fruitGrams"></strong></div>
+          <div><small id="pieceCount"></small><strong id="difference"></strong></div>
+        </div>
+        <div class="scaleTray glass">
+          <div id="produce"></div>
+          <div class="scaleEdits">
+            <button data-action="undoFruit" title="Quitar la última pieza (↓)" aria-label="Quitar la última pieza"><span data-icon="undo"></span><span>Deshacer</span><span class="keyCap">↓</span><span class="padCap">↓</span></button>
+            <button data-action="clearFruit" title="Vaciar el plato (R)" aria-label="Vaciar el plato"><span data-icon="restart"></span><span>Vaciar</span><span class="keyCap">R</span><span class="padCap">X</span></button>
+          </div>
+          <button data-action="parkWalk" hidden><span data-icon="nav"></span>Al ruedo<span class="keyCap">G</span><span class="padCap">↑</span></button>
+          <button data-action="weigh"><span id="orderAction"></span><span class="keyCap">Espacio</span><span class="padCap">A</span></button>
+        </div>
+      </div>
       <div id="instrument" role="group" aria-label="Guitarra española" hidden>
         <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
         <div class="glass chordSelect">

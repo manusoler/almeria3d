@@ -1,5 +1,6 @@
 import { juventudPlaces, ciudadJardin, zapillo } from './juventud-plan.js'
 import { localCoast } from './litoral-plan.js'
+import { localMarket } from './quemadero-plan.js'
 import { goletaPlaces } from './goleta-plan.js'
 import { molinosPlaces, losMolinos } from './molinos-plan.js'
 import { regionesPlaces, regiones, sanLuis } from './regiones-plan.js'
@@ -158,7 +159,7 @@ export function fallbackMap() {
     return sides
   }
   // Each quarter has its own orientation. Only the main axes and selected streets are labelled.
-  function quarter(a,b,c,d,cols,rows,drift=0,style=0,adjust) {
+  function quarter(a,b,c,d,cols,rows,drift=0,style=0,adjust,names={}) {
     const pts=Array.from({length:rows+1},(_,j)=>{
       const f=j/rows, u=along(a,d,f),v=along(b,c,f)
       return Array.from({length:cols+1},(_,i)=>{
@@ -171,7 +172,7 @@ export function fallbackMap() {
       })
     })
     adjust?.(pts)
-    for (let j=0; j<=rows; j++) way('',pts[j],style===1?4.1:style===2?7.2:5.8)
+    for (let j=0; j<=rows; j++) way(names[j]||'',pts[j],style===1?4.1:style===2?7.2:5.8)
     for (let i=0; i<=cols; i++) {
       const row=pts.map(r=>r[i])
       if (style===1 && i%4===2) walk('',row,3.8)
@@ -331,7 +332,8 @@ export function fallbackMap() {
   way('Avenida del Médico Francisco Pérez Company',[[1253,-2718],[1540,-2634],[1746,-2567],[1799,-2443],[1926,-2241],[2110,-1908],[2542,-1303]],11)
   way('Ronda Este',[[1635,-3017],[2385,-2614],[2875,-2088],[3201,-1711],[3331,-921],[3325,21],[3407,791],[3340,1587],[3205,2020]],14,{lanes:4})
   way('Autovía del Mediterráneo',[[-3314,-1945],[-2265,-2170],[-981,-2965],[49,-3431],[1413,-3735],[3090,-3626],[4290,-3154],[5597,-2864],[7560,-2921]],17,{highway:'motorway',lanes:4,oneway:'no'})
-  quarter([-303,-595],[25,-602],[35,-1169],[-386,-1050],5,6,22)
+  quarter([-303,-595],[25,-602],[35,-1169],[-386,-1050],5,6,22,0,null,{1:'Calle Restoy'})
+  localMarket(data,polygon)
   quarter([209,-473],[534,-429],[568,-1168],[254,-1088],4,7,18)
   quarter([-344,-1186],[550,-1240],[554,-2041],[-213,-1884],10,10,25)
   quarter([296,-2055],[749,-2076],[745,-2810],[327,-2613],5,6,14)

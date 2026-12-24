@@ -136,9 +136,9 @@ function neighbourhoods(city,add){
     const where=a.name===b.name?a.name:a.name+' · '+b.name
     // Se empieza de pie aunque el recorrido enlace dos instrumentos.
     const start={...a,district:false,seat:null,course:null,harbour:null,skate:null}
-    add('paseo-'+a.name+'-'+(a.corner||'inicio'),'walk',title,where,'nav',
+    add(walk.activity||'paseo-'+a.name+'-'+(a.corner||'inicio'),'walk',title,where,'nav',
       'Sigue a pie el GPS durante '+Math.round(length).toLocaleString('es-ES')+' m hasta '+b.description+'.',start,
-      {goal:b,aliases:'ruta paseo sendero '+a.description+' '+b.description})
+      {goal:b,aliases:'ruta paseo sendero '+a.description+' '+b.description+' '+(walk.aliases||'')})
   }
   for(const [name] of city.restStops||[])add('banco-'+name,'cafe','Descansar en un banco',name,'bench',
     'Siéntate un rato y gira la cámara para ver el barrio.',districtEntry(name,'Banco'))

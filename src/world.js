@@ -7,6 +7,7 @@ import { lookout } from './san-telmo.js'
 import { ascent } from './subida.js'
 import { meson } from './meson.js'
 import { fishMarket, quemadero } from './puestos.js'
+import { drawScale } from './fruteria.js'
 import { observatory } from './sismologica.js'
 import { santaIsabel } from './santa-isabel.js'
 import { molino } from './molino.js'
@@ -17,6 +18,7 @@ import { greekPark } from './la-loma.js'
 import { parkTrails } from './andarax-sur.js'
 import { connectVega } from './paseo-vega.js'
 import { connectParks } from './paseo-pajaros.js'
+import { connectRestoy } from './paseo-restoy.js'
 import { walkingSigns } from './senales-paseos.js'
 import { dogPark } from './pista-canina.js'
 import { bizet } from './bizet.js'
@@ -106,8 +108,12 @@ export class World {
       yield
       guitarMuseum(this)
       yield
+    }
+    if(city.quemadero){
       quemadero(this)
       yield
+    }
+    if(city.survey){
       fishMarket(this)
       yield
       yield* observatory(this)
@@ -146,6 +152,7 @@ export class World {
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
+    connectRestoy(city)
     yield
     yield* addBays(city)
     yield
@@ -293,6 +300,7 @@ export class World {
     if(this.bikeMeshes)for(const mesh of this.bikeMeshes.values())this.renderer.free(mesh)
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
     if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
+    if(this.scaleMeshes)for(const mesh of this.scaleMeshes)this.renderer.free(mesh)
     if(this.boom)this.renderer.free(this.boom)
     if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
     if(this.bay)for(const mesh of this.bay.models.values())this.renderer.free(mesh)
@@ -441,6 +449,7 @@ export class World {
     this.fair.draw(list,camera,dx/d,dz/d,cutoff)
     parkedRides(this,list,camera)
     if(this.washer)drawWasher(this,list,camera)
+    if(this.city.quemadero?.scale)drawScale(this,list,camera)
     if(this.boom)drawGates(this,list,camera)
     if(this.ducks)drawDucks(this.ducks,list,camera)
     if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)

@@ -6,6 +6,7 @@ import { districtEntry } from './rincones.js'
 import { playPiano, silencePiano } from './teclado.js'
 import { conduct } from './batuta.js'
 import { playGuitar } from './cuerdas.js'
+import { weigh } from './balanza.js'
 import { playBars } from './eco.js'
 import { walkAshore } from './paseo-litoral.js'
 import { followPark } from './paseo-vega.js'
@@ -93,7 +94,7 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && (sim?.agility?'agility':sim?.music?'bars':
+  playing:()=>!panel && (sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
@@ -441,8 +442,8 @@ function offerChoices(keep,direct=false){
 function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
-  if(!panel && (conduct(sim,name)||playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
-  if(!panel && (name==='scooter' && walkAshore(sim) || sim.agility && name==='parkWalk' && followPark(sim))){
+  if(!panel && (weigh(sim.weighing,name)||conduct(sim,name)||playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
+  if(!panel && (name==='scooter' && walkAshore(sim) || (sim.agility || sim.weighing) && name==='parkWalk' && followPark(sim))){
     changed=true
     hud.update(0,true)
     return
@@ -517,7 +518,7 @@ function action(name,direct=false){
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
       if(name==='talk')sim.neighbours.greet(sim,true)
-      if(name==='horn' && !sim.voyage && !sim.skate){
+      if(name==='horn' && !sim.weighing && !sim.voyage && !sim.skate){
         if(!sim.drive && !sim.rider && sim.neighbours.greet(sim,true))break
         if(sim.rider)sim.traffic?.riders.bell(sim.player,sim.car)
         if(sim.drive||sim.rider)sound.effect(sim.rider?'bell':'horn')

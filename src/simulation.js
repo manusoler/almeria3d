@@ -1,3 +1,4 @@
+import { scaleView, startWeighing, weighStep } from './balanza.js'
 import { landBoat, nearbyHarbour, sailLook, sailStep, sailView, setSail, toggleHelm } from './travesia.js'
 import { nuevaLocation } from './nueva-plan.js'
 import { accessWalk } from './acceso-pie.js'
@@ -159,7 +160,7 @@ export class Simulation {
     this.drive=true
     this.time=0
     this.flights=new Map()
-    this.skate=this.agility=this.voyage=null
+    this.skate=this.agility=this.weighing=this.voyage=null
     this.bests={}
     this.hour=17.16
     this.cycle=false
@@ -191,7 +192,7 @@ export class Simulation {
   get player(){return this.drive?this.car:this.walker}
   get toCar(){return len2(this.car.x-this.walker.x,this.car.z-this.walker.z)}
   get boarding(){
-    if(this.walker.bench || this.skate || this.agility || this.voyage)return null
+    if(this.walker.bench || this.skate || this.agility || this.weighing || this.voyage)return null
     // Two bays share a pavement with a bus stop. Honour the destination
     // selected on the map until the player steps away from that stand.
     if(this.dockTarget!=null && this.nearbyRide?.dock===this.dockTarget)return null
@@ -223,6 +224,10 @@ export class Simulation {
   get nearbyHarbour(){return nearbyHarbour(this)}
   get nearbyRink(){return nearbyRink(this)}
   get nearbyCourse(){return nearbyCourse(this)}
+  get nearbyScale(){
+    const scale=this.city.quemadero?.scale
+    if(scale && canApproach(this) && distance(at(this.walker),scale.access)<1.65)return scale
+  }
   get nearbyWalk(){return nearbyWalk(this)}
   // Mantener la acción elegida al terminar el GPS. Una misma puerta
   // permite, por ejemplo, escuchar el ensayo o dirigir el cuarteto.
@@ -233,7 +238,7 @@ export class Simulation {
     if(goal || start.trial || start.indoor && this.doorway?.id===start.roomId ||
        seat && this.nearbyBench?.seat===seat || action==='bike' && this.bikePickup ||
        action==='scooter' && this.nearbyRide || action==='scope' && this.nearbyScope ||
-       start.skate && this.nearbyRink || start.course && this.nearbyCourse ||
+       start.scale && this.nearbyScale || start.skate && this.nearbyRink || start.course && this.nearbyCourse ||
        start.harbour && this.nearbyHarbour || start.variant==='Cabina' && this.canRide)return plan
   }
   startPlanHere(plan){
@@ -246,6 +251,7 @@ export class Simulation {
     if(action==='bike')return takeBike(this)
     if(action==='scooter')return this.toggleScooter()
     if(action==='scope')return observe(this,this.nearbyScope)
+    if(start.scale)return startWeighing(this)
     if(start.skate)return startSkate(this,this.nearbyRink)
     if(start.course)return startCourse(this,this.nearbyCourse)
     if(start.harbour)return setSail(this,this.nearbyHarbour,start.sailCamera)
@@ -472,7 +478,7 @@ export class Simulation {
     }
     leaveTrack(this)
     this.neighbours.reset()
-    this.skate=this.agility=this.voyage=null
+    this.skate=this.agility=this.weighing=this.voyage=null
     this.walker.bench=null
     if(this.car.work?.rank)this.car.work.rank.departed=false
     this.car.work=this.transfer=null
@@ -577,6 +583,7 @@ export class Simulation {
       this.camera.offset=-Math.sign(side)*smooth(.49,.95,Math.abs(side))*1.46
     }
     this.target(null)
+    if(!drive && place.scale)startWeighing(this)
     if(!drive && place.skate)startSkate(this,place.skate)
     if(!drive && place.course && this.nearbyCourse===place.course)startCourse(this,place.course)
     if(!drive && place.harbour)setSail(this,place.harbour,place.sailCamera)
@@ -656,7 +663,7 @@ export class Simulation {
     this.impact=0
   }
   returnToCar(){
-    this.skate=this.agility=this.voyage=null
+    this.skate=this.agility=this.weighing=this.voyage=null
     leaveTrack(this)
     this.walker.bench=null
     releaseSeat(this)
@@ -671,7 +678,7 @@ export class Simulation {
   }
   recover() {
     leaveSkate(this)
-    this.agility=this.voyage=null
+    this.agility=this.weighing=this.voyage=null
     putAway(this)
     this.walker.bench=null
     leaveTrack(this)
@@ -741,7 +748,7 @@ export class Simulation {
   toggleScooter(){
     if(this.bike)return stopBike(this)
     if(this.skate)return skateJump(this.skate,true)
-    if(this.agility || this.voyage)return false
+    if(this.agility || this.weighing || this.voyage)return false
     putAway(this)
     leaveTrack(this)
     if(this.passenger)return false
@@ -765,6 +772,7 @@ export class Simulation {
   }
   get onCycleTrack(){return !!this.rider && (!!this.rider.lane || !!trackNear(this))}
   switchAssist(){
+    if(this.weighing)return false
     if(this.skate)return skateAssist(this.skate)
     if(this.voyage)return toggleHelm(this.voyage)
     if(this.agility)return signalDog(this.agility,'right')
@@ -778,7 +786,7 @@ export class Simulation {
     return this.rider?cycleAssist(this):busAssist(this)
   }
   serviceAction(){
-    if(this.skate || this.voyage)return
+    if(this.skate || this.weighing || this.voyage)return
     if(this.agility)return signalDog(this.agility,'left')
     if(!this.drive){
       const offer=this.boarding
@@ -792,6 +800,11 @@ export class Simulation {
   interact(){
     const plan=this.nearbyPlan
     if(plan)return this.startPlanHere(plan)
+    if(this.weighing){
+      this.weighing=null
+      return true
+    }
+    if(this.nearbyScale)return startWeighing(this)
     if(this.skate)return leaveSkate(this)
     if(this.voyage)return landBoat(this)
     const harbour=this.nearbyHarbour
@@ -887,7 +900,7 @@ export class Simulation {
     if(this.skate)return skateJump(this.skate)
     if(this.voyage)return
     if(this.agility)return signalDog(this.agility,'jump')
-    if(this.roomState?.playing || this.music)return
+    if(this.weighing || this.roomState?.playing || this.music)return
     if(putAway(this))return true
     if(this.walker.bench)return rise(this.walker)
     if(this.ride||this.passenger||this.rider)return
@@ -897,7 +910,7 @@ export class Simulation {
   look(dx,dy){
     if(this.skate)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
-    if(this.roomState?.playing || this.music || this.agility)return
+    if(this.weighing || this.roomState?.playing || this.music || this.agility)return
     if(this.camera.scope)return aim(this,dx,dy)
     if(this.neighbours.contact && (Math.abs(dx)+Math.abs(dy))>.001)this.neighbours.override=true
     this.camera.framed=null
@@ -906,6 +919,10 @@ export class Simulation {
     this.camera.manual=2.3
   }
   changeCamera(){
+    if(this.weighing){
+      this.weighing.side=!this.weighing.side
+      return
+    }
     if(this.voyage){
       const t=this.voyage
       t.camera=(t.camera+1)%4
@@ -949,7 +966,7 @@ export class Simulation {
     const tour=tours[id]
     if(!tour || !Number.isInteger(index) || index<0 || index>=tour.ids.length)return false
     leaveSkate(this)
-    this.agility=this.voyage=null
+    this.agility=this.weighing=this.voyage=null
     this.tour={id,index}
     const stops=stopsFor(this.tour,this)
     this.goal=stops[index]
@@ -974,7 +991,7 @@ export class Simulation {
     this.lastMetres=false
     if(place){
       leaveSkate(this)
-      this.agility=this.voyage=null
+      this.agility=this.weighing=this.voyage=null
     }
     if(this.training && place)leaveTrack(this)
     this.tour=null
@@ -1211,8 +1228,10 @@ export class Simulation {
       return
     }
     const steps=Math.max(1,Math.ceil(dt*120)), tick=dt/steps
-    if(this.skate || this.agility || this.voyage){
-      if(this.skate)skateStep(this,dt,input)
+    if(this.skate || this.agility || this.weighing || this.voyage){
+      if(this.weighing){
+        for(let i=0;i<steps;i++)weighStep(this.weighing,tick,this.calm)
+      }else if(this.skate)skateStep(this,dt,input)
       else{
         const step=this.voyage?sailStep:courseStep
         for(let i=0;i<steps;i++)step(this,tick,input)
@@ -1279,6 +1298,7 @@ export class Simulation {
   currentView(dt,aspect) {
     if(this.skate)return skateView(this,aspect)
     if(this.voyage)return sailView(this,aspect)
+    if(this.weighing)return scaleView(this.city.quemadero.scale,this.weighing,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)
     if(this.music)return musicView(this.walker.bench.seat,this.music.close,this.hour,aspect)

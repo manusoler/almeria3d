@@ -3,6 +3,8 @@ import { M, tint } from './mesh.js'
 import { pose } from './math.js'
 import { panel } from './viviendas.js'
 import { letters } from './lettering.js'
+import { marketName, marketPlot } from './quemadero-plan.js'
+import { fruitStall } from './fruteria.js'
 
 const cream=0xfff6df,wood=0xb18150,pine=0x284f41,iron=0x3a4141,blue=0x205369
 
@@ -30,7 +32,9 @@ function produce(m,x,c){
 
 // Los toldos vuelan sobre la acera, los mostradores solo ocupan tramos
 // libres de la plaza. Cada barraca apoya a la altura de su propio umbral.
-function counter({city,m,point,level,yaw,base},x,w,index,title,paint,row,plaza){
+function counter(site,x,w,index,plaza,[title,paint,goods,build]){
+  const {city,m,point,level,yaw,base}=site
+  const row=plaza||index%3?goods:-1
   const y=level(x,.48),dry=row===-1
   const left=level(x-w*.5),right=level(x+w*.5)
   const depth=plaza?1.713:.896
@@ -66,6 +70,7 @@ function counter({city,m,point,level,yaw,base},x,w,index,title,paint,row,plaza){
     }
     m.box(x,over+.014,.466,width*.75,.06,.122,0xffedc4,M.lamp)
   }
+  if(build)return build(site,x)
   if(!plaza || dry || Math.abs(left-right)>.702 || city.net.surface(...point(x,.641),.89))return
   const mid=x+(index%2?.448:-.448)
   if(city.objectAt(...point(mid,.514),1.6))return
@@ -87,8 +92,11 @@ const stands=[
   ['FRUTAS',0x773b5d,2],['ENCURTIDOS',0x337044,-1],['PESCADOS',0x286687,1],
   ['VERDURAS',0x385c41,2],['ULTRAMARINOS',0x9b4835,-1],['LA VEGA',0x98812c,2],['ACEITUNAS',0x3e5946,2]
 ]
+const scales=['EL PESO JUSTO',0x973728,2,fruitStall]
 export function quemadero(world){
-  const ok=mappedBlock(world,-287.09,-676.43,'Plaza de Abastos del Quemadero',
+  const local=world.city.map.source==='local'
+  const [x,z]=local?marketPlot:[-287.09,-676.43]
+  const ok=mappedBlock(world,x,z,marketName,
     {height:6.227,color:0xffe6bc,roof:0xce8965},site=>{
     const {w,m,yaw,height,level}=site
     m.box(0,height-.079,.078,w+.181,.236,.297,cream,M.plaster)
@@ -104,8 +112,8 @@ export function quemadero(world){
     const span=w/stands.length
     for(let i=0;i<stands.length;i++){
       const x=(i-3)*span
-      const [title,c,row]=stands[plaza?i:6-i]
-      counter(site,x,span,i,title,c,plaza||i%3?row:-1,plaza)
+      const stand=plaza && i===4?scales:stands[plaza?i:stands.length-1-i]
+      counter(site,x,span,i,plaza,stand)
       const y=level(x)-.378
       m.box(x-span*.5,(height+y)/2,.006,.15,height-y,.2,cream,M.plaster)
     }
@@ -120,7 +128,15 @@ export function quemadero(world){
     m.box(0,height+.574,.227,18.888,.127,.533,pine,M.metal)
     letters(m,'MERCADO DEL QUEMADERO',[0,height-.082,.399],[1,0],17.832,1.213,pine)
   })
-  if(ok)districtView(world.city,'El Quemadero','Plaza de Abastos',[-269.23,-676.92],[-280.4,-675.65],-.173)
+  if(!ok)return
+  const {city}=world,{scale}=city.quemadero
+  const angles=scale?[{key:'Balanza',description:'El peso justo',access:scale.access,face:scale.face,scale,
+    activityInfo:{group:'games',title:'Pesar fruta en la balanza',icon:'scale',venue:'Mercado de El Quemadero',
+      hint:'Combina mandarinas, peras y manzanas hasta dar con el peso exacto de tres pedidos.',
+      aliases:'El peso justo frutería plaza de abastos'}}]:[]
+  districtView(city,'El Quemadero','Plaza de Abastos',
+    city.quemadero.access,local?[-287.8,-704.2]:[-280.4,-675.65],-.173,
+    {aliases:'mercado puestos calle Restoy',angles})
 }
 
 function loadingBay({city,m,w,level,point,base,yaw},harbour){

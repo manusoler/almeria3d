@@ -3,7 +3,7 @@
 // short list instead of asking the player to remember a key for each.
 const metres=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
 export function stopChoices(sim){
-  if(sim.nearbyPlan)return []
+  if(sim.nearbyPlan || sim.weighing || sim.nearbyScale)return []
   const bike=sim.bikePickup
   if(bike){
     if(sim.bikeTarget!=null)return []

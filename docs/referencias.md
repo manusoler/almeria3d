@@ -185,6 +185,8 @@ Las siguientes fichas de Mapcarta permiten contrastar las ubicaciones. Los marca
 
 La orientación de las tres portadas se obtuvo del contorno del recinto en OpenStreetMap y se contrastó con la ortofoto del PNOA. Se conservaron los 48 m de diámetro del coso. La [imagen de los corrales y los tendidos](https://www.diariodealmeria.es/almeria/manana-corrales-Plaza-Toros-Almeria_0_1712230114.amp.html) y las [fotografías del interior de la plaza](https://entradastorosalmeria.com/en/almeria-bullring/) orientaron el color de la barrera, los medallones, las gradas y los dos niveles de galerías. El detalle de la herrería y la numeración son aproximados.
 
+El paseo desde la plaza de Abastos de El Quemadero sigue la calle Restoy en el mapa incluido. Los pasos de peatones, las señales del paseo, el ajuste de las aceras y el interior de los túneles se han adaptado al recorrido a pie del juego. En el plano aproximado se ha recreado la manzana del mercado junto a la plaza de toros. El puesto «El peso justo», la balanza y los pedidos de fruta son invenciones para el juego.
+
 ### El microbús y el servicio al volante
 
 - La [L1 del casco histórico](https://www.surbusalmeria.es/linea/1) usa en el juego un microbús de techo rojo. Para reconstruirlo se consultaron las fotografías del [servicio en la Alcazaba](https://www.europapress.es/andalucia/almeria-00350/noticia-linea-surbus-almeria-recupera-martes-recorrido-calle-juez-plaza-administracion-vieja-20220424120349.html) y del [microbús hacia el cerro de San Cristóbal](https://www.diariodealmeria.es/almeria/microbus-alcanza-cerro-san-cristobal_0_2004940322.html).

@@ -44,6 +44,16 @@ function marker(world,[x,z],back,next,{from,to,icon}){
           m.ellipsoid(...end,.049,.059,.046,0x60ceeb,M.porcelain,6,4)
         }
       })
+    }else if(icon==='market'){
+      m.at(pose(0,3.126,0,next-Math.PI/2),()=>{
+        for(let i=-2;i<=2;i++){
+          const c=i%2?cream:0x338879
+          m.box(i*.122,.19,0,.123,.064,.412,c,M.cloth)
+          m.box(i*.122,.142,.197,.123,.09,.028,c,M.cloth)
+        }
+        for(const s of [-1,1])m.post(s*.245,-.02,0,.211,.021,gold,M.metal,6)
+        m.box(0,0,0,.555,.108,.274,gold,M.iroko)
+      })
     }else if(icon==='skate'){
       m.at(pose(0,3.263,0,next-Math.PI/2,0,.242),()=>{
         m.box(0,0,0,.49,.063,.17,gold,M.iroko)
@@ -89,13 +99,14 @@ function marker(world,[x,z],back,next,{from,to,icon}){
 
 // En las esquinas el poste queda en la bisectriz, fuera del paso de
 // peatones. En el sendero largo se intercalan también señales de continuidad.
-function* signRoute(world,plan,labels){
+function* signRoute(world,plan,labels=plan){
   if(!plan?.points)return
   const {city}=world,{points,onCrossing}=plan,signs=plan.signs=[]
   const paths=labels.group|| (labels.icon==='sail'?[city.litoral.walk,city.litoral.coast,city.litoral.patio,city.litoral.doors]:
     [plan,city.vega?.walk,...(city.courses||[]).map(c=>c.walk)])
   const bird=labels.icon==='bird'
   function place(p,back,next,spacing){
+    if(labels.icon==='market' && distance(p,points.at(-1))<52)return
     if(signs.some(s=>distance([s.x,s.z],p)<spacing))return
     if(labels.group?.some(w=>w!==plan && w.signs?.some(s=>distance([s.x,s.z],p)<10.5)))return
     const a=next+angle(back-next)/2
@@ -132,6 +143,7 @@ export function* walkingSigns(world){
     yield* signRoute(world,plan,{from,to,icon,group})
   }
   yield* signRoute(world,world.city.birdWalk,{from:'San Luis',to:'La Loma',icon:'bird'})
+  yield* signRoute(world,world.city.quemadero?.walk)
   for(const course of world.city.courses||[]){
     yield* signRoute(world,course.walk,{from:course.dog,to:course.long?'Lago':'Cine',icon:'paw'})
   }
