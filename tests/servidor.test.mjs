@@ -80,7 +80,8 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
       assert.deepEqual(images.sort(),['cielo',...textures,...textures.map(k=>'movil-'+k)].sort())
       assert.ok(html.includes('rel="preload" as="fetch"'))
     }
-    assert.ok(html.includes('noindex'))
+    assert.ok(!html.includes('noindex'))
+    assert.ok(html.includes('<link rel="canonical" href="https://almeria3d.es/">'))
     assert.ok(!html.includes('src/main.js'))
     assert.ok(!html.includes('codex-clipboard-'))
   }

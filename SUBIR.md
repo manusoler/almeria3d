@@ -65,7 +65,7 @@ Elige una sola opción por carpeta. El `index.html` de la raíz del proyecto es 
 
 ## Acceso al juego
 
-Cualquier visitante con acceso puede descargar los recursos del juego. Para limitar el acceso, activa la protección con contraseña de **toda la carpeta** desde el panel de tu alojamiento, incluyendo sus recursos, y usa HTTPS. La página pide a los buscadores que no la indexen.
+Cualquier visitante con acceso puede descargar los recursos del juego. Para limitar el acceso, activa la protección con contraseña de **toda la carpeta** desde el panel de tu alojamiento, incluyendo sus recursos, y usa HTTPS. La página admite que los buscadores la indexen y declara `https://almeria3d.es/` como dirección canónica.
 
 - La primera partida empieza a pie en Carrefour. Usa **WASD** para andar, **Mayús** para correr, **Espacio** para saltar y **F** para subir al coche o bajar. En móvil se usan la palanca y los botones de la pantalla.
 - En **Pausa → Ajustes → Fotogramas**, **Automático** permite hasta 60 FPS al moverse y reduce el ritmo en reposo. **Ahorro** limita el juego a 30 FPS en movimiento y 15 en reposo. En **Gráficos** prueba **Fluido** si el móvil va lento. La versión web elige la resolución al cargar. Puedes forzar texturas pequeñas con `?ligero` o grandes con `?hd`, también en enlaces como `?lugar=30&ligero`.
