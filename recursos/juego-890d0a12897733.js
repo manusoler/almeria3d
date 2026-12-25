@@ -1225,9 +1225,9 @@ vec3 filterEdges(vec3 col,vec2 uv) {
 float ao(vec2 uv, float d) {
   float sum=0.;
   float span=clamp(128./d,2.,18.);
-  // Girar las muestras en cada píxel. Con direcciones fijas el sombreado
-  // repite el contorno de rótulos y personas a su alrededor.
-  float turn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  // Con pocas direcciones fijas el sombreado repite el contorno de rótulos y
+  // personas. Dos columnas contiguas toman muestras distintas.
+  float turn=mod(floor(gl_FragCoord.x),2.)*.5;
   for(int i=0;i<8;i++){
     float a=2.39996*float(i)+turn*3.14159;
     vec2 o=vec2(cos(a),sin(a))*uPixel*span*(.2+.8*sqrt((float(i)+turn)*.125));
@@ -1238,12 +1238,20 @@ float ao(vec2 uv, float d) {
   }
   return 1.-sum*.039;
 }
+// Media de las dos columnas, para que el reparto anterior no deje trama. Las
+// derivadas pueden calcularse en una sola fila: ambas filas usan los mismos
+// giros. En los bordes de profundidad cada píxel conserva su valor.
+float contact(vec2 uv,float d){
+  float raw=d<70.?ao(uv,d):1.;
+  float mean=clamp(raw-dFdx(raw)*(mod(floor(gl_FragCoord.x),2.)-.5),0.,1.);
+  return mix(mean,raw,smoothstep(.02,.08,abs(dFdx(d))/d));
+}
 void main(){
   vec2 uv=texcoord;
   vec3 color=texture(uScene,uv).rgb;
   float d=depth(uv);
   if(uQuality>.4) color=filterEdges(color,uv);
-  if(uQuality>1.5 && d<70.) color*=ao(uv,d);
+  if(uQuality>1.5) color*=contact(uv,d);
   if(uSunScreen.z>.0 && uSunScreen.x>0. && uSunScreen.x<1. && uSunScreen.y>0. && uSunScreen.y<1.) {
     float vis=step(.999992,texture(uDepth,uSunScreen.xy).r);
     vec2 rel=uv-uSunScreen.xy;
