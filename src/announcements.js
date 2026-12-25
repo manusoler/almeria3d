@@ -3,11 +3,17 @@ import { nextTurn } from './network.js'
 
 // One small file, separate MP3s. Only decode the words in the current
 // message. A whole-city decoded buffer would use >70 MB on mobile.
-async function bank(){
-  const url=globalThis.ALMERIA_FILES?.avisos || 'assets/avisos.bin'
-  const response=await fetch(url)
-  if(!response.ok)throw Error('Avisos sin conexión')
-  return response.arrayBuffer()
+// Con servidor se pide sólo el tramo de cada aviso. Si no admite tramos,
+// o en el juego en un único archivo, se guarda el banco completo.
+class Offline extends Error {}
+const place=()=>globalThis.ALMERIA_FILES?.avisos || 'assets/avisos.bin'
+async function bank(range){
+  let response
+  try{response=await fetch(place(),range?{headers:{Range:range}}:{})}
+  catch(cause){throw new Offline('Avisos sin conexión',{cause})}
+  if(!response.ok)throw new Offline('Avisos sin conexión')
+  try{return {part:response.status===206,bytes:await response.arrayBuffer()}}
+  catch(cause){throw new Offline('Aviso cortado',{cause})}
 }
 
 export function stopClip(stop){
@@ -31,14 +37,26 @@ export class Announcements {
     this.buffers=new Map()
   }
   async clip(ctx,key){
-    const [start,size]=clips[key]
-    this.file??=bank()
-    const bytes=await this.file
     if(!this.buffers.has(key)){
       if(this.buffers.size>=12)this.buffers.delete(this.buffers.keys().next().value)
-      this.buffers.set(key,ctx.decodeAudioData(bytes.slice(start,start+size)))
+      const audio=this.bytes(key).then(bytes=>ctx.decodeAudioData(bytes))
+      this.buffers.set(key,audio)
+      audio.catch(()=>{if(this.buffers.get(key)===audio)this.buffers.delete(key)})
     }
     return this.buffers.get(key)
+  }
+  async bytes(key){
+    const [start,size]=clips[key]
+    if(!this.file && !/^(data|blob|file):/.test(new URL(place(),globalThis.location?.href||'http://localhost/').protocol)){
+      const {part,bytes}=await bank('bytes='+start+'-'+(start+size-1))
+      if(part && bytes.byteLength===size)return bytes
+      if(!part)this.file??=Promise.resolve(bytes)
+    }
+    if(!this.file){
+      const file=this.file=bank().then(({bytes})=>bytes)
+      file.catch(()=>{if(this.file===file)this.file=null})
+    }
+    return (await this.file).slice(start,start+size)
   }
   stop(interrupt=false){
     if(!this.speech)return
@@ -71,11 +89,12 @@ export class Announcements {
         if(this.speech===message)this.speech=null
         gain.disconnect()
       }
-    }catch{
+    }catch(error){
       // Navigation, text displays and motor sounds remain available on
       // platforms without an MP3 decoder or an imported pack without audio.
-      this.stop()
-      this.failed=true
+      if(this.speech===message)this.stop()
+      // Sin red se vuelve a intentar con el siguiente aviso.
+      if(!(error instanceof Offline))this.failed=true
     }
   }
   update(sound,sim){

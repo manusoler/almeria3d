@@ -213,3 +213,32 @@ test('La L11 ve el paso de peatones aunque esté tras dos tramos cortos de la av
   assert.equal(crossingLimit({...bus,choice:{...link,next:reverse}},p),limit)
   assert.equal(crossingLimit({...bus,choice:{...link,e:{...link.e,dx:1,dz:0}}},p),Infinity)
 })
+test('Cada aviso pide sólo su tramo, admite servidores sin tramos y se recupera de un corte',async ()=>{
+  const data=readFileSync(new URL('../assets/avisos.bin',import.meta.url)),{fetch}=globalThis
+  const ctx={decodeAudioData:async bytes=>new Uint8Array(bytes)}
+  const [start,size]=clips.left,expected=new Uint8Array(data.subarray(start,start+size))
+  let calls=0,mode='tramos'
+  globalThis.fetch=async (url,{headers}={})=>{
+    calls++
+    if(mode==='corte')throw new TypeError('sin red')
+    if(mode==='entero' || !headers)return new Response(data)
+    const [,a,b]=/bytes=(\d+)-(\d+)/.exec(headers.Range)
+    return new Response(data.subarray(+a,+b+1),{status:206})
+  }
+  try{
+    const voice=new Announcements()
+    assert.deepEqual(await voice.clip(ctx,'left'),expected)
+    await voice.clip(ctx,'left')
+    assert.equal(calls,1)
+    assert.equal(voice.file,undefined)
+    mode='corte'
+    await assert.rejects(voice.clip(ctx,'right'))
+    mode='tramos'
+    assert.equal((await voice.clip(ctx,'right')).length,clips.right[1])
+    mode='entero';calls=0
+    const whole=new Announcements()
+    assert.deepEqual(await whole.clip(ctx,'left'),expected)
+    await whole.clip(ctx,'right')
+    assert.equal(calls,1)
+  }finally{globalThis.fetch=fetch}
+})

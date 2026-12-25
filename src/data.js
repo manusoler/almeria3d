@@ -106,11 +106,13 @@ async function unzip(bytes,binary=false){
 }
 // Only the self-hosted build uses flat centimetre deltas. Restore the
 // very same coordinates before the normal geometry and bounds checks.
-function expandWeb(data,grid){
+async function expandWeb(data,grid){
   if(data.web===2)useWebGrid(data.heights?.mdt,grid)
   else if(data.web!==1)return
+  let since=performance.now()
   for(const rows of [data.roads,data.buildings,data.areas]){
     for(const row of rows){
+      if(performance.now()-since>12){await pause();since=performance.now()}
       const xy=row.points
       if(typeof xy?.[0]!=='number')continue
       if(xy.length%2 || xy.length>=80000)throw Error('Geometría web incompleta.')
@@ -135,7 +137,10 @@ export async function readData(bytes,options={}) {
     if (text.trimStart()[0]==='<') map=readXML(text)
     else {
       const data=JSON.parse(text)
-      if(options.web)expandWeb(data,options.grid)
+      if(options.web){
+        await pause()
+        await expandWeb(data,options.grid)
+      }
       map=data.elements?readOSM(data):data
     }
   }

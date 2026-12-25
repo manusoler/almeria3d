@@ -276,6 +276,12 @@ export class World {
     indexRail(this,city.map.rail)
     this.solid=new Mesh(8192)
     this.shade=new Mesh(256)
+    this.connect()
+  }
+  // La gráfica consulta las luces y los reflejos del mundo que se dibuja.
+  connect(){
+    const {renderer}=this
+    renderer.beacons=this.city.beacons
     if(renderer.supportProbe){
       renderer.neighborhood=(x,z)=>this.reflected(x,z)
       renderer.lightSources=(x,z)=>this.lamps(x,z)
@@ -352,24 +358,42 @@ export class World {
     }
   }
   build(tx,tz,lod) {
+    const work=this.construct(tx,tz,lod,this.solid,this.shade)
+    for(;;){
+      const {done,value}=work.next()
+      if(done)return value
+    }
+  }
+  // Una tesela detallada puede ocupar varios fotogramas. Cede el turno entre
+  // piezas y no sustituye a la anterior hasta estar completa.
+  *construct(tx,tz,lod,m,shadow) {
     const k=key(tx,tz)
-    const tile=this.tiles.get(k)
-    const m=this.solid, shadow=this.shade, detail=lod===2
+    const tile=this.tiles.get(k), detail=lod===2
     const parked=[]
     m.clear(); shadow.clear()
     terrainMesh(this.city,tx*SIZE,tz*SIZE,SIZE,detail,m)
+    yield
     if(detail)arriates(this.city,m,shadow,tx*SIZE,tz*SIZE,SIZE)
     scrub(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
     riverBanks(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
+    yield
     if (tile) {
       if(tile.huertas)dibujarHuertas(this.city,tile.huertas,lod,m)
       if(tile.coast.length)coastalMesh(this.city,tile.coast,lod,m)
       if(tile.rail.length)railMesh(this.city,tile.rail,lod,m)
-      roadMesh(this.city,tile.parts,detail,m)
-      for(const b of tile.blocks) drawBuilding(m,b,this.city,detail)
+      yield
+      for(const part of tile.parts){
+        roadMesh(this.city,[part],detail,m)
+        yield
+      }
+      for(const b of tile.blocks){
+        drawBuilding(m,b,this.city,detail)
+        yield
+      }
       if (lod) for(const p of tile.props){
         if(p.type==='parked')parked.push(this.cars.instance(p,shadow,detail))
         else drawProp(m,shadow,this.city,p,detail)
+        yield
       }
     }
     const mesh=m.count?this.renderer.upload(m):null
@@ -381,6 +405,18 @@ export class World {
     this.cache.set(k,block)
     return block
   }
+  // Seguir con la tesela empezada. Avanza al menos una pieza por fotograma.
+  advance(x,z,lod,late){
+    if(!this.job){
+      this.drafts??=[new Mesh(8192),new Mesh(256)]
+      this.job={k:key(x,z),lod,work:this.construct(x,z,lod,...this.drafts)}
+    }
+    do{
+      const {done,value}=this.job.work.next()
+      if(done){this.job=null;return value}
+    }while(!late())
+    return null
+  }
   evict(k) {
     const block=this.cache.get(k)
     if (!block) return
@@ -391,9 +427,10 @@ export class World {
   }
   dispose() {
     for (const k of this.cache.keys()) this.evict(k)
-    for (const obj of this.background.concat(this.landmarks,this.hands,this.movingParts)) if(obj.mesh)this.renderer.free(obj.mesh)
-    this.fair.dispose()
-    this.cars.dispose()
+    // También sirve para un mundo que no se ha terminado de construir.
+    for (const list of [this.background,this.landmarks,this.hands,this.movingParts])for(const obj of list||[])if(obj.mesh)this.renderer.free(obj.mesh)
+    this.fair?.dispose()
+    this.cars?.dispose()
     if(this.bikeMeshes)for(const mesh of this.bikeMeshes.values())this.renderer.free(mesh)
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
     if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
@@ -401,7 +438,7 @@ export class World {
     if(this.boom)this.renderer.free(this.boom)
     if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
     if(this.bay)for(const mesh of this.bay.models.values())this.renderer.free(mesh)
-    for(const p of this.proyecciones)for(const foto of p.fotos)this.renderer.free(foto)
+    for(const p of this.proyecciones||[])for(const foto of p.fotos)this.renderer.free(foto)
     disposeBirds(this)
     if(this.dogs)for(const model of this.dogs.values())for(const part of Object.values(model))this.renderer.free(part)
     if(this.wheel)for(const obj of [this.wheel.rim,...this.wheel.cars])this.renderer.free(obj.mesh)
@@ -410,7 +447,7 @@ export class World {
     this.local=null
     if(this.city.rooms)for(const room of this.city.rooms.values())if(room.handle)
       for(const obj of room.handle)this.renderer.free(obj.mesh)
-    this.horizon.clear()
+    this.horizon?.clear()
   }
   // A separate low-detail neighbourhood also covers what is behind the car.
   // Retain overlapping sectors for the paint reflections and rear-view mirror.
@@ -480,6 +517,13 @@ export class World {
       }
     }
     const start=performance.now()
+    // Al viajar falta todo el barrio. Gastar algo más en los primeros
+    // fotogramas para que aparezca pronto, sin construirlo de una vez.
+    if(!this.last || len2(eye[0]-this.last[0],eye[2]-this.last[2])>90)this.arrival=14
+    else if(this.arrival)this.arrival--
+    this.last=[eye[0],0,eye[2]]
+    if(this.arrival)ms=Math.max(ms,this.arrival===14?46:13)
+    const late=()=>performance.now()-start>=ms
     const column=Math.floor(eye[0]/SIZE),row=Math.floor(eye[2]/SIZE)
     this.occlusion.start(eye)
     this.frame++
@@ -503,15 +547,21 @@ export class World {
       requests.push({x,z,dist,lod,old,behind,priority:middle})
     }
     requests.sort((a,b)=>a.priority-b.priority)
-    let built=0
+    let steps=0
     this.pending=0
+    const {job}=this
+    if(job && !requests.some(r=>key(r.x,r.z)===job.k && r.lod===job.lod && r.old?.lod!==job.lod))this.job=null
     for (const {x,z,dist,lod,old,behind} of requests) {
       let block=old
       if (!old || old.lod!==lod) {
-        if (built===0 || dist<112 || performance.now()-start<ms) {
+        const k=key(x,z)
+        // Bajo la cámara no puede faltar el suelo. Las demás esperan turno
+        // y conservan mientras tanto el detalle que tenían.
+        if(!old && dist<72){
+          if(this.job?.k===k)this.job=null
           block=this.build(x,z,lod)
-          built++
-        } else this.pending++
+        }else if((!this.job || this.job.k===k) && (!steps++ || !late()))block=this.advance(x,z,lod,late)||old
+        if(!block || block===old)this.pending++
       }
       if (!block) continue
       block.used=this.frame
@@ -528,6 +578,7 @@ export class World {
     // «Fluido» draws singular buildings from a shorter distance. They are
     // most of the triangles once the ordinary blocks have been reduced.
     const close=!camera.aerial && this.renderer.quality===0?.62:1
+    const singular=[],queue=[]
     for(const obj of this.landmarks) {
       const dist=len2(obj.x-eye[0],obj.z-eye[2])
       const behind=((obj.x-eye[0])*dx+(obj.z-eye[2])*dz)/d<dist*cutoff-obj.radius*1.52
@@ -536,10 +587,22 @@ export class World {
       // when looking down from a hill, the Ferris wheel or a camera.
       const distance=close<1?Math.min(obj.distance,Math.max(obj.radius+far*.5,obj.distance*close)):obj.distance
       if(!cast && behind || dist>=Math.max(distance,obj.overhead||0))continue
-      if(obj.overhead && !obj.box)this.loadLandmark(obj)
-      const reach=obj.overhead && eye[1]>obj.box[1]+obj.box[4]+2?obj.overhead:distance
+      // Sin medidas todavía no se sabe si asoma por encima de su cubierta.
+      const reach=obj.overhead && (!obj.box || eye[1]>obj.box[1]+obj.box[4]+2)?obj.overhead:distance
       if(dist>=reach)continue
-      this.loadLandmark(obj)
+      const entry={obj,dist,reach,cast,behind}
+      singular.push(entry)
+      if(obj.plan && !obj.mesh)queue.push(entry)
+    }
+    queue.sort((a,b)=>a.dist-a.obj.radius-b.dist+b.obj.radius)
+    // Los que rodean al jugador, al momento; los demás, según el tiempo.
+    for(const [i,{obj,dist}] of queue.entries()){
+      if(i && dist>obj.radius+24 && late())this.pending++
+      else this.loadLandmark(obj)
+    }
+    for(const {obj,reach,cast,behind} of singular){
+      if(obj.plan && !obj.mesh)continue
+      obj.last=this.frame
       list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
     }
     this.trimLandmarks(eye)

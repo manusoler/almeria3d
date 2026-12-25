@@ -196,12 +196,19 @@ async function prepare(stages){
     start=performance.now()
   }
 }
+// Fuera de chooseCity, para que el mapa no retenga la ciudad con la que se creó.
+const closeMap=()=>{changed=true;show('')}
 async function chooseCity(data) {
   if(data.heights)heights=data.heights
   if(heights && !data.heights)data={...data,heights}
   const city=new City(),next=new World()
   await prepare(city.prepare(data))
-  await prepare(next.prepare(city,renderer))
+  try{await prepare(next.prepare(city,renderer))}
+  catch(err){
+    next.dispose()
+    world?.connect()
+    throw err
+  }
   await pause()
   const traffic=new Traffic(city)
   await pause()
@@ -295,7 +302,7 @@ async function chooseCity(data) {
   }
   world?.dispose()
   sim=game;world=next;atlas=plan
-  if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:()=>{changed=true;show('')}})
+  if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:closeMap})
   else big.update(atlas,sim)
   hud.bind(sim,atlas)
   if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan))openWebView(plan,false)
@@ -1049,7 +1056,9 @@ async function start(){
   globalThis.ALMERIA_STARTED=true
   loading(13,'Preparando el Mediterráneo…')
   const offline=options.has('offline')
-  const cache=Promise.race([Promise.all([savedCity(),savedTerrain()]),new Promise(resolve=>setTimeout(()=>resolve([null,null]),1800))])
+  // El almacén del navegador puede no responder si otra pestaña lo ocupa.
+  const soon=task=>Promise.race([task,new Promise(resolve=>setTimeout(()=>resolve(null),1800))])
+  const relief=soon(savedTerrain())
   const bundled=embedded(retrying).catch(err=>{console.warn(err);return {loadError:err}})
   const resources=async gl=>{
     const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
@@ -1101,8 +1110,7 @@ async function start(){
   await prepare(people.build())
   trafficView=new TrafficView(renderer,people)
   await pause()
-  const [stored,relief]=await cache
-  heights=relief
+  heights=await relief
   // Keep the map a player explicitly chose for this copy. A second HTML
   // exported with a different map must still start with its own data.
   originalMap=await bundled
@@ -1115,6 +1123,8 @@ async function start(){
   const preference=options.has('real')?'real':readSetting(activeKey,'')
   const local=options.has('local') || preference==='local' || preference==='local-custom'
   const custom=preference==='custom' || preference==='local-custom'
+  // Abrir y validar el mapa guardado cuesta lo suyo: sólo si se va a usar.
+  const stored=custom || !originalMap?await soon(savedCity()):null
   const data=custom && stored || originalMap || stored
   if(local)pending=data
   loading(51,'Trazando las calles…')
@@ -1122,7 +1132,17 @@ async function start(){
   try {await chooseCity(!local && data?data:fallbackMap())}
   catch(err){
     if(!data || local)throw err
-    console.warn(err);await chooseCity(fallbackMap())
+    console.warn(err)
+    // Un mapa propio de otra versión puede no montarse. Volver al incluido.
+    const own=data!==originalMap
+    if(own && custom)saveSetting(activeKey,'')
+    try{await chooseCity(own && originalMap||fallbackMap())}
+    catch(error){
+      if(!own || !originalMap)throw error
+      console.warn(error);await chooseCity(fallbackMap())
+    }
+    if(own)resumed='El mapa guardado no es compatible con esta versión. '+
+      (sim.city.map===originalMap?'Se ha abierto el incluido.':'Se ha abierto el plano aproximado.')
   }
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style
@@ -1144,8 +1164,8 @@ async function start(){
   await step()
   // Build the first blocks a few at a time so that the bar keeps moving.
   const first=sim.viewpoint(.1,renderer.width/renderer.height,innerHeight)
-  // The same 140 ms of construction as a single first frame would get.
-  for(let spent=0;spent<112;spent+=28){
+  // Terminar aquí el barrio de llegada, para que no se complete a la vista.
+  for(const begin=performance.now();performance.now()-begin<1600;){
     world.visible(first,28)
     if(!world.pending)break
     await pause()
