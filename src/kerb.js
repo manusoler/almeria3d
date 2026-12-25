@@ -1,5 +1,7 @@
 import { mix,normal } from './math.js'
+import { M } from './mesh.js'
 import { outerKerb } from './aceras.js'
+import { isPaseo } from './paseo.js'
 
 // The mapped arms of a junction often consist of several tiny segments.
 // A fixed setback from the last node can leave a strip of kerb cutting
@@ -35,6 +37,7 @@ function outline(q){
 // En los cruces de la Rambla y Orberá el enlosado ancho llega hasta
 // las fachadas. Recortar las losas de las calles laterales contra el
 // mismo rectángulo que usa roadMesh, dejando el hueco de la calzada.
+const rango=q=>q.rambla?2:q.orbera?1:0
 const aceras=new WeakMap()
 function aceraPrincipal(q){
   if(aceras.has(q))return aceras.get(q)
@@ -51,6 +54,35 @@ function aceraPrincipal(q){
   return borde
 }
 
+// Rectángulos de acera que dibuja una vía. Se descuentan los retranqueos
+// de los cruces y el hueco de los aparcamientos en línea.
+const pavimentos=new WeakMap()
+function losas(q,parking){
+  if(pavimentos.has(q))return pavimentos.get(q)
+  const {a,dx,dz,road}=q,w=road.width*.5,lista=[]
+  const lo=q.from?.junction?q.from.radius+1:0,hi=q.len-(q.to?.junction?q.to.radius+1:0)
+  const bays=parking?.get(q.id)
+  for(const s of [-1,1]){
+    const nx=-dz*s,nz=dx*s,n=a[0]*nx+a[1]*nz,t=a[0]*dx+a[1]*dz,fin=outerKerb(q,s)-.01
+    const losa=(d0,d1,u)=>{
+      if(d1-d0<.1 || fin-u<.1)return
+      const xs=[],zs=[]
+      for(const d of [d0,d1])for(const v of [u,fin]){xs.push(a[0]+dx*d+nx*v);zs.push(a[1]+dz*d+nz*v)}
+      lista.push({x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),
+        lines:[[nx,nz,n+fin],[-nx,-nz,-n-u],[dx,dz,t+d1],[-dx,-dz,-t-d0]]})
+    }
+    let cursor=lo
+    if(bays)for(const bay of bays){
+      if(bay.s!==s || bay.start>=hi || bay.end<=lo)continue
+      const l=Math.max(bay.start,lo),r=Math.min(bay.end,hi)
+      losa(cursor,l,w);losa(l,r,w+(bay.taxi||bay.depth||2.29))
+      cursor=r
+    }
+    losa(cursor,hi,w)
+  }
+  pavimentos.set(q,lista)
+  return lista
+}
 const dist=([x,z,k],p)=>x*p[0]+z*p[2]-k
 function subtract(poly,lines,result){
   for(const l of lines){
@@ -78,17 +110,26 @@ function subtract(poly,lines,result){
   }
 }
 
-export function clipKerbs(mesh,net,e,start,end,reach){
+export function clipKerbs(mesh,net,e,start,end,reach,parking=null){
   const [x,z]=e.a,{dx,dz}=e
   const xa=x+dx*start,za=z+dz*start,xb=x+dx*end,zb=z+dz*end
-  const near=net.grid.rect(Math.min(xa,xb)-reach,Math.min(za,zb)-reach,Math.max(xa,xb)+reach,Math.max(za,zb)+reach)
-  const roads=[]
+  const x0=Math.min(xa,xb)-reach,x1=Math.max(xa,xb)+reach,z0=Math.min(za,zb)-reach,z1=Math.max(za,zb)+reach
+  const near=net.grid.rect(x0,z0,x1,z1)
+  // Donde se solapan dos aceras de losa manda la vía más ancha.
+  const roads=[],aceras=[]
   for(const q of near){
-    if(q===e || q.road.foot && !q.plataforma || q.road.bridge!==e.road.bridge && (q.road.bridge || e.road.bridge))continue
-    if(!e.rambla && (q.rambla || q.orbera && !e.orbera) &&
-      (q.from===e.from || q.from===e.to || q.to===e.from || q.to===e.to)){
+    // Sólo los vados tienen cota propia. Los demás pasos comparten rasante.
+    if(q===e || q.road.foot && !q.plataforma || q.vado && e.road.bridge)continue
+    const unidas=q.from===e.from || q.from===e.to || q.to===e.from || q.to===e.to
+    const jerarquia=unidas?rango(q)-rango(e):0
+    if(jerarquia>0){
       const borde=aceraPrincipal(q)
       if(borde)roads.push(borde)
+    }else if(parking && !q.road.parking && !q.vado && !isPaseo(q.road) && !q.road.foot && !q.plataforma &&
+      !q.bocacalleReyes && !q.sanLeonardo && (Math.abs(dx*q.dx+dz*q.dz)<.97 || !unidas)){
+      const manda=!jerarquia && (q.road.width===e.road.width?q.id<e.id:q.road.width>e.road.width)
+      for(const losa of losas(q,parking))
+        if(losa.x0<=x1 && losa.x1>=x0 && losa.z0<=z1 && losa.z1>=z0)aceras.push({losa,manda})
     }
     const l=q.a[0]-x,v=q.a[1]-z,m=q.b[0]-x,t=q.b[1]-z
     const s=l*dx+v*dz,h=m*dx+t*dz,r=(q.plataforma||q.road.width*.5)+.07
@@ -98,23 +139,27 @@ export function clipKerbs(mesh,net,e,start,end,reach){
     if(Math.abs(dx*q.dx+dz*q.dz)>.9997 && Math.max(Math.abs(u),Math.abs(w))+r<e.road.width*.5+.13)continue
     roads.push({x0:Math.min(q.a[0],q.b[0])-r,x1:Math.max(q.a[0],q.b[0])+r,z0:Math.min(q.a[1],q.b[1])-r,z1:Math.max(q.a[1],q.b[1])+r,lines:outline(q)})
   }
-  if(!roads.length)return null
-  return (a,b,c,d,col,mat,uv,n,scale=3.8)=>{
+  if(!roads.length && !aceras.length)return null
+  // «capa» distingue la losa (1) y el bisel exterior (2) del bordillo.
+  return (a,b,c,d,col,mat,uv,n,scale=3.8,capa=0)=>{
     const x0=Math.min(a[0],b[0],c[0],d[0]),x1=Math.max(a[0],b[0],c[0],d[0])
     const z0=Math.min(a[2],b[2],c[2],d[2]),z1=Math.max(a[2],b[2],c[2],d[2])
     let pieces
-    for(const road of roads){
-      if(x0>road.x1 || z0>road.z1 || x1<road.x0 || z1<road.z0)continue
-      if(road.lines.some(l=>dist(l,a)>=0 && dist(l,b)>=0 && dist(l,c)>=0 && dist(l,d)>=0))continue
+    const recorta=road=>{
+      if(x0>road.x1 || z0>road.z1 || x1<road.x0 || z1<road.z0)return false
+      if(road.lines.some(l=>dist(l,a)>=0 && dist(l,b)>=0 && dist(l,c)>=0 && dist(l,d)>=0))return false
       if(!pieces){
         const uvp=(p,i,j)=>[...p,uv?uv[i]:p[0]/scale,uv?uv[j]:p[2]/scale]
         pieces=[[uvp(a,0,3),uvp(b,2,3),uvp(c,2,1),uvp(d,0,1)]]
       }
       const result=[]
       for(const poly of pieces)subtract(poly,road.lines,result)
-      if(!result.length)return true
       pieces=result
+      return !result.length
     }
+    for(const road of roads)if(recorta(road))return true
+    if(capa===2 || capa===1 && mat===M.paving)
+      for(const {losa,manda} of aceras)if((manda || capa===2) && recorta(losa))return true
     if(!pieces)return false
     const direction=n||normal(a,b,d)
     for(const poly of pieces){

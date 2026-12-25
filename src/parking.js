@@ -164,6 +164,7 @@ export function* addBays(city){
         }))continue
         const yaw=e.yaw+(s<0&&!road.oneway?Math.PI:0)+(r()-.5)*.032
         const style=Math.floor(r()*vehiclePaints.length)
+        if(city.inclinado(x,z,yaw))continue
         const p=city.prop('parked',x,z,yaw,1.26,1.56,style)
         p.slot=e.id
         bays.push({s,start:d-gap/2,end:d+gap/2})

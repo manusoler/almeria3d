@@ -129,6 +129,12 @@ export class Grid {
       list.push(obj)
     })
   }
+  remove(obj,box,pad=0) {
+    this.visit(box.x0-pad,box.z0-pad,box.x1+pad,box.z1+pad,key=>{
+      const list=this.cells.get(key),i=list?list.indexOf(obj):-1
+      if(i>=0)list.splice(i,1)
+    })
+  }
   // For a read-only scan within one cell, its list is already unique.
   scan(x0,z0,x1,z1) {
     const key=this.key(x0,z0)

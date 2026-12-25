@@ -24,6 +24,7 @@ export function forecourt(world,origin,draw,radius,range=846){
   // crests without moving pedestrian and vehicle physics to separate levels.
   const patch=(u,v,w,d,paint,mat=M.tile,t=-.057,scale=4,turn=0)=>{
     const nx=Math.ceil(w/2.36),nz=Math.ceil(d/2.36)
+    if(t>-.12)city.land.solado(...p(u,v),w,d,a+turn)
     const pt=(i,j)=>on(...offset([u,v],(i/nx-.5)*w,(j/nz-.5)*d,turn),t)
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
       m.quad(pt(i,j+1),pt(i+1,j+1),pt(i+1,j),pt(i,j),paint,mat,

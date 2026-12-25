@@ -52,6 +52,7 @@ export class Terrain {
   *build(map,survey=false) {
     this.basements=[]
     this.decks=new Grid(36)
+    this.solados=new Grid(36)
     this.heights=validHeights(map.heights)?map.heights:null
     this.coast=coastPolygon(map.coast)
     this.front=survey && this.heights?.mdt?new PromenadeLevel(this.heights):null
@@ -113,6 +114,20 @@ export class Terrain {
     const d=halfD*Math.abs(c)+halfW*Math.abs(s)+margin
     this.pads.insert({x,y,z,halfW,halfD,c,s,margin,grade},{x0:x-w,x1:x+w,z0:z-d,z1:z+d})
     return y
+  }
+  // Suelo de un recinto dibujado aparte. El terreno se hunde un poco más
+  // debajo para no asomar entre los puntos de ambas mallas.
+  solado(x,z,width,depth,a){
+    const c=Math.cos(a),s=Math.sin(a),w=width*.5,d=depth*.5
+    const du=w*Math.abs(c)+d*Math.abs(s),dv=w*Math.abs(s)+d*Math.abs(c)
+    this.solados.insert({x,z,c,s,w,d},{x0:x-du,z0:z-dv,x1:x+du,z1:z+dv})
+  }
+  bajoSolado(x,z){
+    for(const p of this.solados.cell(x,z)){
+      const u=x-p.x,v=z-p.z
+      if(Math.abs(u*p.c+v*p.s)<p.w && Math.abs(v*p.c-u*p.s)<p.d)return true
+    }
+    return false
   }
   paint(points,value) {
     if (points.length<3) return

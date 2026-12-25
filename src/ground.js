@@ -47,6 +47,52 @@ function arenaBobar(land,x,z){
   return [[mix(217,189,t),mix(196,152,t),mix(166,121,t)],M.sand,6.41]
 }
 
+const cotaSuelo=(land,x,z)=>land.height(x,z,true)-(land.solados?.cells.size && land.bajoSolado(x,z)?.225:.135)
+
+// En una ladera la cuerda de una celda de tres metros puede asomar por
+// encima de la vía. Se reparte en tramos de un metro sólo donde ocurre.
+// Las celdas y teselas contiguas deciden igual sobre su arista común.
+const TRAMOS=3
+function juntoAVia(net,x,z){
+  for(const e of net.grid.cell(x,z)){
+    const u=x-e.a[0],v=z-e.a[1],{road}=e
+    const lateral=Math.abs(v*e.dx-u*e.dz),t=u*e.dx+v*e.dz
+    // Descarta casi todas las vías antes de consultar su acera.
+    if(lateral>road.width*.5+15)continue
+    const r=road.foot?road.width*.5+1:Math.max(outerKerb(e,-1),outerKerb(e,1))+2
+    if(lateral<r && t>-r && t<e.len+r)return true
+  }
+  return false
+}
+// Devuelve las cotas intermedias o, si basta la cuerda, cuánto sobresale.
+function perfil(city,cota,x,z,dx,dz,a,b){
+  if(Math.abs(a-b)<.12 || !juntoAVia(city.net,x+dx*.5,z+dz*.5) && !city.land.bajoSolado?.(x+dx*.5,z+dz*.5))return 0
+  const cotas=[a]
+  let exceso=0
+  for(let i=1;i<TRAMOS;i++){
+    const t=i/TRAMOS,h=cota(x+dx*t,z+dz*t)
+    cotas.push(h)
+    exceso=Math.max(exceso,mix(a,b,t)-h)
+  }
+  cotas.push(b)
+  return exceso>.08?cotas:exceso
+}
+function celdaFina(suelo,mesh,x,z,step,[a,b,c,d],[norte,sur,oeste,este],pinta){
+  const n=TRAMOS,paso=step/n
+  const cota=(i,j)=>{
+    if(!j)return norte.length?norte[i]:mix(a,b,i/n)
+    if(j===n)return sur.length?sur[i]:mix(d,c,i/n)
+    if(!i)return oeste.length?oeste[j]:mix(a,d,j/n)
+    if(i===n)return este.length?este[j]:mix(b,c,j/n)
+    return suelo(x+i*paso,z+j*paso)
+  }
+  const punto=(i,j)=>[x+i*paso,cota(i,j),z+j*paso]
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const cell=[punto(i,j+1),punto(i+1,j+1),punto(i+1,j),punto(i,j)],[p,q,r,s]=cell
+    pinta(cell,unit([s[1]-r[1]+p[1]-q[1],2*paso,s[1]-p[1]+r[1]-q[1]]))
+  }
+}
+
 export function terrainMesh(city,x0,z0,size,near,mesh) {
   const land=city.land
   if(altaMar(land,x0,z0,size))return
@@ -59,16 +105,23 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
   const n=steps?size:near || basement || pond || river?size/3:size/8, step=size/n
   const heights=new Float32Array((n+1)*(n+1))
   const andén=x0<586 && x0+size>111 && z0<551 && z0+size> -454 && city.net?.sueloRambla
+  // Ocultar el sustrato del parque bajo el andén, sin tocar las
+  // cotas de los bordes. La cuadrícula del relieve es más gruesa que
+  // las losas y puede asomar en los cambios de pendiente del mirador.
+  const cota=(x,z)=>andén && andén(x,z,step)!=null?land.height(x,z,true)-.351:cotaSuelo(land,x,z)
   const outer=x0>3260 || x0<-1650 || z0<-2700
   const areas=near && !steps && city.parterres?.cell(x0,z0)
   const edges=contornos(areas,x0,z0,n,step)
   for (let j=0;j<=n;j++) for (let i=0;i<=n;i++) {
     const x=x0+i*step,z=z0+j*step
-    // Ocultar el sustrato del parque bajo el andén, sin tocar las
-    // cotas de los bordes. La cuadrícula del relieve es más gruesa que
-    // las losas y puede asomar en los cambios de pendiente del mirador.
-    const cubierto=andén && andén(x,z,step)!=null
-    heights[j*(n+1)+i]=land.height(x,z,true)-(cubierto?.351:.135)
+    heights[j*(n+1)+i]=cota(x,z)
+  }
+  const fino=near && !steps && city.net
+  const filas=[],columnas=[]
+  if(fino)for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const x=x0+i*step,z=z0+j*step,k=j*(n+1)+i,h=heights[k]
+    if(i<n)filas[k]=perfil(city,cota,x,z,step,0,h,heights[k+1])
+    if(j<n)columnas[k]=perfil(city,cota,x,z,0,step,h,heights[k+n+1])
   }
   for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
     const x=x0+i*step,z=z0+j*step, k=j*(n+1)+i
@@ -80,6 +133,18 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
     const norm=unit([a-b+d-c,2*step,a-d+b-c])
     const border=edges?.[j*n+i]
     const styles=x>-580 && x<-413 && z>-250 && z<-109?hoyaStyles:terrainStyles
+    const lados=fino && [filas[k],filas[k+n+1],columnas[k],columnas[k+1]]
+    // En el centro de la celda se suman los excesos de ambos sentidos.
+    if(lados && (lados.some(Array.isArray) || Math.max(lados[0],lados[1])+Math.max(lados[2],lados[3])>.1)){
+      const cortes=border?.length && border.length<=12 && (surface===SURFACE.town || recortable(surface))?border:null
+      if(border && !cortes && (surface===SURFACE.town || recortable(surface)))type=acabado(areas,x+step*.5,z+step*.5,base)
+      celdaFina(cota,mesh,x,z,step,[a,b,c,d],lados,(cell,n)=>{
+        if(cortes)return recortaSuelo(mesh,cell,cortes,areas,base,n,styles)
+        const [p,,q]=cell,[col,m,s]=styles[type]||styles[0]
+        mesh.quad(...cell,col,m,[p[0]/s,q[2]/s,q[0]/s,p[2]/s],n)
+      })
+      continue
+    }
     if(border && (surface===SURFACE.town || recortable(surface))){
       if(border.length && border.length<=12){
         recortaSuelo(mesh,[[x,d,z+step],[x+step,c,z+step],[x+step,b,z],[x,a,z]],border,areas,base,norm,styles)
@@ -127,13 +192,49 @@ function kerbBend(city,mesh,node,e,q,material,stone,clip){
   const slab=(i,r1,h1,r2,h2,col,mat)=>{
     const p=point(i,r1,h1),q=point(i+1,r1,h1),r=point(i+1,r2,h2),s=point(i,r2,h2)
     const uv=[0,0,Math.hypot(p[0]-q[0],p[2]-q[2])/3.2,(a.outer-a.r)/3.2],n=h1===h2?UP:null
-    if(mat!==M.road && clip?.(p,q,r,s,col,mat,uv,n))return
+    if(mat!==M.road && clip?.(p,q,r,s,col,mat,uv,n,undefined,h1===.091?1:0))return
     mesh.quad(p,q,r,s,col,mat,uv,n)
   }
   for(let i=0;i<n;i++){
     if(a.w<a.r || b.w<b.r)slab(i,'w',.005,'r',.005,0xebe8e3,M.road)
     slab(i,'r',0,'r',.103,0x988f84,M.plaster)
     slab(i,'r',.091,'outer',.091,stone,material)
+  }
+}
+
+// Tramos sin marcas viales: los pasos de peatones y la calzada de otra vía
+// que cruza. En un puente se conservan las líneas del tablero.
+function sinMarcas(net,e){
+  const {a,dx,dz,len}=e,cortes=[],vias=[]
+  for(const d of e.crossings||[])cortes.push([d-2,d+2])
+  // La cebra de un tramo muy corto puede acabar en el siguiente.
+  for(const [node,d,s] of [[e.from,0,1],[e.to,len,-1]])for(const q of node.edges){
+    if(q===e || !q.crossings || Math.abs(q.dx*dx+q.dz*dz)<.85)continue
+    for(const t of q.crossings){
+      const resto=2-(q.from===node?t:q.len-t)
+      if(resto>0)cortes.push(s>0?[d,d+resto]:[d-resto,d])
+    }
+  }
+  const w=e.road.width*.5
+  for(const q of net.grid.scan(Math.min(a[0],e.b[0])-w,Math.min(a[1],e.b[1])-w,Math.max(a[0],e.b[0])+w,Math.max(a[1],e.b[1])+w)){
+    if(q===e || q.road.foot || q.road.parking || q.vado || e.road.bridge && !q.road.bridge)continue
+    if(Math.abs(q.dx*dx+q.dz*dz)<=.85)vias.push(q)
+  }
+  return u=>{
+    const huecos=cortes.slice()
+    for(const q of vias){
+      const x=a[0]-dz*u-q.a[0],z=a[1]+dx*u-q.a[1],r=q.road.width*.5
+      const c=dx*q.dx+dz*q.dz,k=dz*q.dx-dx*q.dz
+      const v=z*q.dx-x*q.dz,s=x*q.dx+z*q.dz
+      let lo=(-Math.sign(k)*r-v)/k,hi=(Math.sign(k)*r-v)/k
+      if(Math.abs(c)>1e-6){
+        const l=-s/c,h=(q.len-s)/c
+        lo=Math.max(lo,Math.min(l,h))
+        hi=Math.min(hi,Math.max(l,h))
+      }else if(s<0 || s>q.len)continue
+      if(hi>lo && hi>0 && lo<len)huecos.push([lo,hi])
+    }
+    return huecos.sort((p,q)=>p[0]-q[0])
   }
 }
 
@@ -151,7 +252,7 @@ export function roadMesh(city,parts,detail,mesh) {
     const lanes=major?laneCount(road):road.oneway?1:2
     const hasCycle=s=>road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
-    const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1))):null
+    const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1)),city.parking):null
     const tiles=e.orbera || e.rambla || (e.a[0]>688&&e.a[1]<1664)
     const stone=e.rueda || e.reyes || road.enlosado?0xd4dfe8:!tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
       /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
@@ -200,7 +301,7 @@ export function roadMesh(city,parts,detail,mesh) {
       const normalVec=normal(a,b,d)
       if(!uv && mat===M.street)uv=[(u0+w)*lanes/(4*w),d1/8.5,(u1+w)*lanes/(4*w),d0/8.5]
       if(!uv && mat===M.paving)uv=[u0/3.2,d1/3.2,u1/3.2,d0/3.2]
-      if(height>.084 && mat!==M.stripe && clip?.(a,b,c,d,col,mat,uv,normalVec,scale))return
+      if(height>.084 && mat!==M.stripe && clip?.(a,b,c,d,col,mat,uv,normalVec,scale,height===.091?1:0))return
       if (!uv) {
         const k=mesh.n
         for (const [j,pt] of [a,b,c,d].entries()) mesh.vertex(pt,normalVec,col,mat,pt[0]/scale,pt[2]/scale,ao?.[j])
@@ -274,7 +375,7 @@ export function roadMesh(city,parts,detail,mesh) {
               p(v,s*(fin+bisel),-.111),p(v,s*fin,.091)]
             const n=normal(exterior[0],exterior[1],exterior[3])
             const remate=[0,0,bisel/2,(r-l)/2]
-            if(!clip?.(...exterior,0xb6ab99,M.plaster,remate,n))mesh.quad(...exterior,0xb6ab99,M.plaster,remate,n)
+            if(!clip?.(...exterior,0xb6ab99,M.plaster,remate,n,undefined,2))mesh.quad(...exterior,0xb6ab99,M.plaster,remate,n)
           }
           let cursor=lo
           if(bays)for(const bay of bays){
@@ -325,7 +426,7 @@ export function roadMesh(city,parts,detail,mesh) {
         const [cx,cz]=node.p, count=detail?16:9
         const base=mesh.n
         const scale=mat===M.tile?3.8:8.5
-        const vert=(x,z)=>mesh.vertex([x,(e.vado?cotaPista(land,x,z):land.base(x,z))+y,z],UP,col,mat===M.street?M.road:mat,x/scale,z/scale)
+        const vert=(x,z)=>mesh.vertex([x,(e.vado?cotaPista(land,x,z):land.base(x,z))+y,z],UP,col,mat,mat===M.street?((z-e.a[1])*e.dx-(x-e.a[0])*e.dz+w)*lanes/(4*w):x/scale,z/scale)
         vert(cx,cz)
         const rings=adapt && detail?Math.max(1,Math.ceil(r/1.61)):1
         for(let l=1;l<=rings;l++)for (let i=0;i<=count;i++) {
@@ -367,6 +468,21 @@ export function roadMesh(city,parts,detail,mesh) {
       const count=Math.floor(2*w/.97)
       for (let i=0;i<count;i++) stripe((i+.5-count*.5)*.97,d0,d1,.48,white)
     }
+    let cortes
+    const huecos=new Map()
+    const huecosEn=u=>{
+      if(!huecos.has(u))huecos.set(u,(cortes??=sinMarcas(city.net,e))(u))
+      return huecos.get(u)
+    }
+    const raya=(u,d0,d1,width)=>{
+      for(const [l,h] of huecosEn(u)){
+        if(h<=d0)continue
+        if(l>=d1)break
+        if(l-d0>.4)stripe(u,d0,l,width)
+        d0=h
+      }
+      if(d1-d0>.4)stripe(u,d0,d1,width)
+    }
     let low=z0,high=z1
     if (detail && z1-z0>14 && (major || road.width>7) && !city.map.crossings.length) {
       if (from.junction && from.edges.some(q=>q!==e && q.road.width>=6)) {
@@ -393,17 +509,17 @@ export function roadMesh(city,parts,detail,mesh) {
         const c=-w+road.width*i/lanes
         if (!road.oneway && lanes>=3 && i===lanes*.5) {
           for (let d=low;d<high;d+=6) {
-            stripe(c-.125,d,Math.min(d+6,high),.095)
-            stripe(c+.125,d,Math.min(d+6,high),.095)
+            raya(c-.125,d,Math.min(d+6,high),.095)
+            raya(c+.125,d,Math.min(d+6,high),.095)
           }
         } else {
-          for (let d=low+1;d<high;d+=7.6) stripe(c,d,Math.min(d+3.55,high),.127)
+          for (let d=low+1;d<high;d+=7.6) raya(c,d,Math.min(d+3.55,high),.127)
         }
       }
-      for (let s of [-1,1]) for (let d=low;d<high;d+=7) stripe(s*(w-.38),d,Math.min(d+7,high),.115)
+      for (let s of [-1,1]) for (let d=low;d<high;d+=7) raya(s*(w-.38),d,Math.min(d+7,high),.115)
       if (detail && high-low>31 && lanes>=2) {
         const arrow=(x,d,s)=>{
-          if (d<start || d>end) return
+          if (d<start || d>end || huecosEn(x).some(([l,h])=>h>d+s*1.1-2.1 && l<d+s*1.1+2.1)) return
           const v=(u,z)=>p(d+s*z,x+u,.026)
           mesh.tri(v(-.53,1.7),v(.53,1.7),v(0,3.2),white,M.stripe,UP)
           mesh.quad(v(-.105,-1),v(.105,-1),v(.105,1.9),v(-.105,1.9),white,M.stripe,undefined,UP)
@@ -412,7 +528,7 @@ export function roadMesh(city,parts,detail,mesh) {
         if (from.junction && !road.oneway) arrow(-w+w/lanes,low+7,-1)
       }
     } else if (road.width>6.2 && !road.oneway) {
-      for (let d=low+1;d<high;d+=6.5) stripe(0,d,Math.min(d+2.35,high),.11)
+      for (let d=low+1;d<high;d+=6.5) raya(0,d,Math.min(d+2.35,high),.11)
     }
     if(detail)covers(mesh,e,p,start,end,w,low,high)
   }

@@ -365,6 +365,19 @@ export class City {
     }
     this.reserved.length=0
     finishBlocks(this)
+    this.despejarEdificios()
+  }
+  // Los edificios recuperados pueden caer sobre objetos ya colocados.
+  despejarEdificios(){
+    this.streetProps=this.streetProps.filter(o=>{
+      if(o.y!=null || !/^(tree|palm|lamp|sign|bench)$/.test(o.type))return true
+      const b=this.buildingAt(o.x,o.z)
+      if(!b || b.monument)return true
+      const box={x0:o.x,z0:o.z,x1:o.x,z1:o.z}
+      this.features.remove(o,box)
+      if(o.radius)this.obstacles.remove(o,box,o.radius+4)
+      return false
+    })
   }
   available(p,box,e) {
     if (p.some(pt=>this.land.water(...pt))) return false
@@ -481,6 +494,11 @@ export class City {
     if (radius) this.obstacles.insert(obj,box,radius+4)
     if(type==='parked')this.parkedCars.insert(obj,box,17)
     return obj
+  }
+  // Más de unos 15 grados bajo la huella de un coche aparcado.
+  inclinado(x,z,yaw){
+    const y=(u,v)=>this.land.base(...offset([x,z],u,v,yaw))
+    return Math.max(Math.abs(y(0,-1.21)-y(0,1.21))/2.42,Math.abs(y(.821,0)-y(-.821,0))/1.642)>.268
   }
   objectAt(x,z,r) {
     for (const obj of this.obstacles.cell(x,z)) {
@@ -680,6 +698,7 @@ export class City {
             const style=Math.floor(rng()*12)
             if(this.survey && approachSpace(...p))continue
             if(this.litoral?.entrances?.some(q=>distance(p,q)<7.16))continue
+            if(this.inclinado(...p,e.yaw))continue
             this.prop('parked',...p,e.yaw+(s<0?Math.PI:0),1.26,1.53,style)
             if(!this.parking.has(e.id))this.parking.set(e.id,[])
             this.parking.get(e.id).push({s,start:d-2.99,end:d+2.99})
