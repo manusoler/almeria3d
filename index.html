@@ -30,7 +30,11 @@
   background: #10191e;
   color: var(--paper);
   -webkit-tap-highlight-color: transparent;
+  /* Safari sólo atiende al prefijo. Sin él, mantener pulsado un botón
+     selecciona su texto y abre el menú de copiar. */
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 * { box-sizing: border-box }
 body,html,#game { width:100%;height:100%;margin:0;overflow:hidden }
@@ -38,6 +42,9 @@ body,html,#game { width:100%;height:100%;margin:0;overflow:hidden }
 [hidden],.symbols { display:none!important }
 canvas { display:block }
 svg { flex-shrink:0; vertical-align:middle }
+/* En Safari un campo hereda la propiedad y dejaría de admitir texto. */
+input,textarea { -webkit-user-select:text;user-select:text }
+#credits,#dataPage { -webkit-touch-callout:default }
 input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
 button,select { cursor:pointer; border:0 }
 button {
@@ -46,6 +53,9 @@ button {
 }
 button:hover { color:var(--accent) }
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible { outline:2px solid var(--accent);outline-offset:3px }
+/* Los títulos reciben el foco al abrir un panel, para empezar a leer por ellos. */
+h1[tabindex]:focus,h2[tabindex]:focus,#air:focus { outline:none!important }
+.readerOnly { position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap }
 button:disabled { opacity:.45;cursor:default }
 button span[data-icon],span[data-icon] { display:inline-flex;align-items:center;justify-content:center }
 h1,h2,h3,p,strong{margin:0}
@@ -152,6 +162,7 @@ body.cockpit #turnLeft {order:-1}
 #tips button:hover kbd { color:var(--accent);border-color:#ffca5590 }
 kbd {font-family:inherit;font-weight:700;display:inline-flex;font-size:12px;color:#f9fcff;align-items:center;justify-content:center;min-width:23px;padding:0 5px;height:23px;line-height:1;background:#ffffff12;border:1px solid #ffffff44;box-shadow:0 1px #ffffff30;border-radius:5px;white-space:nowrap}
 #toast,#navigation,#available { position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;padding:13px 20px;font-size:14px;line-height:1.3;font-weight:650;border-radius:12px;max-width:90% }
+#toast,#available {width:max-content}
 #navigation {top:var(--edge);text-align:left;padding:10px 14px;max-width:34%;font-size:13px;gap:12px}
 #navigation>div {min-width:0}
 #navigation>svg {flex-shrink:0}
@@ -180,7 +191,7 @@ header h1, header h2 { font-size:26px;letter-spacing:-.027em;line-height:1.1 }
 .close:hover,#clearPick:hover {background:#ffffff1a}
 .search {display:flex;align-items:center;gap:9px;height:45px;padding:0 12px;border-radius:11px;background:#ffffff0f;color:#c4cbd0;border:1px solid var(--line);flex-shrink:0}
 .search:focus-within {border-color:var(--accent)}
-.search input {outline:none!important;min-width:10px;border:none;background:none;flex:1;font-size:15px;color:#fff;user-select:text}
+.search input {outline:none!important;min-width:10px;border:none;background:none;flex:1;font-size:15px;color:#fff}
 .search input::placeholder {color:#b4bec5}
 .search input:placeholder-shown+button {display:none}
 .placeHeading,.mapStatus,.paint,.prefs label,.dataActions {display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -283,7 +294,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
 #credits details {margin-top:10px;padding-top:12px}
 #credits summary {font-size:14px;padding:10px 0}
-#credits pre {white-space:pre-line;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
+#credits pre {white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
 #loading {z-index:9;background:#0d1920;align-content:center;gap:22px}
 #loading .brand {position:static}
 #loading .brand strong {font-size:37px}
@@ -502,10 +513,9 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
   #map.chosen #stopRoute {top:86px}
 }
 
-#mapTabs button {white-space:nowrap;font-size:12px}
-#mapTabs button[data-tab="activities"] {flex:1.33;color:#ffe0a2}
-#mapTabs button[data-tab="new"] {flex:1.22}
-#mapTabs button[data-tab="tours"] {flex:.81}
+/* Repartir lo que sobra, no el ancho: así todas dejan aire a los lados. */
+#mapTabs button {white-space:nowrap;font-size:12px;flex:1 1 auto}
+#mapTabs button[data-tab="activities"] {color:#ffe0a2}
 #matches.activities {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-content:start;align-items:center;gap:3px}
 #matches.activities .empty {grid-column:1/-1}
 #matches .planRow {padding:9px 5px 9px 8px;gap:9px}
@@ -540,7 +550,7 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 }
 @media(max-width:750px) and (min-height:551px){
   #map:not(.chosen) .places:has(#matches.activities) {max-height:clamp(373px,62%,556px)}
-  #map:not(.chosen):has(#matches.activities) .mapTools {top:auto;bottom:32px;transform:none}
+  #map:not(.chosen):has(#matches.activities) .mapTools {top:auto;bottom:62px;transform:none}
 }
 @media(max-height:550px){
   #activityHint {font-size:13px;margin-top:7px}
@@ -954,6 +964,7 @@ body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .opti
   *,*::before,*::after {animation:none !important;transition:none !important}
 }
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
+#matches :focus-visible,body.padNav #matches :focus {outline-offset:-2px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#dialogue kbd {display:none}
   .prefs label.touchOnly,.prefs label.padOnly {display:flex}
@@ -1654,6 +1665,71 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
 @media (max-width:410px) and (max-height:570px) {
   #rayuela .hopButtons :is(.keyCap,.padCap) {display:none}
 }
+
+/* Zonas táctiles de unos 44 px. El dibujo conserva su tamaño y es el
+   seudoelemento el que amplía lo que se puede pulsar. */
+@media (pointer:coarse) {
+  .close,#clearPick,#resetSearch,#mapSource,#mapTabs button,#riderLight,#finishes button,#garagePaint button {position:relative}
+  :is(.close,#clearPick,#resetSearch,#mapSource,#mapTabs button,#riderLight,#finishes button,#garagePaint button)::after {content:"";position:absolute;inset:-7px}
+  #resetSearch::after {inset:-12px}
+  #mapTabs button::after {inset:-8px 0}
+  #mapSource::after {inset:-10px -10px -18px}
+  #garagePaint button::after {inset:-11px -4px}
+  #finishes {flex-wrap:wrap;justify-content:flex-end}
+  #finishes button {width:32px;height:32px}
+  #finishes button::after {inset:-6px -4px}
+
+  #meter :is(#turnLeft,#turnRight,#hazardTouch) {width:44px;height:44px;padding:0;margin:0}
+  body:not(.cockpit) #meter :is(#turnLeft,#turnRight) {top:28px}
+  body:not(.cockpit) #turnLeft {left:-14px}
+  body:not(.cockpit) #turnRight {right:-12px}
+  body:not(.cockpit) #hazardTouch {top:-34px}
+  body:not(.cockpit) #riderLight {position:absolute;left:-12px;top:-29px;margin:0}
+  body:not(.cockpit) #riderLight::after {inset:-5px}
+  body:not(.cockpit) #sonar {bottom:calc(100% + 40px)}
+  body.cockpit #meter {gap:4px;padding:0 4px}
+  body.cockpit #gear {margin:0 5px 0 4px}
+  body.cockpit #riderLight {width:44px;height:36px;margin:0}
+  body.cockpit #riderLight::after {inset:-4px 0}
+
+  /* Que el nombre de la calle se lea también sobre piedra clara. */
+  .placeText {margin-left:0;padding:6px 10px;border-radius:10px;background:#0b141ea8}
+}
+@media (pointer:coarse) and (max-height:550px) and (min-width:580px) {
+  /* Encima de los botones: arriba taparía el retrovisor. */
+  body.cockpit #meter {top:auto;bottom:155px}
+  body.cockpit #sonar {top:auto;bottom:calc(100% + 6px)}
+  body.cockpit #lineAssist {top:60px}
+}
+/* La asistencia de dirección, siempre por debajo de la tarjeta del GPS. */
+@media (pointer:coarse) and (min-height:551px),(max-width:750px) and (min-height:551px) {
+  #lineAssist {top:134px}
+}
+@media (max-width:440px) and (min-height:551px) {
+  #lineAssist {top:150px}
+}
+@media (max-height:550px) and (min-width:700px) {
+  .places {width:306px}
+  #selection {max-width:calc(100% - 346px)}
+}
+@media (max-height:550px) {
+  body:has(#runPanel:not([hidden])) #toast {top:96px}
+}
+/* Ampliación del 400 % en un monitor: una columna, sin desplazar en horizontal. */
+@media (max-height:515px) and (max-width:480px) {
+  .panel {padding:16px}
+  .columns,.keys {grid-template-columns:minmax(0,1fr)}
+  #garageControls {display:grid;grid-template-columns:1fr auto;gap:8px 10px;width:calc(100% - 20px)}
+  .garageSelect {grid-column:span 2;justify-content:space-between}
+  #garagePaint {display:flex;flex-wrap:wrap}
+  #map.chosen #stopRoute {display:none}
+  #map:not(.chosen) .mapTools {top:auto;bottom:28px;transform:none;grid-template-columns:repeat(4,auto)}
+  .mapTools button {height:36px}
+}
+/* De pasajero, la tarjeta deja libre el panel luminoso del autobús. */
+@media (min-width:751px) and (min-height:551px) and (not (pointer:coarse)) {
+  body.passenger.inside #onBoard {left:var(--edge);top:calc(var(--edge) + 58px);transform:none}
+}
 </style>
 <link rel="preload" as="fetch" href="recursos/ciudad-d7751c69659c46.bin" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="recursos/relieve-63481671296a70.bin" crossorigin="anonymous">
@@ -1666,7 +1742,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
     </symbol>
     <symbol id="i-flight" viewBox="0 0 24 24"><path d="M7 16h10l4-7H3zM6 9V6m12 3V6M2 5h8m4 0h8M8 16l-2 4m10-4 2 4"/><circle cx="12" cy="12.5" r="1.85"/></symbol>
     <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
-    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
+    <symbol id="i-eyeOff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 8.5 4 10 7a16 16 0 0 1-3 4M6.5 6.6A16 16 0 0 0 2 12c1.5 3 5 7 10 7a10 10 0 0 0 4.6-1.1M9.9 9.9a3 3 0 0 0 4.200 4.200"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
     <symbol id="i-credits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5h-1m1-4v.25"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></symbol>
@@ -1961,9 +2037,9 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
         <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
         <span id="gear">N</span>
         <button data-icon="beam" data-action="lights" id="riderLight" aria-label="Luz del patinete" title="Luz del patinete (L)" hidden></button>
-        <span id="turnLeft" data-action="leftSignal" role="button" aria-label="Intermitente izquierdo" hidden>⬅</span>
-        <span id="hazardTouch" data-action="hazards" role="button" aria-label="Luces de emergencia" hidden>▲</span>
-        <span id="turnRight" data-action="rightSignal" role="button" aria-label="Intermitente derecho" hidden>➡</span>
+        <button type="button" id="turnLeft" data-action="leftSignal" aria-label="Intermitente izquierdo" hidden>⬅</button>
+        <button type="button" id="hazardTouch" data-action="hazards" aria-label="Luces de emergencia" hidden>▲</button>
+        <button type="button" id="turnRight" data-action="rightSignal" aria-label="Intermitente derecho" hidden>➡</button>
       </div>
       <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
       <div id="byline">
@@ -1985,11 +2061,11 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
     <div id="toast" role="status" hidden></div>
     <button id="available" hidden>Calles reales listas · Activar</button>
 
-    <section id="map" aria-label="Mapa de la ciudad" hidden>
+    <section id="map" role="dialog" aria-modal="true" aria-label="Mapa de la ciudad" hidden>
       <canvas id="atlas"></canvas>
       <aside class="glass places">
-        <header><span data-icon="map"></span><h2>Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
-        <label class="search"><span data-icon="find"></span><input id="search" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
+        <header><span data-icon="map"></span><h2 tabindex="-1">Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
+        <label class="search"><span data-icon="find"></span><input id="search" aria-label="Buscar en el mapa" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
         <div id="mapTabs" role="group" aria-label="Lista del mapa">
           <button data-tab="places" aria-pressed="true">Lugares</button>
           <button data-tab="activities" aria-pressed="false">Qué hacer</button>
@@ -2021,6 +2097,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
           </select>
           <select id="activityFilter" aria-label="Filtrar actividades" data-pad-focus="#matches button" hidden></select>
           <span id="placesCount"></span></div>
+        <p id="matchesStatus" class="readerOnly" role="status"></p>
         <div id="matches" data-pad-list></div>
         <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
         <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
@@ -2062,7 +2139,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
       <div class="mapCredit"><span id="mapCredit"></span><span id="aerialCredit" hidden> · <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">PNOA MA</a> · <a href="https://www.scne.es/" target="_blank" rel="noopener noreferrer">CC BY 4.0 scne.es</a></span></div>
     </section>
 
-    <section id="air" aria-label="Cámara aérea" hidden>
+    <section id="air" role="dialog" aria-modal="true" aria-label="Cámara aérea" tabindex="-1" hidden>
       <div id="airDrag"></div>
       <div id="airControls">
         <header>
@@ -2075,7 +2152,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
             <button id="airTop" title="Vista desde arriba (V)" aria-label="Vista desde arriba" aria-pressed="false" data-icon="layers"></button>
             <button id="airOrbit" title="Órbita automática (Espacio)" aria-label="Órbita automática" aria-pressed="false" data-icon="orbit"></button>
             <button id="airHour" title="Cambiar hora (T)" aria-label="Cambiar hora"><span data-icon="sun"></span><span id="airClock"></span></button>
-            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="clear"></button>
+            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="eyeOff"></button>
             <button id="airShot" title="Guardar foto sin controles (K)" aria-label="Guardar foto" data-icon="photo"></button>
           </div>
           <button id="airExit" class="glass" data-action="resume" title="Volver al juego (Esc)" aria-label="Volver al juego" data-icon="close"></button>
@@ -2103,7 +2180,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
       <button id="airShow" title="Mostrar controles (H)" aria-label="Mostrar controles" data-icon="flight" hidden></button>
     </section>
 
-    <section id="choices" aria-labelledby="choicesTitle" hidden>
+    <section id="choices" role="dialog" aria-modal="true" aria-labelledby="choicesTitle" hidden>
       <div class="glass">
         <h2 id="choicesTitle"></h2>
         <div id="choiceList" role="group" aria-labelledby="choicesTitle"></div>
@@ -2111,10 +2188,10 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
       </div>
     </section>
 
-    <section id="garage" aria-label="Garaje" hidden>
+    <section id="garage" role="dialog" aria-modal="true" aria-label="Garaje" hidden>
       <div id="garageSpin" aria-hidden="true"></div>
       <header>
-        <svg class="miniBrand"><use href="#brand"/></svg><h1>Garaje</h1>
+        <svg class="miniBrand"><use href="#brand"/></svg><h1 tabindex="-1">Garaje</h1>
         <div class="garageTools">
           <button id="garageShot" data-icon="photo" aria-label="Guardar foto" title="Guardar foto (K)"></button>
           <button id="garageLamp" data-icon="sun" aria-label="Luces" title="Luces (L)"></button>
@@ -2137,9 +2214,9 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
       </div>
       <div id="garageInfo" aria-live="polite"></div>
     </section>
-    <section id="pause" class="overlay" aria-labelledby="pauseHeading" hidden>
+    <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
       <div class="panel glass">
-        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading" tabindex="-1">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
         <p id="activityHelp" hidden></p>
         <div class="columns">
           <div class="options">
@@ -2191,7 +2268,7 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
         <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
-    <section class="overlay" id="credits" aria-labelledby="creditsHeading" hidden>
+    <section class="overlay" id="credits" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
       <div class="panel glass">
         <header><svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg><h1 id="creditsHeading">Créditos</h1><button class="close" data-action="pause" data-icon="close" aria-label="Volver a Pausa"></button></header>
         <h2>Almería · A tu aire</h2>
@@ -2449,9 +2526,9 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
         </details>
       </div>
     </section>
-    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
+    <section class="overlay" id="dataPage" role="dialog" aria-modal="true" aria-label="Cartografía" hidden>
       <div class="panel glass data">
-        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
+        <header><span data-icon="road"></span><h1 tabindex="-1">Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
         <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
         <div class="dataActions">
           <button id="getData" class="primary">Descargar calles reales</button>
@@ -2496,7 +2573,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-7faab6007482cb.js"></script>
-<script id="game-code" src="recursos/juego-890d0a12897733.js"></script>
+  <script src="recursos/datos-1127dbf1b3376f.js"></script>
+<script id="game-code" src="recursos/juego-2124c5b375ed2a.js"></script>
 </body>
 </html>
