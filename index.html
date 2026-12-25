@@ -291,6 +291,8 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 .bar {height:3px;width:230px;border-radius:10px;background:#ffffff21;overflow:hidden}
 #progress {display:block;height:100%;width:7%;background:var(--accent);transition:width .34s}
 #loadingNote {font-weight:500;letter-spacing:.02em;font-size:13px;color:#bfced7;max-width:65vw;text-align:center}
+#loading > button {padding:11px 20px;min-height:44px;border-radius:9px;font-weight:600}
+#loading > button:not(.primary) {background:#ffffff14}
 
 @media(max-width:1230px) {
   #locality {align-items:start;gap:12px;flex-direction:column-reverse}
@@ -2478,8 +2480,23 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       <div id="loadingNote">Preparando la ciudad…</div>
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
+    <script id="load-guard">
+      // Si el código no llega o el navegador no lo entiende, el juego no puede avisar.
+      window.addEventListener('error',function(e){
+        var note=document.getElementById('loadingNote'),target=e.target
+        if(window.ALMERIA_STARTED || !note || document.getElementById('reload') || target!==window && target.nodeName!=='SCRIPT')return
+        note.textContent='No se ha podido cargar el juego. Comprueba la conexión o actualiza el navegador.'
+        note.setAttribute('role','alert')
+        var button=document.createElement('button')
+        button.id='reload'
+        button.className='primary'
+        button.textContent='Reintentar'
+        button.onclick=function(){location.reload()}
+        note.parentNode.appendChild(button)
+      },true)
+    </script>
   </main>
-  <script src="recursos/datos-a9fd1d04abc3e0.js"></script>
-<script id="game-code" src="recursos/juego-e011f2fd86f079.js"></script>
+  <script src="recursos/datos-7faab6007482cb.js"></script>
+<script id="game-code" src="recursos/juego-73676e3cfed078.js"></script>
 </body>
 </html>
