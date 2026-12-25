@@ -36,8 +36,8 @@ export class Sound {
   }
   unlock() {
     if(!this.enabled || !window.AudioContext) return
-    if(this.ctx) {if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
-    try {this.start()}
+    if(this.ctx){this.run();return}
+    try {this.start();this.run()}
     catch {
       this.ctx?.close?.().catch(()=>{})
       this.ctx=this.master=null
@@ -92,6 +92,17 @@ export class Sound {
   }
   volume() {
     if(this.master)this.master.gain.setTargetAtTime(this.enabled&&!this.paused?.58:0,this.ctx.currentTime,.052)
+    this.run()
+  }
+  // Los osciladores siguen calculándose aunque no se oigan. Tras el fundido,
+  // parar el motor en pausa, en segundo plano o con el sonido apagado.
+  run(){
+    const {ctx}=this
+    if(!ctx)return
+    clearTimeout(this.rest)
+    if(this.enabled && !this.paused){
+      if(ctx.state!=='running')ctx.resume?.().catch(()=>{})
+    }else this.rest=setTimeout(()=>ctx.suspend?.().catch(()=>{}),300)
   }
   togglePause(pause){
     this.paused=pause

@@ -116,6 +116,22 @@ export class Input {
         btn.onclick=e=>{if(!e.detail)use()}
       }
     }
+    // El navegador sólo genera el clic del primer dedo. Con la palanca o el
+    // acelerador pulsados, darlo también al soltar el segundo sobre un botón.
+    const taps=new Map(),target=e=>e.target.closest?.('button,[role="button"]')
+    document.addEventListener('pointerdown',e=>{
+      const btn=target(e)
+      if(e.pointerType!=='touch' || e.isPrimary || !active() || !btn || btn.disabled ||
+        btn.hasAttribute('data-press') || btn.hasAttribute('data-hold'))return
+      taps.set(e.pointerId,{btn,x:e.clientX,y:e.clientY})
+    })
+    document.addEventListener('pointerup',e=>{
+      const tap=taps.get(e.pointerId)
+      taps.delete(e.pointerId)
+      if(tap && active() && tap.btn.isConnected && !tap.btn.disabled &&
+        Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<24)tap.btn.click()
+    })
+    document.addEventListener('pointercancel',e=>taps.delete(e.pointerId))
     for(const scene of document.querySelectorAll('#scene,#planB')){
       scene.addEventListener('pointerdown',e=>{
         if(!active())return

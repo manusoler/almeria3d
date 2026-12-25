@@ -275,6 +275,8 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 .bar {height:3px;width:230px;border-radius:10px;background:#ffffff21;overflow:hidden}
 #progress {display:block;height:100%;width:7%;background:var(--accent);transition:width .34s}
 #loadingNote {font-weight:500;letter-spacing:.02em;font-size:13px;color:#bfced7;max-width:65vw;text-align:center}
+#loading > button {padding:11px 20px;min-height:44px;border-radius:9px;font-weight:600}
+#loading > button:not(.primary) {background:#ffffff14}
 
 @media(max-width:1230px) {
   #locality {align-items:start;gap:12px;flex-direction:column-reverse}

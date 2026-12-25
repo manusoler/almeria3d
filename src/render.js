@@ -1,3 +1,4 @@
+import { DownloadError, download } from './red.js'
 import { clamp, cross, diff, dot, identity, look, mix, mul, ortho, perspective, smooth, unit } from './math.js'
 import { frustum, groupBounds, drawRanges } from './frustum.js'
 import { STRIDE, textures } from './mesh.js'
@@ -180,19 +181,25 @@ function putLayer(gl,i,size,data){
 // Decoding from the file's bytes runs off the main thread. The picture is
 // still copied through the canvas below, which clears the colour of fully
 // transparent pixels. Leaf edges depend on that when they are filtered.
-async function decoded(url){
-  const file=await fetch(url)
-  if(!file.ok)throw new Error(file.status)
-  return createImageBitmap(await file.blob())
+async function decoded(url,retrying){
+  return createImageBitmap(new Blob([await download(url,{retrying})]))
 }
-export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
-  async function load(name) {
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying) {
+  async function load(name,reload=false) {
     const img=new Image()
-    img.src=asset(name)
-    try{await img.decode()}catch(err){
-      if(globalThis.ALMERIA_MAP_URL)throw new Error('Falta la imagen de '+name+'. Sube la carpeta recursos completa.')
-      throw err
+    if(!globalThis.ALMERIA_MAP_URL){
+      img.src=asset(name)
+      await img.decode()
+      return img
     }
+    const url=URL.createObjectURL(new Blob([await download(asset(name),{reload,retrying})],{type:'image/webp'}))
+    try{
+      img.src=url
+      await img.decode()
+    }catch(cause){
+      if(!reload)return load(name,true)
+      throw new DownloadError('Imagen dañada: '+name,{cause})
+    }finally{URL.revokeObjectURL(url)}
     return img
   }
   // Keep the number of decoded originals alive at once small. The final
@@ -208,7 +215,10 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null) {
   async function fill(){
     while(!failed && next<textures.length){
       const i=next++
-      const picture=globalThis.createImageBitmap?await decoded(asset(textures[i])).catch(()=>null):null
+      const picture=globalThis.createImageBitmap?await decoded(asset(textures[i]),retrying).catch(err=>{
+        if(err instanceof DownloadError && globalThis.ALMERIA_MAP_URL)throw err
+        return null
+      }):null
       const img=picture||await load(textures[i])
       if(failed){picture?.close();return}
       g.clearRect(0,0,size,size)

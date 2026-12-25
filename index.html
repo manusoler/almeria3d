@@ -598,6 +598,21 @@
       <div id="loadingNote">Preparando la ciudad…</div>
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
+    <script id="load-guard">
+      // Si el código no llega o el navegador no lo entiende, el juego no puede avisar.
+      window.addEventListener('error',function(e){
+        var note=document.getElementById('loadingNote'),target=e.target
+        if(window.ALMERIA_STARTED || !note || document.getElementById('reload') || target!==window && target.nodeName!=='SCRIPT')return
+        note.textContent='No se ha podido cargar el juego. Comprueba la conexión o actualiza el navegador.'
+        note.setAttribute('role','alert')
+        var button=document.createElement('button')
+        button.id='reload'
+        button.className='primary'
+        button.textContent='Reintentar'
+        button.onclick=function(){location.reload()}
+        note.parentNode.appendChild(button)
+      },true)
+    </script>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>

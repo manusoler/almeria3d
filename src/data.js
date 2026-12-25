@@ -4,6 +4,7 @@ import { fetchOSM, HIGHWAY, isCity, readOSM, version } from './geo.js'
 import { fetchProvince, readPBF } from './pbf.js'
 import { validHeights, useWebGrid } from './elevation.js'
 import { validAerial } from './aerial.js'
+import { DownloadError, download } from './red.js'
 
 export const settingsKey='almeria.ajustes.v2'
 export const prefKey='almeria.plano.v2'
@@ -14,6 +15,21 @@ export const readSetting=(k,defaultValue)=>{
 export const saveSetting=(k,v)=>{
   try {localStorage.setItem(k,JSON.stringify(v))}catch{}
 }
+const union=(a,b)=>[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]
+// Otra pestaña puede haber guardado mientras tanto. Escribir sólo lo que
+// ha cambiado en ésta y sumar los lugares y las rutas de las dos.
+export function mergeSettings(disk,known,mine){
+  if(!disk || typeof disk!=='object' || !Object.keys(disk).length)return {...mine}
+  const result={...disk}
+  for(const key of new Set([...Object.keys(known),...Object.keys(mine)])){
+    if(JSON.stringify(known[key])===JSON.stringify(mine[key]))continue
+    if(Object.hasOwn(mine,key))result[key]=mine[key]
+    else delete result[key]
+  }
+  for(const key of ['found','tours'])if(disk[key] || mine[key])result[key]=union(disk[key],mine[key])
+  return result
+}
+export const addSetting=(k,values)=>saveSetting(k,union(readSetting(k,[]),values))
 
 function storage(mode,fn) {
   return new Promise((resolve,reject)=>{
@@ -183,17 +199,23 @@ export async function readWebData(city,relief){
   const grid=relief?await unzip(relief,true):null
   return readData(city,{web:true,grid})
 }
-export async function embedded(){
+export async function embedded(retrying){
   if(!globalThis.ALMERIA_MAP){
     if(globalThis.ALMERIA_MAP_URL){
-      const get=async (url,part)=>{
-        const response=await fetch(url)
-        if(!response.ok)throw new Error('Falta el '+part+' del paquete web. Sube la carpeta recursos completa.')
-        return response.arrayBuffer()
+      const get=async reload=>{
+        const [city,relief]=await Promise.all([globalThis.ALMERIA_MAP_URL,globalThis.ALMERIA_RELIEF_URL].map(url=>
+          url && download(url,{reload,retrying})))
+        return readWebData(city,relief)
       }
-      const [city,relief]=await Promise.all([get(globalThis.ALMERIA_MAP_URL,'mapa'),
-        globalThis.ALMERIA_RELIEF_URL && get(globalThis.ALMERIA_RELIEF_URL,'relieve')])
-      return readWebData(city,relief)
+      // Un archivo cortado o una página de acceso a la wifi no se pueden
+      // leer. Pedirlos otra vez sin pasar por la caché.
+      return get(false).catch(err=>{
+        if(err instanceof DownloadError)throw err
+        console.warn(err)
+        return get(true).catch(cause=>{
+          throw cause instanceof DownloadError?cause:new DownloadError('Mapa o relieve dañado',{cause})
+        })
+      })
     }
     if(globalThis.ALMERIA_FILES || location.protocol==='file:')return null
     const response=await fetch('assets/almeria.json.gz')

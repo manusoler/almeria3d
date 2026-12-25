@@ -35,9 +35,10 @@ import { catalogue } from './body-spec.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
-import { settingsKey, prefKey, readSetting, saveSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
+import { settingsKey, prefKey, readSetting, saveSetting, mergeSettings, addSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
 import { parseCity } from './parse.js'
 import { savedTerrain,storeTerrain } from './data.js'
+import { DownloadError } from './red.js'
 import { decodeHeights,fetchHeights } from './elevation.js'
 import { fetchAerial,decodeAerial } from './aerial.js'
 import { portableGame } from './pack.js'
@@ -62,6 +63,7 @@ function keepGame(){
   const text=state && JSON.stringify(state)
   if(text && text!==savedGame){savedGame=text;saveSetting(gameKeyFor(sim.city.map),state)}
 }
+let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
@@ -69,7 +71,22 @@ if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
 if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
 if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
 if(!Array.isArray(prefs.found))prefs.found=[]
-const save=()=>saveSetting(settingsKey,prefs)
+// Lo último que esta pestaña ha leído o escrito.
+let knownPrefs=readSetting(settingsKey,{})
+function addProgress(from){
+  for(const [key,list,set] of [['found',places,'found'],['tours',tours,'toursDone']]){
+    if(!Array.isArray(from?.[key]))continue
+    const all=new Set([...(Array.isArray(prefs[key])?prefs[key]:[]),...from[key]].filter(i=>list[i]))
+    if(all.size)prefs[key]=[...all]
+    if(sim)for(const i of all)sim[set].add(i)
+  }
+}
+const save=()=>{
+  const merged=mergeSettings(readSetting(settingsKey,{}),knownPrefs,prefs)
+  saveSetting(settingsKey,merged)
+  addProgress(merged)
+  knownPrefs=JSON.parse(JSON.stringify(prefs))
+}
 const appearance=playerAppearance(prefs.appearance)
 if(prefs.appearance!==appearance || Object.hasOwn(prefs,'met')){
   prefs.appearance=appearance
@@ -107,7 +124,6 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
     big.zoom(Math.exp(zoom*1.7*dt))
   }})
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
-let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
 let lastTime=0,autoQ=autoLevel(),slow=0,frames=0,elapsed=0,scale=1
 let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
@@ -125,7 +141,9 @@ function rememberMap(map){
 let heights=null
 let aerialTiles=null,aerialImages=null,tilesRequest=null
 let dashboardTime=-1
+let broken=false
 function loading(percent,message){
+  if(broken)return
   byId('loading').hidden=false
   byId('progress').style.width=percent+'%'
   write(byId('loadingNote'),message)
@@ -195,7 +213,7 @@ async function chooseCity(data) {
     if(name==='finishSkate')syncSkate(game)
     if(name==='finishRayuela')syncRayuela(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
-    if(name==='street')saveSetting(streetKey,[...game.visited])
+    if(name==='street')addSetting(streetKey,game.visited)
     if(name==='tour'){
       prefs.tours=[...game.toursDone];save()
     }
@@ -297,6 +315,11 @@ async function chooseCity(data) {
 
 addEventListener('storage',e=>{
   if(!e.newValue)return
+  if(e.key===settingsKey)addProgress(readSetting(settingsKey,{}))
+  if(sim && e.key==='almeria.vias.'+sim.city.map.source){
+    const streets=readSetting(e.key,[])
+    if(Array.isArray(streets))for(const name of streets)if(sim.city.net.names.has(name))sim.visited.add(name)
+  }
   const course=sim?.city.courses?.find(c=>e.key===courseKey(c.name))
   if(sim && e.key===skateKey)syncSkate(sim)
   if(sim && e.key===rayuelaKey)syncRayuela(sim)
@@ -694,7 +717,11 @@ async function activate(data){
     console.error(error)
     mapNotice='No se ha podido abrir este mapa. Prueba otro archivo de la ciudad.'
     busy=false;show('dataPage')
-  }finally{byId('loading').hidden=true;lastTime=0}
+  }finally{
+    if(broken)busy=true
+    else byId('loading').hidden=true
+    lastTime=0
+  }
 }
 async function requestCity(automatic=false){
   if(controller){controller.abort();return}
@@ -986,27 +1013,49 @@ function frame(now) {
     requestAnimationFrame(frame)
   }catch(err){fail(err)}
 }
-function fail(err){
-  busy=true
+function fail(err,message){
   console.error(err)
+  if(broken)return
+  const network=err instanceof DownloadError
+  busy=true
   sound.togglePause(true)
-  loading(1,'No se ha podido iniciar la escena. '+String(err?.message||err).slice(0,250))
-  const btn=document.createElement('button')
-  btn.textContent='Probar 3D por software'
-  btn.onclick=()=>{const url=new URL(location.href);url.searchParams.set('cpu','1');location.href=url.href}
-  byId('loading').append(btn)
+  loading(1,message||(network?'No se han podido descargar los datos del juego. Comprueba la conexión y vuelve a intentarlo.':
+    playable?'El juego se ha detenido por un error. Tu última posición guardada se recuperará al volver a cargarlo.':
+    'No se ha podido iniciar el juego.'))
+  broken=true
+  byId('loadingNote').setAttribute('role','alert')
+  const button=(text,use)=>{
+    const btn=document.createElement('button')
+    btn.textContent=text
+    btn.onclick=use
+    byId('loading').append(btn)
+    return btn
+  }
+  const retry=button('Reintentar',()=>location.reload())
+  retry.className='primary'
+  retry.focus({preventScroll:true})
+  if(!network && !software)button('Probar 3D por software',()=>{
+    const url=new URL(location.href)
+    url.searchParams.set('cpu','1')
+    location.href=url.href
+  })
 }
 
+const retrying=()=>{if(!broken)write(byId('loadingNote'),'La conexión va lenta. Reintentando la descarga…')}
+let playable=false
 async function start(){
+  // La página ya ha avisado de que falta uno de sus archivos.
+  if(byId('reload'))return
+  globalThis.ALMERIA_STARTED=true
   loading(13,'Preparando el Mediterráneo…')
   const offline=options.has('offline')
   const cache=Promise.race([Promise.all([savedCity(),savedTerrain()]),new Promise(resolve=>setTimeout(()=>resolve([null,null]),1800))])
-  const bundled=embedded().catch(err=>{console.warn(err);return {loadError:err}})
+  const bundled=embedded(retrying).catch(err=>{console.warn(err);return {loadError:err}})
   const resources=async gl=>{
     const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
       prefs.quality==='auto' && (!gl || autoQ===0 || navigator.deviceMemory<=4))
     const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
-    const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl)
+    const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying)
     loading(33,'Iluminando la ciudad…')
     return result
   }
@@ -1026,11 +1075,17 @@ async function start(){
         renderer=new Renderer(gl,surfaces,prefs.quality==='auto'?autoQ:Number(prefs.quality),shaders)
         resize()
         canvas.addEventListener('webglcontextlost',e=>{
-          e.preventDefault();fail(new Error('Se ha perdido la conexión con la tarjeta gráfica.'))
+          e.preventDefault()
+          keepGame()
+          fail(new Error('Contexto WebGL perdido'),
+            'Se ha perdido la conexión con la tarjeta gráfica. El juego se volverá a cargar cuando se recupere.')
         })
         canvas.addEventListener('webglcontextrestored',()=>location.reload())
       }
-    }catch(error){console.warn(error);renderer=null}
+    }catch(error){
+      if(error instanceof DownloadError)throw error
+      console.warn(error);renderer=null
+    }
     if(gl && !renderer)gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
   if(!renderer) {
@@ -1098,7 +1153,9 @@ async function start(){
   draw(.1,28)
   loading(100,'Almería')
   await step()
-  byId('loading').hidden=true;busy=false
+  // La tarjeta gráfica se puede perder mientras se construye la ciudad.
+  if(broken)return
+  byId('loading').hidden=true;busy=false;playable=true
   requestAnimationFrame(frame)
   if(resumed){resumedAt=performance.now();hud.note(resumed,3600)}
   keepAwake()
