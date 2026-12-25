@@ -103,7 +103,7 @@ export class Horizon {
       const d=len2(x,z)
       if(d>range+RADIUS || d<far*.71-RADIUS || x*nx+z*nz<d*cosine-RADIUS-80)continue
       if(!s.ready)queue.push({s,d})
-      else if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range})
+      else if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
     }
     if(!queue.length)return 0
     queue.sort((a,b)=>a.d-b.d)
@@ -112,7 +112,7 @@ export class Horizon {
       if(i && performance.now()-begin>budget)return queue.length-i
       const {s}=queue[i]
       this.build(s)
-      if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range})
+      if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
     }
     return 0
   }

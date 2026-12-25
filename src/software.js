@@ -310,6 +310,7 @@ export class SoftwareRenderer {
     const m=obj.model||id, {eye,cam,up,right,used,flags,mat:t,vertex:p}=this
     this.tint=obj.tint||white;this.mesh=mesh;this.ownCar=obj.ownCar
     this.far=this.aerial?Math.max(obj.far||this.profile.far,this.aerial+155):obj.far||this.profile.far
+    this.distant=obj.horizon
     this.model=m
     const size2=m===id?1:m[0]*m[0]+m[1]*m[1]+m[2]*m[2]
     this.normalScale=size2 && Math.abs(1-size2)>.00001?1/Math.sqrt(size2):1
@@ -420,7 +421,7 @@ export class SoftwareRenderer {
     if(this.normalScale!==1){nx*=this.normalScale;ny*=this.normalScale;nz*=this.normalScale}
     const d=nx*cam[0]+ny*cam[1]+nz*cam[2]
     if(d>.12 && Math.abs(ny)<.92){nx=-nx;ny=-ny;nz=-nz}
-    const {night,sun,haze,ambient,direct}=light
+    const {night,warm,sun,haze,ambient,direct}=light
     const leaves=mat===M.frond||mat===M.tree
     let r=(col[i+16]+col[j+16]+col[k+16])/3,g=(col[i+17]+col[j+17]+col[k+17])/3,bl=(col[i+18]+col[j+18]+col[k+18])/3
     let sunlight=nx*sun[0]+ny*sun[1]+nz*sun[2]
@@ -511,17 +512,28 @@ export class SoftwareRenderer {
       const front=u*l.dx+t*l.dz,side=Math.abs(u*l.dz-t*l.dx)
       if(front>0 && front<23)power+=night*smooth(1,5,front)*(1-smooth(5,23,front))*(1-smooth(front*.115,.33+front*.37,side))*1.26*(l.power??1)
     }
-    if(mat===M.lake){r=76;g=127;bl=134;power=.21}
+    // El brillo propio del agua es el del cielo que refleja.
+    const lit=1-.9*night
+    if(mat===M.lake){r=76;g=127;bl=134;power=.21*lit}
     if(this.hall?.id===1002 && mat===M.balustrade){
       power=.37+.097*Math.sin(this.time*.72+v[a*7]*2.61+v[a*7+2])
     }
-    if(mat===M.sea){r=34;g=125;bl=154;power=.38}
-    if(mat===M.surf){r=116;g=184;bl=192;power=.32}
+    if(mat===M.sea){r=34;g=125;bl=154;power=.38*lit}
+    if(mat===M.surf){r=116;g=184;bl=192;power=.32*lit}
+    if(warm>0 && (mat===M.sea || mat===M.surf || mat===M.lake)){
+      const t=.17*warm*(1-night)
+      r+=(haze[0]*255-r)*t;g+=(haze[1]*190-g)*t;bl+=(haze[2]*190-bl)*t
+    }
     if(mat===M.cliff){r=121;g=107;bl=98}
     if(mat===M.shade||mat===M.lampGlow){power=1;sunlight=0}
     const hemi=.94+.15*ny
-    const fog=mat===M.sea?.35*smooth(150,5200,dist):mat===M.cliff?.48:
-      Math.min(.95,.31*smooth(10,this.far,dist)+.64*smooth(this.far*.73,this.far*1.21,dist))
+    // La misma curva que en WebGL. El horizonte continúa la niebla de las
+    // calles próximas y sólo se cierra al final de su propio alcance.
+    let fog=mat===M.sea?.35*smooth(150,5200,dist)*(1+.8*warm):mat===M.cliff?.48:1-Math.exp(-dist*(.00034+.00045*warm))
+    if(mat!==M.sea && mat!==M.cliff){
+      if(this.distant)fog+=(1-fog)*smooth(this.far*.72,this.far,dist)
+      else fog+=(.61-fog)*.21*smooth(this.far*.86,this.far*1.11,dist)
+    }
     const fill=(1-fog)
     out[0]=r*Math.sqrt(ambient[0]*hemi+direct[0]*sunlight+power)*fill
     out[1]=g*Math.sqrt(ambient[1]*hemi+direct[1]*sunlight+power)*fill

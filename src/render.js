@@ -631,6 +631,7 @@ export class Renderer {
     const depth=dot(forward,dir)
     this.finish.vec4('uSunScreen',.5+.5*dot(right,dir)/(depth*tan*w/h),.5+.5*dot(up,dir)/(depth*tan),depth,camera.room?0:1-light.night)
     this.finish.float('uNight',light.night)
+    this.finish.float('uNear',near)
     this.finish.float('uQuality',this.quality)
     g.drawArrays(g.TRIANGLES,0,3)
   }

@@ -1187,10 +1187,11 @@ uniform sampler2D uScene;
 uniform highp sampler2D uDepth;
 uniform vec2 uPixel;
 uniform vec4 uSunScreen;
-uniform float uQuality, uNight;
+uniform float uQuality, uNight, uNear;
 out vec4 frag;
 float gray(vec3 c){return dot(c,vec3(.299,.587,.114));}
-float depth(vec2 uv) {return .11/(1.000007-texture(uDepth,uv).r);}
+// Plano cercano real de la cámara. El lejano está siempre a 14 km.
+float depth(vec2 uv) {return uNear/(1.+uNear/14000.-texture(uDepth,uv).r);}
 vec3 filterEdges(vec3 col,vec2 uv) {
   vec3 l=texture(uScene,uv-vec2(uPixel.x,0)).rgb;
   vec3 r=texture(uScene,uv+vec2(uPixel.x,0)).rgb;
@@ -1210,15 +1211,18 @@ vec3 filterEdges(vec3 col,vec2 uv) {
 float ao(vec2 uv, float d) {
   float sum=0.;
   float span=clamp(128./d,2.,18.);
-  for(int i=0;i<4;i++){
-    float a=2.39996*float(i);
-    vec2 o=vec2(cos(a),sin(a))*uPixel*span*(.46+.18*float(i));
+  // Girar las muestras en cada píxel. Con direcciones fijas el sombreado
+  // repite el contorno de rótulos y personas a su alrededor.
+  float turn=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  for(int i=0;i<8;i++){
+    float a=2.39996*float(i)+turn*3.14159;
+    vec2 o=vec2(cos(a),sin(a))*uPixel*span*(.2+.8*sqrt((float(i)+turn)*.125));
     float l=d-depth(uv+o), r=d-depth(uv-o);
     float k=max(.035,.004*d);
     float delta=max(l,r);
     sum+=smoothstep(k,4.*k,delta)*smoothstep(k,k*3.,l+r)*(1.-smoothstep(.55,2.2,delta));
   }
-  return 1.-sum*.078;
+  return 1.-sum*.039;
 }
 void main(){
   vec2 uv=texcoord;
