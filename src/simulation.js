@@ -358,7 +358,7 @@ export class Simulation {
       this.event('discover',places[room.id])
     }
     if(!silent){
-      this.announce(room.hint||(this.roomAction?room.title:room.title+' · F para salir'))
+      this.announce(!(position && this.roomAction) && room.hint||(this.roomAction?room.title:room.title+' · F para salir'))
       this.event('inside',room.id)
     }
     return true
@@ -1509,6 +1509,11 @@ export class Simulation {
             const q=offset(at(p),side,t,yaw)
             const item=this.city.objectAt(...q,.279)
             if(item && item.type!=='parked' && item.height>1.17)return true
+          }
+          // Y entre el cuerpo y la cámara, que no miran por la misma línea.
+          if(side && !this.rider)for(let t=.4;t<c.length;t+=.36){
+            const item=this.city.objectAt(...offset(at(p),side*t/c.length,t,yaw),.06)
+            if(item && item.type!=='parked' && item.height>1.6)return true
           }
           return false
         }

@@ -32,6 +32,7 @@ import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
+import { focusNav } from './pad-menu.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
@@ -49,6 +50,7 @@ const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.g
 // A link to a place or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
 const visiting=!!entry || ['plan','buscar','garaje','vuelo'].some(key=>options.has(key))
+let notFound=options.get('barrio')?.trim() && !entry?options.get('barrio').trim():''
 let resumed='',resumedAt=-1e9,savedGame=''
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -65,7 +67,7 @@ function keepGame(){
 }
 let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
-if(!finishes[prefs.color])prefs.color=0
+if(!Number.isInteger(prefs.color) || !finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
 if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
 if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
@@ -76,7 +78,7 @@ let knownPrefs=readSetting(settingsKey,{})
 function addProgress(from){
   for(const [key,list,set] of [['found',places,'found'],['tours',tours,'toursDone']]){
     if(!Array.isArray(from?.[key]))continue
-    const all=new Set([...(Array.isArray(prefs[key])?prefs[key]:[]),...from[key]].filter(i=>list[i]))
+    const all=new Set([...(Array.isArray(prefs[key])?prefs[key]:[]),...from[key]].filter(i=>Number.isInteger(i) && list[i]))
     if(all.size)prefs[key]=[...all]
     if(sim)for(const i of all)sim[set].add(i)
   }
@@ -118,12 +120,13 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
-    if(panel==='credits')byId('credits').querySelector('.panel').scrollTop+=y*580*dt
+    if(panel==='credits' || panel==='pause' || panel==='dataPage')byId(panel).querySelector('.panel').scrollTop+=y*580*dt
     if(panel!=='map' || !big)return
     big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
     big.zoom(Math.exp(zoom*1.7*dt))
   }})
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+let opener=null
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
 let lastTime=0,autoQ=autoLevel(),slow=0,frames=0,elapsed=0,scale=1
 let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
@@ -241,9 +244,9 @@ async function chooseCity(data) {
   game.skipBudget=11
   game.hour=sim?.hour??prefs.hour
   game.cycle=prefs.cycle
-  game.found=new Set(prefs.found.filter(i=>places[i]))
+  game.found=new Set(prefs.found.filter(i=>Number.isInteger(i) && places[i]))
   game.calm=steady()
-  game.toursDone=new Set((Array.isArray(prefs.tours)?prefs.tours:[]).filter(i=>tours[i]))
+  game.toursDone=new Set((Array.isArray(prefs.tours)?prefs.tours:[]).filter(i=>Number.isInteger(i) && tours[i]))
   const visited=readSetting(streetKey,[])
   if(Array.isArray(visited))game.visited=new Set(visited.filter(name=>city.net.names.has(name)))
   game.car.color=prefs.color
@@ -273,10 +276,13 @@ async function chooseCity(data) {
     const query=options.get('buscar')
     const dest=addressEntry(city,query,[game.player.x,game.player.z])
     if(dest)game.visit(dest,options.has('coche'))
+    else notFound=query.trim()
   }
   else if(!sim && !visiting && !options.has('inicio')){
     // Continue where the last visit ended, on the same map.
-    const saved=restorable(savedGames[0],data,prefs.color)||restorable(savedGames[1],data,prefs.color)
+    let saved=null
+    try{saved=restorable(savedGames[0],data,prefs.color)||restorable(savedGames[1],data,prefs.color)}
+    catch(err){console.warn(err)}
     if(saved){
       if(saved.deck){
         // Back on the Cable Inglés deck only if the point is still on it.
@@ -336,6 +342,8 @@ addEventListener('storage',e=>{
 function show(name,place=null) {
   if(!sim || busy) return
   const from=panel
+  // El botón de la partida que abre el panel recupera el foco al cerrarlo.
+  if(!from && name)opener=focusNav() && document.activeElement?.closest?.('#hud button')
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
@@ -395,7 +403,15 @@ function show(name,place=null) {
   if(name==='map')big.open(place==='activities')
   else if(name!=='dataPage')sim.taxiRank=null
   if(name==='dataPage')dataPanel()
-  if(!name){hud.update(0,true);dirty=true}
+  if(!name){
+    hud.update(0,true);dirty=true
+    if(focusNav() && opener?.isConnected)opener.focus({preventScroll:true})
+    opener=null
+  }else{
+    // Empezar a leer por el título, salvo que el panel ya haya elegido.
+    const root=byId(name)
+    if(!root.contains(document.activeElement))(root.querySelector('h1,header h2')||root).focus({preventScroll:true})
+  }
   lastTime=0
   pace.reset()
 }
@@ -579,6 +595,12 @@ function action(name,direct=false){
   }
 }
 
+function showFinish(color){
+  for(const [i,button] of [...byId('finishes').children].entries()){
+    button.classList.toggle('active',i===color)
+    button.setAttribute('aria-pressed',String(i===color))
+  }
+}
 function settings(){
   input.stickDrive=prefs.stickDrive
   input.vibration=prefs.vibration
@@ -627,14 +649,14 @@ function settings(){
     const btn=document.createElement('button')
     btn.title=name;btn.setAttribute('aria-label',name)
     btn.style.backgroundColor='#'+rgb.toString(16).padStart(6,'0')
-    btn.classList.toggle('active',prefs.color===i)
     btn.onclick=()=>{
       prefs.color=sim.car.color=i
-      for(const b of swatches.children)b.classList.toggle('active',b===btn)
+      showFinish(i)
       save();dirty=true
     }
     swatches.append(btn)
   }
+  showFinish(prefs.color)
   window.addEventListener('resize',resize)
   window.addEventListener('pagehide',keepGame)
   // A pad that runs out of battery mid-drive must not leave the car rolling.
@@ -654,10 +676,15 @@ function settings(){
   })
 }
 
+// La fecha del mapa llega como AAAA-MM-DD. Leerla como día, sin zona horaria.
+const dateText=date=>{
+  const day=new Date(date+'T12:00:00')
+  return isNaN(day)?date:day.toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})
+}
 const countText=n=>n.toLocaleString('es-ES')
 function dataPanel() {
   const {map,net}=sim.city, local=map.source==='local'
-  write(byId('dataTitle'),local?'Plano aproximado de Almería':'OpenStreetMap'+(map.date?' · '+map.date:''))
+  write(byId('dataTitle'),local?'Plano aproximado de Almería':'OpenStreetMap'+(map.date?' · '+dateText(map.date):''))
   write(byId('dataStatus'),mapNotice || countText(net.streets.length)+' nombres de vía · '+
     countText(net.edges.length)+' tramos · '+countText(sim.city.buildings.length)+' edificios'+
     (local?' generados. Descarga la cartografía para consultar más calles.':'.'))
@@ -675,7 +702,8 @@ function dataPanel() {
   byId('terrainCredit').hidden=!map.heights
   byId('localData').hidden=byId('exportData').hidden=local
   byId('exportGame').hidden=byId('packNote').hidden=local || !globalThis.CompressionStream
-  byId('available').hidden=!pending || !local
+  byId('available').hidden=!pending || pending===originalMap && !local
+  write(byId('available'),local?'Calles reales listas · Activar':'Mapa nuevo listo · Activar')
   if(local){
     const loading=controller?.streets
     const message=pending?'Callejero listo':loading?'Descargando calles…':'Plano aproximado'
@@ -705,7 +733,7 @@ function reading(value,file){
   }
 }
 async function activate(data){
-  if(!data || busy)return
+  if(!data || busy)return false
   busy=true
   input.clear();sound.togglePause(true)
   loading(41,'Trazando las calles de Almería…')
@@ -720,10 +748,12 @@ async function activate(data){
     busy=false;show('');dataPanel()
     draw(.016,180)
     hud.note(data.source==='local'?'Plano aproximado':'OpenStreetMap · '+countText(sim.city.net.streets.length)+' nombres de vía')
+    return true
   }catch(error){
     console.error(error)
     mapNotice='No se ha podido abrir este mapa. Prueba otro archivo de la ciudad.'
     busy=false;show('dataPage')
+    return false
   }finally{
     if(broken)busy=true
     else byId('loading').hidden=true
@@ -770,8 +800,7 @@ async function requestHeights(file){
     if(ctl.signal.aborted || ctl!==controller)return
     await storeTerrain(terrain)
     if(ctl.signal.aborted || ctl!==controller)return
-    await activate({...sim.city.map,heights:terrain})
-    hud.note('Relieve de Mapzen activado')
+    if(await activate({...sim.city.map,heights:terrain}))hud.note('Relieve de Mapzen activado')
   }catch(e){
     if(ctl===controller)mapNotice='Se mantiene el relieve aproximado. También se puede importar N36W003.hgt.gz.'
   }finally{
@@ -890,7 +919,12 @@ function setupData(){
       mapNotice='Leyendo la cartografía…';dataPanel()
       const map=await parseCity(f,{progress:reading,signal:ctl.signal})
       if(ctl.signal.aborted || ctl!==controller)return
-      await activate(map)
+      if(panel==='dataPage')await activate(map)
+      else {
+        // Se ha vuelto al juego mientras se leía: que elija cuándo cambiar.
+        pending=map
+        mapNotice='El mapa importado está listo. Actívalo para cambiar de plano.'
+      }
     } catch(err){
       if(!ctl || ctl===controller)
         mapNotice=ctl?.signal.aborted?'Lectura cancelada.':'No se ha podido importar. '+(err instanceof SyntaxError?'Comprueba el formato del archivo.':err.message)
@@ -951,7 +985,7 @@ function draw(dt,budget,preview=null) {
     const name='Almería-'+formatTime(sim.hour).replace(':','-')+'.jpg'
     canvas.toBlob(blob=>{
       if(blob)saveDownload(blob,name)
-      else hud.note('No se pudo guardar la foto')
+      hud.note(blob?'Foto guardada':'No se pudo guardar la foto')
     },'image/jpeg',.965)
   }
 }
@@ -1054,6 +1088,12 @@ async function start(){
   // La página ya ha avisado de que falta uno de sus archivos.
   if(byId('reload'))return
   globalThis.ALMERIA_STARTED=true
+  if(!globalThis.DecompressionStream){
+    // El dibujo por software necesita los mismos datos: no ofrecerlo.
+    software=true
+    return fail(new Error('Falta DecompressionStream'),
+      'Este navegador es demasiado antiguo para abrir el mapa. Actualízalo a Safari 16.4, Firefox 113, Chrome 80 o una versión posterior.')
+  }
   loading(13,'Preparando el Mediterráneo…')
   const offline=options.has('offline')
   // El almacén del navegador puede no responder si otra pestaña lo ocupa.
@@ -1148,7 +1188,7 @@ async function start(){
     prefs.garage=sim.car.garage=style
     if(!sim.car.work)sim.fitCar()
     prefs.color=sim.car.color=color
-    for(const [i,button] of [...byId('finishes').children].entries())button.classList.toggle('active',i===color)
+    showFinish(color)
     const name=catalogue.find(v=>v.id===style).name
     save();dirty=changed=true
     show('')
@@ -1177,6 +1217,7 @@ async function start(){
   if(broken)return
   byId('loading').hidden=true;busy=false;playable=true
   requestAnimationFrame(frame)
+  if(notFound)resumed='No se ha encontrado «'+(notFound.length>60?notFound.slice(0,59)+'…':notFound)+'»'+(resumed?' · '+resumed:'')
   if(resumed){resumedAt=performance.now();hud.note(resumed,3600)}
   keepAwake()
   if(options.has('garaje')){

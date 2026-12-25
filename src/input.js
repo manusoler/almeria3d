@@ -75,6 +75,10 @@ export class Input {
     this.vibration=true
     this.handheld=globalThis.matchMedia?.('(hover:none) and (pointer:coarse)')
     this.gesture=null
+    // Quien usa el teclado necesita que el foco lo acompañe por los paneles.
+    document.addEventListener('keydown',e=>{
+      if(!e.ctrlKey && !e.metaKey && !e.altKey)document.body.classList.add('keyNav')
+    },true)
     document.addEventListener('keydown',e=>{
       if(e.ctrlKey || e.metaKey || e.altKey)return
       const mode=playing?.()
@@ -95,11 +99,13 @@ export class Input {
     })
     document.addEventListener('keyup',e=>{
       this.keys.delete(e.code)
+      // macOS no avisa de las teclas que se sueltan mientras se mantiene Cmd.
+      if(e.key==='Meta')this.keys.clear()
       if(pianoKeys[e.code]?.piano && playing?.()==='piano')act({piano:e.code})
     })
     document.addEventListener('pointerdown',e=>{
       if(e.isTrusted)unlock()
-      document.body.classList.remove('padNav')
+      document.body.classList.remove('padNav','keyNav')
       keys()
     },{passive:true,capture:true})
     for(const btn of document.querySelectorAll('[data-action]')){

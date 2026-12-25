@@ -30,6 +30,9 @@ button {
 }
 button:hover { color:var(--accent) }
 button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible { outline:2px solid var(--accent);outline-offset:3px }
+/* Los títulos reciben el foco al abrir un panel, para empezar a leer por ellos. */
+h1[tabindex]:focus,h2[tabindex]:focus,#air:focus { outline:none!important }
+.readerOnly { position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap }
 button:disabled { opacity:.45;cursor:default }
 button span[data-icon],span[data-icon] { display:inline-flex;align-items:center;justify-content:center }
 h1,h2,h3,p,strong{margin:0}
@@ -136,6 +139,7 @@ body.cockpit #turnLeft {order:-1}
 #tips button:hover kbd { color:var(--accent);border-color:#ffca5590 }
 kbd {font-family:inherit;font-weight:700;display:inline-flex;font-size:12px;color:#f9fcff;align-items:center;justify-content:center;min-width:23px;padding:0 5px;height:23px;line-height:1;background:#ffffff12;border:1px solid #ffffff44;box-shadow:0 1px #ffffff30;border-radius:5px;white-space:nowrap}
 #toast,#navigation,#available { position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;text-align:center;gap:9px;padding:13px 20px;font-size:14px;line-height:1.3;font-weight:650;border-radius:12px;max-width:90% }
+#toast,#available {width:max-content}
 #navigation {top:var(--edge);text-align:left;padding:10px 14px;max-width:34%;font-size:13px;gap:12px}
 #navigation>div {min-width:0}
 #navigation>svg {flex-shrink:0}
@@ -486,10 +490,9 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
   #map.chosen #stopRoute {top:86px}
 }
 
-#mapTabs button {white-space:nowrap;font-size:12px}
-#mapTabs button[data-tab="activities"] {flex:1.33;color:#ffe0a2}
-#mapTabs button[data-tab="new"] {flex:1.22}
-#mapTabs button[data-tab="tours"] {flex:.81}
+/* Repartir lo que sobra, no el ancho: así todas dejan aire a los lados. */
+#mapTabs button {white-space:nowrap;font-size:12px;flex:1 1 auto}
+#mapTabs button[data-tab="activities"] {color:#ffe0a2}
 #matches.activities {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-content:start;align-items:center;gap:3px}
 #matches.activities .empty {grid-column:1/-1}
 #matches .planRow {padding:9px 5px 9px 8px;gap:9px}
@@ -524,7 +527,7 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 }
 @media(max-width:750px) and (min-height:551px){
   #map:not(.chosen) .places:has(#matches.activities) {max-height:clamp(373px,62%,556px)}
-  #map:not(.chosen):has(#matches.activities) .mapTools {top:auto;bottom:32px;transform:none}
+  #map:not(.chosen):has(#matches.activities) .mapTools {top:auto;bottom:62px;transform:none}
 }
 @media(max-height:550px){
   #activityHint {font-size:13px;margin-top:7px}
@@ -938,6 +941,7 @@ body.padInput kbd[data-pad=""],body.padInput #choiceList kbd,body.padInput .opti
   *,*::before,*::after {animation:none !important;transition:none !important}
 }
 body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
+#matches :focus-visible,body.padNav #matches :focus {outline-offset:-2px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#dialogue kbd {display:none}
   .prefs label.touchOnly,.prefs label.padOnly {display:flex}
@@ -1637,4 +1641,69 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
 }
 @media (max-width:410px) and (max-height:570px) {
   #rayuela .hopButtons :is(.keyCap,.padCap) {display:none}
+}
+
+/* Zonas táctiles de unos 44 px. El dibujo conserva su tamaño y es el
+   seudoelemento el que amplía lo que se puede pulsar. */
+@media (pointer:coarse) {
+  .close,#clearPick,#resetSearch,#mapSource,#mapTabs button,#riderLight,#finishes button,#garagePaint button {position:relative}
+  :is(.close,#clearPick,#resetSearch,#mapSource,#mapTabs button,#riderLight,#finishes button,#garagePaint button)::after {content:"";position:absolute;inset:-7px}
+  #resetSearch::after {inset:-12px}
+  #mapTabs button::after {inset:-8px 0}
+  #mapSource::after {inset:-10px -10px -18px}
+  #garagePaint button::after {inset:-11px -4px}
+  #finishes {flex-wrap:wrap;justify-content:flex-end}
+  #finishes button {width:32px;height:32px}
+  #finishes button::after {inset:-6px -4px}
+
+  #meter :is(#turnLeft,#turnRight,#hazardTouch) {width:44px;height:44px;padding:0;margin:0}
+  body:not(.cockpit) #meter :is(#turnLeft,#turnRight) {top:28px}
+  body:not(.cockpit) #turnLeft {left:-14px}
+  body:not(.cockpit) #turnRight {right:-12px}
+  body:not(.cockpit) #hazardTouch {top:-34px}
+  body:not(.cockpit) #riderLight {position:absolute;left:-12px;top:-29px;margin:0}
+  body:not(.cockpit) #riderLight::after {inset:-5px}
+  body:not(.cockpit) #sonar {bottom:calc(100% + 40px)}
+  body.cockpit #meter {gap:4px;padding:0 4px}
+  body.cockpit #gear {margin:0 5px 0 4px}
+  body.cockpit #riderLight {width:44px;height:36px;margin:0}
+  body.cockpit #riderLight::after {inset:-4px 0}
+
+  /* Que el nombre de la calle se lea también sobre piedra clara. */
+  .placeText {margin-left:0;padding:6px 10px;border-radius:10px;background:#0b141ea8}
+}
+@media (pointer:coarse) and (max-height:550px) and (min-width:580px) {
+  /* Encima de los botones: arriba taparía el retrovisor. */
+  body.cockpit #meter {top:auto;bottom:155px}
+  body.cockpit #sonar {top:auto;bottom:calc(100% + 6px)}
+  body.cockpit #lineAssist {top:60px}
+}
+/* La asistencia de dirección, siempre por debajo de la tarjeta del GPS. */
+@media (pointer:coarse) and (min-height:551px),(max-width:750px) and (min-height:551px) {
+  #lineAssist {top:134px}
+}
+@media (max-width:440px) and (min-height:551px) {
+  #lineAssist {top:150px}
+}
+@media (max-height:550px) and (min-width:700px) {
+  .places {width:306px}
+  #selection {max-width:calc(100% - 346px)}
+}
+@media (max-height:550px) {
+  body:has(#runPanel:not([hidden])) #toast {top:96px}
+}
+/* Ampliación del 400 % en un monitor: una columna, sin desplazar en horizontal. */
+@media (max-height:515px) and (max-width:480px) {
+  .panel {padding:16px}
+  .columns,.keys {grid-template-columns:minmax(0,1fr)}
+  #garageControls {display:grid;grid-template-columns:1fr auto;gap:8px 10px;width:calc(100% - 20px)}
+  .garageSelect {grid-column:span 2;justify-content:space-between}
+  #garagePaint {display:flex;flex-wrap:wrap}
+  #map.chosen #stopRoute {display:none}
+  #map:not(.chosen) .mapTools {top:auto;bottom:28px;transform:none;grid-template-columns:repeat(4,auto)}
+  .mapTools button {height:36px}
+}
+/* De pasajero, la tarjeta deja libre el panel luminoso del autobús. */
+@media (min-width:751px) and (min-height:551px) and (not (pointer:coarse)) {
+  body.passenger.inside #onBoard {left:var(--edge);top:calc(var(--edge) + 58px);transform:none}
 }

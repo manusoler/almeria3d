@@ -41,7 +41,9 @@ function laterales(patio,fn){
 export function abrirPatio(city,b){
   const {y,yaw,p,nivel}=entrada(city,b)
   b.holes=[museo.ring]
-  b.passages.push({a:p(.372),b:p(-fondoPaso-.664),width:radioMuseo})
+  // El zaguán sólo viene abierto si el plano trae un camino que lo cruza.
+  b.clearance??=3.1
+  ;(b.passages??=[]).push({a:p(.372),b:p(-fondoPaso-.664),width:radioMuseo})
   const h=museo.nivel-nivel
   city.addStep(...p(-fondoPaso/2),radioMuseo*2,fondoPaso,yaw,y+nivel,(_,v)=>h*(.5-v/fondoPaso))
   city.addCeiling(...p(-fondoPaso/2),2*radioMuseo,fondoPaso,yaw,y+b.clearance)

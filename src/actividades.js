@@ -139,7 +139,7 @@ function neighbourhoods(city,add){
       {district:true,name:'Ciudad Jardín',seat,access,p:access,face:[seat.x,seat.z]},{aliases:'ejercicio gimnasio'})
   }
   for(const [name,stop] of city.swingStops||[])add('columpio-'+name,'games','Columpiarse en '+(stop.seat.swingPark||'el parque'),
-    name,'swing','Toma impulso al pasar por el punto más bajo del columpio.',districtEntry(name,'Columpio'),{aliases:'columpios balanceo parque infantil'})
+    name,'swing','Siéntate y déjate llevar: el columpio se balancea solo.',districtEntry(name,'Columpio'),{aliases:'columpios balanceo parque infantil'})
   for(const [walk,[a,b]] of paths){
     if(!a || !b)continue
     const length=walk.points.slice(1).reduce((s,q,i)=>s+distance(walk.points[i],q),0)

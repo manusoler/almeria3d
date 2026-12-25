@@ -27,7 +27,8 @@ export function write(el,text){
   if(el.textContent!==String(text)) el.textContent=text
 }
 
-const htmlIcon=(el,id)=>{
+export const dayIcon=hour=>hour>=7 && hour<20?'sun':'moon'
+export const htmlIcon=(el,id)=>{
   if(el.dataset.icon!==id || !el.firstChild){el.innerHTML=icon(id);el.dataset.icon=id}
 }
 function navigationArrow(nav,turn,rotation){
@@ -145,7 +146,10 @@ export class Hud {
     byId('pauseBtn').onclick=()=>act('pause')
     byId('screen').onclick=()=>act('fullscreen')
   }
-  audio(enabled){htmlIcon(byId('audio'),enabled?'sound':'mute')}
+  audio(enabled){
+    htmlIcon(byId('audio'),enabled?'sound':'mute')
+    byId('audio').setAttribute('aria-pressed',String(!!enabled))
+  }
   // Show pad buttons in place of keys while a gamepad is the active device.
   device(kind){
     const pad=kind==='pad'
@@ -301,6 +305,7 @@ export class Hud {
       this.miniWait=sim.voyage?1/15:1/25
     }
     const display=passenger?'passenger':walking?'walk':rider?sim.bike?'bike':'scooter':sim.view===2?'cockpit':'drive'
+    document.body.classList.toggle('inside',sim.view===2)
     if (display!==this.last || force){
       this.last=display
       document.body.classList.toggle('walking',walking)
@@ -340,6 +345,8 @@ export class Hud {
     for(const [id,side] of [['turnLeft',-1],['turnRight',1]]){
       const lit=flash && (car.hazards || indicator*side>0),el=byId(id)
       el.hidden=!lit && !manual
+      // Sin pantalla táctil son sólo los testigos del cuadro.
+      el.tabIndex=manual?0:-1
       el.classList.toggle('off',!lit)
     }
     byId('hazardTouch').hidden=!manual
@@ -349,7 +356,7 @@ export class Hud {
       const {area,name}=sim.location
       write(byId('street'),name); write(byId('district'),area)
       write(byId('clock'),formatTime(sim.hour))
-      htmlIcon(byId('dayIcon'),sim.hour>=7&&sim.hour<20?'sun':'moon')
+      htmlIcon(byId('dayIcon'),dayIcon(sim.hour))
       const offer=sim.boarding,activity=sim.walker.bench,exercise=activity?.seat.exercise
       byId('exerciseHint').hidden=!exercise || activity.rising
       const jump=exercise?'Parar':activity?'Salir':'Saltar'

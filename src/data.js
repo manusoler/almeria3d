@@ -95,7 +95,9 @@ async function unzip(bytes,binary=false){
   const reader=stream.getReader(), chunks=[]
   let total=0
   while(true){
-    const {value,done}=await reader.read()
+    const {value,done}=await reader.read().catch(cause=>{
+      throw new Error('El archivo comprimido está dañado o incompleto.',{cause})
+    })
     if(done)break
     total+=value.byteLength
     if(total>(binary?12:165)*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}

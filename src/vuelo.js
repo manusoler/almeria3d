@@ -2,7 +2,8 @@ import { AirCamera, panoramas, airStart } from './panoramas.js'
 import { places } from './almeria.js'
 import { Traffic } from './traffic.js'
 import { Sports } from './pistas.js'
-import { byId, formatTime, write } from './hud.js'
+import { byId, dayIcon, formatTime, htmlIcon, write } from './hud.js'
+import { focusNav } from './pad-menu.js'
 import { clamp, len2 } from './math.js'
 
 const el=key=>byId('air'+key)
@@ -31,7 +32,7 @@ export class AirPanel{
     el('Exit').onpointerdown=()=>this.clear()
     el('Places').onchange=e=>{
       this.choose(this.spots[e.target.selectedIndex].item)
-      e.target.blur()
+      if(!focusNav())e.target.blur()
     }
     el('Reset').onclick=()=>{this.camera.reset();this.update()}
     el('Top').onclick=()=>{this.camera.overhead();this.update()}
@@ -176,6 +177,7 @@ export class AirPanel{
     pressed('Orbit',this.camera.orbit)
     pressed('Top',this.camera.former!=null)
     write(el('Clock'),formatTime(this.camera.hour))
+    htmlIcon(el('Hour').firstElementChild,dayIcon(this.camera.hour))
   }
   note(text,delay=2300){
     write(el('Message'),text)

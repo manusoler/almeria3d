@@ -7,6 +7,7 @@ import { shore as lake,island,bridge } from './lago-plan.js'
 import { paintSports, venueAt } from './map-sports.js'
 import { otherViews } from './arrivals.js'
 import { districtMarkers, markerAt, orderedPlaces, visiblePlaces } from './map-places.js'
+import { focusNav } from './pad-menu.js'
 import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
@@ -392,6 +393,9 @@ export class Atlas {
   }
 }
 
+// El callejero trae algunos nombres en minúscula («acceso al Aeropuerto»).
+const capital=text=>text?text[0].toLocaleUpperCase('es')+text.slice(1):text
+
 export class BigMap {
   constructor(canvas,atlas,sim,handlers){
     this.canvas=canvas; this.atlas=atlas;this.sim=sim;this.handlers=handlers
@@ -403,7 +407,7 @@ export class BigMap {
     this.options=document.getElementById('viewOptions')
     this.entry=document.getElementById('entryOptions')
     // La cruceta emite cambios consecutivos y necesita conservar el foco.
-    const finishChange=e=>{if(e.isTrusted)e.target.blur()}
+    const finishChange=e=>{if(e.isTrusted && !focusNav())e.target.blur()}
     this.shared=document.getElementById('otherPlans')
     this.shared.onchange=e=>{
       const other=this.plans?.find(item=>item.activity===this.shared.value)
@@ -445,6 +449,7 @@ export class BigMap {
     }
     this.input.addEventListener('input',()=>{
       this.results()
+      this.announceResults()
       if(this.selected)this.select(null)
       else if(this.tab==='activities' || this.localMode==='corners' || this.localMode==='districts'){
         clearTimeout(this.mapTimer)
@@ -498,7 +503,12 @@ export class BigMap {
       handlers.close()
     }
     document.getElementById('stopRoute').onclick=()=>{this.sim.target(null);handlers.close()}
-    document.getElementById('clearPick').onclick=()=>this.select(null)
+    document.getElementById('clearPick').onclick=()=>{
+      this.select(null)
+      if(!focusNav())return
+      const row=this.origin?.isConnected && !this.origin.hidden?this.origin:this.list.querySelector('button')
+      ;(row||this.input).focus()
+    }
     document.getElementById('goCar').onclick=()=>this.goto(true)
     document.getElementById('goFoot').onclick=()=>this.goto(false)
     document.getElementById('resetSearch').onclick=()=>{
@@ -507,8 +517,23 @@ export class BigMap {
       this.select(null)
       this.input.focus()
     }
-    document.getElementById('seeCar').onclick=()=>this.select({name:'Mi coche',p:at(this.sim.car),icon:'car',parked:true},true)
+    document.getElementById('seeCar').onclick=e=>this.choose(e.currentTarget,{name:'Mi coche',p:at(this.sim.car),icon:'car',parked:true})
     document.getElementById('fitRoute').onclick=()=>this.overview()
+  }
+  choose(row,item){
+    this.input.blur()
+    this.select(item,true)
+    this.enterCard(row)
+  }
+  // Con teclado o mando, seguir en la acción principal de la ficha. Al
+  // cerrarla se vuelve a la fila de la que se venía.
+  enterCard(row){
+    this.origin=row
+    if(!focusNav() || this.selection.hidden || this.selection.contains(document.activeElement))return
+    for(const wanted of ['.go .primary','.go button','#clearPick']){
+      const button=[...this.selection.querySelectorAll(wanted)].find(b=>!b.disabled && b.getClientRects().length)
+      if(button){button.focus({preventScroll:true});return}
+    }
   }
   update(atlas,sim) {this.atlas=atlas;this.sim=sim;this.plans=null}
   get guided(){
@@ -607,11 +632,20 @@ export class BigMap {
     this.focus=[this.focus[0]+p[0]-q[0],this.focus[1]+p[1]-q[1]]
     this.redraw()
   }
+  // Una sola lectura al dejar de escribir, no una por letra.
+  announceResults(){
+    const status=document.getElementById('matchesStatus')
+    clearTimeout(this.statusTimer)
+    this.statusTimer=setTimeout(()=>{
+      const n=this.found
+      status.textContent=!this.input.value.trim()?'':n?n+(n===1?' resultado':' resultados'):'Sin resultados'
+    },600)
+  }
   activityResults(term){
     const here=at(this.sim.player)
     const plans=this.plans??=activities(this.sim)
     this.filtered=activityMatches(plans,term,this.filter.value,here)
-    document.getElementById('placesCount').textContent=this.filtered.length
+    document.getElementById('placesCount').textContent=this.found=this.filtered.length
     this.list.replaceChildren()
     if(!this.filtered.length){
       const empty=document.createElement('p')
@@ -628,7 +662,7 @@ export class BigMap {
       row.querySelector('span').textContent=item.name
       row.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+item.description
       row.title=item.hint
-      row.onclick=()=>{this.input.blur();this.select(item,true)}
+      row.onclick=()=>this.choose(row,item)
       go.className='goNow'
       go.dataset.padColumn='go'
       go.textContent='Ir'
@@ -672,7 +706,7 @@ export class BigMap {
         button.querySelector('small').textContent=active?'En curso · '+(choice.index+1)+' de '+stops.length:
           (done?.has(id)?'Completada · ':'')+stops.length+' paradas · '+stopName(stops[0].id)+' a '+stopName(stops.at(-1).id)
         button.classList.toggle('found',active)
-        button.onclick=()=>{this.selectTour(choice);this.input.blur()}
+        button.onclick=()=>{this.selectTour(choice);this.input.blur();this.enterCard(button)}
         this.list.append(button)
       }
       this.list.scrollTop=0
@@ -709,11 +743,12 @@ export class BigMap {
       candidates.push(...streets)
       if(!roads && term.length)candidates.push(...localMatches(this.sim.city,term,here))
     }
+    this.found=candidates.length
     this.list.replaceChildren()
     const heading=document.getElementById('matchesTitle')
     const count=document.getElementById('placesCount')
-    heading.textContent=locals?(locals==='shops'?'Comercios y servicios':locals==='bikes'?'Bicicletas':locals==='scooters'?'Patinetes':'Portales'):trip?'Próximas paradas':platforms?'Paradas de Surbus':term.length?'Resultados':unseen?'Más cercanas':roads?'Vías visitadas':'Lugares de interés'
-    count.textContent=term.length?candidates.length:unseen?candidates.length+' pendientes':roads?this.sim.visited.size+' / '+this.atlas.names.length:this.sim.found.size+' / '+places.length
+    heading.textContent=locals?(locals==='shops'?'Comercios y servicios':locals==='bikes'?'Bicicletas':locals==='scooters'?'Patinetes':'Portales'):trip?'Próximas paradas':platforms?'Paradas de Surbus':term.length?'Resultados':unseen?'Más cercanas':roads?'Calles':'Lugares de interés'
+    count.textContent=term.length?candidates.length:unseen?candidates.length+' pendientes':roads?this.sim.visited.size+' visitadas de '+this.atlas.names.length:this.sim.found.size+' / '+places.length
     if(!this.order.hidden)count.textContent=locals||platforms||trip||this.order.value==='pending'?String(candidates.length):
       candidates.filter(p=>this.sim.found.has(p.id)).length+' / '+candidates.length
     if(locals==='districts')heading.textContent='Barrios'
@@ -732,7 +767,7 @@ export class BigMap {
         button.innerHTML=icon(item.activity?item.icon:item.district?'pin':item.bikeId!=null?'bike':item.dock!=null?'scooter':item.door?'portal':'store',19)+'<div><span></span><small></small></div>'
         button.querySelector('span').textContent=item.rincon?item.description:item.name
         button.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+(item.rincon?item.name:item.description)
-        button.onclick=()=>{this.select(item,true);this.input.blur()}
+        button.onclick=()=>this.choose(button,item)
         this.list.append(button)
         return
       }
@@ -745,16 +780,16 @@ export class BigMap {
           asDistance(distance(here,item.p))+' · Nº '+item.platform.ref+' · '+item.lineNames.join('  ')+(item.platform.estimated?' · Aprox.':''):
           ride?'Bajada programada':item.index===1?'Próxima parada':'Nº '+item.reach.ref
         button.classList.toggle('found',!!ride)
-        button.onclick=()=>{this.select(item,true);this.input.blur()}
+        button.onclick=()=>this.choose(button,item)
         this.list.append(button)
         return
       }
       const visited=item.icon?this.sim.found.has(item.id):this.sim.visited.has(item.name)
       button.innerHTML=icon(visited?'check':item.icon||'road',19)+'<span></span><small></small>'
-      button.querySelector('span').textContent=item.name
+      button.querySelector('span').textContent=capital(item.name)
       button.querySelector('small').textContent=asDistance(distance(at(this.sim.player),destination(item,this.sim.drive)))
       button.classList.toggle('found',!!visited)
-      button.onclick=()=>{this.select(item,true);this.input.blur()}
+      button.onclick=()=>this.choose(button,item)
       this.list.append(button)
     }
     let offset=0
@@ -876,7 +911,7 @@ export class BigMap {
         this.focus=destination(item,this.sim.drive).slice()
         this.scale=Math.max(item.activity||item.premise||item.bikeId!=null||item.dock!=null?1.688:.82,this.scale)
       }
-      document.getElementById('selectedName').textContent=item.rincon?item.description:item.name
+      document.getElementById('selectedName').textContent=item.rincon?item.description:capital(item.name)
       if(item.reach){
         const cancel=item.reach===this.sim.passenger?.alight
         document.getElementById('fitRoute').hidden=true

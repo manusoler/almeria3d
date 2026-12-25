@@ -151,7 +151,7 @@ export function restorable(data,map,color=0){
   const deck=data.deck===true && !drive
   const player=drive?car:walker
   const gps=data.gps && typeof data.gps==='object'?data.gps:{}
-  const tour=tours[gps.tour] && Number.isInteger(gps.stop) && gps.stop>=0 && gps.stop<tours[gps.tour].ids.length?{id:gps.tour,index:gps.stop}:null
+  const tour=Number.isInteger(gps.tour) && tours[gps.tour] && Number.isInteger(gps.stop) && gps.stop>=0 && gps.stop<tours[gps.tour].ids.length?{id:gps.tour,index:gps.stop}:null
   const goal=tour?null:Number.isInteger(gps.place) && places[gps.place]?{id:gps.place}:
     gps.district?districtEntry(gps.district,gps.corner):
     typeof gps.name==='string' && gps.name.length<120 && Array.isArray(gps.p) && gps.p.length===2 && gps.p.every(v=>Number.isFinite(v) && Math.abs(v)<20000)?{name:gps.name,p:[gps.p[0],gps.p[1]]}:null

@@ -23,12 +23,18 @@ function attributes(content){
 // construction also makes large XML files usable in the offline CLI.
 export function readXML(xml){
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw failure()
-  const token=/<(?:!--[\s\S]*?--|\?[^?]*\?|((?:[^>"'<]|"[^"]*"|'[^']*')+))>/g
+  const token=/<(?:(!--)|\?[^?]*\?>|((?:[^>"'<]|"[^"]*"|'[^']*')+)>)/g
   let found,element,root=false,closed=false
   const elements=[],stack=[]
   while((found=token.exec(xml))){
-    if(!found[1])continue
-    const raw=found[1].trim()
+    if(found[1]){
+      const end=xml.indexOf('-->',token.lastIndex)
+      if(end<0)throw failure()
+      token.lastIndex=end+3
+      continue
+    }
+    if(!found[2])continue
+    const raw=found[2].trim()
     const close=raw.startsWith('/'),empty=raw.endsWith('/')
     const name=raw.match(/^\/?([\w:.-]+)/)?.[1]
     if(!name || closed)throw failure()

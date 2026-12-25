@@ -24,7 +24,7 @@
     </symbol>
     <symbol id="i-flight" viewBox="0 0 24 24"><path d="M7 16h10l4-7H3zM6 9V6m12 3V6M2 5h8m4 0h8M8 16l-2 4m10-4 2 4"/><circle cx="12" cy="12.5" r="1.85"/></symbol>
     <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M16 7c3.4.83 6 2.64 6 5 0 3-4.42 5.57-10 5.57S2 15 2 12s4.3-5.67 10-5.67M8 3l4 3.33L8 10"/><circle cx="12" cy="12.37" r="1.5" fill="currentColor"/></symbol>
-    <symbol id="i-clear" viewBox="0 0 24 24"><path d="M21 8V3h-5m-8 0H3v5m0 8v5h5m8 0h5v-5"/></symbol>
+    <symbol id="i-eyeOff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 8.5 4 10 7a16 16 0 0 1-3 4M6.5 6.6A16 16 0 0 0 2 12c1.5 3 5 7 10 7a10 10 0 0 0 4.6-1.1M9.9 9.9a3 3 0 0 0 4.200 4.200"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
     <symbol id="i-credits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5h-1m1-4v.25"/></symbol>
     <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L10 14m-1-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/></symbol>
@@ -319,9 +319,9 @@
         <div class="readout"><strong id="speed">0</strong><small>KM/H</small></div>
         <span id="gear">N</span>
         <button data-icon="beam" data-action="lights" id="riderLight" aria-label="Luz del patinete" title="Luz del patinete (L)" hidden></button>
-        <span id="turnLeft" data-action="leftSignal" role="button" aria-label="Intermitente izquierdo" hidden>⬅</span>
-        <span id="hazardTouch" data-action="hazards" role="button" aria-label="Luces de emergencia" hidden>▲</span>
-        <span id="turnRight" data-action="rightSignal" role="button" aria-label="Intermitente derecho" hidden>➡</span>
+        <button type="button" id="turnLeft" data-action="leftSignal" aria-label="Intermitente izquierdo" hidden>⬅</button>
+        <button type="button" id="hazardTouch" data-action="hazards" aria-label="Luces de emergencia" hidden>▲</button>
+        <button type="button" id="turnRight" data-action="rightSignal" aria-label="Intermitente derecho" hidden>➡</button>
       </div>
       <div id="footStatus" hidden><span data-icon="walk"></span><div><b id="walkMode">A pie</b><span id="walked"></span></div></div>
       <div id="byline">
@@ -343,11 +343,11 @@
     <div id="toast" role="status" hidden></div>
     <button id="available" hidden>Calles reales listas · Activar</button>
 
-    <section id="map" aria-label="Mapa de la ciudad" hidden>
+    <section id="map" role="dialog" aria-modal="true" aria-label="Mapa de la ciudad" hidden>
       <canvas id="atlas"></canvas>
       <aside class="glass places">
-        <header><span data-icon="map"></span><h2>Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
-        <label class="search"><span data-icon="find"></span><input id="search" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
+        <header><span data-icon="map"></span><h2 tabindex="-1">Mapa</h2><button class="close" data-action="resume" data-icon="close" aria-label="Cerrar mapa"></button></header>
+        <label class="search"><span data-icon="find"></span><input id="search" aria-label="Buscar en el mapa" placeholder="Calle, lugar o comercio" type="text" autocomplete="off" spellcheck="false"><button id="resetSearch" data-icon="close" aria-label="Borrar búsqueda"></button></label>
         <div id="mapTabs" role="group" aria-label="Lista del mapa">
           <button data-tab="places" aria-pressed="true">Lugares</button>
           <button data-tab="activities" aria-pressed="false">Qué hacer</button>
@@ -379,6 +379,7 @@
           </select>
           <select id="activityFilter" aria-label="Filtrar actividades" data-pad-focus="#matches button" hidden></select>
           <span id="placesCount"></span></div>
+        <p id="matchesStatus" class="readerOnly" role="status"></p>
         <div id="matches" data-pad-list></div>
         <button class="place" id="seeCar"><span data-icon="car"></span>Mi coche</button>
         <div class="mapStatus"><span id="source"></span><button data-action="data" id="mapSource">Cartografía</button></div>
@@ -420,7 +421,7 @@
       <div class="mapCredit"><span id="mapCredit"></span><span id="aerialCredit" hidden> · <a href="https://pnoa.ign.es/pnoa-imagen/ortofotos-pnoa-maxima-actualidad" target="_blank" rel="noopener noreferrer">PNOA MA</a> · <a href="https://www.scne.es/" target="_blank" rel="noopener noreferrer">CC BY 4.0 scne.es</a></span></div>
     </section>
 
-    <section id="air" aria-label="Cámara aérea" hidden>
+    <section id="air" role="dialog" aria-modal="true" aria-label="Cámara aérea" tabindex="-1" hidden>
       <div id="airDrag"></div>
       <div id="airControls">
         <header>
@@ -433,7 +434,7 @@
             <button id="airTop" title="Vista desde arriba (V)" aria-label="Vista desde arriba" aria-pressed="false" data-icon="layers"></button>
             <button id="airOrbit" title="Órbita automática (Espacio)" aria-label="Órbita automática" aria-pressed="false" data-icon="orbit"></button>
             <button id="airHour" title="Cambiar hora (T)" aria-label="Cambiar hora"><span data-icon="sun"></span><span id="airClock"></span></button>
-            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="clear"></button>
+            <button id="airHide" title="Ocultar controles (H)" aria-label="Ocultar controles" data-icon="eyeOff"></button>
             <button id="airShot" title="Guardar foto sin controles (K)" aria-label="Guardar foto" data-icon="photo"></button>
           </div>
           <button id="airExit" class="glass" data-action="resume" title="Volver al juego (Esc)" aria-label="Volver al juego" data-icon="close"></button>
@@ -461,7 +462,7 @@
       <button id="airShow" title="Mostrar controles (H)" aria-label="Mostrar controles" data-icon="flight" hidden></button>
     </section>
 
-    <section id="choices" aria-labelledby="choicesTitle" hidden>
+    <section id="choices" role="dialog" aria-modal="true" aria-labelledby="choicesTitle" hidden>
       <div class="glass">
         <h2 id="choicesTitle"></h2>
         <div id="choiceList" role="group" aria-labelledby="choicesTitle"></div>
@@ -469,10 +470,10 @@
       </div>
     </section>
 
-    <section id="garage" aria-label="Garaje" hidden>
+    <section id="garage" role="dialog" aria-modal="true" aria-label="Garaje" hidden>
       <div id="garageSpin" aria-hidden="true"></div>
       <header>
-        <svg class="miniBrand"><use href="#brand"/></svg><h1>Garaje</h1>
+        <svg class="miniBrand"><use href="#brand"/></svg><h1 tabindex="-1">Garaje</h1>
         <div class="garageTools">
           <button id="garageShot" data-icon="photo" aria-label="Guardar foto" title="Guardar foto (K)"></button>
           <button id="garageLamp" data-icon="sun" aria-label="Luces" title="Luces (L)"></button>
@@ -495,9 +496,9 @@
       </div>
       <div id="garageInfo" aria-live="polite"></div>
     </section>
-    <section id="pause" class="overlay" aria-labelledby="pauseHeading" hidden>
+    <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
       <div class="panel glass">
-        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading" tabindex="-1">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
         <p id="activityHelp" hidden></p>
         <div class="columns">
           <div class="options">
@@ -549,7 +550,7 @@
         <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
-    <section class="overlay" id="credits" aria-labelledby="creditsHeading" hidden>
+    <section class="overlay" id="credits" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
       <div class="panel glass">
         <header><svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg><h1 id="creditsHeading">Créditos</h1><button class="close" data-action="pause" data-icon="close" aria-label="Volver a Pausa"></button></header>
         <h2>Almería · A tu aire</h2>
@@ -567,9 +568,9 @@
         </details>
       </div>
     </section>
-    <section class="overlay" id="dataPage" aria-label="Cartografía" hidden>
+    <section class="overlay" id="dataPage" role="dialog" aria-modal="true" aria-label="Cartografía" hidden>
       <div class="panel glass data">
-        <header><span data-icon="road"></span><h1>Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
+        <header><span data-icon="road"></span><h1 tabindex="-1">Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
         <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
         <div class="dataActions">
           <button id="getData" class="primary">Descargar calles reales</button>

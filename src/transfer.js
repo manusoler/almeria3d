@@ -116,7 +116,9 @@ export function drawTransfer(items,sim,rig,shadow){
   const h=keys(t,[[0,.393,.445,.205],[.268,.416,.447,.21],[.417,.705,.462,.232],[.546,1.044,.57,.352],
     [.685,1.336,.761,.666],[.834,1.58,.911,1.058],[1,1.62,.967,1.086]])
   const own=personal(car),taxi=car.work?.kind==='taxi' || !!own,lift=own?.lift||0
-  if(taxi){h[1]+=(.071+lift)*seated;h[2]-=.089*seated}
+  // El asiento alto se deja al cruzar el umbral, no antes: hasta entonces
+  // la cadera sigue apoyada en él.
+  if(taxi){h[1]+=(.071+lift)*(1-smooth(.268,.62,t));h[2]-=.089*seated}
   const hip=blend([s*h[0],h[1],h[2]],add(end,[0,1,0],.967),step)
   const lean=-.055-.452*smooth(.151,.37,t)*(1-smooth(.535,.859,t))
   const torso=pose(...hip,yaw,lean,s*.118*Math.sin(t*Math.PI))

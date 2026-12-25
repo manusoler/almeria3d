@@ -1,3 +1,7 @@
+// True while the focus is moved with the keyboard or the gamepad, not with
+// a pointer: the panels then carry it to the next useful control.
+export const focusNav=()=>['padNav','keyNav'].some(name=>document.body.classList.contains(name))
+
 // Gamepad navigation for the DOM panels: map, pause, cartography and garage.
 // The D-pad or the left stick moves the focus to the nearest control in
 // that direction. A activates it and B closes the panel.
@@ -85,7 +89,9 @@ export class PadMenu {
     let target
     if(!current || !items.includes(current))target=items.find(el=>el.matches('.primary'))||items.find(el=>!el.matches('.close'))||items[0]
     else target=items[nearest(items.map(el=>el.getBoundingClientRect()),current.getBoundingClientRect(),dx,dy)]
-    focusControl(target)
+    if(target)focusControl(target)
+    // Bajo el último control puede quedar texto de ayuda por leer.
+    else if(dy)root.querySelector?.('.panel')?.scrollBy({top:dy*120})
     return true
   }
   // Left and right change a list or a slider in place.
