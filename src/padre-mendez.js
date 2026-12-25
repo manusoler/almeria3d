@@ -1,5 +1,6 @@
 import { M, UP } from './mesh.js'
-import { clamp, pose, random } from './math.js'
+import { clamp, mix, pose, random } from './math.js'
+import { walkLevel } from './suelo.js'
 import { bars, precinct, sheet } from './precinct.js'
 import { padremendez } from './nueva-plan.js'
 import { letters } from './lettering.js'
@@ -34,6 +35,7 @@ export function padreMendez(world,yard){
       pitch:-.098,carAccess,roadside:[...p(0,40.5),-.115]})
     const school={...site,west,east,axis,rise,corner,north}
     courtyard(school)
+    if(real)accesoPatio(school)
     perimeter(school)
     classrooms(school)
     gym(school)
@@ -55,6 +57,23 @@ export function padreMendez(world,yard){
         {key:'Patio',description:'Pistas de Padre Méndez',carAccess,access:p(real?13.1:7.81,-4.41),face:p(real?26:19,-27),pitch:.05})
     }
   },{survey:[991.75,-13.8,1,.0152],shift:(edge+east)/2,level,grade,margin:6.4})
+}
+
+// La acera termina antes de la cancela. Continuar el enlosado hasta el
+// bordillo exterior evita un escalón de treinta centímetros sobre la tierra.
+function accesoPatio({m,city,point,y,a}){
+  const r=2.558,d=3.24,z=front+d
+  const altura=u=>walkLevel(city,...point(u,z))-y
+  const l=altura(-r),h=altura(r)
+  const pie=u=>mix(l,h,(u/r+1)*.5)
+  // El suelo pisable empieza en la cota del patio. Los 11 mm de la
+  // baldosa central, también dentro del recinto, son solo de dibujo.
+  city.addStep(...point(0,front+d/2),r*2,d,a,y,(u,v)=>mix(0,pie(u),.5+v/d))
+  const inicio=u=>[u,.011,front],fin=u=>[u,pie(u),z]
+  m.quad(fin(-r),fin(r),inicio(r),inicio(-r),0xece1cb,M.tile,[-r/3,0,r/3,d/3],UP)
+  for(const u of [-r,r]){
+    m.quad(inicio(u),fin(u),[u,-.425,z],[u,-.425,front],0xc79c78,M.plaster)
+  }
 }
 
 // Las pistas y el pabellón de Infantil comparten la terraza alta. El paseo

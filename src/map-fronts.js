@@ -3,7 +3,8 @@ import { tradeNames } from './locales.js'
 import { bikeStations } from './bicicleta.js'
 import { parkingPoints } from './patinetes.js'
 import { facadeLabel } from './portales.js'
-import { terms } from './search.js'
+import { cornerMatches, terms } from './search.js'
+import { registerDeparture } from './salidas-pie.js'
 
 const directories=new WeakMap(),stations=new WeakMap(),bicycles=new WeakMap()
 function bicycleBays(city){
@@ -87,12 +88,17 @@ export function shopAccess(city,item){
   item.access=best
   if(car)item.carAccess=[car.x,car.z]
   item.pitch=t.kind==='door'?.018:-.032
+  registerDeparture(city,item)
   return item
 }
 export function addressEntry(city,query,here){
   if(!query?.trim())return
   const term=terms(query.slice(0,120))
-  if(term.length)return shopAccess(city,localMatches(city,term,here)[0])
+  if(term.length){
+    const corner=cornerMatches(term,city)[0]
+    if(corner?.rank===0)return corner.item
+    return shopAccess(city,localMatches(city,term,here)[0])||corner?.item
+  }
 }
 
 export function localMarkers(city,xy,hits,w,h,scale,mode,selected){

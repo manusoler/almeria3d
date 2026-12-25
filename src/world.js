@@ -1,4 +1,41 @@
 import { azanaStreet } from './azana.js'
+import { poniente } from './poniente.js'
+import { ponienteLocal } from './poniente-local.js'
+import { comerciosNorte } from './comercios-norte.js'
+import { autoescuela } from './autoescuela.js'
+import { puertoSur } from './puerto-sur.js'
+import { intermodal } from './intermodal.js'
+import { zapilloBarrio } from './zapillo-barrio.js'
+import { cortijoGrande } from './cortijo-grande.js'
+import { barriosNorte } from './barrios-norte.js'
+import { interiorNorte } from './interior-norte.js'
+import { molinosBarrio } from './molinos-barrio.js'
+import { diezmoBarrio } from './diezmo-barrio.js'
+import { norteUrbano } from './norte-urbano.js'
+import { norteEquipamientos } from './norte-equipamientos.js'
+import { caridad } from './popular-caridad.js'
+import { industriaCasi } from './industria-casi.js'
+import { levante } from './levante.js'
+import { huertas, dibujarHuertas } from './huertas.js'
+import { vegaLevante } from './vega-levante.js'
+import { cascoOeste } from './casco-oeste.js'
+import { centro } from './centro.js'
+import { fotoActual } from './postales.js'
+import { equipamientos } from './equipamientos.js'
+import { parqueViejo } from './parque-viejo.js'
+import { jardinesSanMiguel } from './san-miguel.js'
+import { parqueOliveros } from './oliveros.js'
+import { gloriaFuertes } from './gloria-fuertes.js'
+import { jardinesGoleta } from './parque-goleta.js'
+import { recintoConciertos } from './recinto-conciertos.js'
+import { plazaTagarete } from './plaza-tagarete.js'
+import { plazaCajal } from './ramon-cajal.js'
+import { parqueVallejo } from './vallejo.js'
+import { parqueAdolfo } from './adolfo-suarez.js'
+import { jardinesEnfermeria } from './enfermeria.js'
+import { horacioFerrer } from './horacio-ferrer.js'
+import { parcelasVerdes } from './parterres.js'
+import { arriates } from './jardineria.js'
 import { museum } from './museo.js'
 import { guitarMuseum } from './museo-guitarra.js'
 import { cervantes } from './cervantes.js'
@@ -51,6 +88,7 @@ import { linkPortals } from './portales.js'
 import { drawBuilding } from './buildings.js'
 import { drawProp } from './props.js'
 import { swingStops } from './balanceo.js'
+import { prepareDepartures } from './salidas-pie.js'
 import { seatNeighbours } from './bancos.js'
 import { clearEntrances } from './plots.js'
 import { addLandmarks } from './landmarks.js'
@@ -81,6 +119,7 @@ export class World {
     this.landmarks=[]
     this.resident=0
     this.hands=[]
+    this.proyecciones=[]
     this.movingParts=[]
     yield [64,'Preparando Carrefour y los barrios…']
     yield* addLandmarks(this)
@@ -148,7 +187,52 @@ export class World {
     yield
     yield* connectShore(city)
     yield* shoreTrails(this)
-    city.fountains=[...(city.plazaEspana?.fountains||[]),...(city.litoral?.fountains||[]),...(city.nueva?.fountains||[])]
+    if(city.survey || city.map.source==='local'){
+      yield
+      yield* poniente(this)
+      if(!city.survey)yield* ponienteLocal(this)
+      yield* puertoSur(this)
+      yield* intermodal(this)
+      yield* zapilloBarrio(this)
+      yield* cortijoGrande(this)
+      yield* barriosNorte(this)
+      yield* interiorNorte(this)
+      yield* molinosBarrio(this)
+      yield* diezmoBarrio(this)
+      yield* norteUrbano(this)
+      yield* norteEquipamientos(this)
+      yield* comerciosNorte(this)
+      autoescuela(this.city)
+      if(city.survey)yield* caridad(this)
+      yield* industriaCasi(this)
+      yield* levante(this)
+      yield* vegaLevante(this)
+      yield* huertas(this)
+      yield* cascoOeste(this)
+      yield* centro(this)
+      yield* parqueViejo(this)
+      yield* equipamientos(this)
+      yield* jardinesSanMiguel(this)
+      parqueOliveros(this)
+      yield
+      yield* gloriaFuertes(this)
+      yield* jardinesGoleta(this)
+      yield* recintoConciertos(this)
+      plazaTagarete(this)
+      yield
+      plazaCajal(this)
+      yield
+      parqueVallejo(this)
+      yield
+      parqueAdolfo(this)
+      yield
+      jardinesEnfermeria(this)
+      yield
+      horacioFerrer(this)
+      yield
+    }
+    city.fountains=[...(city.plazaEspana?.fountains||[]),...(city.litoral?.fountains||[]),
+      ...(city.nueva?.fountains||[]),...(city.fuentesBarrio||[])]
     addTaxiRanks(city)
     stopEntrances(city)
     clearEntrances(city)
@@ -163,12 +247,15 @@ export class World {
     yield* prepareBikeVisits(city)
     swingStops(city)
     yield* seatNeighbours(city)
+    prepareDepartures(city)
     yield* placeFlocks(city)
     yield [77,'Preparando el tráfico…']
     this.cars=new ParkedCars(renderer,city)
     this.horizon=new Horizon(city,renderer)
     yield
+    yield* parcelasVerdes(city,SIZE)
     for (const e of city.net.edges) {
+      if(e.id%4096===0)yield
       const n=Math.ceil(e.len/64)
       for (let i=0;i<n;i++) {
         const p=along(e.a,e.b,(i+.5)/n)
@@ -176,8 +263,15 @@ export class World {
       }
     }
     yield
-    for (const b of city.buildings) this.tile(b.cx,b.cz).blocks.push(b)
-    for (const o of city.streetProps) this.tile(o.x,o.z).props.push(o)
+    let cantidad=0
+    for (const b of city.buildings){
+      this.tile(b.cx,b.cz).blocks.push(b)
+      if(++cantidad%4096===0)yield
+    }
+    for (const o of city.streetProps){
+      this.tile(o.x,o.z).props.push(o)
+      if(++cantidad%2048===0)yield
+    }
     for (const edge of city.land.shore.pieces)this.tile(edge.x,edge.z).coast.push(edge)
     indexRail(this,city.map.rail)
     this.solid=new Mesh(8192)
@@ -264,9 +358,11 @@ export class World {
     const parked=[]
     m.clear(); shadow.clear()
     terrainMesh(this.city,tx*SIZE,tz*SIZE,SIZE,detail,m)
+    if(detail)arriates(this.city,m,shadow,tx*SIZE,tz*SIZE,SIZE)
     scrub(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
     riverBanks(this.city,tx*SIZE,tz*SIZE,SIZE,lod,m)
     if (tile) {
+      if(tile.huertas)dibujarHuertas(this.city,tile.huertas,lod,m)
       if(tile.coast.length)coastalMesh(this.city,tile.coast,lod,m)
       if(tile.rail.length)railMesh(this.city,tile.rail,lod,m)
       roadMesh(this.city,tile.parts,detail,m)
@@ -305,6 +401,7 @@ export class World {
     if(this.boom)this.renderer.free(this.boom)
     if(this.ducks)for(const model of this.ducks.models)this.renderer.free(model)
     if(this.bay)for(const mesh of this.bay.models.values())this.renderer.free(mesh)
+    for(const p of this.proyecciones)for(const foto of p.fotos)this.renderer.free(foto)
     disposeBirds(this)
     if(this.dogs)for(const model of this.dogs.values())for(const part of Object.values(model))this.renderer.free(part)
     if(this.wheel)for(const obj of [this.wheel.rim,...this.wheel.cars])this.renderer.free(obj.mesh)
@@ -330,6 +427,7 @@ export class World {
       terrainMesh(city,i*SIZE,j*SIZE,SIZE,false,mesh)
       const tile=this.tiles.get(k)
       if(tile){
+        if(tile.huertas)dibujarHuertas(city,tile.huertas,1,mesh)
         roadMesh(city,tile.parts,false,mesh)
         for(const b of tile.blocks)drawBuilding(mesh,b,city,false)
         for(const p of tile.props)drawProp(mesh,shadow,city,p,false)
@@ -454,6 +552,7 @@ export class World {
     if(this.boom)drawGates(this,list,camera)
     if(this.ducks)drawDucks(this.ducks,list,camera)
     if(this.bay)drawBay(this,list,camera,dx/d,dz/d,cutoff)
+    for(const p of this.proyecciones)if(len2(p.x-eye[0],p.z-eye[2])<84)list.push(fotoActual(p,camera.time))
     for(const part of this.movingParts)if(len2(part.x-eye[0],part.z-eye[2])<part.range){
       for(const motion of part.motions)list.push({mesh:part.mesh,model:motion(camera.time??0,camera.swing??camera.exercise??camera.music),cast:true})
     }

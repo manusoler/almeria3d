@@ -120,6 +120,7 @@ void main(){
   else if(kind>=96 && kind<=99)c*=texture(uTexture,vec3(vUV,kind==99?23.:float(kind-72))).rgb;
   else if(kind>=116 && kind<=119)c*=texture(uTexture,vec3(vUV,33.)).rgb;
   else if(kind==120 || kind==121)c*=texture(uTexture,vec3(vUV,34.)).rgb;
+  else if(kind==125){c*=texture(uTexture,vec3(vUV,35.)).rgb;light=.38+.61*uTime.z;}
   else if(kind>=111 && kind<=113)c*=texture(uTexture,vec3(vUV,float(kind-81))).rgb;
   else if(kind==104 && fract(vUV.x*7.)>.18)discard;
   else if(kind==44)c*=texture(uTexture,vec3(vUV,13.)).rgb;
@@ -578,6 +579,8 @@ void main() {
     }
   } else if(kind==16 || kind==17 || kind==18 || kind==34 || kind==35 || kind==50) {
     vec2 coord=kind==35?vUV:vPos.xz;
+    // Los laterales de los setos recortados proyectan en vertical.
+    if(kind==16 && abs(n.y)<.39)coord=abs(n.x)>abs(n.z)?vPos.zy:vPos.xy;
     float pattern=texture(uTexture,vec3(coord*.085,0)).r;
     float macro=noise(coord*.043);
     if(kind==18 || kind==35) {
@@ -589,7 +592,10 @@ void main() {
       vec3 grass=groundTexture(coord*.24,vec2(0.,1.));
       alb=mix(alb,grass*vec3(.75,1.03,.86)*mix(vec3(1.),vec3(1.23,.86,.81),step(.655,alb.r)),.85)*(.82+.41*macro);
     }else if(kind==34){
-      alb=groundTexture(coord*.19,vec2(1.,1.))*(.86+.25*macro);
+      // El tono del terreno distingue la capa de zahorra del camino,
+      // las rodadas y la grava del lecho aun con la misma textura local.
+      vec3 grava=groundTexture(coord*.19,vec2(1.,1.));
+      alb=grava*mix(vec3(1.),alb*vec3(1.29,1.43,1.63),.75)*(.84+.23*macro);
     }else{
       vec3 sand=groundTexture(coord*.25,vec2(0.));
       alb=mix(vec3(.84,.72,.54),sand,.61)*(.913+.12*macro+.092*noise(coord*.43));
@@ -600,6 +606,9 @@ void main() {
       }
     }
     if(kind==16) alb*=vec3(.84+.19*macro,1.,1.);
+  } else if(kind==125){
+    alb*=texture(uTexture,vec3(vUV,35.)).rgb;
+    emissive=.57+.427*night;
   } else if(kind==124){
     // Corte simétrico de las dos hojas de la tapa armónica, sin juntas.
     float u=abs(vUV.x),v=vUV.y;
@@ -967,6 +976,33 @@ void main() {
         float rear=smoothstep(7.84,10.36,-uv.y)*(.74+.26*cos(uv.x*2.35));
         illumination+=vec3(.245,.321,.382)*atrium*(.43+.57*hemi);
         illumination+=vec3(.631,.423,.249)*(show+rear*.82+exp(-spot*.653));
+      }else if(uRoom==1006){
+        // La luz de la galería sigue las bombillas suspendidas. Las dos
+        // salas sanitarias tienen lámparas blancas y alicatado azul.
+        float dz=abs(mod(uv.y,6.)-3.);
+        float floorY=clamp((abs(uv.y)-228.)*.45,0.,9.);
+        float height=y-floorY;
+        float lamp=length(vec3(uv.x,dz,(height-2.67)*.717));
+        float pool=1.-smoothstep(.17,4.118,lamp);
+        float hall=smoothstep(247.45,249.57,abs(uv.y));
+        float niche=smoothstep(1.43,2.218,abs(uv.x));
+        float hospital=1.-smoothstep(2.94,3.713,min(abs(uv.y+66.),abs(uv.y+144.)));
+        float uplight=1.-smoothstep(.1,2.59,abs(height-.81));
+        illumination+=vec3(.894,.481,.187)*(pool*1.04+exp(-lamp*2.35))* (1.-.86*hall);
+        illumination+=niche*mix(vec3(.681,.399,.211),vec3(.48,.746,.835),hospital)*(.843+.15*uplight)*(1.-hall);
+        illumination+=hall*(vec3(.476,.515,.531)+vec3(.458,.291,.097)*uplight);
+        if(height<-.11)illumination+=vec3(.456,.308,.112)*hall;
+        if(kind==28 && hall<.95 && niche<.91){
+          // Juntas de encofrado, manchas de humedad y grano de hormigón.
+          // En los muros el eje vertical sigue el desnivel de la escalera.
+          vec2 wall=vec2(uv.y,height+abs(n.y)*uv.x);
+          float coarse=noise(wall*1.953)*.53+noise(wall*7.26)*.29+noise(wall*23.4)*.18;
+          float grain=texture(uTexture,vec3(wall*vec2(.749,.71),0)).g;
+          float lip=abs(mod(uv.y+.715,1.43)-.715);
+          float seam=(1.-smoothstep(.005,.023,lip))*(1.-smoothstep(.008,.127,fwidth(uv.y)));
+          float damp=(1.-smoothstep(.0,.884,height-.152+coarse*.2))*smoothstep(.09,.681,coarse);
+          alb*=mix(1.,.611+.746*coarse+.278*(grain-.31)-.223*seam-.36*damp,(1.-hall)*(1.-niche));
+        }
       }else if(uRoom==1001){
         // Lucernario del museo y luminarias bajo las dos pasarelas.
         float atrium=(1.-smoothstep(5.81,7.37,abs(uv.x)))*(1.-smoothstep(9.9,11.8,abs(uv.y)));

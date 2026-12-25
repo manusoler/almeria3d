@@ -97,6 +97,15 @@ export function cleanRoute(data,sim){
   return rest
 }
 
+// Conservar solo la planta del cruce. La cota real se obtiene del nuevo
+// terreno al volver a abrir la partida, también tras cambiar de mapa.
+function posicion(city,p){
+  const q=spot(p)
+  if(city.land?.channel?.rampas && city.land.channel.edge(p.x,p.z)<0 &&
+    p.y<city.land.base(p.x,p.z)-1.52)q.cauce=true
+  return q
+}
+
 export function snapshot(sim){
   const {car,walker}=sim
   const service=!!(car.bus || car.work)
@@ -121,7 +130,7 @@ export function snapshot(sim){
     goal.district?{district:goal.name,...(goal.corner && {corner:goal.corner})}:
     goal.name && p && Number.isFinite(p[0]) && Number.isFinite(p[1])?{name:String(goal.name),
       p:[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10],...(goal.activity && {activity:goal.activity})}:null
-  return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && !sim.ride && {deck:true}),...(gps && {gps}),car:{...spot(car),lights:!!car.lights},walker:spot(foot),view:sim.view||0,
+  return {map:mapId(sim.city.map),drive,...(walker.onDeck && !drive && !ride && !sim.ride && {deck:true}),...(gps && {gps}),car:{...posicion(sim.city,car),lights:!!car.lights},walker:posicion(sim.city,foot),view:sim.view||0,
     driven:Math.round(sim.distanceDriven||0),walked:Math.round(sim.distanceWalked||0),scooted:Math.round(sim.distanceScooted||0),
     ...(bike && {bike}),...(sim.distanceCycled>0 && {cycled:Math.round(sim.distanceCycled)})}
 }
@@ -137,6 +146,8 @@ export function restorable(data,map,color=0){
   const car={x:data.car.x,z:data.car.z,yaw:data.car.yaw,lights:data.car.lights!==false,signal:0,hazards:false,color}
   // The caller confirms the point is on the viaduct before using «deck».
   const walker={x:data.walker.x,z:data.walker.z,yaw:data.walker.yaw,onDeck:false}
+  if(data.car.cauce===true)car.cauce=true
+  if(data.walker.cauce===true)walker.cauce=true
   const deck=data.deck===true && !drive
   const player=drive?car:walker
   const gps=data.gps && typeof data.gps==='object'?data.gps:{}

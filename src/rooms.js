@@ -4,7 +4,7 @@ import { Mesh } from './mesh.js'
 
 // Los recintos de barrio tienen su propio número de iluminación. No
 // ocupan posiciones en la lista de lugares descubiertos de la partida.
-export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003,mill:1004,guitar:1005})
+export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003,mill:1004,guitar:1005,refugio:1006})
 
 // Interiors have their own collision space. They share the horizontal origin
 // and heading of the model on the street. On a smaller imported lot we still
@@ -91,7 +91,7 @@ class Interior {
       const m=this.mesh=new Mesh(32768)
       const roof=this.roof=new Mesh(8192)
       const frame=pose(this.x,this.y,this.z,this.yaw)
-      if(this.polished || this.pool!=null){
+      if(this.polished || this.glazed || this.pool!=null){
         const tiles=this.tiles=new Mesh(64)
         const glazing=this.glazing=new Mesh(2048)
         m.at(frame,()=>roof.at(frame,()=>tiles.at(frame,()=>glazing.at(frame,()=>this.draw(m,this,roof,tiles,glazing)))))

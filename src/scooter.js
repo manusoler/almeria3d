@@ -1,4 +1,4 @@
-import { offset,point,pose } from './math.js'
+import { heading,offset,point,pose } from './math.js'
 import { balance } from './equilibrio.js'
 import { nearbyRide, rollingStart, parkRide } from './patinetes.js'
 import { obstructed, wheelStep } from './dos-ruedas.js'
@@ -16,7 +16,7 @@ export function scooterLamp(p,s){
   const angle=p.yaw+s.steer
   return {x,y,z,dx:Math.sin(angle),dz:-Math.cos(angle),pitch:Math.tan(s.pitch)-.136,on:s.lights}
 }
-export function mount(sim,silent=false){
+export function mount(sim,silent=false,salida){
   const p=sim.walker
   if(sim.ride || sim.drive || sim.room || p.onDeck || p.jump>.001 || p.vy>0 || sim.transfer){
     if(!silent)sim.announce(sim.drive?'Baja del coche para usar el patinete':'Sube al patinete a pie en la calle')
@@ -25,14 +25,15 @@ export function mount(sim,silent=false){
   // Prefer the direction the player is looking at, including after a
   // mouse drag. Near a wall let them pull away parallel to the façade.
   const ride=!silent && nearbyRide(sim)
-  const a=ride?rollingStart(sim,ride):sim.camera.yaw
-  for(const turn of [0,.5,-.5,1.08,-1.08,1.57,-1.57]){
-    if(obstructed(sim,p.x,p.z,a+turn,spec))continue
+  const {x,z}=salida||p
+  const a=salida?salida.yaw:ride?rollingStart(sim,ride):sim.camera.yaw
+  for(const turn of salida?[0]:[0,.5,-.5,1.08,-1.08,1.57,-1.57]){
+    if(obstructed(sim,x,z,a+turn,spec))continue
     sim.scooter=newScooter()
     if(ride){sim.scooter.dock=ride.dock;sim.scooter.finish=ride.finish}
     sim.parkedRide=null
     sim.dockTarget=null
-    sim.placeWalker(p.x,p.z,a+turn)
+    sim.placeWalker(x,z,a+turn)
     sim.resetCamera()
     sim.replan()
     if(!silent){
@@ -43,6 +44,20 @@ export function mount(sim,silent=false){
   }
   if(!silent)sim.announce('Busca un poco de espacio para el patinete')
   return false
+}
+
+export function empezarVuelta(sim){
+  const {vuelta}=sim.city.parqueTrafico
+  const [a,b]=vuelta.points,yaw=heading(a,b)
+  if(!mount(sim,true,{x:a[0],z:a[1],yaw})){
+    sim.announce('Espera a que se despeje la salida')
+    return false
+  }
+  sim.target(null)
+  sim.scooter.lane={...vuelta,cursor:0,progress:0,check:0,traffic:Infinity,practica:{pasos:0,tiempo:0}}
+  sim.camera.pitch=sim.view===2?.272:.16
+  sim.announce('Acelera y frena en los dos stop · Gira para salir')
+  return true
 }
 
 export function dismount(sim,silent=false){
@@ -63,6 +78,7 @@ export function dismount(sim,silent=false){
 
 export function scooterStep(sim,dt,input){
   const p=sim.walker,s=sim.scooter
+  if(s.lane?.practica && input.forward<0)input={...input,brake:input.brake || input.forward<-.1,forward:0}
   const dist=wheelStep(sim,s,spec,dt,input)
   s.push+=Math.abs(dist)*3.85
   sim.distanceScooted+=Math.abs(dist)

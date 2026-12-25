@@ -42,6 +42,9 @@ import { bullring } from './toros.js'
 import { abastos, pavia } from './abastos.js'
 import { supermarket } from './market.js'
 import { fortress } from './fortress.js'
+import { sagradoCorazon } from './casco-oeste-cristobal.js'
+import { huellasJayran } from './casco-oeste-jayran.js'
+import { torreHomenaje } from './casco-oeste-castillo.js'
 import { stadium } from './stadium.js'
 import { auditorium } from './auditorium.js'
 import { streetCourts } from './courts.js'
@@ -151,12 +154,15 @@ function alcazaba(world) {
     tower(...a,i<3?14:9,i<3?17:12,i===0 || i===2 || i===11)
   }
   if(city.survey){
-    wall([-811.94,-184.53],[-817.13,-123.81],11.13)
-    for(const [x,z,r,h] of [[-857,-144,14,14],[-816,-171,13,16.3],[-821,-135,11,14],[-782,-155,16,15]])tower(x,z,r,h,true)
+    wall([-811.94,-184.53],[-807.61,-164.07],11.13)
+    wall([-807.61,-164.07],[-817.13,-123.81],11.13)
+    for(const [x,z,r,h] of [[-857,-144,14,14],[-821,-135,11,14]])tower(x,z,r,h,true)
+    torreHomenaje(city,m)
   }else{
     wall([-770,-193],[-756,-60],11)
     wall([-642,-135],[-641,-31],10)
-    tower(-784,-134,19,20)
+    if(city.map.source==='local')torreHomenaje(city,m)
+    else tower(-784,-134,19,20)
     tower(-640,-93,9,16)
   }
   fortress(world)
@@ -164,23 +170,21 @@ function alcazaba(world) {
   for(const [x,z,count,yaw] of [[-628,-48,11,.34],[-581,-83,9,.12],[-664,-63,8,.35],[-695,-119,12,.43],
     [-533,-144,7,-.64],[-591,26,6,-.04],[-519,-167,9,-.35],[-373,-259,5,-.51]]){
     for(let i=0;i<count;i++){
-      const [u,v]=offset([x,z],(i-count*.5)*5.64,rng()*2.2,yaw)
+      // Despejar el eje de la ermita entre los dos surtidores del patio.
+      const retiro=city.survey && x===-695 && i===6?-2.79:0
+      const [u,v]=offset([x,z],(i-count*.5)*5.64+retiro,rng()*2.2,yaw)
       if(city.net.surface(u,v,.52) || city.objectAt(u,v,1.58) || city.buildingAt(u,v,1.45)) continue
       city.prop(i%5===3?'palm':'cypress',u,v,yaw,.26,6.83+rng()*4.23)
     }
   }
-  const path=city.survey?[[-665,-159],[-623,-193],[-595,-229],[-558,-264],[-513,-287],[-476,-309],[-433,-320],[-416,-287],[-401,-271]]:[[-564,-119],[-545,-160],[-544,-208],[-510,-234],[-462,-249],[-411,-279],[-354,-289]]
+  // El plano de detalle sigue las huellas de la muralla. Si faltan,
+  // se conserva la aproximación sin cruzar la explanada del monumento.
+  const path=huellasJayran(city)?[]:city.survey?[[-665,-159],[-623,-193],[-595,-229],[-558,-264],[-513,-287],[-476,-309],[-433,-320],[-416,-287]]:[[-564,-119],[-545,-160],[-544,-208],[-510,-234],[-462,-249],[-411,-279],[-354,-289]]
   for (let i=1;i<path.length;i++){
-    wall(path[i-1],path[i],5.3)
+    wall(path[i-1],path[i],!city.survey && i===path.length-1?6.75:5.3)
     tower(...path[i],7.2,8.05,true)
   }
-  const sy=land.base(-401,-269)
-  masonry(m,-401,sy-2,-269,6.7,7,6.7,stone)
-  m.post(-401,sy+4.8,-269,2.2,2.85,limestone,M.plaster,12,2.32)
-  m.post(-401,sy+7,-269,6.72,1.63,0xe5ded1,M.plaster,12,.87)
-  m.ellipsoid(-401,sy+14.2,-269,.73,.96,.78,0xeae3cf,M.plaster)
-  m.tube([-401,sy+12,-269],[-403.6,sy+13,-269],.64,.27,0xd7d1c6,M.plaster)
-  m.tube([-401,sy+12,-269],[-398.4,sy+13,-269],.64,.27,0xd7d1c6,M.plaster)
+  sagradoCorazon(city,m)
   world.attachLandmark(-652,-99,m,363,2950,.85)
 }
 

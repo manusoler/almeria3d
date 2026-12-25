@@ -1,5 +1,5 @@
 import { M, Mesh } from './mesh.js'
-import { TAU, pose, offset, random, seedAt } from './math.js'
+import { TAU, pose, offset, random, seedAt, inside } from './math.js'
 import { plant } from './landscape.js'
 import { bulbs } from './portada.js'
 import { letters } from './lettering.js'
@@ -293,12 +293,20 @@ export class Fairground {
     for(const x of [2938,3036]){
       for(let j=0;j<21;j++)for(const s of [-1,1]){
         const v=392+20.55*j
+        if(city.solarFerial && inside(x+s*7.737,v,city.solarFerial))continue
         plant(city,x+s*7.737,v,'palm',6.85+r()*3.51)
-        if(j%2===0)plant(city,x+s*6.67,v+8.331,'lamp',6.39)
+        if(j%2===0 && !(city.solarFerial && inside(x+s*6.67,v+8.331,city.solarFerial)))
+          plant(city,x+s*6.67,v+8.331,'lamp',6.39)
       }
     }
     if(solid(2984,185,53,55,0,10.451))add(circus,2984,185,0,0,825)
-    if(solid(2992,771,31.7,18.43,Math.PI,14.227))add(stage,2992,771,Math.PI,0,721)
+    const feria=city.solarFerial?[2958.54,720.47,0]:[2992,728.75,Math.PI]
+    const [u,v]=offset(feria,0,-42.25,feria[2])
+    if(solid(u,v,31.7,18.43,feria[2],14.227)){
+      const y=city.land.platform(u,v,15.863,9.233,feria[2],3.481)
+      add(stage,u,v,feria[2],0,721,0,y)
+      if(city.solarFerial || city.map.source==='local')city.pistaFerial=feria
+    }
     ride(3059,264,chairs)
     ride(2969,273,carousel)
     ride(3012,265,chairs)

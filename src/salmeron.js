@@ -1,4 +1,5 @@
 import { M } from './mesh.js'
+import { places } from './almeria.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { TAU, pose, offset, random, nearest, heading, distance } from './math.js'
 import { fitMesh } from './architecture.js'
@@ -62,8 +63,38 @@ function sculpture(m){
   m.post(0,7.4,0,1.114,.473,edge,marble,14,.32)
   m.ellipsoid(0,8.666,0,.474,.447,.474,white,marble,16,8)
 }
+function rotonda(m){
+  // El borde ajardinado queda dentro de la isleta, por detrás del bordillo.
+  m.post(0,-.469,0,.634,8.483,0xd4b68f,M.ashlar,56)
+  m.post(0,.162,0,.061,8.532,white,marble,56)
+  m.post(0,.221,0,.036,8.291,0x699554,M.grass,56)
+  for(let i=0;i<48;i++){
+    const a=TAU*i/48
+    const x=Math.cos(a)*7.685,z=Math.sin(a)*7.685
+    m.ellipsoid(x,.389,z,.625,.311,.613,i%3?0x4d7136:0x709646,M.grass,6,3)
+    if(i%3!==0)m.ellipsoid(x,.655,z,.236,.122,.266,i%4?0xdb5067:0xffe6a5,M.plain,6,3)
+  }
+}
+
 function fountain(world){
   const city=world.city,x=-270,z=476
+  if(city.survey){
+    // El vaso de los Peces está cartografiado como agua. Comprobar la
+    // isleta circular en su centro, sin buscar una parcela seca cuadrada.
+    const u=-270.77,v=473.65,y=city.land.base(u,v),r=8.532
+    const road=city.net.nearest(u,v,{drive:true,radius:23})
+    if(road && road.d-road.e.road.width/2>r+.46 && !city.buildingAt(u,v,r)){
+      const m=new LandmarkMesh(),s=.516
+      m.at(pose(u,y+.093,v,Math.PI-.316),()=>sculpture(m))
+      fitMesh(m,u,y+.093,v,s)
+      m.at(pose(u,y,v),()=>rotonda(m))
+      city.prop('wall',u,v,0,10.96*s,.513)
+      city.prop('wall',u,v,0,3.78*s,9.842*s)
+      world.attachLandmark(u,v,m,12,465,.83)
+      city.entrances.set(32,{...places[32],p:[u,v],access:[-250.77,476.5],face:[u,v+2.06],pitch:-.025})
+      return
+    }
+  }
   for(const s of [1,.857,.69,.54]){
     const site=city.site(x,z,21.6*s,21.6*s,0,city.map.source==='local'?0:5)
     if(!site && city.map.source!=='local')continue

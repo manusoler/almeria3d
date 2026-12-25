@@ -99,7 +99,10 @@ function* localBays(city,anchors){
   // Mantener libre el camino entre la llegada a pie y la puerta incluso
   // en explanadas que no tienen un tramo de acera en la red de calles.
   for(const [id,room] of city.rooms){
-    const start=anchors[id],door=room.doors[0],length=distance(start,door)
+    const door=room.doors[0],start=places[id]?anchors[id]:room.access
+    if(!places[id])anchors.push(...room.doors)
+    if(!start)continue
+    const length=distance(start,door)
     for(let d=3;d<length;d+=3)anchors.push(along(start,door,d/length))
   }
   for(const id of [30,49,4,8,15,19,36,64,3,33,0,9,38,47,63]){

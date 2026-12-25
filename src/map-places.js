@@ -1,5 +1,5 @@
 import { places, destination } from './almeria.js'
-import { districtVisits } from './rincones.js'
+import { districtCorners, districtVisits } from './rincones.js'
 import { distance } from './math.js'
 
 // The east side and the most recognisable sights come first. IDs are stable
@@ -17,6 +17,10 @@ const filters={
 }
 export function orderedPlaces(category,sim){
   if(category==='districts')return districtVisits(sim.city)
+  if(category==='corners'){
+    const here=[sim.player.x,sim.player.z]
+    return districtCorners(sim.city).sort((a,b)=>distance(a.p,here)-distance(b.p,here))
+  }
   const ids=filters[category]||order
   const list=ids.map(i=>sim.resolve(places[i])).filter(p=>category!=='pending'||!sim.found.has(p.id))
   if(category==='near'||category==='pending'){
@@ -30,15 +34,15 @@ export function orderedPlaces(category,sim){
   return list
 }
 
-export function districtMarkers(sim,xy,w,h,selected){
-  const entries=orderedPlaces('districts',sim)
+export function districtMarkers(sim,xy,w,h,selected,list){
+  const entries=list?.slice()||orderedPlaces('districts',sim)
   const hits=[]
   if(selected?.district)entries.unshift(selected)
   for(const item of entries){
     const [u,v]=xy(item.p)
     if(u<0 || v<0 || u>w || v>h)continue
     if(hits.some(p=>(p.u-u)**2+(p.v-v)**2<18**2))continue
-    hits.push({item,u,v,text:item.name})
+    hits.push({item,u,v,text:item.rincon?item.description.split(' · ')[0]:item.name})
   }
   return hits
 }

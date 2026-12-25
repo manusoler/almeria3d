@@ -4,6 +4,7 @@ import { pose, TAU, offset } from './math.js'
 import { slide } from './parks.js'
 import { ribbon, paving } from './suelo.js'
 import { letters } from './lettering.js'
+import { flores, isla, senda, visita } from './plazas.js'
 
 const lime=0x75b932,rail=0x415344,green=0x31824b,blue=0x2271bb,metal=0xa9ada9,red=0xe25138
 
@@ -83,4 +84,16 @@ export function elenaPezzi(site){
     }
   })
   rect(-4.329,-31.903,1.307,.125,1.646)
+  // El paseo bajo las copas conecta los dos ramales, con un acceso
+  // por el norte que desemboca en el sendero de la plaza.
+  senda(site,[[-7.229,-52.41],[-8.26,-62.05],[-8.63,-68.93],[-7.43,-73.17]],2.835)
+  senda(site,[[11.058,-53.62],[8.95,-68.86],[9.384,-74.56]],3.218)
+  senda(site,[[-8.362,-65.154],[.213,-65.722],[9.64,-66.03]],3.121,0xdfd5c1,M.paving,.051)
+  isla(site,[[-5.532,-58.163],[-5.965,-62.884],[6.687,-63.351],[5.347,-57.187],[-.647,-57.142]])
+  for(const x of [-3.685,3.985])tree(x,-60.501,'palm',9.69+x*.238)
+  flores(site,[-5.132,-61.979],[5.815,-62.489],0xe4944d)
+  for(const x of [-3.254,4.026])tree(x,-68.35,'bench',.84,Math.PI)
+  for(const x of [-10.91,12.41])tree(x,-67.064,'lamp',5.39)
+  visita(site,'San Miguel','Pezzi','Plaza Elena Pezzi',[3.944,-25.108],[-1.761,-41.244],-.031,12.24,
+    ['Villa Pepita','Parque Elena Pezzi'])
 }

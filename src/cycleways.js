@@ -1,4 +1,6 @@
 import { clamp,distance,heading,mix,nearest,smooth } from './math.js'
+import { bisel, outerKerb } from './aceras.js'
+import { isPaseo } from './paseo.js'
 
 // Sample the direction across a bend, not just at a pair of GPS points
 // a few centimetres apart. A dropped kerb near a bus stop often has five
@@ -129,15 +131,25 @@ export function* separateTracks(net,controls,cornerClearance){
 // A footway can overlap a raised cycle track. The tyres and shoes need
 // the highest surface at their contact point, not the closest centreline.
 export function pathLevel(net,x,z){
-  const road=net.surface(x,z,4.2,true)
-  let height=road?(road.delta>0 && !road.e.road.parking?.102:.013):null
-  for(const e of net.grid.cell(x,z))if(e.road.foot){
+  let lane=false,kerb=null,foot=null
+  for(const e of net.grid.cell(x,z)){
     const p=nearest(x,z,e.a,e.b)
-    if(p.d>e.road.width*.5+.036)continue
-    const h=e.road.hw==='cycleway'?trackHeight(e,p.t)+.006:e.road.hw==='path'?-.058:-.042
-    height=height==null?h:Math.max(height,h)
+    if(e.road.foot){
+      const bike=e.road.hw==='cycleway',off=p.d-e.road.width*.5
+      if(bike?off>=bisel:off>.036)continue
+      const h=bike?mix(trackHeight(e,p.t)+.006,-.1,Math.max(0,off/bisel)):e.road.hw==='path'?-.058:-.042
+      foot=foot==null?h:Math.max(foot,h)
+    }else if(p.d<=e.road.width*.5)lane=true
+    else if(!lane && !e.road.parking){
+      const side=e.dx*(z-e.a[1])-e.dz*(x-e.a[0])
+      const off=p.d-outerKerb(e,side)
+      if(off>=bisel)continue
+      const h=mix(isPaseo(e.road)?.021:.102,-.1,Math.max(0,off/bisel))
+      kerb=kerb==null?h:Math.max(kerb,h)
+    }
   }
-  return height
+  const h=lane?.013:kerb
+  return h==null?foot:foot==null?h:Math.max(h,foot)
 }
 
 export function trackHeight(e,t){

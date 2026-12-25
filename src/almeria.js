@@ -2,6 +2,7 @@ import { juventudPlaces, ciudadJardin, zapillo } from './juventud-plan.js'
 import { localCoast } from './litoral-plan.js'
 import { localMarket } from './quemadero-plan.js'
 import { goletaPlaces } from './goleta-plan.js'
+import { plazasLocales } from './plazas-plan.js'
 import { molinosPlaces, losMolinos } from './molinos-plan.js'
 import { regionesPlaces, regiones, sanLuis } from './regiones-plan.js'
 import { nuevaPlaces, nuevaAndalucia } from './nueva-plan.js'
@@ -412,5 +413,6 @@ export function fallbackMap() {
   }
   rng=random(1006995869)
   localStreets({way,walk,polygon,round,quarter,avenue})
+  plazasLocales(polygon)
   return data
 }

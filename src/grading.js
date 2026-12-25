@@ -8,20 +8,21 @@ export class StreetGrades {
     if(edges)for(const _ of this.build(edges,land)){}
   }
   // Staged construction: the loader yields between batches of streets.
-  *build(edges,land){
+  *build(edges,land,nivelPista){
     const grid=this.grid=new Grid(19)
     const nodes=new Map(),lines=[]
+    const level=nivelPista||((x,z)=>land.base(x,z))
     const get=n=>{
-      if(!nodes.has(n))nodes.set(n,{h:land.base(...n.p)})
+      if(!nodes.has(n))nodes.set(n,{h:level(...n.p)})
       return nodes.get(n)
     }
     for(const e of edges){
       if(e.id%1024===1023)yield
-      if(e.road.foot || e.road.hw==='track')continue
-      if(!land.heights && (Math.min(e.a[0],e.b[0])>85 || Math.min(e.a[1],e.b[1])>1600))continue
-      const n=Math.max(1,Math.ceil(e.len/9.6))
+      if(!nivelPista && (e.road.foot || e.road.hw==='track' || e.vado))continue
+      if(!nivelPista && !land.heights && (Math.min(e.a[0],e.b[0])>85 || Math.min(e.a[1],e.b[1])>1600))continue
+      const n=Math.max(1,Math.ceil(e.len/(nivelPista?3.6:9.6)))
       const step=e.len/n,profile=[get(e.from)]
-      for(let i=1;i<n;i++)profile.push({h:land.base(e.a[0]+step*i*e.dx,e.a[1]+step*i*e.dz)})
+      for(let i=1;i<n;i++)profile.push({h:level(e.a[0]+step*i*e.dx,e.a[1]+step*i*e.dz)})
       profile.push(get(e.to))
       const paved=e.road.width*.5+1.87
       const extent=paved+10

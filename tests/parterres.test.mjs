@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { arbol, porte } from '../src/arbolado.js'
+import { casetaDeParque } from '../src/casetas.js'
+import { terrainMesh } from '../src/ground.js'
+import { arriates } from '../src/jardineria.js'
+import { area, inside, random, seedAt } from '../src/math.js'
+import { M, Mesh, STRIDE } from '../src/mesh.js'
+import { acabado, parcelasVerdes } from '../src/parterres.js'
+import { SURFACE, Terrain } from '../src/terrain.js'
+
+const park=[[.23,.52],[11.75,.63],[10.27,8.52],[7.38,7.47],[6,9],[7.28,11],[1.35,11.67]]
+const square=[[4.1,3],[7.25,2.52],[7.25,4.76],[4.1,5.51]]
+const pitch=[[5,3.2],[6.76,3.2],[6.76,4.55],[5,4.55]]
+function garden(){
+  const areas=[{kind:'park',points:park},{kind:'plaza',points:square},{kind:'pitch',points:pitch}]
+  const height=(x,z)=>24+x*.03+z*.092
+  const type=(x,z)=>SURFACE[areas.findLast(a=>inside(x,z,a.points))?.kind]??SURFACE.town
+  const city={map:{source:'local',areas},land:{height,type,triangleHeight:height},
+    net:{grid:{cell:()=>[]}},buildingAt:()=>null,objectAt:()=>null,stepAt:()=>null}
+  for(const _ of parcelasVerdes(city,6)){}
+  return city
+}
+
+test('El jardín cruza cuatro teselas en pendiente y conserva su plaza, su pista y su superficie',()=>{
+  const city=garden(),totals=new Map()
+  for(const x of [0,6])for(const z of [0,6]){
+    const m=new Mesh()
+    terrainMesh(city,x,z,6,true,m)
+    for(let i=0;i<m.count;i+=3){
+      const indices=m.indices.subarray(i,i+3)
+      const mat=m.bytes[indices[0]*STRIDE+15]
+      const points=Array.from(indices,j=>{
+        const [u,h,v]=m.floats.subarray(j*7,j*7+3)
+        assert.ok(Math.abs(city.land.height(u,v)-.135-h)<.00001)
+        return [u,v]
+      })
+      const size=-area(points)
+      assert.ok(size>=0)
+      const color=m.bytes[indices[0]*STRIDE+16]
+      const id=mat===M.grass?(color===0x69?'pitch':'park'):(color===0xe8?'plaza':'town')
+      totals.set(id,(totals.get(id)||0)+size)
+    }
+  }
+  const check=(id,want)=>assert.ok(Math.abs(totals.get(id)-want)<.00002,id+' '+totals.get(id)+' frente a '+want)
+  check('town',144-area(park))
+  check('plaza',area(square)-area(pitch))
+  check('park',area(park)-area(square))
+  check('pitch',area(pitch))
+})
+
+test('Los arriates ceden el sitio a caminos, bancos y plataformas y se pueden volver a dibujar',()=>{
+  const city=garden()
+  const draw=()=>{
+    const m=new Mesh(),shade=new Mesh()
+    for(const x of [0,6])for(const z of [0,6])arriates(city,m,shade,x,z,6)
+    return [m.data(),shade.data()]
+  }
+  const initial=draw()
+  assert.ok(initial.every(v=>v.indices.length))
+  for(const [obj,key] of [[city,'stepAt'],[city,'objectAt'],[city,'buildingAt']]){
+    obj[key]=()=>key==='stepAt'?0:{}
+    assert.ok(draw().every(v=>v.indices.length===0))
+    obj[key]=()=>null
+  }
+  assert.deepEqual(draw(),initial)
+  // El césped de la cartografía se mete en una acera ancha.
+  city.net.grid.cell=()=>[{a:[-3,0],b:[-3,12],dx:0,dz:1,road:{width:4},pavement:[16,0]}]
+  assert.ok(draw().every(v=>v.indices.length===0))
+})
+
+test('El aparcamiento y la jardinera añadidos por un modelo recortan la parcela en orden',()=>{
+  const city=garden()
+  const original=structuredClone(city.map.areas)
+  const land=city.land=new Terrain({...city.map,coast:[],roads:[]})
+  const aparcamiento=[[2,2],[9,2],[7,6],[1,6]]
+  land.paint(aparcamiento,SURFACE.parking)
+  land.paint(pitch,SURFACE.park)
+  for(const _ of parcelasVerdes(city,6)){}
+  for(const [x,z,esperado] of [[5,2.4,'parking'],[6,4.2,'park'],[8.91,2.33,'park'],[4,5.3,'parking']]){
+    const parcelas=city.parterres.cell(x,z)
+    assert.equal(acabado(parcelas,x,z,SURFACE.town),SURFACE[esperado])
+  }
+  assert.deepEqual(city.map.areas,original)
+})
+
+test('Las casetas se ajustan solo dentro de un parque y respetan nombres, alturas y accesos',()=>{
+  const city=garden()
+  city.land.base=city.land.height
+  const casa={cx:4,cz:6,points:[[1,3],[7,3],[7,9],[1,9]],type:'yes',height:22,seed:4}
+  const lote={...casa,points:[[1,6],[7,6],[7,9],[1,9]],type:'service'}
+  for(const [spec,h] of [[casa,3.638],[lote,3.064]]){
+    const b={...spec}
+    city.land.type=()=>SURFACE.park
+    casetaDeParque(city,b)
+    assert.equal(b.height,h)
+    const render=detail=>{
+      const m=new Mesh()
+      assert.equal(b.modelo(m,b,city,detail),true)
+      assert.ok(m.count>0 && m.count<4200)
+      for(let j=0;j<m.n;j++){
+        assert.ok(Number.isFinite(m.floats[j*7]+m.floats[j*7+1]+m.floats[j*7+2]))
+        assert.ok(m.floats[j*7+1]<city.land.base(b.cx,b.cz)+h+.012)
+      }
+      return m.data()
+    }
+    const simple=render(false)
+    assert.ok(render(true).indices.length>simple.indices.length)
+    assert.deepEqual(render(false),simple)
+    assert.equal(b.modelo(new Mesh(),{...b,facades:[{}]},city,true),false)
+  }
+  for(const datos of [{name:'Casa'},{type:'house'},{levels:2},{minHeight:4},{holes:[square]},{roof:'gabled'},
+    {passages:[{}]},{points:[[1,1],[17,1],[17,12],[1,12]]}]){
+    const b={...casa,...datos}
+    casetaDeParque(city,b)
+    assert.equal(b.height,22)
+    assert.equal(b.modelo,undefined)
+  }
+  for(const type of [()=>SURFACE.plaza,x=>x<6?SURFACE.park:SURFACE.town]){
+    city.land.type=type
+    const b={...casa}
+    casetaDeParque(city,b)
+    assert.equal(b.height,22)
+  }
+})
+
+test('El arbolado conserva el pie, las copas principales y el color al pasar a primer plano',()=>{
+  const plot={x:34,z:104,height:8,seed:seedAt(34,104)}
+  const crowns=new Set()
+  for(const copa of ['estrecha','naranjo','extendida','redonda','jacaranda']){
+    const obj={...plot,copa}
+    assert.equal(porte(obj),copa)
+    const samples=[]
+    for(const detail of [false,true]){
+      const m=new Mesh(),leaves=[]
+      arbol(m,obj,random(obj.seed),detail)
+      for(let j=0;j<m.n;j++){
+        const offset=j*STRIDE
+        if(m.bytes[offset+15]===M.tree)leaves.push(m.bytes.slice(offset,offset+STRIDE))
+        assert.ok(m.floats[j*7+1]<=obj.height+.001)
+      }
+      assert.ok(m.floats[1]<0)
+      assert.ok(m.count<900)
+      samples.push(leaves)
+    }
+    assert.equal(samples[0].length,8)
+    assert.ok(samples[1].length>samples[0].length)
+    assert.deepEqual(samples[1].slice(0,8),samples[0])
+    crowns.add(samples[0][0].join())
+  }
+  assert.ok(crowns.size>=3)
+})

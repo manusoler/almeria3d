@@ -1,4 +1,5 @@
 import { drawStand } from './aparcabicis.js'
+import { arbol } from './arbolado.js'
 import { planting } from './paseo.js'
 import { bodySpec } from './body-spec.js'
 import { passengerCar } from './vehicles.js'
@@ -53,17 +54,6 @@ function palm(m,h,r,detail) {
     }
   }
 }
-function tree(m,h,r,detail) {
-  const size=h*(.84+.24*r())
-  if (detail) m.post(0,-.18,0,h*.46,.22,0x7d705d,M.bark,7,.14)
-  const count=detail?4:2, start=r()*Math.PI
-  const c=pick(r,[0xedf5ca,0xe1eccc,0xcfcfbb,0xb7ccb0,0xdeddb5,0xd4e1b5])
-  for(let i=0;i<count;i++) {
-    const ang=start+i*Math.PI/count,x=Math.cos(ang)*size*.5,z=Math.sin(ang)*size*.5
-    m.quad([-x,-.08,-z],[x,-.08,z],[x,h,z],[-x,h,-z],c,M.tree,undefined,UP,[.7,.7,1,1])
-  }
-}
-
 export const vehiclePaints=[0xf1f0eb,0xdac6a9,0xc8cacb,0x33587b,0x95292d,0xcdd1d3,0x24282d,0xf5f2e3,0x577d80,0xe6e6e2,0x343b47,0x8097ac]
 export function simpleVehicle(m,color,style=0,detail=false) {
   if(detail)return passengerCar(m,color,style)
@@ -214,7 +204,7 @@ export function drawProp(m,shade,city,obj,detail){
     }
     if (type==='palm') palm(m,h,r,detail)
     if (type==='tree') {
-      tree(m,h,r,detail)
+      arbol(m,obj,r,detail)
       if(detail && obj.bed)planting(m,r,obj.garland)
     }
     if (type==='cypress')cypress(m,h,r,detail)

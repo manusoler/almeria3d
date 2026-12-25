@@ -35,6 +35,7 @@ function border(site,a,b,level,gaps){
 function walks(site,full,pad){
   const paths=[]
   const trail=(path,width,level=.071)=>{
+    if(level>.1)walkway(site,path,width+.764,0xb09a79,M.dirt,.033)
     const pts=walkway(site,path,width,sand,M.sand,level)
     const strips=[0,1].map(s=>pts.map(pair=>pair[s]))
     paths.push({strips,level,outline:[...strips[0],...strips[1].slice().reverse()]})

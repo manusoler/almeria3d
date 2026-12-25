@@ -1,6 +1,7 @@
 import { halfTrack,roadBody } from './body-spec.js'
 import { clamp,mix,mul,pose,smooth,spring } from './math.js'
 import { SURFACE } from './terrain.js'
+import { sueloVado } from './channel.js'
 
 // Wheel order is front left, front right, rear left, rear right.
 // A positive steering command turns right. Both front stub axles point
@@ -35,8 +36,12 @@ function suspension(b){
 // Use the same kerb height and gaps (junctions, taxi ranks and parking
 // bays) as the street mesh. A round tyre starts climbing before its hub
 // reaches the kerb. Sample the contact patch, not the car's centre.
-function contact(city,x,z,radius){
+function contact(city,x,z,radius,anterior){
   const {land,net}=city
+  if(x>2080 && x<5260){
+    const pista=sueloVado(city,x,z,anterior)
+    if(pista!=null)return pista-.016
+  }
   const road=net.surface(x,z,4.2,true)
   if(!road){
     const type=land.type(x,z)
@@ -75,7 +80,7 @@ function follow(state,target,max,hz,damping,dt){
   return limit
 }
 
-export function fitChassis(c,city,dt=0,longitudinal=0,lateral=0){
+export function fitChassis(c,city,dt=0,longitudinal=0,lateral=0,anterior=dt?c.y:undefined){
   const b=roadBody(c)
   if(!dt || c.chassis?.body!==b){
     c.chassis=suspension(b)
@@ -87,7 +92,7 @@ export function fitChassis(c,city,dt=0,longitudinal=0,lateral=0){
   const front=halfTrack(b,true),rear=halfTrack(b,false)
   for(let i=0;i<4;i++){
     const x=(i%2?1:-1)*(i<2?front:rear),z=b.axles[i>>1]
-    h[i]=contact(city,c.x+x*cs-z*sn,c.z+x*sn+z*cs,b.r)+.008
+    h[i]=contact(city,c.x+x*cs-z*sn,c.z+x*sn+z*cs,b.r,anterior)+.008
   }
   // Fit a plane to the axle midpoints and crossfall. The non-planar
   // residual belongs to the individual wheel, not the other three.

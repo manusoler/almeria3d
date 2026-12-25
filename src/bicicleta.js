@@ -139,7 +139,7 @@ function departure(sim,b){
   let best=0,choice,clear=0
   const test=delta=>{
     const yaw=angle(a+delta)
-    let d=0,y=p.y,hill=0
+    let d=0,y=p.y,hill=0,rise=0
     for(;d<horizon;d+=.132){
       const [x,z]=offset([p.x,p.z],0,-d,yaw)
       if(obstructed(sim,x,z,yaw,margin))break
@@ -148,9 +148,12 @@ function departure(sim,b){
       const h=(front+rear)/2
       if(Math.abs(front-rear)>.38 || Math.abs(h-y)>.348)break
       if(d<2.6)hill=Math.max(hill,front-rear)
+      if(d<3.5)rise=Math.max(rise,h-p.y)
       y=h
     }
-    const penalty=5.56*Math.max(0,hill-.071)
+    // Un repecho sostenido cuesta más al arrancar que un bordillo corto
+    // con la misma inclinación máxima entre las ruedas.
+    const penalty=5.56*Math.max(0,hill-.071)+2.96*Math.max(0,rise-.28)
     const score=d-.317*Math.abs(delta)-penalty+(d>=horizon?1.12:0)
     if(d>.53 && score>best){best=score;choice=yaw;clear=d}
     return d>=horizon && !penalty

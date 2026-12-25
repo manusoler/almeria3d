@@ -26,15 +26,21 @@ export function elevationType(b,r,old,newArea){
   return u<.259?M.exposed:u<.456?M.levante:u<.587?M.lime:u<.754?M.veranda:u<.918?M.zapillo:M.vega
 }
 
+// Número de huecos por repetición horizontal de la lámina. El muro
+// lejano y los voladizos de cerca deben compartir exactamente su paso.
+export function elevationModules(mat){
+  return mat===M.vega || mat===M.veranda?2:mat===M.lime?3:mat===M.zapillo || mat===M.barrio?5:4
+}
+
 export function elevationUV(mat,w,stories,seed){
+  const modules=elevationModules(mat)
   if(mat===M.barrio){
     // barrio.webp ocupa toda la capa. Las casas de una planta toman
     // sólo la fila de abajo, incluyendo umbrales y zócalo de azulejos.
     const n=Math.max(1,Math.round(w/2.664))
-    const u=n<5 && seed%2?(5-n)/5:0
-    return [u,stories===1?.466:.003,u+n/5,.997]
+    const u=n<modules && seed%2?(modules-n)/modules:0
+    return [u,stories===1?.466:.003,u+n/modules,.997]
   }
-  const modules=mat===M.vega || mat===M.veranda?2:mat===M.lime?3:mat===M.zapillo?5:4
   const floors=mat===M.lime || mat===M.centro?3:4
   const pitch=mat===M.vega?6.6:mat===M.veranda?5.443:mat===M.centro?2.9:mat===M.exposed?3.486:3.325
   const count=Math.max(1,Math.round(w/pitch))
@@ -95,7 +101,7 @@ export function residentialDetails(m,b,edge,length,mat,uv,pos,high,bottom,levels
   const brick=mat===M.exposed,terrace=mat===M.veranda,sliding=mat===M.lime
   if(!brick && !terrace && !sliding && mat!==M.zapillo && mat!==M.levante && mat!==M.vega)return
   const seed=Math.abs(b.seed+43501*edge),r=random(seed)
-  const bays=Math.round((uv[2]-uv[0])*(sliding?3:terrace||mat===M.vega?2:mat===M.zapillo?5:4))
+  const bays=Math.round((uv[2]-uv[0])*elevationModules(mat))
   const w=length/bays,h=(high-bottom)/levels
   if(w<1.78 || h<2.073 || h>5.139)return
   const start=pos(0,bottom,0),end=pos(length,bottom,0)

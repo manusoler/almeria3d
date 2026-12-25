@@ -25,7 +25,7 @@ export function checkVega(check,city,plan){
   const title=plan+' · Cortijo Grande y Vega de Acá · '
   check(title+'Las visitas conservan el banco y la calle anterior y dejan el coche fuera del parque',()=>{
     const sim=new Simulation(city)
-    assert.equal(city.courses.length,2)
+    assert.equal(city.courses.length,3)
     for(const [name,key,id] of visits){
       const views=districtOptions(districtEntry(name),city)
       const ref=sim.resolve(places[id])
@@ -52,9 +52,10 @@ export function checkVega(check,city,plan){
 
   check(title+'Las dos manos mantienen el agarre de la barra y los pies se recogen al subir',()=>{
     let reps
+    for(const [barrio,llave] of [['Cortijo Grande','Dominadas'],['Nueva Almería','BarraEnfermeria']])
     for(const hz of [20,30,60,120]){
       const sim=new Simulation(city)
-      assert.ok(sim.visit(districtEntry('Cortijo Grande','Dominadas'),false))
+      assert.ok(sim.visit(districtEntry(barrio,llave),false))
       const {seat}=sim.walker.bench
       assert.equal(seat.exercise,bar)
       const root=pose(seat.x,seat.y,seat.z,seat.yaw)

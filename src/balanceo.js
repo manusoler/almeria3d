@@ -81,7 +81,7 @@ export function swingStops(city){
     if(!stops.has(name) || seat.swingPark){
       const face=offset(access,swing===strapSwing?-8.314:-5.56,8.314,yaw)
       const description=seat.swingPark?'Columpios de '+seat.swingPark:'Columpios del parque'
-      stops.set(name,{seat,p:access,access,face,pitch:.13,description})
+      stops.set(name,{seat,p:access,access,face,pitch:.13,description,...(seat.carAccess && {carAccess:seat.carAccess})})
     }
   }
 }

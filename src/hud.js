@@ -3,6 +3,7 @@ import { icon } from './map.js'
 import { asDistance, at } from './simulation.js'
 import { nextTurn } from './network.js'
 import { trialTime } from './cronometro.js'
+import { indicacionVial } from './autoescuela.js'
 import { destination } from './almeria.js'
 import { touchNotice, padNotice } from './choices.js'
 import { labelKeys } from './pad-menu.js'
@@ -387,13 +388,14 @@ export class Hud {
       const lever=sim.roomAction
       const rayuela=sim.nearbyRayuela
       const scale=sim.nearbyScale
+      const school=sim.nearbySchool
       const rink=free && sim.nearbyRink
       const course=free && sim.nearbyCourse
       const walk=free && !scope && !bench && sim.nearbyWalk
       const harbour=sim.nearbyHarbour
       const plan=sim.nearbyPlan
       byId('enterTouch').dataset.action=cycle && !plan?'bike':'enter'
-      const use=plan?plan.goal?'Empezar paseo':plan.name:rayuela?'Jugar a la rayuela':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
+      const use=plan?plan.goal?'Empezar paseo':plan.name:school?'Practicar en patinete':rayuela?'Jugar a la rayuela':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
       const light=byId('riderLight')
       const lamp=rider||(sim.drive?car:null)
       light.hidden=!lamp
@@ -417,7 +419,8 @@ export class Hud {
       assist.hidden=rider?!sim.onCycleTrack:!inBus || !car.work.path
       if(!assist.hidden){
         const on=rider?!!rider.lane:car.work.assist
-        write(assist.lastElementChild,rider?(rider.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
+        write(assist.lastElementChild,rider?.lane?.practica?indicacionVial(rider.lane):
+          rider?(rider.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
         assist.classList.toggle('free',!on)
         assist.setAttribute('aria-pressed',String(on))
       }
@@ -438,7 +441,7 @@ export class Hud {
       else if(cycle && sim.nearCar)write(door.lastElementChild,'Subir al vehículo')
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickName)
-      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:rayuela?'rayuela':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:school?'scooter':rayuela?'rayuela':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':activity?seatIcon:'walk')
       byId('enterTouch').setAttribute('aria-label',use||(pickup?pickName:'Subir o bajar'))
       const main=rider?(rider.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?pickName:sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'

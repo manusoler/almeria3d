@@ -52,6 +52,8 @@ export function lighting(hour,room=null) {
       ambient:[.47,.424,.389],direct:[.483,.415,.342],haze:[.175,.113,.08]}
     if(room.id===1005)return {night:0,warm:.08,sun:unit([-c*.38-s*.72,1,c*.72-s*.38]),
       ambient:[.509,.477,.454],direct:[.319,.277,.233],haze:[.171,.122,.093]}
+    if(room.id===1006)return {night:0,warm:.21,sun:unit([c*.34-s*.71,1,c*.71+s*.34]),
+      ambient:[.436,.326,.25],direct:[.264,.238,.218],haze:[.128,.088,.064]}
     return {night:0,warm:0,
       sun:unit([c*.34-s*.21,1,c*.21+s*.34]),
       ambient:dim?[.355,.295,.25]:room.id===3?[.54,.477,.4]:[.784,.821,.865],

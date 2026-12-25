@@ -15,8 +15,30 @@ import { benchActor, sitPosture } from '../src/sentarse.js'
 import { Simulation, at } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { SURFACE } from '../src/terrain.js'
+import { checkNorte } from './barrios-norte.mjs'
+import { checkInteriorNorte } from './interior-norte.mjs'
+import { checkMolinosBarrio } from './molinos-barrio.mjs'
+import { checkDiezmoBarrio } from './diezmo-barrio.mjs'
+import { checkIndustriaCasi } from './industria-casi.mjs'
+import { checkLevante } from './levante.mjs'
+import { checkHuertas } from './huertas.mjs'
+import { checkVegaLevante } from './vega-levante.mjs'
+import { checkZapilloBarrio } from './zapillo-barrio.mjs'
+import { checkCascoOeste } from './casco-oeste.mjs'
+import { checkPoniente } from './poniente.mjs'
+import { checkPonienteLocal } from './poniente-local.mjs'
+import { checkComerciosNorte } from './comercios-norte.mjs'
+import { checkPuertoSur } from './puerto-sur.mjs'
+import { checkIntermodal } from './intermodal.mjs'
+import { checkCortijoGrande } from './cortijo-grande.mjs'
+import { checkRefugios } from './refugios.mjs'
+import { checkNorteEquipamientos } from './norte-equipamientos.mjs'
+import { checkCaridad } from './popular-caridad.mjs'
+import { checkNorteUrbano } from './norte-urbano.mjs'
 import { checkBirds } from './pajaros.mjs'
 import { checkActivities } from './actividades.mjs'
+import { checkAutoescuela } from './autoescuela.mjs'
+import { checkAndarax } from './andarax.mjs'
 import { checkAthletes } from './paso-pista.mjs'
 import { checkNueva } from './nueva-andalucia.mjs'
 import { checkPadre } from './padre-mendez.mjs'
@@ -34,12 +56,52 @@ export function checkDistricts(check,city,world,plan){
   checkCarAccess(check,city,plan)
   checkAthletes(check,city,plan)
   checkActivities(check,city,plan)
+  checkAutoescuela(check,city,plan)
+  checkAndarax(check,city,plan)
   checkNueva(check,city,plan)
   checkPadre(check,city,world,plan)
   checkBirds(check,city,plan)
   checkVega(check,city,plan)
   checkShore(check,city,world,plan)
   checkRestoy(check,city,plan)
+  checkNorte(check,plan,city,world)
+  checkInteriorNorte(check,city,world,plan)
+  checkMolinosBarrio(check,city,world,plan)
+  checkDiezmoBarrio(check,city,world,plan)
+  checkIndustriaCasi(check,city,world,plan)
+  checkLevante(check,city,world,plan)
+  checkVegaLevante(check,city,world,plan)
+  checkHuertas(check,city,world,plan)
+  checkCascoOeste(check,city,world,plan)
+  checkPoniente(check,city,plan)
+  checkPonienteLocal(check,city,world,plan)
+  checkPuertoSur(check,city,world,plan)
+  checkIntermodal(check,city,world,plan)
+  checkCortijoGrande(check,city,world,plan)
+  check(plan+' · El Zapillo y San Miguel conservan los accesos del paseo',()=>checkZapilloBarrio(city,city.map.source==='local'))
+  checkRefugios(check,city,plan)
+  checkNorteUrbano(check,city,world,plan)
+  checkNorteEquipamientos(check,city,world,plan)
+  checkComerciosNorte(check,city,world,plan)
+  checkCaridad(check,city,world,plan)
+  check(plan+' · Rincones de barrio reúne los 34 barrios por distancia y conserva las vistas de la plaza Circular',()=>{
+    const sim=new Simulation(city)
+    const list=orderedPlaces('corners',sim)
+    assert.deepEqual(new Set(list.map(item=>item.name)),new Set(districts.map(([name])=>name)))
+    assert.equal(list.length,Array.from(city.vistasBarrio.values()).reduce((n,views)=>n+views.size,0))
+    let anterior=0
+    for(const item of list){
+      const d=distance(at(sim.player),item.p)
+      assert.ok(item.rincon && item.description && d>=anterior,item.name+' · '+item.corner)
+      anterior=d
+    }
+    for(const key of ['BancoEspana','PalacioJusticia','Subdelegacion']){
+      const entry=list.find(a=>a.name==='Oliveros' && a.corner===key)
+      assert.ok(entry && sim.visit(entry,false),key)
+      close(distance(at(sim.player),entry.p),0)
+      assert.equal(sim.location.name,entry.description)
+    }
+  })
   check(plan+' · El filtro de barrios comparte llegadas, marcadores y GPS a pie y en coche',()=>{
     const sim=new Simulation(city)
     const list=orderedPlaces('districts',sim)
@@ -387,9 +449,16 @@ export function checkDistricts(check,city,world,plan){
   check(plan+' · Cada columpio mantiene las manos en las cadenas, los pies libres y el encuadre estable',()=>{
     const sim=new Simulation(city)
     const seats=city.swings.filter(o=>o.swingHeight)
-    assert.equal(seats.length,city.survey?16:14)
+    assert.equal(seats.length,city.survey?38:36)
     assert.equal(city.swingStops.get('Nueva Andalucía').seat.swingPark,'San Isidro')
-    assert.equal(city.swingStops.size,city.survey?7:4)
+    assert.equal(city.swingStops.size,city.survey?15:14)
+    assert.equal(city.swingStops.get('Torrecárdenas').seat.swingPark,'Bernardino Delgado')
+    assert.equal(city.swingStops.get('Nueva Almería').seat.swingPark,'los Jardines de la Enfermería')
+    assert.equal(city.swingStops.get('La Goleta').seat.swingPark,'La Goleta')
+    assert.ok(city.swingStops.has('El Puche'))
+    assert.ok(city.swingStops.has('San Miguel'))
+    assert.ok(city.swingStops.has('Oliveros'))
+    assert.ok(city.swingStops.has('Barrio Alto'))
     assert.ok(city.swingStops.has('El Zapillo'))
     assert.ok(city.swingStops.has('La Loma'))
     assert.ok(city.swingStops.has('Cortijo Grande'))

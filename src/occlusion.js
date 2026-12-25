@@ -45,7 +45,7 @@ export class Occlusion {
           if(len2(pt[0]-prev[0],pt[1]-prev[1])<.12)base=Infinity
           prev=pt
         }
-        span=[base,this.land.base(b.cx,b.cz)+b.height-(b.rise||0)-.4]
+        span=[base,this.land.base(b.cx,b.cz)+(b.alero??b.height-(b.rise||0))-.4]
         this.spans.set(b,span)
       }
       const low=y-span[0],high=span[1]-y

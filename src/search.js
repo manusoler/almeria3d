@@ -1,4 +1,5 @@
 import { districts, places } from './almeria.js'
+import { districtCorners } from './rincones.js'
 import { streetKey } from './geo.js'
 
 const alternative = {
@@ -95,6 +96,20 @@ const areas=districts.filter(([name])=>!places.some(item=>item.name===name || it
   item:{name,icon:'pin',p:[x,z],district:true},base:terms(name).join(' '),extra:'barrio'
 }))
 
+export function cornerMatches(words,city){
+  const query=words.join(' ')
+  const hits=[]
+  for(const item of districtCorners(city)){
+    const base=terms(item.description).join(' ')
+    const extra=plain([item.name,item.aliases||''].join(' '))
+    const text=base+' '+extra
+    if(!words.every(w=>text.includes(w)))continue
+    const rank=base===query?0:base.startsWith(query)?1:base.includes(query)?2:words.every(w=>base.includes(w))?3:4
+    hits.push({item,rank})
+  }
+  return hits.sort((a,b)=>a.rank-b.rank)
+}
+
 export function landmarksFor(words,city=null) {
   if(!words.length)return places.slice()
   const q=words.join(' ')
@@ -108,7 +123,7 @@ export function landmarksFor(words,city=null) {
     const rank=base===q?0:base.startsWith(q)?1:base.includes(q)||aliases.startsWith(q)?2:words.every(w=>base.includes(w))?3:4
     results.push({item,rank})
   }
-  return results.sort((a,b)=>a.rank-b.rank).map(r=>r.item)
+  return results.concat(cornerMatches(words,city)).sort((a,b)=>a.rank-b.rank).map(r=>r.item)
 }
 
 export function tip(item,player=null){

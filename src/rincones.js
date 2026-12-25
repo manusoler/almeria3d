@@ -74,6 +74,10 @@ const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:tru
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
 const rooms=[
   ['Centro','Palco','Ver desde el palco'],
+  ['Centro','VestibuloRefugios','Entrar en los Refugios','Refugios'],
+  ['Centro','GaleriaRefugios','Galería bajo el Paseo','Refugios'],
+  ['Centro','Despensa','Despensa de los Refugios','Refugios'],
+  ['Centro','Quirofano','Quirófano de los Refugios','Refugios'],
   ['Nueva Andalucía','Ensayo','Ver el ensayo del cuarteto'],
   ['Nueva Andalucía','Batuta','Dirigir el cuarteto'],
   ['Nueva Almería','Piano','Tocar el piano de cola'],
@@ -87,7 +91,8 @@ export function districtEntry(name,variant){
   const place=byName.get(streetKey(name))
   if(!place)return null
   if(variant==='Interior')return {...place,indoor:true}
-  if(rooms.some(([name,key])=>place.name===name && variant===key))return {...place,indoor:true,insideAt:variant}
+  const sala=rooms.find(([name,key])=>place.name===name && variant===key)
+  if(sala)return {...place,indoor:true,insideAt:variant,...(sala[3]?{corner:sala[3]}:{})}
   // Las vistas de barrio se resuelven en su propia ficha. Un parámetro
   // de otra galería nunca debe activar una atracción ni cambiar la hora.
   if(typeof variant==='string' && variant && variant.length<=40)return {...place,corner:variant}
@@ -99,6 +104,8 @@ export function districtEntry(name,variant){
 export function districtVisit(city,item){
   const stop=item.corner==='Banco'?city.restStops?.get(item.name):item.corner==='Columpio' && city.swingStops?.get(item.name)
   if(stop)return {...item,...stop}
+  const extra=item.corner && city.vistasBarrio?.get(item.name)?.get(item.corner)
+  if(extra)return {...item,...extra}
   const fixed=city.districtViews?.get(item.name)
   if(fixed && item.corner!=='Calle'){
     const option=fixed.angles?.find(t=>t.key===item.corner)
@@ -124,6 +131,17 @@ export function districtVisits(city){
   return entries.map(item=>districtVisit(city,item))
 }
 
+// El nombre estable del barrio va al GPS. La descripción permite elegir
+// el rincón por su nombre sin reservar un número de descubrimiento.
+export function districtCorners(city){
+  const corners=[]
+  if(city?.vistasBarrio)for(const item of entries){
+    for(const [corner,view] of city.vistasBarrio.get(item.name)||[])
+      corners.push({...item,corner,...view})
+  }
+  return corners
+}
+
 export function districtOptions(item,city){
   const options=[]
   const view=city.districtViews?.get(item.name)
@@ -131,8 +149,8 @@ export function districtOptions(item,city){
   const room=city.rooms?.get(view?view.roomId:ref)
   if(room){
     options.push({name:room.playAt==='Batuta'?'Sala de audiciones · Julián Arcas':'Visitar el interior',place:districtEntry(item.name,'Interior')})
-    for(const [district,key,name] of rooms)
-      if(district===item.name && room.arrivals?.[key])
+    for(const [district,key,name,corner] of rooms)
+      if(!corner && district===item.name && room.arrivals?.[key])
         options.push({name,place:districtEntry(item.name,key)})
   }
   if(view){
@@ -142,6 +160,11 @@ export function districtOptions(item,city){
   }else if(Number.isInteger(ref)){
     for(const [key,angle] of Object.entries(city.entrances?.get(ref)?.views||{}))
       if(angle.description)options.push({name:angle.description,place:districtEntry(item.name,key)})
+  }
+  for(const angle of city.vistasBarrio?.get(item.name)?.values()||[]){
+    options.push({name:angle.description,place:districtEntry(item.name,angle.key)})
+    if(angle.roomId && city.rooms?.has(angle.roomId))for(const [district,key,name,corner] of rooms)
+      if(district===item.name && corner===angle.key)options.push({name,place:districtEntry(item.name,key)})
   }
   if(city.restStops?.has(item.name))
     options.push({name:'Descansar en un banco',place:districtEntry(item.name,'Banco')})

@@ -86,11 +86,56 @@ export function cypress(m,h,r,detail){
   }
 }
 
+// Manchas de matorral de tamaños distintos sobre las islas de grava.
+// La posición y las ramas principales se conservan al cambiar de detalle.
+function taray(m,x,y,z,h,r,detail){
+  const a=r()*TAU
+  const hoja=pick(r,[0xcac89d,0xc0bc84,0x9ca888,0xb7bd9b,0x99a273])
+  const color=tint(hoja,.91+r()*.29)
+  const patas=detail?6:3
+  for(let i=0;i<patas;i++){
+    const t=a+2.4*i,dx=Math.cos(t),dz=Math.sin(t)
+    const v=h*(.491+r()*.424)
+    const w=h*(.385+r()*.181),d=(h-v*.76)*.69
+    const u=x+dx*d,b=z+dz*d
+    if(detail)m.tube([x,y-.086,z],[u,y+.63*v,b],h*.024,.019,0x76604a,M.bark,4,false)
+    const p=(s,k)=>[u-dz*w*s+dx*h*k*.184,y+v*(.14+k),b+dx*w*s+dz*h*k*.184]
+    m.quad(p(-1,0),p(1,0),p(1,1),p(-1,1),i%2?hoja:color,M.tree,
+      [.004,.005,.996,.735],unit([dx,.53,dz]),[.57,.62,1,.97])
+  }
+}
+
+function sotos(city,x0,z0,size,lod,m){
+  const {land}=city,rio=land.channel
+  const medio=rio.center(z0+size*.5)
+  if(!medio || Math.abs(medio-x0-size*.5)>size+96)return
+  const r=random(seedAt(x0+31,z0-13))
+  for(let i=0;i<(lod===2?119:lod?79:32);i++){
+    const x=x0+r()*size,z=z0+r()*size
+    const e=rio.edge(x,z)
+    if(e> -9.48 || e< -47.82)continue
+    const intensidad=Math.sin(x*.087+z*.149)+Math.cos(x*.235-z*.174)+Math.cos(z*.077)
+    if(intensidad<-.359 || city.net.surface(x,z,3.54))continue
+    const y=land.triangleHeight(x,z)-.153
+    if(y<.08)continue
+    const rr=random(seedAt(x+34,z-1)),h=.941+rr()*1.27+intensidad*.293
+    if(i<32 && intensidad>.172)taray(m,x,y,z,h,rr,lod===2)
+    else if(lod){
+      grasses(m,x,y,z,h*.47,rr,lod===2)
+      if(lod===2 && h>1.3)for(let k=0;k<3;k++){
+        const a=x+(rr()-.5)*2.87,b=z+(rr()-.5)*2.87
+        grasses(m,a,land.triangleHeight(a,b)-.136,b,h*(.16+rr()*.21),rr,false)
+      }
+    }
+  }
+}
+
 // A narrow bed of gravel and reeds in the normally dry channel. Retaining
 // walls, ground and the bridge abutments all use the same height profile.
 export function riverBanks(city,x0,z0,size,lod,m){
   const {land}=city,river=land.channel
   if(x0<2360 || x0>5050 || z0>river.bottom || z0+size<river.top)return
+  if(river.rampas)sotos(city,x0,z0,size,lod,m)
   const inside=x=>x>=x0 && x<x0+size
   const detail=lod===2
   for(let z=z0;z<z0+size;z+=4){
@@ -124,7 +169,8 @@ export function riverBanks(city,x0,z0,size,lod,m){
     for(const s of [-1,1])for(let i=0;i<(detail?11:lod?6:2);i++){
       const v=z+r()*4,t=width(v)
       const u=course(v)+s*(t*(.86+r()*.49)+r()*3.05)
-      const y=land.height(u,v)-.133
+      if(river.rampas && city.net.surface(u,v,1.63))continue
+      const y=(river.rampas?land.triangleHeight(u,v):land.height(u,v))-.133
       if(r()>.452){
         const w=.193+r()*.655
         boulder(m,u,y,v,w,w*.621,w*.885,r,false,pick(r,[0xc5a77e,0x89796a,0xded7c7]))

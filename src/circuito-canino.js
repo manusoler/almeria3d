@@ -1,7 +1,7 @@
 import { canApproach } from './paseos.js'
 import { clamp, damp, distance, heading, mix, offset, smooth } from './math.js'
 
-// Distancias medidas por el eje del circuito. Los dos recintos comparten
+// Distancias medidas por el eje del circuito. Los recintos comparten
 // las dimensiones de los aparatos, las marcas del suelo y la trayectoria.
 export const laneTop=.012
 export const ramp={half:3.72,top:1.04,height:.917}
@@ -23,16 +23,36 @@ const obstacles={
 }
 
 export function dogCourse(origin,long=false){
-  const lanes=long?3:2
-  const gap=long?6.24:9.72
-  const w=long?10.3:11,d=long?27.7:19
+  if(long)return layout(origin,{name:'Andarax',dog:'Trufa',long:true,coat:1,
+    title:'Pista del Andarax',area:'Vega de Acá',gap:6.24,w:10.3,d:27.7},[
+    [[9,'aro'],[19,'rampa'],[29,'valla'],[39,'tunel']],
+    [[8,'valla'],[16,'der'],[21.6,'izq'],[27.2,'der'],[36.5,'aro']],
+    [[9,'tunel'],[17,'valla'],[26.5,'rampa'],[36,'aro'],[44,'valla']]
+  ])
+  return layout(origin,{name:'Bizet',dog:'Canela',long:false,coat:0,
+    title:'Parque canino de Bizet',area:'Cortijo Grande',gap:9.72,w:11,d:19},[
+    [[7.67,'valla'],[16.34,'tunel'],[24.42,'aro']],
+    [[9.38,'rampa'],[20.6,'valla'],[27.41,'aro']]
+  ])
+}
+
+export function gloriaCourse(origin){
+  return layout(origin,{name:'Gloria Fuertes',dog:'Nube',long:false,coat:2,
+    title:'Parque canino de Gloria Fuertes',area:'Nueva Andalucía',gap:7.52,w:8.81,d:12.32,desnivel:true},[
+    [[6.07,'tunel'],[12.22,'aro']],
+    [[3.92,'izq'],[9.02,'der'],[13.95,'valla']]
+  ])
+}
+
+function layout(origin,plan,rows){
+  const {d,gap}=plan,lanes=rows.length
   const radius=gap/2,end=d-radius-1.72,bend=Math.PI*radius
   const straight=end*2,leg=straight+bend
   const start=[-gap*(lanes-1)/2,d-3.76]
   const lead=start[1]-end
   const total=lead*2+(lanes-1)*leg+straight
   const marks=[]
-  const row=(i,parts)=>{
+  for(const [i,parts] of rows.entries()){
     for(const [at,kind] of parts){
       const [name,command]=obstacles[kind]
       const side=kind==='izq'?-1:kind==='der'?1:0
@@ -40,19 +60,9 @@ export function dogCourse(origin,long=false){
       marks.push({at:i*leg+at,kind,name,command,side,extent})
     }
   }
-  if(long){
-    row(0,[[9,'aro'],[19,'rampa'],[29,'valla'],[39,'tunel']])
-    row(1,[[8,'valla'],[16,'der'],[21.6,'izq'],[27.2,'der'],[36.5,'aro']])
-    row(2,[[9,'tunel'],[17,'valla'],[26.5,'rampa'],[36,'aro'],[44,'valla']])
-  }else{
-    row(0,[[7.67,'valla'],[16.34,'tunel'],[24.42,'aro']])
-    row(1,[[9.38,'rampa'],[20.6,'valla'],[27.41,'aro']])
-  }
-  const name=long?'Andarax':'Bizet'
-  const dog=long?'Trufa':'Canela'
   const access=offset(origin,start[0],d+1.62,origin[2])
   const poles=marks.filter(m=>m.side).map(m=>m.at)
-  return {origin,name,dog,access,long,lanes,gap,w,d,radius,end,bend,straight,leg,start,lead,total,marks,poles}
+  return {...plan,origin,access,lanes,radius,end,bend,straight,leg,start,lead,total,marks,poles}
 }
 
 // En las dos medias vueltas el radio de giro es la mitad de la distancia

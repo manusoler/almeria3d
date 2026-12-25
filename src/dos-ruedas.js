@@ -21,7 +21,7 @@ export function obstructed(sim,x,z,yaw,spec){
 export function wheelStep(sim,s,spec,dt,input){
   const {rear,front,radius,topSpeed}=spec,wheelbase=rear-front
   const p=sim.walker,axis=input.forward
-  const assist=s.lane && followCycleway(sim,input,wheelbase)
+  const assist=s.lane && followCycleway(sim,input,wheelbase,dt)
   const stop=s.exit || input.brake,v=s.speed,speed=Math.abs(v)
   const throttle=Math.max(axis,0),regen=axis<0 && v>.08 || axis>0 && v<-.08
   const grade=9.81*Math.sin(s.pitch),drag=.078+.005*v*v

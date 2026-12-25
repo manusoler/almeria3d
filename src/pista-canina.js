@@ -32,8 +32,27 @@ function sign(m,c){
   }
   m.box(c.start[0],.186,c.d,2.34,.372,.111,wood,M.iroko)
   for(const h of [.111,.313])m.box(c.start[0],h,c.d+.066,2.32,.04,.031,cream,M.metal)
-  m.floor(c.start[0],0,c.d+1.59,3.5,3.22,0xe9c48f,M.paving)
+  if(!c.desnivel)m.floor(c.start[0],0,c.d+1.59,3.5,3.22,0xe9c48f,M.paving)
   for(const s of [-1,1])paw(m,c.start[0]+.28*s,.009,c.d+1.4+.22*s,.42,teal)
+}
+
+function entrada({m,city,a},c){
+  const u=c.start[0],v=c.d+1.59
+  const centro=offset(c.origin,u,v,a)
+  // Meseta horizontal para los pies y una rampa por cada lado libre.
+  // La pendiente de cada paño se comparte con el suelo de la simulación.
+  const perfil=(x,z)=>{
+    const borde=Math.max(0,Math.abs(x)-.75,(z-.11)/1.5)
+    if(borde<=0)return 0
+    return borde*(city.land.base(...offset(centro,x,z,a))+.081-c.y)
+  }
+  const xx=[-1.75,-1.25,-.75,.75,1.25,1.75],zz=[-1.61,-.58,.11,.86,1.61]
+  const punto=(x,z)=>[x+u,perfil(x,z),v+z]
+  for(let i=1;i<xx.length;i++)for(let j=1;j<zz.length;j++){
+    const x=xx[i-1],z=zz[j-1],r=xx[i],t=zz[j]
+    m.quad(punto(x,t),punto(r,t),punto(r,z),punto(x,z),0xe9c48f,M.paving,[x,z,r,t],UP)
+  }
+  city.addStep(...centro,3.5,3.22,a,c.y,perfil)
 }
 
 function fence(m,x,z,width,yaw){
@@ -64,11 +83,13 @@ function enclosure(site,c){
     }
     fence(m,0,-d,w*2,0)
     sign(m,c)
+    if(c.desnivel)entrada(site,c)
   })
   for(const s of [-1,1]){
     for(const t of [-1,1])tree(s*(w+.87),t*(d-2.27),'lamp',5.81)
     if(c.long)tree(s*(w+.87),0,'lamp',6.05)
-    tree(s*3,d+1.47,'bench',.94,s*.115)
+    const lado=Math.abs(3*s-x)<2.78?w-1.64:3
+    tree(s*lado,d+1.47,'bench',.94,s*.115)
   }
 }
 
@@ -201,11 +222,15 @@ export function* dogPark(world,c){
   const {city}=world,{origin,w,d}=c,[x,z,a]=origin
   const first=city.streetProps.length
   c.y=city.land.base(x,z)+.059
+  // En Gloria Fuertes la parcela está en pendiente. La pista se asienta
+  // por encima de la esquina alta, con un zócalo hasta la cota del paseo.
+  if(c.desnivel)for(const u of [-w,0,w])for(const v of [-d,0,d])
+    c.y=Math.max(c.y,city.land.base(...offset(origin,u,v,a))+.089)
   if(city.collision(...c.access,.43))return
   // La persona queda en la entrada del recinto. El perro tiene su
   // propio suelo interior y nunca se incorpora al tráfico de la calle.
   city.solid(x,z,2*w,2*d,a,1.134)
-  city.addStep(...offset(origin,c.start[0],d+1.59,a),3.49,3.21,a,c.y)
+  if(!c.desnivel)city.addStep(...offset(origin,c.start[0],d+1.59,a),3.49,3.21,a,c.y)
   forecourt(world,origin,site=>enclosure(site,c),d+11,268)
   yield
   forecourt(world,origin,({m,y})=>m.at(pose(0,c.y-y,0),()=>route(m,c)),d+9,212)

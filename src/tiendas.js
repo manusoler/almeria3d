@@ -103,6 +103,7 @@ function displayName(m,t,y,h,w,z){
   }
 }
 export function shop(m,t,w,h,detail){
+  if(t.modelo?.(m,t,w,h,detail))return
   const {kind,title}=t
   const seed=Math.abs(t.seed),style=display[kind]
   const color=/telepizza/i.test(title)?0xd11827:/caixabank/i.test(title)?0x172b33:/hazaña/i.test(title)?0x24574b:style[2+seed%3]

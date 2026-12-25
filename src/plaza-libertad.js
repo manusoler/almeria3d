@@ -6,7 +6,7 @@ import { awnings } from './pajaros-plan.js'
 import { districtView } from './parcelas.js'
 import { bandstand } from './quiosco-musica.js'
 import { instrument } from './laminas.js'
-import { paving, ribbon, settleGarden, surface } from './suelo.js'
+import { paving, ribbon, settleGarden, surface, walkway } from './suelo.js'
 
 const floor=.119,cream=0xfff1cc,iron=0x235556,red=0xaf543e,stone=0xe0c2a7
 
@@ -103,6 +103,9 @@ function playCorner(site){
 
 function tiles(site){
   const path=[[-43,-10.56],[27.58,-11.72],[24.21,12.78],[-43,12.19]]
+  // El borde exterior de granito salva la diferencia entre el paseo de
+  // tierra, la hilera de bancos y las baldosas del quiosco.
+  walkway(site,[...path,path[0]],.834,0xbba68c,M.marble,.028)
   paving(site,path,0xd4a08b,M.paving,floor,2.764,[],1.52)
   surface(site,path,floor)
   ribbon(site,path,.227,cream,M.tile,floor+.013,true)

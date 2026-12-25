@@ -1,16 +1,23 @@
 import { flatRoof } from './azoteas.js'
+import { centroPublico, fachadaPublica } from './edificios-publicos.js'
+import { fachadaComercial } from './edificios-comerciales-fachadas.js'
+import { cubiertaComercial } from './edificios-comerciales-cubiertas.js'
 import { area, clamp, distance, len2, pick, random } from './math.js'
 import { M, tint, UP } from './mesh.js'
 import { molinosLow } from './molinos-plan.js'
 import { isRegiones } from './regiones-plan.js'
 import { frontage, isChanca } from './chanca.js'
 import { greenhouse } from './vega.js'
-import { historic, inPassage } from './city.js'
+import { historic } from './city.js'
+import { paredesPaso, tramosCerrados } from './pasajes.js'
 import { elevationType, elevationUV, residentialDetails } from './balcones.js'
+import { ensanche } from './ensanche.js'
 import { drawFronts } from './tiendas.js'
 import { letters } from './lettering.js'
 import { lobby, mirador, smallHouses, streetSide, warehouse } from './fachadas.js'
 import { streetFinish } from './mobiliario.js'
+import { dibujarNave, naveComun } from './industria.js'
+import { casaBaja } from './popular.js'
 
 const plaster=[0xfffffa,0xfffcf5,0xfffffd,0xf4f1ed,0xeee9e5,0xffe6c6,0xffedd6,0xfff9f0,0xedd3b6,0xe2ddd3,0xffdfae]
 const pastels=[0xffd69a,0xfffbee,0xdbe4df,0xacf1ee,0x72b9dc,0xf7b997,0xe6c2a9,0xfff8ea,0xf0af6e]
@@ -39,8 +46,8 @@ function pitchedRoof(mesh,pts,b,y,trim){
 }
 
 export function drawBuilding(mesh,b,city,detail) {
-  if(b.modelled)return
-  if(b.type==='greenhouse' && !b.passages && !b.minHeight)return greenhouse(mesh,b,city.land,detail)
+  if(b.modelled || b.modelo?.(mesh,b,city,detail))return
+  if(b.type==='greenhouse' && !b.minHeight && !b.facades?.size)return greenhouse(mesh,b,city,detail)
   const rand=random(b.seed),{cx:x,cz:z}=b,height=b.height-(b.rise||0)
   const outer=b.outer||(area(b.points)>0?b.points.slice().reverse():b.points)
   const rings=[outer]
@@ -50,10 +57,10 @@ export function drawBuilding(mesh,b,city,detail) {
   const floors=b.levels && !b.clearance?b.levels:Math.max(1,Math.round((height-raised-.6)/3.2))
   const old=historic(x,z)||b.style===4||b.era===1, newArea=b.style===6||b.era===5||b.era===6||(x>1660 && z>200) || z<-1620
   const industrial=/industrial|warehouse|garage|shed|factory/.test(b.type)
-  const campus=x>4980 && x<5700 && z>985 && z<1330
-  const publicBuilding=!industrial && (campus || /^(university|school|college|hospital|kindergarten|civic|public)$/.test(b.type))
-  const brick=publicBuilding && b.type!=='hospital' && b.seed%3!==0
-  const entrance=publicBuilding && b.name ? Math.max(...outer.map((a,i)=>distance(a,outer[(i+1)%outer.length]))) : 0
+  if(naveComun(b,industrial))
+    return dibujarNave(mesh,b,city,outer,detail)
+  const comercio=!industrial && !b.modelo && b.comercio
+  const centro=!industrial && !comercio && centroPublico(city,b,outer,base,top,floors)
   const low=!b.plinth && !raised && ((floors<=2 && !industrial) || x<-950)
   const facade=industrial?M.plaster:low?M.barrio:elevationType(b,rand,old,newArea)
   const shade=pick(rand,low?pastels:plaster)
@@ -61,6 +68,7 @@ export function drawBuilding(mesh,b,city,detail) {
   const shops=!raised && (floors>1 || b.plinth) && !low && !industrial
   if(raised)mesh.polygon(outer,base,0x8c8278,M.plaster,5,b.holes)
   const trim=pick(rand,[0xe6ded0,0xece9df,0xd2cabc,0xd3c2a5,0xebe6d9])
+  if(b.passages)paredesPaso(mesh,b,city,base,trim,detail)
   const shift=Math.floor(rand()*7)
   const lively=old || z>1100 || (x<540 && z>0)
   let finish
@@ -76,22 +84,10 @@ export function drawBuilding(mesh,b,city,detail) {
     const panel=(start,end,y0,y1,depth,col,m=M.plain,uv,ao)=>
       mesh.quad(pos(start,y0,depth),pos(end,y0,depth),pos(end,y1,depth),pos(start,y1,depth),col,m,uv,n,ao)
     if(b.passages){
-      // Sample the façade at short intervals to find arch ends. The same
-      // capsule test is used by pedestrians, cars and the chase camera.
-      const count=Math.ceil(length/.23)
-      let start=0,open=false
-      for(let j=0;j<=count;j++) {
-        const d=length*j/count,t=d+length*.5/count
-        const next=j===count || inPassage(b,a[0]+t*dx,a[1]+t*dz)
-        if(open===next)continue
-        if(!open && d-start>.04) {
-          panel(start,d,Math.min(ya,yb)-.34,base,.002,trim,M.plaster,[0,0,(d-start)/3.2,1],[.65,.65,.92,.92])
-          for(const k of [start,d-.14]){
-            panel(k,k+.14,Math.min(ya,yb)-.32,base,.066,0xe1d6c3,M.plaster)
-          }
-        }
-        start=d
-        open=next
+      for(const [l,r] of tramosCerrados(b,a,f)){
+        panel(l,r,Math.min(ya,yb)-.34,base,.002,trim,M.plaster,[0,0,(r-l)/3.2,1],[.65,.65,.92,.92])
+        const jamba=Math.min(.14,(r-l)*.5)
+        for(const k of [l,r-jamba])panel(k,k+jamba,Math.min(ya,yb)-.32,base,.066,0xe1d6c3,M.plaster)
       }
       panel(0,length,base-.12,base+.14,.12,trim)
     }
@@ -104,9 +100,14 @@ export function drawBuilding(mesh,b,city,detail) {
     const hasWindows=length>2.65 && top-Math.max(ya,yb)>1.65 && !industrial
     const floorH=(top-base-.22)/floors
     const rows=p===outer && b.facades?.get(i)
+    const level=Math.min(top,raised?base:base+floorH+.21)
+    if(rows)drawFronts(mesh,rows,city,top,level,detail)
+    if(comercio){
+      fachadaComercial({m:mesh,b,forma:comercio,detalle:detail,exterior:p===outer,i,filas:rows,
+        pos,n,base,plantas:floors,ancho:length,alto:top,sueloA:bottomA,sueloB:bottomB,ya,yb,nivel:level})
+      continue
+    }
     if(rows){
-      const level=Math.min(top,raised?base:base+floorH+.21)
-      drawFronts(mesh,rows,city,top,level,detail)
       if(!raised){
         const groundAt=u=>ya+(yb-ya)*u/length
         mesh.quad(pos(0,ya-.501,.012),pos(length,yb-.501,.012),
@@ -134,34 +135,9 @@ export function drawBuilding(mesh,b,city,detail) {
         continue
       }
     }
-    if(publicBuilding && !rows){
-      mesh.quad(pos(0,bottomA,0),pos(length,bottomB,0),pos(length,top,0),pos(0,top,0),
-        brick?0xffefe3:0xf4efe5,brick?M.brick:M.plaster,[0,0,length/5,height/5],n,[.64,.64,1,1])
-      if(!hasWindows) continue
-      const signed=length>9 && length>=entrance-.001 && entrance>0
-      const frames=Math.max(1,Math.round(length/2.1))
-      for(let j=0;j<floors;j++){
-        const low=base+j*floorH+floorH*.28, high=low+floorH*.55
-        const side=Math.min(1.37,length*.135)
-        const glass=brick?0x3f626e:0x496b7d
-        panel(side,length-side,low,high,.047,glass,M.window)
-        if(!detail)continue
-        for(let k=0;k<=frames;k++){
-          const u=side+(length-side*2)*k/frames
-          panel(u-.037,u+.037,low,high,.065,0xe0e1dc,M.metal)
-        }
-        lip(high,.28,.112,0xe3e1d8)
-      }
-      if(detail && signed){
-        const mid=length*.5,w=Math.min(16,length*.78)
-        panel(mid-w/2,mid+w/2,base+floorH-.49,base+floorH+.62,.36,0x1d5171)
-        letters(mesh,b.name,pos(mid,base+floorH+.056,.39),[dx,dz],w-.48,.95,0xfffcf8)
-        if(!raised) {
-          panel(mid-2,mid+2,base-.12,base+floorH-.49,.086,0x274658,M.glass)
-          for(let k=-2;k<=2;k++)panel(mid+k-.042,mid+k+.042,base,base+floorH-.49,.14,0xd1d2c8,M.metal)
-        }
-      }
-      if(detail)lip(top-.154,.29,.21,trim)
+    if(centro){
+      fachadaPublica({m:mesh,b,forma:centro,detalle:detail,exterior:p===outer,i,filas:rows,
+        pos,n,panel,base,plantas:floors,ancho:length,alto:top,sueloA:bottomA,sueloB:bottomB,ya,yb})
       continue
     }
     // Skip openings on party walls. A short ray beyond the facade also
@@ -183,9 +159,13 @@ export function drawBuilding(mesh,b,city,detail) {
         continue
       }
     }
-    if(!rows && (b.party||b.style===5||isChanca(x,z)||isRegiones(x,z)||molinosLow(x,z)) && !industrial && !raised && height<12.88 && p===outer){
-      frontage(mesh,b,detail,length,pos,panel,ya,yb,top,i,b.party||isRegiones(x,z)||molinosLow(x,z))
-      continue
+    if(!rows && !industrial && !raised && p===outer){
+      const hilera=height<12.88 && (b.party||b.style===5||isChanca(x,z)||isRegiones(x,z)||molinosLow(x,z))
+      if((hilera || facade===M.barrio) && casaBaja(mesh,city,b,i,length,pos,ya,yb,top,floors,hilera,detail))continue
+      if(hilera){
+        frontage(mesh,b,detail,length,pos,panel,ya,yb,top,i,b.party||isRegiones(x,z)||molinosLow(x,z))
+        continue
+      }
     }
     const seed=Math.abs(b.seed+43501*i)
     if(!rows && !raised && p===outer && length>4.3 && Math.abs(ya-yb)<1.17){
@@ -256,6 +236,7 @@ export function drawBuilding(mesh,b,city,detail) {
     }
     if(p===outer && !industrial && hasWindows && length>3.1 && (ground || raised) &&
       !city.buildingAt?.((a[0]+f[0])*.5-dz*1.04,(a[1]+f[1])*.5+dx*1.04,.02,Math.min(height-.5,raised+4.41))){
+      if(ensanche(mesh,city,b,i,length,mat,uv,pos,top,y0,levels,street))continue
       residentialDetails(mesh,b,i,length,mat,uv,pos,top,y0,levels,detail,street?finish:null)
     }
     if (mat===M.levante || mat===M.centro || mat===M.vega) {
@@ -289,5 +270,6 @@ export function drawBuilding(mesh,b,city,detail) {
     }
   }
   if(b.rise)return pitchedRoof(mesh,outer,b,top,trim)
-  flatRoof(mesh,b,city,rings,top,b.roofPaint??roofColor,trim,industrial,detail)
+  if(comercio?.recinto && cubiertaComercial(mesh,b,outer,top,detail))return
+  flatRoof(mesh,b,city,rings,top,b.roofPaint??(comercio?.nave?0xd4d8d6:roofColor),trim,industrial||comercio?.nave,detail)
 }

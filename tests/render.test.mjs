@@ -13,6 +13,7 @@ import { registration } from '../src/fleet.js'
 import { newDriver } from '../src/simulation.js'
 import { serve } from '../tools/server.mjs'
 import { Sound } from '../src/audio.js'
+import { districtEntry } from '../src/rincones.js'
 import { readSetting, saveSetting } from '../src/data.js'
 
 function cpu(){
@@ -225,11 +226,12 @@ test('All destinations generate complete near and distant scenery with valid ver
     assert.equal(world.pending,0)
   }
   for(const [id,room] of city.rooms){
-    assert.ok(sim.visit({...places[id],indoor:true},false))
+    const entry=places[id]?{...places[id],indoor:true}:districtEntry('Centro','VestibuloRefugios')
+    assert.ok(sim.visit(entry,false))
     assert.equal(sim.room,room)
     const scene=world.visible(sim.viewpoint(.5),Infinity)
     const moving=scene.filter(piece=>piece.model)
-    assert.equal(scene.length-moving.length,room.polished?3:2) // sala, cubierta y posible suelo pulido
+    assert.equal(scene.length-moving.length,room.polished||room.glazed?3:2) // sala, cubierta y posible suelo pulido o cristal
     if(room.railway){
       // Agujas, palanca, cuatro coches, ocho ejes, enganches y bielas.
       assert.equal(moving.length,4+1+4+8+3+2)

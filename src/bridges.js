@@ -1,6 +1,6 @@
 import { M } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
-import { offset, pose, along } from './math.js'
+import { offset, pose, along, nearest } from './math.js'
 import { sidewalk } from './city.js'
 import { letters } from './lettering.js'
 
@@ -17,6 +17,10 @@ function label(m,x,y,z,yaw) {
     }
   })
 }
+function pistaCerca(net,x,z,margen){
+  return net.grid.cell(x,z).some(e=>e.vado && nearest(x,z,e.a,e.b).d<e.road.width*.5+margen)
+}
+
 function deck(world,e,start,end,signs){
   const city=world.city,land=city.land,m=new LandmarkMesh(),road=e.road
   const w=road.width*.5+sidewalk(road),half=Math.max(w,1.03)
@@ -36,7 +40,7 @@ function deck(world,e,start,end,signs){
       const open=city.net.surface(u,v,.63)
       // When another carriageway or a cycle lane shares the slab there
       // must be no barrier down the centre of it.
-      if(open && open.e!==e)continue
+      if(open && open.e!==e && !open.e.vado)continue
       if(w>1.12 && d>.2){
         const h0=road.foot?.051:.151
         m.quad(p(x-s*.184,a,-.17),p(x-s*.184,b,-.17),p(x-s*.184,b,h0),p(x-s*.184,a,h0),cement,M.plaster)
@@ -48,14 +52,26 @@ function deck(world,e,start,end,signs){
           m.post(q,y+.113,r,1.015,.026,rail,M.metal,4)
         }
         // Keep the side walkable, including at ramps merging into the bridge.
-        if(!open && city.site(u,v,.114,b-a,e.yaw,0))
+        if(!open && !pistaCerca(city.net,u,v,3.98) && city.site(u,v,.114,b-a,e.yaw,0))
           city.solid(u,v,.11,b-a,e.yaw,1.18)
       }
     }
   }
   const spans=Math.max(1,Math.ceil(d/24))
+  for(let i=0;i<spans;i++){
+    const [x,y,z]=p(0,start+(i+.5)*d/spans)
+    city.addCeiling(x,z,2*half,d/spans,e.yaw,y-.974)
+  }
   for(let i=1;i<spans;i++){
-    const [x,y,z]=p(0,start+i*d/spans)
+    const paso=start+i*d/spans
+    // Las pilas dejan libre el camino inferior incluso en los cruces
+    // oblicuos. Alinear las dos patas con un mismo dintel.
+    const sitio=[0,3,-3,6,-6,9,-9].find(v=>[-1,1].every(s=>{
+      const [x,,z]=p(half*.546*s,paso+v)
+      return !pistaCerca(city.net,x,z,2.95)
+    }))
+    if(sitio==null)continue
+    const [x,y,z]=p(0,paso+sitio)
     m.at(pose(x,y,z,e.yaw),()=>{
       m.box(0,-1.276,0,half*1.691,.771,1.677,0xa39a8b,M.plaster)
       for(const s of [-1,1]){
@@ -80,6 +96,7 @@ export function* bridges(world){
   if(river.top>river.bottom)return
   for(const e of city.net.edges){
     if(e.id%2048===0)yield
+    if(river.rampas && !e.puente)continue
     if(Math.max(e.a[0],e.b[0])<2350 || Math.min(e.a[0],e.b[0])>5050)continue
     const steps=Math.max(1,Math.ceil(e.len/2.36))
     let start=null

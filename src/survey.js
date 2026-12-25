@@ -233,11 +233,42 @@ export function surveyRoads(map){
     return p
   }
   const trackControls=new WeakSet()
-  const roads=map.roads.map(road=>{
+  // Las galerías bajo el Paseo se visitan desde el pabellón. Dibujar
+  // sus ejes a ras de calle abría pasos falsos en las plantas bajas.
+  const refugios=r=>r.foot && r.layer<0 && (r.name==='Galería principal' || r.name==='Salida del refugio' ||
+    !r.name && (r.layer===-3 && r.points.some(([x,z])=>len2(x+5,z-346.84)<.1) ||
+      r.points.some(([x,z])=>len2(x+7.2,z-332.11)<.1)))
+  const roads=map.roads.filter(r=>!refugios(r)).map(road=>{
+    // El contorno de Manuel Pérez García pisa los escaparates. Por el
+    // callejón entre las terrazas y el pabellón sólo cabe el paseo.
+    if(road.name==='plaza Manuel Pérez García' && road.foot && road.points.length===8){
+      const esquina=[-64.72,-162.65]
+      return {...road,width:2.17,points:[esquina,[-31.53,-184.04],...road.points.slice(2,-1),esquina]}
+    }
+    // El anillo de la plaza coincide con el borde de la nave y de la
+    // Escuela de Arte. El eje peatonal discurre por delante de ambas
+    // fachadas, enlazando Antonio Ledesma con General Tamayo y Gravina.
+    if(road.name==='Plaza Virgen del Mar' && road.foot && road.points.length===40){
+      return {...road,width:2.683,points:[[-74.79,338.43],[-72.62,333.68],[-68.94,319.368],
+        [-78.29,317.21],[-86.448,315.055],[-84.881,307.068],[-80.3,287],[-74.192,251.81],
+        [-71.75,249.61],[-81.494,251.113],[-83.075,263.714],[-91.474,285.023],
+        [-102.111,299.831],[-109.728,312.759],[-119.76,316.74]]}
+    }
     // El ancho genérico de la vía ocupa la acera de Restoy. Conservar
     // ambos carriles de sentido único entre las fachadas y los pasos.
     if(road.name==='Calle Restoy' && road.oneway && road.width===6.68)
       return {...road,width:5.6,kerbs:[-1,-1]}
+    // Aquí los dos carriles inferidos a partir de la categoría de vía
+    // desbordaban la distancia entre fachadas. Conservamos el sentido,
+    // el eje y todos los cruces, con un solo carril y aceras a los lados.
+    if(road.oneway && road.width===6.68 && (road.name==='Calle San Juan' ||
+      road.name==='Calle de la Almedina' || road.name==='Calle de las Tiendas'))
+      return {...road,lanes:1,width:road.name==='Calle de las Tiendas'?3.29:3.47,kerbs:[-1,-1]}
+    // Los seis metros incluían la fila de aparcamiento de la plaza y
+    // tapaban las aceras de los Olmos y de la Casa de los Puche.
+    if(road.oneway && road.lanes===1 && road.width===6 &&
+      (road.name==='Plaza Bendicho' || road.name==='Calle los Olmos'))
+      return {...road,width:3.21,kerbs:[-1,-1]}
     // Los primeros metros de la subida a San Telmo quedan entre el pie
     // de los escalones y un nodo de la carretera. Completar solo a pie.
     if(road.hw==='steps' && road.points.length===27 && Math.hypot(road.points[0][0]+2579.05,road.points[0][1]-1220.6)<.04){
@@ -268,5 +299,10 @@ export function surveyRoads(map){
     return points.some((p,i)=>p!==road.points[i])?{...road,points}:road
   })
   extendPromenade(roads)
+  // El paseo de Oliveros se detenía antes de la acera, dejando la
+  // zona infantil sin salida en el GPS. Cruzar el carril bici por el
+  // extremo del sendero, sin prolongar la calzada dentro del jardín.
+  roads.push({name:'Parque de Oliveros',hw:'footway',width:2.41,foot:true,
+    points:[[323.43,596.79],[326.4,596.24],[329.31,595.79],[332.17,596.97]]})
   return {...map,roads,trackControls,cornerClearance}
 }

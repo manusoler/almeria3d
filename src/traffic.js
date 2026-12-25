@@ -8,6 +8,7 @@ import { giveWay,clearCrossing,clearReverse,passOnFoot,stepOut } from './crossin
 import { avoidParked, lanePoint, alongCurb, checkLane, passingCoaches } from './lane-space.js'
 import { taxiDriving, taxiMerge } from './taxi-ride.js'
 import { pathLevel } from './cycleways.js'
+import { cotaPista } from './channel.js'
 import { clearCoach, letBackOut, makeRoom, riderGap, vehicleGap, yieldToCoach } from './bus-traffic.js'
 import { design,isArticulated,pivot,tow,trailer } from './bus-types.js'
 import { Riders } from './riders.js'
@@ -887,9 +888,10 @@ export class Traffic {
     }
     a.gait=damp(a.gait,Math.min(1,a.speed),9,dt)
     a.phase+=a.speed*dt*cadence(a.speed)
-    a.y=(walk?this.city.stepAt(a.x,a.z):null)??this.city.land.base(a.x,a.z)+(walk?pathLevel(this.city.net,a.x,a.z)??-.094:a.hire && a.odometer<5?.034-.0032*a.odometer:.018)
+    a.y=a.e?.vado?cotaPista(this.city.land,a.x,a.z)-.027:
+      (walk?this.city.stepAt(a.x,a.z):null)??this.city.land.base(a.x,a.z)+(walk?pathLevel(this.city.net,a.x,a.z)??-.094:a.hire && a.odometer<5?.034-.0032*a.odometer:.018)
     if(!walk){
-      const h=(dx,dz)=>this.city.land.base(a.x+dx,a.z+dz)
+      const h=(dx,dz)=>a.e?.vado?cotaPista(this.city.land,a.x+dx,a.z+dz):this.city.land.base(a.x+dx,a.z+dz)
       a.pitch=Math.atan2(h(nx,nz)-h(-nx,-nz),2)
       a.roll=Math.atan2(h(-nz,nx)-h(nz,-nx),2)
       if(a.articulated)followHitch(a,this.city)

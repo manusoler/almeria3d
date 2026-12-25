@@ -1,4 +1,5 @@
 import { angle, clamp, distance, heading, len2, mix, nearest, offset } from './math.js'
+import { detenerse } from './autoescuela.js'
 
 export const bike=e=>e.road.hw==='cycleway' && !e.road.private
 export const direction=(e,reverse)=>e.yaw+(reverse?Math.PI:0)
@@ -129,7 +130,7 @@ function trafficLimit(sim,lane,v){
 
 // Pure pursuit only supplies a steering demand and a speed ceiling. The
 // regular tyre, lean, brake, collision and throttle model remains in control.
-export function followCycleway(sim,input,wheelbase){
+export function followCycleway(sim,input,wheelbase,dt){
   const p=sim.walker,s=sim.bike||sim.scooter,lane=s.lane
   if(Math.abs(input.right)>.27 || input.forward<0 && s.speed<.085){
     cycleAssist(sim)
@@ -150,12 +151,14 @@ export function followCycleway(sim,input,wheelbase){
   lane.cursor=index
   lane.progress=mix(lengths[index],lengths[index+1],fraction)
   const left=lane.total-lane.progress
-  if((left<1.01 || left<3.19 && Math.abs(s.speed)<.07) && !lane.end){
+  const fin=lane.practica?left<.105 && Math.abs(s.speed)<.07:left<1.01 || left<3.19 && Math.abs(s.speed)<.07
+  if(fin && !lane.end){
     lane.end=true
-    sim.announce('Fin del carril bici · Gira o pulsa U para continuar')
+    sim.announce(lane.practica?'Vuelta completada · Dos paradas correctas':'Fin del carril bici · Gira o pulsa U para continuar')
   }
   const max=Math.min(Math.sqrt(mix(speeds[index],speeds[index+1],fraction)),
-    Math.sqrt(5.91*Math.max(0,left-.91)),trafficLimit(sim,lane,Math.max(0,s.speed)))
+    Math.sqrt(5.91*Math.max(0,left-(lane.practica?.042:.91))),trafficLimit(sim,lane,Math.max(0,s.speed)),
+    lane.practica?detenerse(sim,input,dt):Infinity)
   // The unsteered rear wheel is tangent to the pursuit arc. Progress
   // and stop distances are measured at the middle of the deck.
   const look=.494+.271*Math.abs(s.speed)

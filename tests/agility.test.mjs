@@ -1,15 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Sound } from '../src/audio.js'
-import { coursePose, courseStep, courseView, cue, dogCourse, flight, hoop, hurdle, laneTop, poleHeight, rampLevel,
+import { coursePose, courseStep, courseView, cue, dogCourse, gloriaCourse, flight, hoop, hurdle, laneTop, poleHeight, rampLevel,
   signalDog, startCourse, stride, trackPoint, tunnel } from '../src/circuito-canino.js'
 import { distance, nearest, offset, point } from '../src/math.js'
 import { STRIDE } from '../src/mesh.js'
 import { courseKey, syncBest } from '../src/partida.js'
 import { dogPose, drawDogs } from '../src/perro.js'
 
-function setup(long=false){
-  const course=dogCourse([0,0,0],long)
+const tracks=[false,true,'Gloria Fuertes']
+function setup(track=false){
+  const course=track==='Gloria Fuertes'?gloriaCourse([0,0,0]):dogCourse([0,0,0],track)
   course.y=1.5
   const events=[]
   const sim={events,bests:{},walker:{},time:0,hour:15,neighbours:{reset(){}},event:name=>events.push(name)}
@@ -64,12 +65,13 @@ test('Agility · Dos pestañas conservan cada récord y el HTML portátil recupe
   assert.equal(reload.agility.best,other.time)
 })
 
-test('Agility · Los dos trazados mantienen radio, tangente y espacio para cada obstáculo',()=>{
-  for(const long of [false,true]){
-    const {course:c}=setup(long).agility
+test('Agility · Los tres trazados mantienen radio, tangente y espacio para cada obstáculo',()=>{
+  for(const track of tracks){
+    const {course:c}=setup(track).agility
     assert.deepEqual(trackPoint(c,0).slice(0,2),c.start)
-    close(c.total,long?159:71,.5)
-    assert.equal(c.marks.length,long?14:6)
+    const [length,count]={Andarax:[159,14],Bizet:[71,6],'Gloria Fuertes':[43,5]}[c.name]
+    close(c.total,length,.5)
+    assert.equal(c.marks.length,count)
     let end=0
     for(const mark of c.marks){
       assert.ok(mark.at-mark.extent>end)
@@ -123,10 +125,10 @@ test('Agility · No se adelanta una orden y se espera en la batida hasta recibir
 })
 
 test('Agility · La cadencia, las marcas y el cronómetro coinciden a 20, 30, 60 y 120 FPS',()=>{
-  for(const long of [false,true]){
+  for(const track of tracks){
     let reference
     for(const hz of [20,30,60,120]){
-      const sim=setup(long),slow=finish(sim,hz,false)
+      const sim=setup(track),slow=finish(sim,hz,false)
       assert.ok(slow.record && slow.stops===0)
       const c=slow.course
       startCourse(sim,c)
@@ -172,7 +174,7 @@ test('Agility · Cuatro apoyos articulados sin alargar los huesos al subir, salt
   assert.ok(r.finish)
 })
 
-test('Agility · Las mallas de los dos perros pasan bajo el túnel, dentro del aro y por encima de la valla',()=>{
+test('Agility · Las mallas de los tres perros pasan bajo el túnel, dentro del aro y por encima de la valla',()=>{
   const renderer={upload(m){
     const vertices=[]
     for(let i=0;i<m.n;i++){
@@ -181,10 +183,10 @@ test('Agility · Las mallas de los dos perros pasan bajo el túnel, dentro del a
     }
     return vertices
   }}
-  for(const long of [false,true]){
-    const sim=setup(long),race=sim.agility,{course}=race
+  for(const track of tracks){
+    const sim=setup(track),race=sim.agility,{course}=race
     const world={city:{courses:[course]},renderer}
-    for(const kind of ['aro','valla','tunel','rampa']){
+    for(const kind of course.name==='Gloria Fuertes'?['aro','valla','tunel']:['aro','valla','tunel','rampa']){
       const mark=course.marks.find(m=>m.kind===kind)
       const [u,v,a]=trackPoint(course,mark.at),dx=Math.cos(a),dz=Math.sin(a)
       const limit=mark.command?1:mark.extent+.79
@@ -216,8 +218,8 @@ test('Agility · Las mallas de los dos perros pasan bajo el túnel, dentro del a
 })
 
 test('Agility · Las cámaras salvan las vallas y los postes del zigzag en vertical y en horizontal',()=>{
-  for(const long of [false,true]){
-    const sim=setup(long),race=sim.agility,{course}=race
+  for(const track of tracks){
+    const sim=setup(track),race=sim.agility,{course}=race
     const obstacles=course.marks.map(m=>({...m,p:trackPoint(course,m.at)}))
     for(const aspect of [.44,1.8])for(const camera of [0,1,2]){
       race.camera=camera
@@ -281,8 +283,8 @@ test('Agility · Los pasos distinguen la superficie, se interrumpen en el aire y
   const sound=new Sound(),hits=[]
   sound.hit=(...args)=>hits.push(args)
   const surfaces=new Set()
-  for(const long of [false,true]){
-    const sim=setup(long),race=sim.agility
+  for(const track of tracks){
+    const sim=setup(track),race=sim.agility
     sim.event=(name,surface)=>{
       if(name!=='paw')return
       assert.ok(race.progress>=race.flightEnd)

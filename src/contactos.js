@@ -1,4 +1,5 @@
 import { trafficSpec, roadBody } from './body-spec.js'
+import { distintoNivel } from './channel.js'
 import { articulated, design, pivot, tow, trailer } from './bus-types.js'
 import { angle, clamp, distance, heading, mix } from './math.js'
 import { delantera, rueda, trasera } from './pedaleo.js'
@@ -159,7 +160,7 @@ function parkedCars(list,city,a,near){
 // para los sondeos intermedios de frenada, giro y deslizamiento.
 function nearbySolids(sim,p,span,omit){
   const {city,traffic,car}=sim,list=[]
-  const near=(o,r)=>Math.abs(o.x-p.x)<span+r && Math.abs(o.z-p.z)<span+r
+  const near=(o,r)=>Math.abs(o.x-p.x)<span+r && Math.abs(o.z-p.z)<span+r && !distintoNivel(city,p,o)
   for(const a of city.obstacles?.cell(p.x,p.z)||[]){
     if(a.type!=='parked' && near(a,a.radius))list.push(person(a,a.radius,'prop'))
   }
@@ -261,7 +262,7 @@ export function leavingProp(city,obj,last,x,z,d,r){
 // agua y bordes). Los objetos de la cuadrícula se comprueban por separado.
 export function probe(sim,x,z,r,y=0,from=null){
   const {traffic,city}=sim
-  const hit=city.collision(x,z,r,y,true)
+  const hit=city.collision(x,z,r,y,true,sim.player?.y)
   if(hit)return {hit,x,z,r}
   if(!sim.car && sim.touchCar?.(x,z))return {hit:'car'}
   if(traffic && !traffic.cars && traffic.hitCar?.(x,z,r+.747,r+.106))return {hit:'car'}
@@ -387,7 +388,7 @@ export function entersPlayer(traffic,a,next,kind,player,car,rider){
   const radius=kind==='car'?reach(a):kind==='stroller'?1.36:kind==='rider'?.95:.285
   const dx=next.x-a.x,dz=next.z-a.z
   const near=(p,r)=>Math.abs(a.x-p.x)<radius+r+Math.abs(dx)+.05 &&
-    Math.abs(a.z-p.z)<radius+r+Math.abs(dz)+.05
+    Math.abs(a.z-p.z)<radius+r+Math.abs(dz)+.05 && !distintoNivel(traffic?.city,a,p)
   const vehicle=car && near(car,reach(car))
   // La pasarela del Cable Inglés tiene su propio suelo y sus propias
   // barandillas. Bajo el tablero se sigue circulando por la calle.

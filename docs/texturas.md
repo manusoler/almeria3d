@@ -1,6 +1,10 @@
 # Texturas originales
 
-Generadas con la herramienta integrada de imágenes. Empaquetadas en WebP para su uso local.
+Las texturas se empaquetan en WebP para su uso local. Las imágenes generadas con la herramienta integrada se documentan a continuación con sus indicaciones originales.
+
+### postales.webp
+
+El proyector de la plaza de Manuel Falces muestra ocho capturas del propio juego. [El generador](../tools/postales.mjs) lee los originales de [la galería](galeria.html), los distribuye en dos columnas de cuatro fotogramas y genera esta textura de 1024 × 1024 píxeles. La selección de la imagen sigue el reloj de simulación.
 
 ### levante.webp
 

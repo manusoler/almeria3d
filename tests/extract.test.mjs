@@ -931,8 +931,12 @@ verify('Los vehículos, peatones y ciclistas se cruzan en Nueva Andalucía sin a
   sim.traffic.quality=2
   sim.visit(places[48],false)
   let encounters=0,crossings=0,passes=0
-  // La primera tanda de coches llega al cruce de la plaza al cabo de casi un minuto.
-  for(let i=0;i<20*70;i++){
+  // Con la nueva disposición de los aparcamientos cambian las tandas.
+  // Observar la plaza hasta que se den los tres tipos de cruce y comprobar
+  // unos segundos más de circulación tras el último encuentro.
+  let completos=0
+  for(let i=0;i<20*480;i++){
+    if(encounters && crossings && passes && ++completos>20*5 && i>=20*70)break
     sim.update(1/20)
     const {cars:motors,peds,riders,strollers}=sim.traffic
     const cars=motors.filter(a=>distance(at(a),at(sim.player))<80)
@@ -982,7 +986,7 @@ verify('Los vehículos, peatones y ciclistas se cruzan en Nueva Andalucía sin a
       }
     }
   }
-  assert.ok(encounters>0 && crossings>0 && passes>0)
+  assert.ok(encounters>0 && crossings>0 && passes>0,JSON.stringify({encounters,crossings,passes}))
 })
 
 verify('En la plaza de Barcelona la bici deja terminar el giro del coche y sigue por su carril',()=>{
@@ -1090,6 +1094,37 @@ verify('Los locales y portales de Manuel Azaña se buscan sin tildes y tienen ac
     for(let i=.461;i<d;i+=.31)assert.ok(!city.buildingAt(...along(item.face,item.access,i/d),.123),item.name)
     assert.ok(s.visit(item,true) && s.drive)
     assert.ok(distance(at(s.car),item.face)<48,item.name)
+  }
+})
+
+verify('Los portales y los comercios del plano tienen salida a la calle sin atravesar patios cerrados',async()=>{
+  const {directory,shopAccess}=await import('../src/map-fronts.js')
+  const {accessWalk}=await import('../src/acceso-pie.js')
+  const {walkLevel}=await import('../src/suelo.js')
+  const puertas=directory(city)
+  assert.ok(puertas.length>=4316)
+  for(const entry of puertas){
+    const item=shopAccess(city,entry)
+    const {name,access}=item
+    assert.ok(access && !city.collision(...access,.316),name)
+    const via=accessWalk(city,item)
+    if(!via){
+      assert.ok(city.net.nearest(...access,{walk:true,radius:1})?.d<.061,name)
+      continue
+    }
+    const {points}=via
+    assert.ok(distance(points.at(-1),access)<.051,name)
+    assert.ok(city.net.nearest(...points[0],{walk:true,radius:1})?.d<.015,name)
+    let y=walkLevel(city,...points[0])
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],n=Math.ceil(distance(a,b)/.126)
+      for(let j=0;j<=n;j++){
+        const q=along(a,b,j/n),nivel=walkLevel(city,...q)
+        assert.equal(city.collision(...q,.316),null,name)
+        assert.ok(Math.abs(y-nivel)<.22,name)
+        y=nivel
+      }
+    }
   }
 })
 

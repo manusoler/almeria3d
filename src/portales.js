@@ -2,11 +2,11 @@ import { area, clamp, distance, len2, nearest, seedAt } from './math.js'
 import { streetKey } from './geo.js'
 import { inPassage } from './city.js'
 import { tradeNames } from './locales.js'
+import { frontage, orientarPortales, referenciaCalle } from './portales-calle.js'
 
 // OSM shop points can be on a doorway, in the middle of a unit or at
 // the centre of a footprint. Use a short ray into the street to rule
 // out party walls, courtyards and the underside of a raised building.
-const frontage=(f,u,d=0)=>[f.a[0]+u*f.dx-d*f.dz,f.a[1]+u*f.dz+d*f.dx]
 // A shop node or portal is frequently one of the vertices of a long,
 // straight wall. Join those coplanar pieces for drawing purposes only.
 // The map and the collision hull retain every original vertex.
@@ -31,6 +31,9 @@ function nearestWall(city,item,cache){
   let score=range+2.7,best
   for(const b of near){
     if(b.monument || b.minHeight || b.height-(b.rise||0)<2.54 || b.type==='greenhouse')continue
+    // Las terrazas de Manuel Pérez García pertenecen a los bajos
+    // comerciales de la plaza. El pabellón acristalado es del museo.
+    if(city.survey && b.name==='Refugios subterráneos de Almería')continue
     if(b.x0>x+range||b.x1<x-range||b.z0>z+range||b.z1<z-range)continue
     const points=simplified(b,cache)
     for(let i=0;i<points.length;i++){
@@ -46,8 +49,9 @@ function nearestWall(city,item,cache){
         u=middle+d
         if(u<.61 || u>length-.61)continue
         if(b.passages && inPassage(b,...frontage(f,u),-.97))continue
-        if(city.buildingAt(...frontage(f,u,.433),.09) || city.buildingAt(...frontage(f,u,1.56),.162) ||
-          city.buildingAt(...frontage(f,u,2.52),.209))continue
+        if(city.buildingAt(...frontage(f,u,.433),.09) || city.buildingAt(...frontage(f,u,1.56),.162))continue
+        const opposite=city.buildingAt(...frontage(f,u,2.52),.209)
+        if(opposite && !(city.survey && opposite.name==='Refugios subterráneos de Almería'))continue
         free=true
         break
       }
@@ -128,6 +132,7 @@ export function* linkPortals(city){
     const unique=kind+'|'+streetKey(title||street+' '+number)
     if(placed.get(unique)?.some(t=>len2(t.x-x,t.z-z)<(kind==='door'?6.535:13.33)))continue
     const item={x,z,kind,title,street,number,size}
+    if(city.survey)referenciaCalle(item)
     const wall=nearestWall(city,item,cache)
     if(!wall)continue
     if(size && kind==='door' && placed.get(unique)?.some(t=>{
@@ -144,6 +149,7 @@ export function* linkPortals(city){
     item.u=u
     edges.get(i).items.push(item)
   }
+  if(city.survey)yield* orientarPortales(city,groups)
   count=0
   for(const edges of groups.values()){
     if(++count%48===0)yield

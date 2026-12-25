@@ -76,9 +76,20 @@ export function walkFromCar(city,start,car,route){
     const near=nearest(...centre,a,b)
     const t=Math.min(1,near.t+radius/(lengths[i]-lengths[i-1]))
     const join=along(a,b,t)
-    const path=pathToStreet(city,first?points[first]:start,join,{car})
+    // Un paseo recto puede tener decenas de metros sin vértices. No
+    // perder su trazado para esquivar el coche justo al llegar a la calle.
+    const origin=first?points[first]:start
+    const next=points[first+1]
+    const length=distance(origin,next)
+    const cut=length>radius+3?nearest(...centre,origin,next).t-(radius+2.42)/length:0
+    const entry=cut>.05?along(origin,next,cut):origin
+    const path=pathToStreet(city,entry,join,{car})
     if(!path)return route
     const detour=Array(path.length-1).fill(edges[i-1])
+    if(entry!==origin){
+      path.unshift(origin)
+      detour.unshift(edges[first])
+    }
     return {...route,...makeRoute([...points.slice(0,first),...path,...points.slice(i)],false,
       [...edges.slice(0,first),...detour,...edges.slice(i-1)])}
   }
@@ -86,28 +97,35 @@ export function walkFromCar(city,start,car,route){
 }
 
 export function accessWalk(city,place){
-  if(place.streetWalk || !place.activity || place.deck)return place.streetWalk
+  const rincon=place.rincon || place.start?.rincon || place.district && place.seat && place.corner
+  if(place.streetWalk || !place.activity && !rincon && !place.premise || place.deck)return place.streetWalk
   const p=place.access
-  if(cache.has(place))return cache.get(place)
+  if(!p)return
+  // El buscador, la ficha del barrio y «Qué hacer» comparten el mismo
+  // acceso físico, aunque creen fichas diferentes al volver al mapa.
+  const key=rincon || place.premise?p:place
+  if(cache.has(key))return cache.get(key)
   const {net}=city,main=net.imported && net.edges.length>350 && net.mainComponent(false)
   // En recintos grandes la vía más próxima puede quedar al otro lado
   // de una valla. Probar también el acceso público del propio recinto.
-  const gate=place.start?.streetGate||city.entrances?.get(place.start?.id)?.access
-  let walk=null,previous
-  for(const entry of [p,gate||p]){
-    const street=net.nearest(...entry,{walk:true,radius:180,filter:e=>
-      (!main||main[e.id]&&!e.road.private) && (!previous||nearest(...previous,e.a,e.b).d>12)})
-    if(!street)break
-    const from=previous=[street.x,street.z]
+  const gate=place.streetGate||place.start?.streetGate||city.entrances?.get(place.start?.id)?.access
+  const previous=[]
+  let walk=null
+  for(const entry of (rincon || place.premise?[gate||p,p,p,p]:[p,gate||p])){
+    const street=net.nearest(...entry,{walk:true,radius:rincon?275:180,filter:e=>
+      (!main||main[e.id]&&!e.road.private) && previous.every(q=>nearest(...q,e.a,e.b).d>12)})
+    if(!street)continue
+    const from=[street.x,street.z]
+    previous.push(from)
     if(distance(from,p)<.06)break
     const points=pathToStreet(city,from,p)
     if(points){
       const {leg,points:route,edges}=walkingPath(from)
-      leg(place.name,...points.slice(1))
+      leg(rincon?(place.start?.description||place.description):place.name,...points.slice(1))
       walk={points:route,edges}
       break
     }
   }
-  cache.set(place,walk)
+  cache.set(key,walk)
   return walk
 }

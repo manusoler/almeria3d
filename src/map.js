@@ -11,7 +11,7 @@ import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
-import { terms, landmarksFor, tip } from './search.js'
+import { cornerMatches, terms, landmarksFor, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
 import { asDistance, at } from './simulation.js'
 
@@ -252,15 +252,15 @@ export class Atlas {
         if(boxes.some(([u,v,a,b])=>Math.abs(x0-u)<(a+ww)*.5+7 && Math.abs(y0-v)<(b+hh)*.5+4))return false
         boxes.push([x0,y0,ww,hh]);return true
       }
-      const plans=localLayer?.plans
+      const plans=localLayer?.plans,byDistrict=localLayer==='districts'||localLayer?.corners
       if(plans)hits=activityMarkers(plans,xy,w,h,selected,localLayer.panels,destination(selected,sim.drive))
-      else if(localLayer==='districts')hits=districtMarkers(sim,xy,w,h,selected)
+      else if(byDistrict)hits=districtMarkers(sim,xy,w,h,selected,localLayer.corners)
       else{
         const marks=stopMarkers(sim,xy,w,h,scale,selected,busLayer)
         const other=visiblePlaces(sim,xy,w,h,scale,selected)
         hits=marks.concat(other.filter(q=>!marks.some(s=>len2(q.u-s.u,q.v-s.v)<17)))
       }
-      if(!plans && localLayer!=='districts')localMarkers(this.city,xy,hits,w,h,scale,localLayer,selected)
+      if(!plans && !byDistrict)localMarkers(this.city,xy,hits,w,h,scale,localLayer,selected)
       for(const {item,u,v,pin} of hits){
         if(pin)continue
         if(item.activity){
@@ -303,7 +303,7 @@ export class Atlas {
           break
         }
       }
-      if(scale<.7 && localLayer!=='districts')for(const [name,X,Z] of districts){
+      if(scale<.7 && !byDistrict)for(const [name,X,Z] of districts){
         const [u,v]=xy([X,Z])
         if(u<0||v<0||u>w||v>h || names.has(name.toUpperCase()))continue
         if(free(u,v,name.length*8,18)) label(g,name.toUpperCase(),u,v,'bold 12px Arial','#c8d8e6')
@@ -433,7 +433,7 @@ export class BigMap {
       const route=lineTrace(this.selected?.departure)
       if(route)this.overview(route)
     }
-    this.order.onchange=e=>{this.select(null);this.results();finishChange(e)}
+    this.order.onchange=e=>{this.results();this.select(null);finishChange(e)}
     this.hits=[]
     this.tabs=document.querySelectorAll('#mapTabs button')
     for (const btn of this.tabs)btn.onclick=()=>{
@@ -446,7 +446,7 @@ export class BigMap {
     this.input.addEventListener('input',()=>{
       this.results()
       if(this.selected)this.select(null)
-      else if(this.tab==='activities'){
+      else if(this.tab==='activities' || this.localMode==='corners' || this.localMode==='districts'){
         clearTimeout(this.mapTimer)
         this.mapTimer=setTimeout(()=>this.redraw(),85)
       }
@@ -584,7 +584,7 @@ export class BigMap {
       }
       return {plans:this.filtered||[],panels}
     }
-    return this.tab==='places' && ['districts','shops','doors','scooters','bikes'].includes(mode)?mode:null
+    return this.tab==='places' && ['districts','corners','shops','doors','scooters','bikes'].includes(mode)?mode:null
   }
   redraw(){
     clearTimeout(this.mapTimer)
@@ -592,7 +592,9 @@ export class BigMap {
     if(!w||!h) return
     for(let i=0;i<2;i++)this.focus[i]=clamp(this.focus[i],EXTENT[i],EXTENT[i+2])
     const g=setup(this.canvas,w,h)
-    this.hits=this.atlas.paint(g,w,h,this.toWorld(w*.5,h*.5),this.scale,0,this.sim,false,this.selected,this.preview,this.tab==='roads'||this.tab==='new',this.tab==='places' && this.order.value==='platforms',this.localMode)
+    const mode=this.localMode
+    const layer=mode==='districts'||mode==='corners'?{corners:this.districtList||[]}:mode
+    this.hits=this.atlas.paint(g,w,h,this.toWorld(w*.5,h*.5),this.scale,0,this.sim,false,this.selected,this.preview,this.tab==='roads'||this.tab==='new',this.tab==='places' && this.order.value==='platforms',layer)
     const len=2**Math.floor(Math.log2(142/this.scale))
     const units=len>=1000?1000:len>=500?500:len>=200?200:len>=100?100:len>=50?50:20
     const el=document.getElementById('scale')
@@ -680,10 +682,13 @@ export class BigMap {
     const platforms=this.tab==='places' && this.order.value==='platforms'
     const trip=this.tab==='places' && this.order.value==='trip'
     const locals=this.localMode
-    const candidates=locals==='districts'?orderedPlaces(locals,this.sim).filter(p=>match(terms(p.name+' '+p.description+' '+(p.aliases||'')).join(' '))):
+    const candidates=locals==='corners'?(term.length?cornerMatches(term,this.sim.city).map(r=>r.item):orderedPlaces(locals,this.sim)):
+      locals==='districts'?orderedPlaces(locals,this.sim).filter(p=>match(terms(p.name+' '+p.description+' '+(p.aliases||'')).join(' '))):
       locals?localMatches(this.sim.city,term,here,locals):trip?upcoming(this.sim.passenger).filter(p=>match(p.search)):
       platforms?lineMatches(this.sim.city,term,here):roads?[]:
       term.length?landmarksFor(term,this.sim.city).map(item=>this.sim.resolve(item)):orderedPlaces(this.order.value,this.sim)
+    if(locals==='districts' && term.length)candidates.push(...cornerMatches(term,this.sim.city).map(r=>r.item))
+    if(locals==='districts' || locals==='corners')this.districtList=candidates
     if(!locals && !trip && !platforms && (roads || term.length)) {
       if(this.tab==='places' && !this.sim.taxiRank && term.join('').length>=3){
         const plans=activityMatches(this.plans??=activities(this.sim),term,'all',here)
@@ -712,6 +717,7 @@ export class BigMap {
     if(!this.order.hidden)count.textContent=locals||platforms||trip||this.order.value==='pending'?String(candidates.length):
       candidates.filter(p=>this.sim.found.has(p.id)).length+' / '+candidates.length
     if(locals==='districts')heading.textContent='Barrios'
+    if(locals==='corners')heading.textContent='Rincones de barrio'
     if(!candidates.length) {
       const line=document.createElement('p');line.className='empty'
       line.textContent=unseen && !term.length?'Ya has visitado todas las vías con nombre de este plano.':'Sin resultados en este mapa. Prueba otro nombre o elige un punto en el plano.'
@@ -724,8 +730,8 @@ export class BigMap {
       if(item.activity || item.district || item.premise || item.bikeId!=null || item.dock!=null){
         button.classList.add('tourRow','frontRow')
         button.innerHTML=icon(item.activity?item.icon:item.district?'pin':item.bikeId!=null?'bike':item.dock!=null?'scooter':item.door?'portal':'store',19)+'<div><span></span><small></small></div>'
-        button.querySelector('span').textContent=item.name
-        button.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+item.description
+        button.querySelector('span').textContent=item.rincon?item.description:item.name
+        button.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+(item.rincon?item.name:item.description)
         button.onclick=()=>{this.select(item,true);this.input.blur()}
         this.list.append(button)
         return
@@ -870,7 +876,7 @@ export class BigMap {
         this.focus=destination(item,this.sim.drive).slice()
         this.scale=Math.max(item.activity||item.premise||item.bikeId!=null||item.dock!=null?1.688:.82,this.scale)
       }
-      document.getElementById('selectedName').textContent=item.name
+      document.getElementById('selectedName').textContent=item.rincon?item.description:item.name
       if(item.reach){
         const cancel=item.reach===this.sim.passenger?.alight
         document.getElementById('fitRoute').hidden=true
@@ -886,7 +892,7 @@ export class BigMap {
       if(booking)plan.disabled=!route
       if(guided)plan.lastChild.textContent='Continuar'
       const desc=route?asDistance(guided?this.sim.remaining:route.total)+(booking?' en taxi':this.sim.drive?' en coche':this.sim.bike?' en bici':this.sim.scooter?' en patinete':' a pie')+(route.approach?' · acceso cercano':''):booking?'Elige otro destino para el taxi':'Sin ruta continua'
-      document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.activity || item.district || item.premise && !item.door || item.bikeId!=null || item.dock!=null?' · '+item.description:'')
+      document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.activity || item.district || item.premise && !item.door || item.bikeId!=null || item.dock!=null?' · '+(item.rincon?item.name:item.description):'')
       document.getElementById('fitRoute').hidden=!route
       document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'
       document.getElementById('goFoot').hidden=!!item.parked

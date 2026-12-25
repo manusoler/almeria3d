@@ -55,13 +55,20 @@ export class Terrain {
     this.heights=validHeights(map.heights)?map.heights:null
     this.coast=coastPolygon(map.coast)
     this.front=survey && this.heights?.mdt?new PromenadeLevel(this.heights):null
-    this.channel=new Channel(map.river)
+    this.channel=new Channel(map.river,survey)
     this.grid=new Uint8Array(W*H)
     this.pads=new Grid(83)
     this.paint(this.coast.points,SURFACE.sea)
     if (this.coast.coarse) for (const q of quays) this.paint(q,SURFACE.quay)
-    for (const a of map.areas) this.paint(a.points,SURFACE[a.kind] || 0)
+    let painted=0
+    for (const a of map.areas) {
+      this.paint(a.points,SURFACE[a.kind] || 0)
+      if(++painted%512===0)yield
+    }
     for(const p of this.channel.outlines)this.paint(p,SURFACE.river)
+    // Los modelos pueden añadir zonas pavimentadas después de leer el plano.
+    // Guardamos sus límites en el mismo orden sin modificar la cartografía.
+    this.parcelas=[]
     // Keep imported ways at the shoreline on solid ground, even if a coast extract is incomplete.
     yield
     if (map.source!=='local') {
@@ -109,6 +116,7 @@ export class Terrain {
   }
   paint(points,value) {
     if (points.length<3) return
+    this.parcelas?.push({points,type:value})
     const {z0,z1}=bounds(points)
     const start=Math.max(0,Math.floor((z0-NORTH)/STEP)),end=Math.min(H-1,Math.ceil((z1-NORTH)/STEP))
     const rows=[]

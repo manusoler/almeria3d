@@ -1,6 +1,9 @@
 import { azanaKerbs } from './azana-via.js'
 import { roofPaint } from './cubiertas.js'
+import { pasoCerrado, rasanteVado } from './channel.js'
 import { villaHomes } from './villa-plan.js'
+import { planoPlazas, solaresPlazas } from './plazas-plan.js'
+import { casetaDeParque } from './casetas.js'
 import { surveyedBuilding, addUpperFloors } from './alturas.js'
 import { fillBlocks, finishBlocks } from './manzanas.js'
 import { beachWalk, beachStructures } from './carmen-plan.js'
@@ -20,6 +23,8 @@ import { courtName, nuevaGarden, nuevaPlan, nuevaPlots, parishName } from './nue
 import { eastPlots } from './east-plan.js'
 import { sportsPlots } from './sports-plan.js'
 import { isPaseo, paseoProps } from './paseo.js'
+import { sidewalk } from './aceras.js'
+export { sidewalk } from './aceras.js'
 import { volumeSteps, roofRise } from './volumes.js'
 import { isChanca } from './chanca.js'
 import { cultivate } from './vega.js'
@@ -72,10 +77,6 @@ export function historic(x,z) {
 function inTaxiQueue(x,z) {
   // Leave the bay alongside the station facade clear for the taxi rank.
   return Math.abs(x-705)<9 && Math.abs(z-580.8+(x-705)*.361)<1.76
-}
-export function sidewalk(road) {
-  if(isPaseo(road))return road.foot?0:Math.max(3,12-road.width*.5)
-  return road.foot||road.parking?0:road.major?4.1:road.width>5?2.45:1.55
 }
 function lineHits(a,b,p,clearance=0) {
   // A road segment only meets a handful of edges of a large footprint.
@@ -159,6 +160,7 @@ export class City {
     yield* land.build(map,this.survey)
     this.land=land
     yield
+    if(this.survey || map.source==='local')yield* land.channel.separarPasos(this.net)
     if(this.survey){
       precinctSurfaces(this.land)
       this.land.ascent=!!this.land.heights?.mdt
@@ -167,6 +169,13 @@ export class City {
     const grades=new StreetGrades()
     yield* grades.build(this.net.edges,this.land)
     this.land.grades=grades
+    // Perfiles independientes en los dos niveles del puente.
+    if(land.channel.pistas?.length){
+      yield
+      const pistas=new StreetGrades()
+      yield* pistas.build(land.channel.pistas,land,(x,z)=>rasanteVado(this,x,z))
+      land.channel.firme=pistas
+    }
     this.birdWalk=birdWalkPlan(this)
     this.vega=vegaPlan(this)
     this.litoral=shorePlan(this)
@@ -240,6 +249,7 @@ export class City {
         obj.height=Math.max(obj.height,obj.clearance+2.6+(obj.rise||0))
       }
     }
+    if(this.survey && !b.height && !b.part)casetaDeParque(this,obj)
     this.blocks.insert(obj,box,4)
     this.buildings.push(obj)
     if(b.crowns)addUpperFloors(this,b,obj)
@@ -256,6 +266,19 @@ export class City {
       const b=original?.has(shape)?surveyedBuilding(shape):shape
       const box=bounds(b.points)
       if (box.x1-box.x0>480 || box.z1-box.z0>480) continue
+      // El polígono del teatro al aire libre del Ferial delimita el
+      // vallado, no un edificio. Se conserva para trazar el recinto.
+      if(this.survey && b.type==='yes' && Math.hypot(box.cx-2958.54,box.cz-720.47)<.15 &&
+        b.points.length>50 && !b.minHeight && !b.name){
+        this.solarFerial=b.points
+        continue
+      }
+      // El campo de Indalarco está al aire libre. Sus módulos cubiertos
+      // y la valla se sitúan a partir de este perímetro.
+      if(this.survey && b.name==='Club Indalarco' && Math.hypot(box.cx-7095.26,box.cz+730.14)<.2 && !b.minHeight){
+        this.solarIndalarco=b.points
+        continue
+      }
       // La planta baja y los volúmenes del tejado de Montserrat forman
       // un solo templo hueco. Sus paredes se levantan en el mismo solar.
       if(this.nueva?.parish && b.name===parishName && Math.hypot(box.cx-967.28,box.cz-79.33)<24)continue
@@ -273,6 +296,7 @@ export class City {
       this.addBuilding(b,box)
     }
     if (this.map.source!=='local' && this.map.buildings.length>100) return
+    const plazas=this.map.source==='local' && solaresPlazas()
     const list=this.net.edges.filter(e=>e.len>=9 && e.road.hw!=='track' && e.road.hw!=='motorway')
     list.sort((a,b)=>(b.road.major-a.road.major) || (b.len-a.len))
     for (const e of list) {
@@ -304,6 +328,7 @@ export class City {
             const points=[[pad,-w/2],[pad+dep,-w/2],[pad+dep,w/2],[pad,w/2]].map(([u,v])=>offset(center,u*s,v,e.yaw))
             const box=bounds(points)
             if (this.available(points,box,e)) {
+              if(plazas && [...plazas.scan(box.x0,box.z0,box.x1,box.z1)].some(p=>touches(points,p)))break
               if (area(points)<0) points.reverse()
               this.addBuilding({points},box)
               break
@@ -465,6 +490,7 @@ export class City {
     return null
   }
   *makeProps() {
+    this.plazaAjardinada=planoPlazas(this)
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
     const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) ||
@@ -472,7 +498,18 @@ export class City {
       this.quemadero?.onCrossing(x,z) || this.quemadero?.onPavement(x,z)
     const trees=new Grid(12)
     const plant=(x,z,palm,h)=>{
-      if(onCrossing(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z) || nuevaGarden(this.nueva,x,z))return
+      // Llevar los alcorques que caían en los accesos del Katiuska y de
+      // San Pedro al extremo del paño antes de reservar las tres rejillas.
+      if(this.survey){
+        if(Math.abs(x+986.6693)<.01 && Math.abs(z-210.0802)<.01){
+          x=-989.73
+          z=210.73
+        }else if(Math.abs(x+79.5489)<.01 && Math.abs(z-23.945)<.01){
+          x=-80.43
+          z=29.18
+        }
+      }
+      if(onCrossing(x,z) || this.plazaAjardinada?.(x,z) || gardenPlot(this.vega,x,z) || coastalGardens(this.litoral,x,z) || nuevaGarden(this.nueva,x,z))return
       if(this.survey && customGardens(x,z) || this.map.source==='local' && len2(x-2204,z-273)<16.14)return
       if(this.map.source==='local' && recreation(x,z))return
       if(this.map.source==='local' && x>1071 && x<1125 && z> -688 && z< -606)return
@@ -643,12 +680,13 @@ export class City {
       }
     }
   }
-  collision(x,z,r=0.32,y=0,terrainOnly=false) {
+  collision(x,z,r=0.32,y=0,terrainOnly=false,nivel) {
     if (x<EXTENT[0]+2 || z<EXTENT[1]+2 || x>EXTENT[2]-2 || z>EXTENT[3]-2) return 'edge'
     if (this.land.water(x,z)) return 'water'
     if (x>2080 && x<5260 && this.land.channel.edge(x,z)<-1.6){
       const cross=this.net.surface(x,z,4.38)
       if(!cross || cross.delta>sidewalk(cross.e.road)+.48)return 'river'
+      if(nivel!=null && this.land.channel.rampas && pasoCerrado(this,x,z,nivel))return 'river'
     }
     if (this.buildingAt(x,z,r,y)) return 'wall'
     if (!terrainOnly && this.objectAt(x,z,r)) return 'prop'

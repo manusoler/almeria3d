@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { City } from '../src/city.js'
 import { World } from '../src/world.js'
+import { districtRooms } from '../src/rooms.js'
 import { Simulation, at, deckAt } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { cablePath, fallbackMap, places, destination } from '../src/almeria.js'
@@ -234,7 +235,7 @@ test('Imported roads keep priority over custom landmark footprints',async()=>{
     addWay(map,{highway:'secondary',name:'Calle de ensayo'},[[x-rx-14,z],[x+rx+14,z]])
   }
   const city=new City(map)
-  const next=new World(city,renderer)
+  const next=new World(city,{...renderer})
   for(const e of city.net.edges)for(let i=0;i<e.len;i+=.57) {
     const p=along(e.a,e.b,i/e.len)
     const blocked=city.collision(...p,.925)
@@ -496,7 +497,7 @@ test('Imported footprints next to monuments survive and all bullring bays can co
   footprint(92,-718,'Arena')
   const city=new City(map)
   assert.equal(city.reserved.length,3)
-  const next=new World(city,renderer)
+  const next=new World(city,{...renderer})
   assert.deepEqual(city.buildings.map(b=>b.name),['Esquina'])
   assert.equal(city.buildingAt(-345,224).name,'Esquina')
   assert.ok(city.buildingAt(-302,185).monument)
@@ -596,7 +597,7 @@ test('Las fachadas, las colisiones y la visita giran juntas en parcelas importad
     assert.ok(s>.95)
     assert.ok(Math.abs(a-yaw-.293)<.00001)
   }
-  const next=new World(testCity,renderer)
+  const next=new World(testCity,{...renderer})
   const sim=new Simulation(testCity)
   for(const [id,x,z] of sites){
     const data=sim.resolve(places[id])
@@ -1039,8 +1040,10 @@ import { otherView } from '../src/arrivals.js'
 
 test('Entrar desde la calle y volver al exterior mantiene el coche y el GPS',()=>{
   const sim=new Simulation(city)
-  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[3,8,15,30,49])
-  for(const [id,r] of city.rooms){
+  const lugares=[3,8,15,30,49]
+  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[...lugares,districtRooms.refugio])
+  for(const id of lugares){
+    const r=city.rooms.get(id)
     sim.visit(places[id],false)
     const car=at(sim.car)
     assert.equal(sim.doorway,null)

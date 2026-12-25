@@ -39,6 +39,12 @@ Los planes disponibles dependen del plano y del tráfico. Para viajar como pasaj
 
 ## Paseos por los 34 barrios
 
+En **M → Lugares → Rincones de barrio** tienes una lista ordenada por distancia. Selecciona un rincón para verlo en el mapa, pedir la ruta GPS o ir directamente. En el mapa incluido hay 218 rincones y en el aproximado, 170. Los dos cubren los 34 barrios del juego.
+
+- En el **Centro**, cruza la entrada de la [Escuela de Arte](https://almeria3d.es/?real&offline&barrio=Centro&vista=EscuelaArte) para llegar al claustro. En los [Refugios](https://almeria3d.es/?real&offline&barrio=Centro&vista=VestibuloRefugios), baja desde la pasarela y sigue las luces bajo el Paseo. Hay una despensa, un quirófano y una salida por General Tamayo.
+- En **La Goleta**, pasa bajo la cola de la [ballena del parque](https://almeria3d.es/?real&offline&barrio=La%20Goleta&vista=Ballena). En **Nueva Andalucía**, prueba el [circuito con Nube](https://almeria3d.es/?real&offline&plan=Agility-Nube) en el parque Gloria Fuertes.
+- En **Regiones Devastadas**, abre [Educación vial en patinete](https://almeria3d.es/?real&offline&plan=Autoescuela). Acelera para seguir las marcas. En cada una de las dos señales de stop, mantén pulsado el freno hasta completar la parada. Si giras, podrás conducir por tu cuenta.
+
 Abre **M → Lugares** y cambia «Todos los lugares» por **Barrios**. Selecciona uno para ver la distancia, pedir una ruta GPS o viajar a pie o en coche. Cuando haya varias vistas, elige una y pulsa **Ir**. Cada barrio tiene un banco con vistas. Si vas andando, acércate por delante a un banco libre y pulsa **F** para sentarte. Para levantarte, vuelve a pulsar **F** o empieza a caminar.
 
 Con el mando, baja hasta «Todos los lugares» y pulsa a la derecha para elegir **Barrios**. Pulsa **A** para entrar en la lista, usa arriba y abajo para recorrerla y confirma el barrio con **A**. Con izquierda y derecha cambias la vista y con **A** viajas a ella.

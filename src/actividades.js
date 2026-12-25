@@ -37,6 +37,10 @@ const rooms={
   1003:['Recorrer el Teatro Cervantes','Entra en el patio de butacas y busca la escalera lateral.','music'],
   1004:['Poner en marcha el molino','Acércate al volante rojo para abrir o cerrar el paso del agua.','valve'],
   1005:['Explorar el Museo de la Guitarra','Busca la guitarra de la planta baja y la escalera del taller.','guitar'],
+  1006:['Bajar a los Refugios','Cruza la pasarela del pabellón y baja a la galería del Paseo.','door'],
+  GaleriaRefugios:['Recorrer la galería de los Refugios','Sigue las luces hasta las escaleras de General Tamayo.','door'],
+  Despensa:['Visitar la despensa de los Refugios','Entra en la cámara lateral y mira los víveres en los estantes.','door'],
+  Quirofano:['Visitar el quirófano de los Refugios','Busca el instrumental entre las paredes de azulejos azules.','door'],
   Palco:['Ver la función desde el palco','La función se repite. Mira el escenario desde la galería superior.','music'],
   Maqueta:['Manejar el tren en miniatura','Acciona la palanca para parar y arrancar la locomotora.','train'],
   Piano:['Tocar el piano de cola','Toca libremente o aprende «Brisa de levante» en el escenario.','piano'],
@@ -93,8 +97,11 @@ function neighbourhoods(city,add){
     const ends=paths.get(walk)
     for(const i of [0,1])if(!ends[i] && distance(walk.points.at(i?-1:0),place.access)<.15)ends[i]=place
   }
-  for(const [name,view] of city.districtViews||[]){
-    for(const angle of [view,...(view.angles||[])]){
+  const barrios=new Set([...(city.districtViews?.keys()||[]),...(city.vistasBarrio?.keys()||[])])
+  for(const name of barrios){
+    const view=city.districtViews?.get(name)
+    const views=view?[view,...(view.angles||[])]:[]
+    for(const angle of [...views,...(city.vistasBarrio?.get(name)?.values()||[])]){
       const k=angle.key
       const place=districtVisit(city,districtEntry(name,k))
       const {seat,course,harbour,skate,description,activityInfo}=angle

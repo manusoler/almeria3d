@@ -6,15 +6,16 @@ import { coursePose, paceMix, ramp, rampLevel, stride } from './circuito-canino.
 const ivory=0xfff2d6,ink=0x20212b,tongue=0xe66a72,bronze=0xad6233
 const coats=[
   {fur:0xc57132,ear:0x92421c,saddle:0xb35926,strap:0x148b91},
-  {fur:0x44332f,ear:0x302728,saddle:0x28272d,strap:0xe24338}
+  {fur:0x44332f,ear:0x302728,saddle:0x28272d,strap:0xe24338},
+  {fur:0xede9dc,ear:0x59535a,saddle:0x817978,strap:0x396bce}
 ]
 const front={a:.228,b:.219,c:.113}
 const rear={a:.234,b:.23,c:.148}
 
 // Se conservan las mallas por pelaje. Las dos patas de cada par usan
 // las mismas piezas, con flexión opuesta en el codo y la rodilla.
-export function makeDog(renderer,long){
-  const {fur,ear,saddle,strap}=coats[+long]
+export function makeDog(renderer,coat){
+  const {fur,ear,saddle,strap}=coats[coat]
   const model={}
   const part=(name,draw)=>{
     const m=new Mesh()
@@ -47,7 +48,8 @@ export function makeDog(renderer,long){
       m.ellipsoid(.046*s,-.057,-.188,.044,.038,.068,ivory,M.cloth)
       m.ellipsoid(.026*s,-.018,-.279,.011,.008,.006,0x0b090d,M.plain,6,4)
       m.at(pose(.081*s,.036,-.119,s*.5),()=>{
-        m.ellipsoid(0,.038,-.004,.032,.014,.014,long?bronze:0xf8cf8c,M.cloth)
+        if(coat===2 && s>0)m.ellipsoid(.008,.015,.022,.065,.074,.032,ear,M.cloth)
+        m.ellipsoid(0,.038,-.004,.032,.014,.014,coat===1?bronze:0xf8cf8c,M.cloth)
         m.ellipsoid(0,0,0,.025,.024,.016,ink,M.plain)
         m.ellipsoid(0,0,-.009,.018,.018,.011,0x85452b,M.plain)
         m.ellipsoid(0,0,-.015,.013,.014,.007,ink,M.plain)
@@ -56,7 +58,7 @@ export function makeDog(renderer,long){
     }
   })
   part('ear',m=>{
-    if(long){
+    if(coat===1){
       m.loft([[-.041,.04,.038],[.024,.071,.044],[.108,.039,.025,0,-.013],[.176,.006,.008,0,-.026]],ear,M.cloth,10)
       m.tri([-.038,.02,-.04],[0,.133,-.039],[.04,.02,-.04],0xad6860,M.cloth)
     }else{
@@ -169,7 +171,7 @@ export function drawDogs(world,items,{eye,time=0,agility}){
     const [x,z]=race?course.origin:course.access
     if(Math.hypot(eye[0]-x,eye[2]-z)>87)continue
     const dogs=world.dogs??=new Map()
-    if(!dogs.has(course))dogs.set(course,makeDog(world.renderer,course.long))
+    if(!dogs.has(course))dogs.set(course,makeDog(world.renderer,course.coat))
     const rig=dogs.get(course)
     const {root,parts,legs,shade}=dogPose(course,race,time)
     const draw=(name,m)=>items.push({mesh:rig[name],model:mul(root,m),cast:true})
