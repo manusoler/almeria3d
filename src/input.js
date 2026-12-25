@@ -118,11 +118,12 @@ export class Input {
     }
     // El navegador sólo genera el clic del primer dedo. Con la palanca o el
     // acelerador pulsados, darlo también al soltar el segundo sobre un botón.
+    // Los instrumentos ya atienden por su cuenta a todos los dedos.
     const taps=new Map(),target=e=>e.target.closest?.('button,[role="button"]')
     document.addEventListener('pointerdown',e=>{
       const btn=target(e)
       if(e.pointerType!=='touch' || e.isPrimary || !active() || !btn || btn.disabled ||
-        btn.hasAttribute('data-press') || btn.hasAttribute('data-hold'))return
+        btn.hasAttribute('data-press') || btn.hasAttribute('data-hold') || btn.closest('[data-touch="own"]'))return
       taps.set(e.pointerId,{btn,x:e.clientX,y:e.clientY})
     })
     document.addEventListener('pointerup',e=>{

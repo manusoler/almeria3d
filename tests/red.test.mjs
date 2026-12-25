@@ -46,3 +46,21 @@ test('Dos pestañas suman sus lugares y rutas y no se pisan los ajustes',()=>{
   // Un ajuste retirado no vuelve desde el disco.
   assert.deepEqual(mergeSettings({met:1,color:2},{met:1,color:2},{color:2}),{color:2})
 })
+test('Las descargas esperan turno sin gastar su plazo ni bloquearse tras un fallo',async ()=>{
+  let open=0,most=0
+  await served(async res=>{
+    most=Math.max(most,++open)
+    await new Promise(r=>setTimeout(r,100))
+    open--
+    res.end('x')
+  },async (url,count)=>{
+    const all=await Promise.all(Array.from({length:14},()=>download(url,{tries:1,quiet:190})))
+    assert.equal(all.length,14)
+    assert.equal(count(),14)
+    assert.equal(most,5)
+  })
+  await served(res=>{res.writeHead(404);res.end()},async url=>{
+    const all=await Promise.allSettled(Array.from({length:12},()=>download(url)))
+    assert.ok(all.every(r=>r.reason instanceof DownloadError))
+  })
+})

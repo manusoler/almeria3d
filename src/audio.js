@@ -101,7 +101,8 @@ export class Sound {
     if(!ctx)return
     clearTimeout(this.rest)
     if(this.enabled && !this.paused){
-      if(ctx.state!=='running')ctx.resume?.().catch(()=>{})
+      // Mientras termina de pararse todavía figura en marcha: pedirlo siempre.
+      ctx.resume?.().catch(()=>{})
     }else this.rest=setTimeout(()=>ctx.suspend?.().catch(()=>{}),300)
   }
   togglePause(pause){

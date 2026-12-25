@@ -1,5 +1,5 @@
 import { bodySpec, personal, trafficSpec } from './body-spec.js'
-import { articulated, design, mini, trailer } from './bus-types.js'
+import { articulated, design, mini, pivot, tow, trailer } from './bus-types.js'
 import { trailerPose } from './surbus.js'
 
 // Separación y altura de los faros y de los pilotos, medidas en las ópticas
@@ -34,4 +34,10 @@ export function lampSpots(v,own=true){
   return chosen?cars[chosen.b.type]:v.work?.kind==='taxi'?cars[bodySpec(9).type]:coupe
 }
 // Los pilotos de un articulado van en el remolque.
-export const lampPose=(v,front)=>!front && v.bus && v.articulated?trailerPose(v):v
+export const lampPose=(v,front)=>!front && v.bus && v.articulated?
+  {...trailerPose(v),y:v.trailerY??v.y,pitch:v.trailerPitch??v.pitch}:v
+// Lo que necesita el suelo iluminado, medido desde el centro del vehículo.
+export function lampReach(v){
+  const {front,rear}=lampSpots(v)
+  return [front.d,front.side,rear.d+(v.bus && v.articulated?pivot+tow:0)]
+}

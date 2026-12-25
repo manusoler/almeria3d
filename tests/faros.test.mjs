@@ -5,7 +5,7 @@ import { catalogue } from '../src/body-spec.js'
 import { fleet } from '../src/fleet.js'
 import { Surbus } from '../src/surbus.js'
 import { articulated, electric, mini, trailer } from '../src/bus-types.js'
-import { lampSpots } from '../src/faros.js'
+import { lampPose, lampReach, lampSpots } from '../src/faros.js'
 
 // Vértices de las ópticas en las mallas que se dibujan.
 function drawn(build){
@@ -38,4 +38,13 @@ test('Las luces de los autobuses quedan en el frontal y en la trasera, también 
     near(drawn(r=>new Surbus(r).body(front)).front,spots.front,-1,'L'+bus.line)
     near(drawn(r=>new Surbus(r).body(rear)).rear,spots.rear,1,'L'+bus.line)
   }
+})
+test('Los pilotos del articulado siguen la altura y la inclinación del remolque',()=>{
+  const bus={bus:true,line:19,articulated:true,x:0,y:10,z:0,yaw:0,pitch:.06,busAngle:0,trailerY:9.45,trailerPitch:.03}
+  const rear=lampPose(bus,false)
+  assert.equal(rear.y,9.45)
+  assert.equal(rear.pitch,.03)
+  assert.equal(lampPose(bus,true),bus)
+  // El resplandor cae detrás del remolque, no debajo del autobús.
+  assert.ok(Math.abs(lampReach(bus)[2]-(rear.z+lampSpots(bus).rear.d))<.01)
 })

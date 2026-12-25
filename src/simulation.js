@@ -801,7 +801,6 @@ export class Simulation {
     const {lights}=this.car
     if(this.travel(...(access||at(this.player)),true)){
       if(access)this.car.lights=lights
-      if(this.drive)this.traffic?.clearAround(this.car,18)
       this.announce(access?'Coche recuperado · '+this.location.name:'Coche recolocado en la calzada')
     }
   }

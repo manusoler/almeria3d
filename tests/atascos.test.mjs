@@ -35,8 +35,7 @@ test('Se respeta a quien cede el paso, al autobús en parada y al vehículo con 
   const walker={x:0,z:0}, parked={x:50,z:50,yaw:0}
   const traffic=calle([coche(1,0,5,0,99),coche(2,20,0,0,99,{door:1}),coche(3,-20,0,0,99,{carrying:true})])
   assert.equal(traffic.easeJam(walker,parked),false)
-  traffic.clearAround(walker,30)
-  assert.deepEqual(ids(traffic),[2,3])
+  assert.deepEqual(ids(traffic),[1,2,3])
 })
 test('Una rotonda llena también se deshace',()=>{
   const ring=Array.from({length:12},(_,i)=>{

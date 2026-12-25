@@ -37,6 +37,7 @@ export function playSurface(surface,gestures,position,pick){
 // Tras un barrido rápido algunos navegadores descartan el siguiente
 // clic sintético. Se confirma al soltar dentro del mismo botón.
 export function musicButtons(el){
+  el.dataset.touch='own'
   el.addEventListener('touchend',e=>{
     const button=e.target.closest('button[data-action]')
     if(!button || !e.cancelable)return

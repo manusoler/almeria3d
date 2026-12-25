@@ -31,10 +31,24 @@ async function once(url,options,quiet){
     return bytes.buffer
   }finally{clearTimeout(timer)}
 }
+// El navegador abre seis conexiones por servidor con HTTP/1.1. Pedir más a la
+// vez dejaría correr el plazo de archivos que ni siquiera han empezado.
+const queue=[]
+let free=5
+async function turn(run){
+  if(free)free--
+  else await new Promise(resolve=>queue.push(resolve))
+  try{return await run()}
+  finally{
+    const next=queue.shift()
+    if(next)next()
+    else free++
+  }
+}
 export async function download(url,{tries=3,quiet=20000,wait=700,reload=false,retrying=()=>{}}={}){
   for(let i=1;;i++){
     // Al repetir, no volver a leer de la caché una respuesta a medias.
-    try{return await once(url,i>1 || reload?{cache:'reload'}:{},quiet)}
+    try{return await turn(()=>once(url,i>1 || reload?{cache:'reload'}:{},quiet))}
     catch(err){
       const final=err.status>=400 && err.status<500 && err.status!==408 && err.status!==429
       if(final || i>=tries)throw new DownloadError('No se ha podido descargar '+url,{cause:err})

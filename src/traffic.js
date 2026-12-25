@@ -957,10 +957,6 @@ export class Traffic {
       a=next
     }
   }
-  // Al recuperar el coche, dejar libre la calzada donde reaparece.
-  clearAround({x,z},radius){
-    this.cars=this.cars.filter(a=>a.carrying || a.door>.01 || a.stuck<2 || len2(a.x-x,a.z-z)>radius)
-  }
 }
 
 export class TrafficView {

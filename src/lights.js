@@ -45,14 +45,14 @@ export class StreetLights {
         for(const front of [true,false]){
           if(front && own && !car.lights)continue
           const {d:length,side,y}=front?spots.front:spots.rear
-          const {x,z,yaw}=lampPose(car,front),f=front?-1:1
+          const {x,y:base,z,yaw,pitch}=lampPose(car,front),f=front?-1:1
           const [cx,cz]=offset([x,z],0,f*length,yaw)
           const view=-f*dot([Math.sin(yaw),0,-Math.cos(yaw)],unit([eye[0]-cx,0,eye[2]-cz]))
           if(view<.24)continue
           for(const s of [-1,1]){
             const [u,v]=offset([x,z],s*side,f*length,yaw)
-            const base=front?.58:braking?.39:.22
-            halo(u,car.y+y-(car.pitch||0)*f*length,v,(base+d*.012)*view,front?0xfff1cf:0xff2616)
+            const size=front?.58:braking?.39:.22
+            halo(u,base+y-(pitch||0)*f*length,v,(size+d*.012)*view,front?0xfff1cf:0xff2616)
           }
         }
       }
