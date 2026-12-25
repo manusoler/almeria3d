@@ -311,6 +311,7 @@ export class Traffic {
     this.serial=0
     this.populate(player,true,car)
     this.cooldown=.64
+    this.jamCheck=0
   }
   // A passenger is still part of the street after the door closes. Pick
   // a reachable side of a nearby street and walk on from the exact spot
@@ -909,6 +910,56 @@ export class Traffic {
     this.peds=this.peds.filter(a=>this.updateAgent(a,dt,player,car,time,true,scooter))
     this.riders.step(dt,player,car,scooter)
     this.strollers.step(dt,player,car,scooter,this)
+    this.jamCheck=(this.jamCheck||0)-dt
+    if(this.jamCheck<=0)this.jamCheck=this.easeJam(player,car,scooter)?3.2:.5
+  }
+  // Un semáforo tarda poco más de ocho segundos. Quien lleva mucho más sin
+  // moverse está en un cruce cerrado: retirar un solo vehículo cada vez y
+  // dejar que los demás recuperen el paso. Esperar más si está a la vista.
+  easeJam(player,car,scooter){
+    let worst=null
+    for(const a of this.cars){
+      if(a.stuck<22)continue
+      const first=this.headOfQueue(a,player,car,scooter)
+      if(!first || first.stuck<22 || first.carrying || first.door>.01 || first.leavingAt ||
+        first.stuck<35 && this.inSight(first,player))continue
+      if(!worst || first.stuck>worst.stuck)worst=first
+    }
+    if(worst)this.cars=this.cars.filter(a=>a!==worst)
+    return !!worst
+  }
+  inSight(a,player){
+    const view=this.sight?.()
+    if(!view)return true
+    const u=Math.sin(view.yaw),v=-Math.cos(view.yaw)
+    const x=a.x-player.x+u*view.length,z=a.z-player.z+v*view.length
+    return x*u+z*v>.25*len2(x,z)-(a.bus?6:2.2)
+  }
+  // Quien abre la fila de un vehículo parado. No hay atasco si la abre el
+  // jugador: esperar detrás de su coche o cederle el paso a pie es correcto.
+  // En una rotonda la fila puede morderse la cola y abrirla cualquiera.
+  headOfQueue(a,player,car,scooter){
+    const seen=new Set()
+    for(;;){
+      if(seen.has(a))return a
+      seen.add(a)
+      const u=Math.sin(a.yaw),v=-Math.cos(a.yaw),nose=a.bus?-design(a).start:2.3
+      const ahead=(p,gap,width)=>{
+        const x=p.x-a.x,z=p.z-a.z,along=x*u+z*v
+        return along>0 && along<nose+gap && Math.abs(x*v-z*u)<width
+      }
+      const follows=p=>Math.cos(p.yaw-a.yaw)>.6
+      if(player===car){
+        if(follows(car) && ahead(car,car.bus?13:7,1.9))return null
+      }else if(!player.onDeck && ahead(player,scooter?6:4.5,1.5))return null
+      const next=this.cars.find(o=>o!==a && o.stuck>4 && follows(o) && ahead(o,o.bus?10:4.5,1.6))
+      if(!next)return a
+      a=next
+    }
+  }
+  // Al recuperar el coche, dejar libre la calzada donde reaparece.
+  clearAround({x,z},radius){
+    this.cars=this.cars.filter(a=>a.carrying || a.door>.01 || a.stuck<2 || len2(a.x-x,a.z-z)>radius)
   }
 }
 

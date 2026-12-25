@@ -232,6 +232,7 @@ export class Simulation {
     this.impact=0
     this.exitRequested=false
     this.camera={yaw:0,pitch:.195,length:6.7,manual:0}
+    if(traffic)traffic.sight=()=>({yaw:this.camera.yaw+(this.lookBack?Math.PI:0),length:this.view===2?0:this.camera.length})
     this.visit(carrefour,false)
   }
   get rider(){return this.bike||this.scooter}
@@ -800,6 +801,7 @@ export class Simulation {
     const {lights}=this.car
     if(this.travel(...(access||at(this.player)),true)){
       if(access)this.car.lights=lights
+      if(this.drive)this.traffic?.clearAround(this.car,18)
       this.announce(access?'Coche recuperado · '+this.location.name:'Coche recolocado en la calzada')
     }
   }
