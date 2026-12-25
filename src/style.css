@@ -14,7 +14,11 @@
   background: #10191e;
   color: var(--paper);
   -webkit-tap-highlight-color: transparent;
+  /* Safari sólo atiende al prefijo. Sin él, mantener pulsado un botón
+     selecciona su texto y abre el menú de copiar. */
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
 }
 * { box-sizing: border-box }
 body,html,#game { width:100%;height:100%;margin:0;overflow:hidden }
@@ -22,6 +26,9 @@ body,html,#game { width:100%;height:100%;margin:0;overflow:hidden }
 [hidden],.symbols { display:none!important }
 canvas { display:block }
 svg { flex-shrink:0; vertical-align:middle }
+/* En Safari un campo hereda la propiedad y dejaría de admitir texto. */
+input,textarea { -webkit-user-select:text;user-select:text }
+#credits,#dataPage { -webkit-touch-callout:default }
 input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
 button,select { cursor:pointer; border:0 }
 button {
@@ -168,7 +175,7 @@ header h1, header h2 { font-size:26px;letter-spacing:-.027em;line-height:1.1 }
 .close:hover,#clearPick:hover {background:#ffffff1a}
 .search {display:flex;align-items:center;gap:9px;height:45px;padding:0 12px;border-radius:11px;background:#ffffff0f;color:#c4cbd0;border:1px solid var(--line);flex-shrink:0}
 .search:focus-within {border-color:var(--accent)}
-.search input {outline:none!important;min-width:10px;border:none;background:none;flex:1;font-size:15px;color:#fff;user-select:text}
+.search input {outline:none!important;min-width:10px;border:none;background:none;flex:1;font-size:15px;color:#fff}
 .search input::placeholder {color:#b4bec5}
 .search input:placeholder-shown+button {display:none}
 .placeHeading,.mapStatus,.paint,.prefs label,.dataActions {display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -271,7 +278,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
 #credits details {margin-top:10px;padding-top:12px}
 #credits summary {font-size:14px;padding:10px 0}
-#credits pre {white-space:pre-line;overflow-wrap:anywhere;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
+#credits pre {white-space:pre-line;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;font:13px/1.5 monospace;color:var(--quiet)}
 #loading {z-index:9;background:#0d1920;align-content:center;gap:22px}
 #loading .brand {position:static}
 #loading .brand strong {font-size:37px}

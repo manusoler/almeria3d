@@ -122,6 +122,15 @@ export class Input {
         btn.onclick=e=>{if(!e.detail)use()}
       }
     }
+    // En iPhone, mantener pulsado inicia la lupa, la selección o el menú del
+    // sistema antes de que el juego lo impida. Estas zonas sólo usan punteros,
+    // así que se puede anular el toque sin perder ningún clic.
+    for(const el of document.querySelectorAll('[data-hold],[data-press],#joystick,#scene,#planB,#atlas,#garageSpin,'+
+      '#airDrag,#airJoystick,#airLift button,#pluckArea,#strikeArea,#pianoKeys'))
+      el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+    document.addEventListener('contextmenu',e=>{
+      if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a'))e.preventDefault()
+    })
     // El navegador sólo genera el clic del primer dedo. Con la palanca o el
     // acelerador pulsados, darlo también al soltar el segundo sobre un botón.
     // Los instrumentos ya atienden por su cuenta a todos los dedos.
