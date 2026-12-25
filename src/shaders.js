@@ -156,6 +156,8 @@ uniform int uLampCount, uTrafficCount;
 uniform vec4 uLamp[16], uTraffic[5];
 uniform float uShadowSize, uFar;
 uniform vec4 uEffects;
+// Posición de los faros y los pilotos del coche: morro, separación y zaga.
+uniform vec3 uLamps;
 uniform vec4 uHall,uInterior;
 uniform int uRoom;
 uniform vec4 uNearTiles;
@@ -1070,10 +1072,11 @@ void main() {
     }
     vec2 delta=vPos.xz-uCar.xy;
     float beam=dot(delta,uCar.zw);
-    if(beam>2.12 && beam<53. && uEffects.y>.5) {
+    float start=uLamps.x-.24;
+    if(beam>start && beam<start+50.88 && uEffects.y>.5) {
       float lateral=abs(dot(delta,vec2(-uCar.w,uCar.z)));
-      float reach=beam-2.12;
-      float inside=1.-smoothstep(.15+reach*.17,.61+reach*.415,abs(lateral-.69));
+      float reach=beam-start;
+      float inside=1.-smoothstep(.15+reach*.17,.61+reach*.415,abs(lateral-uLamps.y));
       float vertical=vPos.y-uEffects.x-beam*uEffects.z;
       float falloff=(1.-smoothstep(1.1,1.93+reach*.032,vertical))*smoothstep(-2.31,-.34,vertical);
       float strength=inside*(1.-smoothstep(9.,49.,reach))*smoothstep(.12,1.78,reach)*falloff;
@@ -1112,11 +1115,12 @@ void main() {
           (1.-smoothstep(5.,23.,front))*smoothstep(1.7,3.8,front)*(1.-smoothstep(.8,2.7,abs(v.y)));
         local+=vec3(.58,.54,.41)*cone;
       }
-      if(beam< -1.65 && beam> -8.){
+      float behind=-beam-uLamps.z+2.36;
+      if(behind>1.65 && behind<8.){
         float side=abs(dot(delta,vec2(-uCar.w,uCar.z)));
-        float strength=(1.-smoothstep(.7,2.05,side))*(1.-smoothstep(2.4,6.,-beam))*(1.-smoothstep(.6,1.3,abs(vPos.y-uEffects.x)));
+        float strength=(1.-smoothstep(.7,2.05,side))*(1.-smoothstep(2.4,6.,behind))*(1.-smoothstep(.6,1.3,abs(vPos.y-uEffects.x)));
         vec3 glow=uEffects.w<0.?vec3(.84,.72,.56):vec3(.13+uEffects.w*.54,.004,.002);
-        local+=glow*strength*smoothstep(2.07,2.87,-beam);
+        local+=glow*strength*smoothstep(2.07,2.87,behind);
       }
       illumination+=local*(1.-smoothstep(57.,95.,dist))*night;
     }
@@ -1192,6 +1196,10 @@ vec3 filterEdges(vec3 col,vec2 uv) {
   vec3 r=texture(uScene,uv+vec2(uPixel.x,0)).rgb;
   vec3 t=texture(uScene,uv+vec2(0,uPixel.y)).rgb;
   vec3 b=texture(uScene,uv-vec2(0,uPixel.y)).rgb;
+  // Un detalle de un solo píxel tiene vecinos iguales y no deja borde. Limitarlo
+  // a la gama de los cuatro, salvo las estrellas y parte de las luces lejanas.
+  if(texture(uDepth,uv).r<.999992)
+    col=mix(col,clamp(col,min(min(l,r),min(t,b)),max(max(l,r),max(t,b))),1.-.6*uNight);
   float gx=gray(l-r), gy=gray(t-b);
   float edge=clamp((abs(gx)+abs(gy)-.08)*1.6,0.,.78);
   vec2 d=vec2(gy,gx)/(max(abs(gx),abs(gy))+.001)*uPixel;

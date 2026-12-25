@@ -1,5 +1,6 @@
 import { M, Mesh } from './mesh.js'
 import { diff, dot, len2, offset, unit } from './math.js'
+import { lampPose, lampSpots } from './faros.js'
 
 // Fixed-size local light list. Halo sprites are depth tested against the scene.
 // Light falloff is evaluated at the world position, including on vertical façades.
@@ -37,19 +38,22 @@ export class StreetLights {
         halo(x,y,z,Math.min(3.13,.91+.021*d),0xffcf91)
       }
       const taillights=(car,own)=>{
-        const {x,y,z,yaw}=car
-        const d=len2(x-eye[0],z-eye[2])
+        const d=len2(car.x-eye[0],car.z-eye[2])
         if(d>140 || (own && camera.inside && d<2))return
-        const view=dot([Math.sin(yaw),0,-Math.cos(yaw)],unit([eye[0]-x,0,eye[2]-z]))
         if(!own && d<73)traffic.push({d,car})
-        if(Math.abs(view)<.24 || (own && view>0 && !car.lights))return
-        const front=view>0,braking=car.brake||car.braking
-        const f=front?-1:1, length=own?2.36:car.bus?(car.articulated?5.58:6.12):car.style===9?2.36:car.style%4===2?1.95:car.style%4===0?2.31:2.17
-        const height=own?(front?.665:.82):(front?.63:.73)
-        for(const s of [-1,1]){
-          const [u,v]=offset([x,z],s*(car.bus?.92:own?.699:.58),f*length,yaw)
-          const base=front?.58:braking?.39:.22
-          halo(u,y+height-(car.pitch||0)*f*length,v,(base+d*.012)*Math.abs(view),front?0xfff1cf:0xff2616)
+        const spots=lampSpots(car,own),braking=car.brake||car.braking
+        for(const front of [true,false]){
+          if(front && own && !car.lights)continue
+          const {d:length,side,y}=front?spots.front:spots.rear
+          const {x,z,yaw}=lampPose(car,front),f=front?-1:1
+          const [cx,cz]=offset([x,z],0,f*length,yaw)
+          const view=-f*dot([Math.sin(yaw),0,-Math.cos(yaw)],unit([eye[0]-cx,0,eye[2]-cz]))
+          if(view<.24)continue
+          for(const s of [-1,1]){
+            const [u,v]=offset([x,z],s*side,f*length,yaw)
+            const base=front?.58:braking?.39:.22
+            halo(u,car.y+y-(car.pitch||0)*f*length,v,(base+d*.012)*view,front?0xfff1cf:0xff2616)
+          }
         }
       }
       // Body, rims, passenger and glazing can share a vehicle. They all

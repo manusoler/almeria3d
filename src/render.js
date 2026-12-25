@@ -6,6 +6,7 @@ import { backing, backupView } from './reverse.js'
 import { mirrorViews } from './mirrors.js'
 import { glyphs } from './lettering.js'
 import { StreetLights } from './lights.js'
+import { lampSpots } from './faros.js'
 import { meshVertex, depthFragment, sceneFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
 
 // Each face of the reflection texture is one viewport in a 3 × 2 atlas.
@@ -586,6 +587,8 @@ export class Renderer {
     this.scene.mat('uLight',shadowMatrix)
     this.scene.vec3('uEye',eye)
     this.scene.vec4('uCar',car.x,car.z,Math.sin(car.yaw),-Math.cos(car.yaw))
+    const {front,rear}=lampSpots(car)
+    this.scene.vec3('uLamps',[front.d,front.side,rear.d])
     const lamp=camera.rider
     this.scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?lamp.power??1:-1):0)
     if(lamp)this.scene.vec3('uRiderAxis',[lamp.dx,lamp.pitch,lamp.dz])
