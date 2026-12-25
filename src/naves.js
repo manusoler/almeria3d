@@ -255,6 +255,9 @@ function choir(m,room) {
   m.box(0,1.064,20.443,3.59,.189,1.034,pearl,M.marble)
   m.box(0,.49,20.435,2.723,.972,1.013,stone,M.marble)
   room.block(0,20.543,3.57,1.022,1.217)
+  // Asientos del testero y basas del trascoro.
+  room.block(0,18.64,8.571,.85,1.58)
+  for(const s of [-1,1])room.block(s*4.332,20.358,.43,.43,5.9)
   m.at(pose(0,0,18.994,Math.PI),()=>{
     for(let j=-3;j<=3;j++)painting(m,j*.956,2.88,.113,.84,2.224,3,walnut)
     m.box(0,.754,.257,8.52,1.519,.609,ebony,M.iroko)

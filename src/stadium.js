@@ -165,16 +165,24 @@ function tier(m,i,opening,rise){
   }
 }
 
+// El muro acompaña la curva de las gradas en tramos cortos. Las franjas
+// usan los mismos cortes y se separan de él hacia el paso.
 function tunnel(m,i,side,rise){
-  const p=(k,h)=>{
-    const [u,v]=ellipse(i,k)
-    return [u,h+k*k*rise,v]
+  const lip=.336,cuts=[0,.067,.134,.201,.268,lip,.469,.602,.735,.868,1]
+  const p=(k,h,out=0)=>{
+    const [u,v]=ellipse(i,k),[a,b]=ellipse(i+side*.05,k),d=len2(a-u,b-v)
+    return [u+(a-u)/d*out,h+k*k*rise,v+(b-v)/d*out]
   }
-  if(side){
-    m.quad(p(0,-3),p(1,-3),p(1,6.91),p(.336,6.91),0xafa59c,M.plaster)
-    m.tri(p(0,-3),p(.336,6.91),p(0,.91),wine,M.plaster)
-    m.quad(p(0,.47),p(.99,.47),p(.99,.73),p(0,.73),red,M.metal)
-    m.quad(p(.336,1.66),p(.99,1.66),p(.99,2.1),p(.336,2.1),wine,M.metal)
+  const wall=k=>mix(-3,6.91,Math.min(1,k/lip)),edge=k=>mix(.91,6.91,Math.min(1,k/lip))
+  const band=(k,q,low,high,paint,out)=>
+    m.quad(p(k,low,out),p(q,low,out),p(q,high,out),p(k,high,out),paint,M.metal)
+  for(let j=1;j<cuts.length;j++){
+    const k=cuts[j-1],q=cuts[j]
+    if(k)m.quad(p(k,-3),p(q,-3),p(q,wall(q)),p(k,wall(k)),0xafa59c,M.plaster)
+    else m.tri(p(k,-3),p(q,-3),p(q,wall(q)),0xafa59c,M.plaster)
+    if(k<lip)m.quad(p(k,wall(k)),p(q,wall(q)),p(q,edge(q)),p(k,edge(k)),wine,M.plaster)
+    band(k,q,.47,.73,red,.03)
+    if(k>=lip)band(k,q,1.66,2.1,wine,.03)
   }
 }
 
@@ -228,7 +236,7 @@ export function* stadium(world){
     if(city.survey && s===1)gameField(inside,city,world,x,y,z,angle)
     for(let i=0;i<N;i++){
       tier(inside,i,gate(i),rise)
-      if(gate(i)!==gate(i-1))tunnel(inside,i,true,rise)
+      if(gate(i)!==gate(i-1))tunnel(inside,i,gate(i)?1:-1,rise)
     }
   })
   yield

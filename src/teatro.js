@@ -163,7 +163,9 @@ function proscenium(m,r){
   }
   for(const s of [-1,1]){
     m.box(9.33*s,h/2,-8.617,6.182,h,1.952,plaster,M.plaster)
+    r.block(9.89*s,front+.13,3.645,.28,h)
     for(const x of [6.537,7.355]){
+      r.block(x*s,front,.74,.74,10.7)
       m.post(x*s,1.18,front,9.705,.306,ivory,M.marble,12,.274)
       for(const y of [1.328,1.543,10.05,10.284,10.511])
         m.post(x*s,y,front,.159,.383,brass,M.metal,12)
@@ -237,6 +239,8 @@ function house(m,r,roof){
           const u=width*((i+.5)/n-.5)
           panel(roof,u,y+1.218,.023,2.516,1.814,ivory,M.plaster)
           panel(roof,u,y+1.303,.029,2.353,1.589,garnet,M.cloth)
+          // La escalera lleva sus propios faroles junto al pasamanos.
+          if(x>well && Math.abs(u)<run)continue
           roof.box(u,y+2.012,.107,.21,.31,.169,brass,M.metal)
           roof.ellipsoid(u,y+2.285,.198,.148,.207,.142,0xffd688,M.light,6,4)
         }
@@ -253,6 +257,7 @@ function house(m,r,roof){
     roof.box(0,2.798,.027,3.218,.53,.129,ebony,M.plaster)
     letters(roof,'SALIDA',[0,2.797,.096],[1,0],1.819,.318,ivory)
   })
+  r.block(0,d-.17,3.15,.34,2.45)
   chandelier(roof)
   stalls(m,r)
   galleries(m,r)

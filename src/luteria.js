@@ -113,6 +113,7 @@ function workshop(m,r){
   })
   // Plantillas y herramientas expuestas en la pared del fondo.
   for(const s of [-1,1]){
+    r.block(3.88*s,-d+.27,3.719,.54,2.86)
     m.box(3.88*s,y+1.534,-d+.232,3.719,2.652,.235,oak,M.iroko)
     for(let i=0;i<9;i++){
       const x=3.88*s+.361*(i-4)
@@ -128,6 +129,7 @@ function workshop(m,r){
 function recital(m,r){
   const y=r.storey=2*rise
   for(const s of [-1,1]){
+    r.block(4.846*s,-d+.27,4.77,.54,3.98)
     m.at(pose(4.846*s,y,-d+.35),()=>{
       for(let j=-13;j<=13;j++){
         const w=.083+(j%4)*.004
@@ -199,6 +201,11 @@ function hall(m,r,roof,tiles){
       }
     }
   }
+  r.storey=0
+  r.block(0,d-.15,3.28,.3,2.88)
+  // Las guitarras colgadas y los rosetones sobresalen medio metro.
+  r.block(0,-d+.27,2*w,.54,2.4)
+  r.storey=null
   m.at(pose(0,0,d-.142,Math.PI),()=>{
     m.box(0,1.409,0,3.261,2.867,.112,0x375058,M.window)
     for(const x of [-1.6,0,1.6])m.box(x,1.415,.093,.076,2.919,.089,brass,M.metal)

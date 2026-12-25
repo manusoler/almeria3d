@@ -102,6 +102,8 @@ function draw(m,r,roof,tiles,glazing){
       r.block(u,s*2.182*pitch,1.145,.946,.73)
     }
   }
+  r.block(0,-d+.4,4.087,.23,2.46)
+  r.block(0,d-.35,3.073,.38,3.18)
   m.box(0,1.812,-d+.4,4.087,1.274,.174,0x294641,M.metal)
   letters(m,'SANTA ISABEL',[0,1.958,-d+.502],[1,0],3.64,.627,cream)
   letters(m,'1888',[0,1.432,-d+.502],[1,0],2.116,.537,cream)

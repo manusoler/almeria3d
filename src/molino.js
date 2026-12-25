@@ -158,6 +158,7 @@ function draw(m,r,roof){
     m.box(0,.281,s*(d-.036),2*w,.562,.094,stone,M.ashlar)
   }
   m.at(pose(0,0,d-.106),()=>front(m,true))
+  for(const s of [-1,1])r.block(door+s*1.637,d-.306,.56,.45,2.7)
   roof.box(0,h,0,2*w,.21,2*d,0xaf6941,M.iroko)
   // Dos líneas de arcos transversales y el entramado de alfarjías.
   for(let i=-27;i<=27;i++)roof.box(i*.513,h-.201,0,.134,.198,2*d,wood,M.iroko)

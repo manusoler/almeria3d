@@ -163,9 +163,14 @@ function hall(m,r,roof,tiles){
   }
   for(let i=0;i<3;i++){
     const c=[blue,red,umber][i],y=rise*i
+    r.storey=y
+    // Hasta el borde de las luces verticales, por delante del tabique.
+    r.block(0,-17.67,width*2,.66,3.86)
     m.box(0,y+1.94,-17.714,width*2-.22,3.831,.381,c,M.plaster)
     letters(m,['MUSEO DE ALMERÍA','1    LOS MILLARES','2    EL ARGAR'][i],[0,y+3.281,-17.489],[1,0],15.184,1.075,ivory)
     if(i>0){
+      // La repisa y el vuelo de las vasijas cierran el paso por igual.
+      r.block(0,17.42,width*2,1.16,3.86)
       m.at(pose(0,y,17.704,Math.PI),()=>{
         m.box(0,1.933,0,width*2-.22,3.829,.38,c,M.plaster)
         letters(m,i===1?'EDAD DEL COBRE':'EDAD DEL BRONCE',[0,3.247,.221],[1,0],12.831,1.026,ivory)
@@ -178,6 +183,7 @@ function hall(m,r,roof,tiles){
     }
     for(const s of [-1,1])m.box(8.121*s,y+1.929,-17.361,.137,3.748,.04,0xffdb9e,M.light)
   }
+  r.storey=null
   m.at(pose(0,0,17.963,Math.PI),()=>{
     panel(m,0,0,0,13.61,3.83,0x4c6069,M.window)
     for(let i=-4;i<=4;i++)m.box(i*1.661,1.816,.069,.094,3.772,.147,metal,M.metal)

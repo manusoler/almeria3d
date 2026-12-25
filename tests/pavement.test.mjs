@@ -5,6 +5,8 @@ import { M, Mesh, UP } from '../src/mesh.js'
 import { clipKerbs } from '../src/kerb.js'
 import { bisel, outerKerb, sidewalk } from '../src/aceras.js'
 import { pathLevel } from '../src/cycleways.js'
+import { ribbon } from '../src/suelo.js'
+import { tapiz } from '../src/comercios-norte-juegos.js'
 
 test('Los bordillos se cortan en la calzada que cruza y la textura conserva la escala',()=>{
   const mesh=new Mesh(),net={grid:new Grid(8)}
@@ -75,4 +77,37 @@ test('La orilla de un carril bici elevado enlaza con la tierra sin perder altura
   net.grid.insert(cruce,bounds([cruce.a,cruce.b]),6)
   assert.equal(pathLevel(net,1,0),.135)
   assert.equal(pathLevel(net,1.54,0),.013)
+})
+
+test('Las bandas anchas siguen el relieve y dejan visibles los adornos',()=>{
+  const m=new Mesh(),h=(x,z)=>.03*Math.sin(x*.9)+.002*z*z
+  const site={m,h,on:(x,z,t=0)=>[x,h(x,z)+t,z]}
+  const path=Array.from({length:20},(_,i)=>[i*.5,0])
+  const lados=ribbon(site,path,6.72,0xffffff,M.tile,.1)
+  assert.equal(lados.length,path.length)
+  // La superficie dibujada coincide con el terreno a menos de un centímetro.
+  let max=0
+  for(let i=0;i<m.count;i+=3){
+    const p=[0,1,2].map(k=>m.indices[i+k]*7).map(a=>[...m.floats.subarray(a,a+7)])
+    const [x,y,z]=[0,1,2].map(k=>(p[0][k]+p[1][k]+p[2][k])/3)
+    max=Math.max(max,Math.abs(y-h(x,z)-.1))
+    for(const q of p)assert.ok(q[6]>=-.0001 && q[6]<=2.2401)
+  }
+  assert.ok(max<.01,String(max))
+  const antes=m.n
+  ribbon(site,path,.46,0xffffff,M.tile,.112)
+  assert.equal(m.n-antes,19*4)
+})
+
+test('El césped de los columpios queda fuera de las rayas del campo de fútbol',()=>{
+  const m=new Mesh(),h=()=>0
+  const site={m,h,p:(x,z)=>[x,z],on:(x,z,t=0)=>[x,t,z],a:0,y:0,city:{addStep(){}}}
+  tapiz(site,[[-5,-4],[5,-4],[5,4],[-5,4]],0x71ae3d,[[0,0,2,0x1f8fd0]])
+  let turf=0
+  for(let i=0;i<m.n;i++){
+    if(m.bytes[i*28+15]!==M.turf)continue
+    turf++
+    assert.deepEqual([...m.floats.subarray(i*7+5,i*7+7)],[12,20])
+  }
+  assert.ok(turf>72)
 })

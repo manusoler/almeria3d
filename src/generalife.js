@@ -355,7 +355,9 @@ function residences(site){
       if(i===0)profile.push([21.551,-depth],[21.551,rear])
       profile.push([l,rear])
       prism(m,profile,bottom-.083,high,brick,M.buffBrick,0,true)
-      m.box(u,bottom-.083,-.288,w,.245,.925,buff,M.marble)
+      // En los extremos vuela sobre el testero para no compartir su plano.
+      const start=i?l:l-.045,end=i<3?r:r+.045
+      m.box((start+end)/2,bottom-.083,-.288,end-start,.245,.925,buff,M.marble)
       const n=i===3?3:2
       for(let j=0;j<n;j++){
         const start=l+w*j/n,end=l+w*(j+1)/n

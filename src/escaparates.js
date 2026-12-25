@@ -178,6 +178,9 @@ export function vitrines(m,r){
       }
     }
   }
+  // El tabique del último local no lleva otro escaparate detrás.
+  r.storey=0
+  for(const s of [-1,1])r.block(s*13.425,79.042-16*stride,4.388,.27,4.45)
   r.storey=rise
   for(const s of [-1,1])r.block(s*16.51,0,10.43,158.2,5.08)
   r.storey=null

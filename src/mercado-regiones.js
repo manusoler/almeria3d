@@ -147,7 +147,8 @@ function yard(site,cap,arcade){
       for(let i=0;i<6;i++)for(let k=0;k<2;k++)
         sheet(m,j*3.616+(i-2.5)*.229,5.342+.231*k,.969,.148,.156,lower)
     }
-    letters(m,'MERCADO DE ABASTOS',[0,4.536,.969],[1,0],4.24,.311,0x81766b)
+    // Entre las dos cornisas. A media altura lo taparía la inferior.
+    letters(m,'MERCADO DE ABASTOS',[0,4.842,.931],[1,0],4.24,.311,0x81766b)
     letters(m,'REGIONES',[0,4.14,.969],[1,0],2.273,.282,0x81766b)
     m.box(-3.699,4.352,1.004,2.107,1.057,.172,0xa64732,M.plaster)
     for(const [j,l] of ['CENTRO','VECINAL','REGIONES'].entries())

@@ -131,7 +131,8 @@ function stage(m,r) {
   curtain(m,0,-20.264,18.79,11.012,0xb32b3c,.211,11.97)
   // Portal framed in warm wood with narrow bands of polished brass.
   for(const s of [-1,1]){
-    r.block(11.329*s,-18.46,5.092,6.39,15)
+    r.block(11.329*s,-18.12,5.092,7.07,15)
+    r.block(8.094*s,-17.214,2.481,.6,11.2)
     m.box(11.681*s,7.39,-18.772,5.534,15.56,6.864,black,M.plaster)
     m.box(11.664*s,7.178,-15.27,5.41,14.61,.438,wood,M.iroko)
     m.box(9.648*s,6.098,-14.989,1.472,11.85,.518,brass,M.metal)

@@ -119,6 +119,7 @@ function canopy(m,w,d) {
 }
 function counters(m,r,w,d){
   m.box(0,2.03,-d+.208,w*2,4.05,.435,0x8d6743,M.iroko)
+  r.block(0,-d+.208,w*2,.435,4.05)
   for(let j=0;j<4;j++){
     const u=(j-1.5)*20,c=[0x347989,0x9e4541,0x8a603e,0x607352][j]
     sign(m,['PESCADERÍA','CARNICERÍA','PANADERÍA','CHARCUTERÍA'][j],u,3.858,-d+.57,19.86,1.47,c)
@@ -196,6 +197,7 @@ export function hypermarket(storeSign,trolleys) {
         m.box(s*24.913,1.595,d-.06,37.83,3.19,.137,navy,M.metal)
         sign(m,'GRACIAS POR TU VISITA',s*25.693,4.228,d-.292,29,1.286,blue)
       }
+      room.block(0,d-.16,6.48,.32,3.45)
       for(const s of [-1,1]){
         m.at(pose(s*1.623,0,d-.132,Math.PI),()=>{
           m.box(0,1.706,0,3.228,3.419,.202,0x849fb2,M.glass)

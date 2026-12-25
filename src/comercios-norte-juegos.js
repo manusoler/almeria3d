@@ -53,12 +53,18 @@ export function valla(site,borde,puertas){
 }
 
 export function tapiz(site,borde,color,discos){
+  const {m,on}=site,first=m.n
   solado(site,borde,color,M.turf,.009,2.117)
-  ribbon(site,borde,.149,0x356a3e,M.rubber,.008,true,.031)
   for(const [x,z,r,c] of discos){
-    const p=a=>site.on(x+r*Math.cos(a*TAU/24),z+r*Math.sin(a*TAU/24),.029)
-    for(let i=0;i<24;i++)site.m.tri(site.on(x,z,.029),p(i+1),p(i),c,M.turf,UP)
+    const p=a=>on(x+r*Math.cos(a*TAU/24),z+r*Math.sin(a*TAU/24),.029)
+    for(let i=0;i<24;i++)m.tri(on(x,z,.029),p(i+1),p(i),c,M.turf,UP)
   }
+  // El césped pinta las rayas de un campo de fútbol según sus UV.
+  // Se deja todo el tapiz en un punto del campo sin marcas.
+  m.edit(first,(data,start,end)=>{
+    for(let i=start;i<end;i++){data[i*7+5]=12;data[i*7+6]=20}
+  })
+  ribbon(site,borde,.149,0x356a3e,M.rubber,.008,true,.031)
 }
 
 export function casita({m,at,rect},x,z,giro=0,color=tomate){

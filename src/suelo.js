@@ -95,7 +95,7 @@ export function paving(site,outline,paint,mat=M.tile,level=-.064,scale=4,gaps=[]
 // A constant-width ribbon with bevel limits at sharp corners. Useful
 // for the dark strips in the pedestrian esplanade and the garden edging.
 export function ribbon(site,path,w,paint,mat=M.tile,level=-.035,closed=false,rise=0){
-  const {m,on}=site,n=path.length
+  const {m,on}=site,n=path.length,lanes=w>2?Math.ceil(w/1.4):1
   const span=(p,q)=>{
     const d=distance(p,q)
     return [(p[1]-q[1])/d,(q[0]-p[0])/d]
@@ -112,8 +112,18 @@ export function ribbon(site,path,w,paint,mat=M.tile,level=-.035,closed=false,ris
     const len=distance(path[i-1],path[i%n]),parts=Math.ceil(len/2.63)
     let [a,b]=p.map(s=>on(...s,level+rise))
     for(let k=1;k<=parts;k++){
-      const c=on(...along(p[0],q[0],k/parts),level+rise),d=on(...along(p[1],q[1],k/parts),level+rise)
-      m.quad(a,c,d,b,paint,mat,[0,0,len/parts/3,w/3],UP)
+      const g=along(p[0],q[0],k/parts),r=along(p[1],q[1],k/parts)
+      const c=on(...g,level+rise),d=on(...r,level+rise)
+      // Una banda ancha necesita puntos intermedios para seguir la curvatura
+      // del terreno. Con un solo paño taparía los adornos que lleva encima.
+      let u=a,v=c
+      for(let j=1;j<=lanes;j++){
+        const t=j/lanes
+        const e=j<lanes?on(...along([a[0],a[2]],[b[0],b[2]],t),level+rise):b
+        const f=j<lanes?on(...along(g,r,t),level+rise):d
+        m.quad(u,v,f,e,paint,mat,[0,(1-t)*w/3,len/parts/3,(1-t+1/lanes)*w/3],UP)
+        u=e;v=f
+      }
       if(rise){
         const low=t=>[t[0],t[1]-rise-.171,t[2]]
         m.quad(low(a),low(c),c,a,paint,mat)
