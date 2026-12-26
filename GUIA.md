@@ -61,6 +61,10 @@ En la [galería del centro](docs/galeria.html#centro) puedes ampliar las fotos y
 
 Para seguir las flechas, abre **M → Qué hacer → Paseos con GPS** y elige [Puerta de Purchena → Plaza Circular](https://almeria3d.es/?real&offline&plan=PaseoAlmeria) o [Diputación → San Nicolás](https://almeria3d.es/?real&offline&plan=PaseoReyes). **Empezar** te coloca al principio de la ruta. Si prefieres ir por tu cuenta hasta la salida, marca **Ruta GPS** y pulsa **F** al llegar. En el plano aproximado el segundo paseo termina en la vista de Reyes Católicos.
 
+Para ver los colegios con el GPS, elige [Obispo Orberá → Jesuitinas](https://almeria3d.es/?real&offline&plan=PaseoColegios). En el mapa incluido son 1.066 m. Al pasar el Apolo, gira por San Leonardo y sigue los arcos de la Compañía de María hasta Terriza. Rodea la fuente de La Salle y baja por la Rambla junto al Celia Viñas hasta el Stella Maris. En el plano aproximado se llega a la Rambla por Orberá.
+
+Si prefieres un paseo corto, [Compañía de María → Celia Viñas](https://almeria3d.es/?real&offline&plan=PaseoJavierSanz) baja por Javier Sanz. Son 244 m hasta la escalinata del instituto en el mapa incluido. Para volver, marca en el mapa el punto de partida.
+
 Antes de salir de Purchena, acércate al [Kiosco Amalia](https://almeria3d.es/?real&offline&barrio=Centro&vista=Amalia), junto a los Refugios. Ponte al lado de una silla libre y pulsa **F**, **A** en el mando o **Tomar un americano** en la pantalla. La bebida rosa lleva leche, crema de cola, limón y canela. Prueba **V** hasta verla en primera persona. Para levantarte, vuelve a pulsar el botón de interacción. También puedes ir directo a la mesa desde **Qué hacer → Café y descanso → [Tomar un americano](https://almeria3d.es/?real&offline&plan=Americano)**.
 
 Si marcas **Llegar en coche** para ir al Apolo, la EMMA o la vista del Mercado en Orberá, aparecerás junto al desvío de San Leonardo. Baja del coche y sigue el GPS por la acera de las taquillas. La línea cruza al otro lado por el paso de cebra para que puedas ver las fachadas desde enfrente.

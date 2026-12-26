@@ -1,3 +1,4 @@
+import { orbera, rambla } from './ejes-centro.js'
 import { offset } from './math.js'
 import { walkingPath } from './paseos.js'
 import { fuentesPaseo } from './plazas-paseo.js'
@@ -57,9 +58,84 @@ function paseoReyes(city,vistas){
     aliases:'Calle Reyes Católicos Navarro Rodrigo'+(real?' Juan Leal Méndez Núñez Rueda López':'')})
 }
 
+const acera=(e,u,v)=>offset(e.a,u,v,e.yaw-Math.PI/2)
+
+function paseoColegios(city,vistas,altamira,oliveros){
+  const inicio=vistas.get('Orbera'),fin=oliveros?.get('Jesuitinas'),salle=altamira?.get('LaSalle')
+  if(!inicio || !fin || !salle)return
+  const ruta=walkingPath(inicio.access),calles=city.net.names
+  if(city.survey){
+    const [sur,norte]=calles.get('Calle San Leonardo')?.edges||[]
+    const terriza=calles.get('Calle Terriza')?.edges[0]
+    const fuente=altamira.get('FuenteSalle'),centenario=altamira.get('CentenarioSalle')
+    const celia=oliveros.get('CeliaRambla')
+    if(!sur || !norte || !terriza || !fuente || !centenario || !celia)return
+    ruta.leg('Rambla Obispo Orberá',orbera(191.93,-8.178),orbera(237,-7.412))
+    ruta.leg('Calle San Leonardo',acera(sur,7.154,3.396),acera(sur,11.38,3.396),
+      acera(sur,sur.len,3.396),acera(norte,norte.len-3.1,3.396))
+    ruta.leg('Calle Terriza',acera(terriza,terriza.len-6,-3.18),acera(terriza,8,-3.18))
+    ruta.leg('Avenida Federico García Lorca',rambla(-25.731,-23.86),rambla(-25.731,57.662),rambla(-25.732,87.431))
+    // Cruzar por el paso de peatones y rodear la fuente por el norte.
+    ruta.leg('Fuente de La Salle',rambla(-4.627,87.431),rambla(-3.52,79.8),centenario.access,
+      fuente.access,rambla(3.127,25.928),rambla(12.481,25.814))
+    ruta.leg('La Salle',rambla(12.561,47.87),salle.access,rambla(12.561,51.57),
+      rambla(12.437,88.084),rambla(5.626,88.084))
+    // Volver al andén por el paso de Obispo Orberá. Tras el cruce de la
+    // avenida de la Estación se ve la fachada trasera del instituto.
+    ruta.leg('Paseo de la Rambla',rambla(5.626,116.273),rambla(1.392,126.799),rambla(1.391,212))
+    ruta.leg('Celia Viñas',rambla(1.391,234.262),celia.access)
+    ruta.leg('Jesuitinas',rambla(-4.62,315.174),rambla(-3.189,323.612),rambla(2.718,327.617),
+      rambla(2.718,365.713),rambla(12.454,365.713),rambla(12.48,387.38),fin.access)
+  }else{
+    // El plano aproximado continúa por Orberá hasta la Rambla, delante
+    // de la Compañía de María. El eje peatonal está trazado de sur a norte.
+    const orbe=calles.get('Rambla del Obispo Orberá')?.edges
+    const eje=calles.get('Rambla de Almería')?.edges.filter(e=>e.a[1]<344 && e.b[1]>-123).reverse()
+    if(!orbe?.[5] || !eje?.length)return
+    const anden=eje.map(e=>e.a)
+    const puntos=orbe.slice(0,5).flatMap(e=>[acera(e,3,-7.822),acera(e,e.len-3,-7.822)])
+    ruta.leg('Rambla del Obispo Orberá',...puntos.slice(1),acera(orbe[5],20.72,-7.822),[445.16,-129.061])
+    ruta.leg('La Salle',...anden.slice(0,3),[369.37,44.385],[375.094,55.584],salle.access)
+    ruta.leg('Paseo de la Rambla',[371.187,56.732],[364.32,55.95],...anden.slice(3,-1),[217.13,313.993])
+    ruta.leg('Jesuitinas',fin.access)
+  }
+  enlazar(inicio,fin,ruta,{activity:'PaseoColegios',from:'Obispo Orberá',to:'Jesuitinas',
+    hint:city.survey?'Rodea la Compañía de María y busca La Salle y el Celia Viñas en la Rambla':
+      'Pasa junto a la Compañía de María y baja por la Rambla desde La Salle',
+    aliases:'colegios Compañía de María La Salle Rambla'+(city.survey?' San Leonardo Terriza Celia Viñas':'')})
+}
+
+function paseoJavierSanz(city,vistas,oliveros){
+  const inicio=vistas.get('CompaniaMaria'),fin=oliveros?.get('CeliaVinas')
+  if(!inicio || !fin)return
+  const ruta=walkingPath(inicio.access)
+  if(city.survey){
+    // Tomar la acera de los pares antes de la parada de taxis y seguir
+    // el quiebro del bordillo frente a la Casa Sindical.
+    ruta.leg('Rambla Obispo Orberá',orbera(321.338,9.573),orbera(330.989,8.969))
+    ruta.leg('Calle Javier Sanz',[295.07,39.84],[282.42,55.36],[274.37,71.4],[271.57,79.2],
+      [253.8,107.02],[250.27,113.15],[235.68,140.43],[233.36,147.3],[231.92,159.84],[227.14,219.42])
+  }else{
+    const orbe=city.net.names.get('Rambla del Obispo Orberá')?.edges[3]
+    const [a,b,c]=city.net.names.get('Calle de Javier Sanz')?.edges||[]
+    if(!orbe || !a || !b || !c)return
+    ruta.leg('Rambla del Obispo Orberá',[259.72,-97.864],[254.363,-97.797],acera(orbe,7.39,7.226),
+      [212.526,-99.168],[202.198,-98.958])
+    ruta.leg('Calle de Javier Sanz',acera(a,20.402,4.478),acera(a,32.167,5.996),acera(a,a.len-4,6.11),
+      acera(b,3.43,6.114),acera(b,b.len-4,6.114),acera(c,3.439,5.987),acera(c,51.25,5.981))
+  }
+  ruta.leg('IES Celia Viñas',fin.access)
+  enlazar(inicio,fin,ruta,{activity:'PaseoJavierSanz',from:'Compañía de María',to:'Celia Viñas',
+    hint:'Baja por Javier Sanz hasta ver la escalinata del instituto',
+    aliases:'colegios Javier Sanz Orberá instituto'+(city.survey?' Casa Sindical':'')})
+}
+
 export function paseosCentro(city){
   const vistas=city.vistasBarrio?.get('Centro')
   if(!vistas)return
   paseoAlmeria(city,vistas)
   paseoReyes(city,vistas)
+  const oliveros=city.vistasBarrio.get('Oliveros')
+  paseoColegios(city,vistas,city.vistasBarrio.get('Altamira'),oliveros)
+  paseoJavierSanz(city,vistas,oliveros)
 }
