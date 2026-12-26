@@ -36,12 +36,12 @@ function destinos(city,sim,desde,locales){
   }
 }
 
-function bordear(city,sim,desde,nombre,lados){
+function bordear(city,sim,desde,nombre,lados,separacion=.836){
   const local=addressEntry(city,nombre,desde).premise
   const b=city.buildingAt(...local.wall,.08)
   const ruta=lados.flatMap(i=>{
     const {x,z,w,yaw}=frente(contorno(b),i)
-    return [-1,1].map(s=>offset([x,z],s*(w*.5-.053),.836,yaw))
+    return [-1,1].map(s=>offset([x,z],s*(w*.5-.053),separacion,yaw))
   })
   for(let j=1;j<ruta.length;j++)paso(city,ruta[j-1],ruta[j],true)
   sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
@@ -50,6 +50,39 @@ function bordear(city,sim,desde,nombre,lados){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla permiten salir por Rueda López y volver por Tamayo sin circular en sentido contrario',()=>{
+    const rueda='Calle Rueda López',rambla='Avenida Federico García Lorca'
+    const cruce=(a,b)=>{
+      const r=city.net.route(a,b,true)
+      assert.ok(r && !r.approach)
+      assert.ok(r.edges.every(e=>e.road.oneway && !e.road.foot))
+      return [...new Set(r.edges.map(e=>e.road.name))]
+    }
+    assert.deepEqual(cruce([130,234.5],[251,282]),[rueda,rambla])
+    assert.deepEqual(cruce([259.94,265.65],[232.21,221.06]),
+      [rambla,'Calle General Tamayo','Calle Reyes Católicos',rueda,'Calle Javier Sanz'])
+    const salida=city.net.names.get(rueda).edges.find(e=>e.road.salidaRambla)
+    assert.ok(salida && salida.road.lanes===1 && salida.b[0]>salida.a[0])
+    for(let i=0;i<=30;i++)assert.ok(!carCollision(city,...along(salida.a,salida.b,i/30),salida.yaw))
+  })
+
+  check(plan+' · Centro y Rambla mantienen ambas aceras a la altura de Fantasía Italiana y el Indalo del Celia',()=>{
+    const sim=new Simulation(city),desde=[239,268]
+    destinos(city,sim,desde,[['Heladería Fantasía Italiana','16'],['Floristería Flowers',''],
+      ['Portal Rueda López 16','16'],['Portal Javier Sanz 21','21']])
+    const local=bordear(city,sim,desde,'Fantasía Italiana',[0,1,2],.711)
+    assert.equal(typeof local.facades.get(1)[0].modelo,'function')
+    bordear(city,sim,desde,'Floristería Flowers',[0,1,2],.698)
+    const indalo=addressEntry(city,'Indalo de la Puerta de la Vega',desde)
+    assert.equal(indalo.key,'IndaloCelia')
+    assert.ok(city.buildingAt(...indalo.face,.1)?.monument)
+    assert.ok(sim.visit(indalo,true) && !carCollision(city,sim.car.x,sim.car.z,sim.car.yaw))
+    assert.ok(sim.visit(indalo,false) && distance(at(sim.player),indalo.access)<.06)
+    const p=(u,v)=>offset([226.92,264.41],u,v,Math.atan2(14.49,25.7))
+    for(const [a,b] of [[[6.67,-7.95],[21.21,-10.07]],[[21.29,-10.18],[24.68,-17.35]],
+      [[3.62,3.98],[6.94,13.93]],[[6.94,13.93],[18.88,41.49]]])idaYVuelta(city,sim,p(...a),p(...b))
+  })
+
   check(plan+' · Centro y Rambla permiten doblar las dos esquinas de Reyes Católicos junto a los escaparates',()=>{
     const sim=new Simulation(city),desde=[133,50]
     destinos(city,sim,desde,[

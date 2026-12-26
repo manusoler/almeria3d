@@ -116,7 +116,10 @@ export function aceraCentro(e,real){
   if(real && name==='Calle Rueda López' && e.road.width<3.5 && !e.road.foot){
     e.rueda=true
     e.entornoDiputacion=true
-    e.pavement=[3.758,3.546]
+    // Dos ensanches triangulares junto al instituto y la heladería.
+    e.pavement=e.road.salidaRambla?[12.452,15.284]:[3.758,3.546]
+    if(e.road.salidaRambla)e.terrazo=0xccb6a7
+    if(e.b[0]>225)e.margenSenal=.339
     return
   }
   if(real && name==='Calle Valero Rivera' && !e.road.foot){
@@ -175,6 +178,7 @@ export function aceraCentro(e,real){
       const v=tramo(...e.a)
       const fondo=z>501?16.964:v>109 && v<223?13.813:11.31
       e.pavement=[4.1,z< -192?5.83:este?fondo:6.514]
+      if(!este && Math.hypot(e.a[0]-252.62,e.a[1]-278.9)<.1)e.pavement[1]=18.433
       if(este && v>0 && v<104)e.losaSalle=true
     }
   }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){

@@ -255,6 +255,25 @@ function salidaDiputacion(roads){
   }
 }
 
+// Desde mayo de 2026 se sale a la Rambla sin rodear el Celia Viñas.
+// El antiguo eje de entrada rozaba el chaflán de la heladería. Centrar
+// el carril entre los dos portales moviendo el cruce en las tres ramas.
+function salidaRueda(roads){
+  const cruce=[226.92,264.41],rueda='Calle Rueda López'
+  const salida=roads.find(r=>r.name===rueda && r.oneway && r.points.length===2 &&
+    distance(r.points[0],[252.62,278.9])<.1 && distance(r.points[1],cruce)<.1)
+  if(!salida)return
+  const nuevo=[227.634,263.144]
+  for(const [i,r] of roads.entries()){
+    if(r===salida){
+      roads[i]={...r,points:[nuevo,r.points[0]],width:3.376,kerbs:[-1,-1],salidaRambla:true}
+    }else if(r.name===rueda || r.name==='Calle Javier Sanz'){
+      const points=r.points.map(p=>distance(p,cruce)<.1?nuevo:p)
+      if(points.some((p,j)=>p!==r.points[j]))roads[i]={...r,points}
+    }
+  }
+}
+
 // Preserve the original point IDs at both ends of each section. The two
 // cycle tracks turn around the Trivium plinths, clear of the façades.
 export function surveyRoads(map){
@@ -387,6 +406,7 @@ export function surveyRoads(map){
   })
   bocacallesPaseo(roads)
   salidaDiputacion(roads)
+  salidaRueda(roads)
   extendPromenade(roads)
   // El paseo de Oliveros se detenía antes de la acera, dejando la
   // zona infantil sin salida en el GPS. Cruzar el carril bici por el

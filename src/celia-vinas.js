@@ -71,9 +71,9 @@ function cornisa(m,w,h,detalle){
 
 // Módulos de tres luces entre pilastras que abarcan las dos plantas
 // superiores. El desnivel de la Rambla se absorbe en el basamento.
-function crujia(m,x,w,h,detalle){
+function crujia(m,x,w,h,detalle,semisotano=true){
   const n=w>3.76?3:2,ancho=w*.676
-  ventanaAlta(m,x,1.455,Math.min(w*.326,1.29),1.904,1,detalle,true)
+  if(semisotano)ventanaAlta(m,x,1.455,Math.min(w*.326,1.29),1.904,1,detalle,true)
   ventanaAlta(m,x,4.573,ancho,2.412,n,detalle,true)
   ventanaAlta(m,x,9.638,ancho,3.722,n,detalle)
   ventanaAlta(m,x,14.856,ancho,1.943,n,detalle)
@@ -114,14 +114,43 @@ function pretil(m,x,w,h,detalle){
   for(const s of lados)m.box(u+s*.486,h+.186,.113,.124,.846,.315,cal,M.marble)
 }
 
+// Frente al Indalo las rejas del semisótano llegan casi a la acera.
+// Las jambas tienen más fondo que el lienzo de piedra de Javier Sanz.
+function sillares(m,w,low,detalle){
+  const sillar=0xdbc29f,alto=2.671
+  paño(m,0,(alto+low)/2,.035,w,alto-low,0x806950,M.ashlar)
+  m.box(0,alto,.064,w,.174,.431,crema,M.marble)
+  m.box(0,alto-.157,.147,w,.114,.222,ocre,M.marble)
+  m.box(0,low/2,.095,w,-low+.063,.347,sillar,M.ashlar)
+  const d=(w-2.807)/6
+  for(let i=0;i<6;i++){
+    const x=(i-2.5)*d
+    paño(m,x,.987,.051,d+.017,2.073,0x302a27,M.window)
+    if(detalle){
+      for(let j=-5;j<=5;j++)m.box(x+j*.128,1.01,.167,.029,2.043,.03,hierro,M.metal)
+      for(const y of [.301,.94,1.632])m.box(x,y,.155,1.432,.042,.044,hierro,M.metal)
+    }
+    m.box(x,2.252,.107,d-.034,.461,.288,sillar,M.marble)
+  }
+  for(let i=0;i<7;i++){
+    const x=(i-3)*d
+    m.box(x,.994,.096,d-1.42,2.064,.372,sillar,M.marble)
+    if(i===0 || i===6)for(let j=0;j<4;j++)
+      m.box(Math.sign(x)*(w*.5-.52),.257+j*.506,.084,1.024,.471,.365,sillar,M.marble)
+  }
+  for(const s of lados)m.box(s*(w/2-.708),2.252,.113,1.385,.465,.324,sillar,M.marble)
+}
+
 export function celiaLateral(m,{i,w,low},h,detalle){
-  zocalo(m,w,low,detalle)
+  const sur=i===3 && w>18 && w<19
+  if(sur)sillares(m,w,low,detalle)
+  else zocalo(m,w,low,detalle)
   cornisa(m,w,h,detalle)
   if(w<4.2)return
   const n=Math.max(1,Math.floor(w/5.133)),d=(w-1.91)/n
   for(let j=0;j<n;j++){
     const x=(j-(n-1)*.5)*d
-    crujia(m,x,d,h,detalle)
+    crujia(m,x,d,h,detalle,!sur)
     if(i===4)pretil(m,x,d,h,detalle)
   }
   for(const s of lados)pilastra(m,s*(w/2-.65),1.299,h,detalle)

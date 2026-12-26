@@ -1,5 +1,6 @@
 import { bancoRueda } from './banco-rueda.js'
 import { cafeSantaella } from './cafe-santaella.js'
+import { heladeriaRueda } from './fantasia-italiana.js'
 import { imparesNavarro } from './impares-navarro.js'
 import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
@@ -36,6 +37,8 @@ function* comercios(world){
   bancoRueda(city,finca)
   yield
   ceremoniaRueda(city,finca)
+  heladeriaRueda(world,finca)
+  yield
   sanNicolas(city,finca)
   tamayoReyes(city,finca)
   tamayoOcho(city,finca)

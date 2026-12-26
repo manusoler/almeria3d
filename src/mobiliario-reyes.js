@@ -118,6 +118,14 @@ function curvaBanco({m,on},e){
 
 function ruedaLopez(site,e){
   const d=e.len*.5,u=e.road.width*.5+.569
+  if(e.road.salidaRambla){
+    for(const z of [6.472,10.324,14.22,18.091,21.925]){
+      pivote(site,u,z-d,false)
+      pivote(site,-u,z-d,false)
+    }
+    desague(site,3.378-d,.028)
+    return
+  }
   if(e.a[0]<122){
     // Chaflán del banco y frente de los comercios de ceremonia.
     curvaBanco(site,e)
@@ -132,6 +140,13 @@ function ruedaLopez(site,e){
       site.m.floor(0,.026,0,.729,.653,0x393834,M.metal)
       site.m.floor(0,.034,0,.543,.543,0x827c73,M.cover)
     })
+    return
+  }
+  if(e.b[0]>225){
+    // Las aceras se estrechan hasta 1,3 m en el 16 y en Flowers.
+    // Dejar libre el paso entre el chaflán y el portal de Javier Sanz.
+    alcorque(site,u-.105,6.759-d,'naranjo')
+    farol(site,u-.194,11.927-d)
     return
   }
   // El tramo al este de Marqués de Comillas es más estrecho en la

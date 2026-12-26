@@ -8,6 +8,7 @@ import { celia, celiaLateral, accesoCelia } from './celia-vinas.js'
 import { anexoStella, laSalle, lateralSalle, jesuitinas, colegioLateral, torreStella } from './salle-stella.js'
 import { patiosCompania, tejadosSalle, tejadoStella, tejadoTorre } from './cubiertas-colegios.js'
 import { patioCelia, patiosMaria } from './patios-colegios.js'
+import { indaloCelia } from './indalo-celia.js'
 import { patiosSalle } from './infantil-salle.js'
 import { aulasPistas } from './pistas-salle.js'
 import { patioStella } from './anexo-jesuitinas.js'
@@ -149,6 +150,7 @@ export function* colegiosCentro(world){
     if(real){
       palmerasCelia(city,ies)
       patioCelia(world,ies)
+      indaloCelia(world)
     }
     if(real)vistaBarrio(city,'Oliveros',{key:'CeliaRambla',description:'Celia Viñas · Fachada de la Rambla',
       access:[290.7,241.18],face:[267.36,234.32],pitch:-.296,hour:9.75})
