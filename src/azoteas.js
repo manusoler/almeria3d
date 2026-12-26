@@ -3,21 +3,24 @@ import { M, UP, tint } from './mesh.js'
 
 // Cap each ring separately so open courtyards stay open. The outer wall is
 // wound clockwise and the courts counter-clockwise, like the façades.
+// The outer face sits just behind the wall plane. A façade or an upper
+// block rising past the roof would otherwise flicker against it.
 function parapet(m,ring,h,width,paint){
   const n=ring.length
   const normals=ring.map(([x,z],i)=>{
     const [u,v]=ring[(i+1)%n],len=Math.hypot(u-x,v-z)||1
     return [(v-z)/len,(x-u)/len]
   })
-  const edge=ring.map(([x,z],i)=>{
+  const inset=width=>ring.map(([x,z],i)=>{
     const a=normals[(i+n-1)%n],b=normals[i]
     const w=width/Math.max(.63,1+a[0]*b[0]+a[1]*b[1])
     return [x+w*(a[0]+b[0]),z+w*(a[1]+b[1])]
   })
+  const edge=inset(width),face=inset(.018)
   const shadow=tint(paint,.89)
   for(let i=0;i<n;i++){
     const j=(i+1)%n
-    const [x,z]=ring[i],[u,v]=ring[j],w=distance(ring[i],ring[j])
+    const [x,z]=face[i],[u,v]=face[j],w=distance(ring[i],ring[j])
     if(w<.025)continue
     const [a,b]=edge[i],[c,d]=edge[j],[nx,nz]=normals[i]
     m.quad([x,-.049,z],[u,-.049,v],[u,h,v],[x,h,z],paint,M.plaster,[0,0,w/3,h/3],[-nx,0,-nz],[.8,.8,1,1])

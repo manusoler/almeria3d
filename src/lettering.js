@@ -19,7 +19,7 @@ export function streetLabel(s) {
     .replace(/^CAMINO /,'CNO. ').replace(/^BULEVAR /,'BLVR. ').slice(0,32)
 }
 export function letters(m,s,origin,horizontal,span,height,color=0xffffff,ground=null,material=M.decal){
-  const name=s.toUpperCase().trim().slice(0,40)
+  const name=s.toUpperCase().trim()
   const advance=ch=>'ÍI1'.includes(ch)?.53:' .-·’'.includes(ch)?.58:'MW'.includes(ch)?1.21:1
   let width=0
   for(const ch of name)width+=advance(ch)

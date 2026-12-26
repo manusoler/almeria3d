@@ -93,11 +93,12 @@ export function table(m,accent,id,style,armazon){
 
 // Pareja de la terraza con las tazas animadas. Las sillas se dibujan en
 // la malla de la mesa y sus ocupantes siguen el nivel del tablero.
+// Los estilos van del 1 al 9. El 0 es el jugador y su ropa no se comparte.
 export function cafePair(city,[x,z],y,yaw,style,delay){
   const residents=[-1,1].map(dir=>{
     const [u,v]=offset([x,z],0,dir*cafeTable.chair,yaw)
     const seat={side:0,feet:[0,0],cafe:true,delay:delay+(dir+1)*1.631}
-    return {x:u,z:v,y,yaw:yaw+(dir<0?Math.PI:0),style:style+dir,seat}
+    return {x:u,z:v,y,yaw:yaw+(dir<0?Math.PI:0),style:(style+dir+8)%9+1,seat}
   })
   ;(city.tables??=[]).push({x,z,residents})
 }

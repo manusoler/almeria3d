@@ -27,7 +27,12 @@ const data=await readFile(root+'assets/almeria.json.gz').catch(err=>{
   return null
 })
 const template=html
-html=assemble(template,files,js,data?.toString('base64'))
+// La copia de un solo archivo lleva las mismas texturas que la web.
+const {makeImages}=await import('./web.mjs')
+const {normal}=await makeImages(root,files)
+const inline=Object.fromEntries(Object.entries(files).map(([name,uri])=>
+  [name,uri.slice(0,uri.indexOf(',')+1)+normal[name].toString('base64')]))
+html=assemble(template,inline,js,data?.toString('base64'))
 await writeFile(root+'Almeria.html',html)
 console.log('Almeria.html · '+(Buffer.byteLength(html)/1048576).toFixed(1)+' MiB · '+(data?'Mapa incluido':'Descarga del mapa al abrir'))
 

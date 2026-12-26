@@ -373,12 +373,14 @@ export class Atlas {
     const scale=size/(sim.drive?311+Math.abs(sim.car.speed)*4.5:171)
     this.paint(setup(canvas,size,size),size,size,at(sim.player),scale,sim.camera.yaw,sim,true)
   }
-  dashboard(sim){
+  // El dibujo por software lee los píxeles. Con WebGL la opción solo
+  // encarece la subida del lienzo a la gráfica.
+  dashboard(sim,readable=true){
     if(!this.display){
       this.display=document.createElement('canvas')
       this.display.width=this.display.height=256
     }
-    const g=this.display.getContext('2d',{willReadFrequently:true})
+    const g=this.display.getContext('2d',{willReadFrequently:readable})
     g.setTransform(1,0,0,2,0,0)
     const speed=Math.abs(sim.car.speed)
     this.paint(g,256,128,at(sim.car),256/(250+speed*3.1),sim.car.yaw,sim,true)

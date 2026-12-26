@@ -7,6 +7,7 @@ import { pitch } from './stadium.js'
 import { longRectangle } from './sports-plan.js'
 import { parkingExit } from './salida-aparcamiento.js'
 import { SURFACE } from './terrain.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 
 const white=0xfcfcf7,pearl=0xe6e1d4,steel=0x9ca6a6,red=0xc13628,blue=0x255386,green=0x21544a
 
@@ -204,29 +205,54 @@ export function court(m,color=0x3569ab){
 }
 // Los dos tramos de servicio se interrumpen frente a las pistas. Unir
 // el firme a la misma altura que la calle y dejar un paso hasta la verja.
-function tennisAccess({city,m,point,a,s,y}){
+function tennisAccess({world,city,point,y}){
   city.entrances.get(62).carAccess=[2008,-507.27]
   const start=[2018.62,-505.22],end=[2020.97,-520.11]
   const road=parkingExit(city,'Aparcamiento de Instinción',start,end)
   if(!road)return
   const [cx,cz]=point(0,0),yaw=heading(start,end),d=distance(start,end),w=road.width/2
-  const at=(u,v)=>offset(start,u,-v,yaw)
+  const at=(u,v)=>offset(start,u,-v,yaw),east=w+Math.ceil(13-w)
   city.land.paint([at(-w,0),at(w,0),at(w,d),at(-w,d)],SURFACE.parking)
-  const vertex=(u,v,h)=>{
-    const [x,z]=at(u,v),[dx,dz]=offset([0,0],x-cx,z-cz,-a)
-    return [dx/s,(city.land.base(x,z)+h-y)/s,dz/s]
+  // Los pies y la cámara siguen las losas.
+  for(const [l,r,b,t] of [[-5,-w,0,d],[w,east,2.38,5.46]]){
+    const centre=at((l+r)/2,(b+t)/2)
+    city.addStep(...centre,r-l,t-b,yaw,0,(u,v)=>city.land.base(...offset(centre,u,v,yaw))+.012)
   }
-  const slab=(l,r,b,t,h,c,mat)=>{
-    const scale=mat===M.road?9:3.2
-    m.quad(vertex(l,b,h),vertex(r,b,h),vertex(r,t,h),vertex(l,t,h),c,mat,[l/scale,b/scale,r/scale,t/scale])
+  const draw=()=>{
+    const m=new LandmarkMesh()
+    const vertex=(u,v,h)=>{
+      const [x,z]=at(u,v)
+      return [x-cx,city.land.base(x,z)+h-y,z-cz]
+    }
+    const slab=(l,r,b,t,h,c,mat)=>{
+      const scale=mat===M.road?9:3.2
+      m.quad(vertex(l,b,h),vertex(r,b,h),vertex(r,t,h),vertex(l,t,h),c,mat,[l/scale,b/scale,r/scale,t/scale])
+    }
+    // El canto baja hasta el césped, visto desde los dos lados.
+    const rim=(a,b)=>{
+      for(const [p,q] of [[a,b],[b,a]])
+        m.quad(vertex(...p,-.16),vertex(...q,-.16),vertex(...q,.012),vertex(...p,.012),0xb3a48a,M.plaster)
+    }
+    m.at(pose(cx,y,cz),()=>{
+      for(let i=0;i<10;i++){
+        const from=i*d/10,to=(i+1)*d/10
+        slab(-w,w,from,to,.006,0xf8f8ff,M.road)
+        slab(-5,-w,from,to,.012,0xc7b598,M.paving)
+        rim([-5,from],[-5,to])
+      }
+      for(const v of [0,d])rim([-5,v],[-w,v])
+      for(let i=w;i<13;i++){
+        slab(i,i+1,2.38,5.46,.012,0xc7b598,M.paving)
+        for(const v of [2.38,5.46])rim([i,v],[i+1,v])
+      }
+      for(let i=-2;i<=2;i++)slab(i*.74-.2,i*.74+.2,2.5,5.34,.042,white,M.stripe)
+    })
+    world.attachLandmark(cx,cz,m,60,447,.35)
   }
-  for(let i=0;i<10;i++){
-    const from=i*d/10,to=(i+1)*d/10
-    slab(-w,w,from,to,.006,0xf8f8ff,M.road)
-    slab(-5,-w,from,to,.012,0xc7b598,M.paving)
-  }
-  for(let i=w;i<13;i++)slab(i,i+1,2.38,5.46,.012,0xc7b598,M.paving)
-  for(let i=-2;i<=2;i++)slab(i*.74-.2,i*.74+.2,2.5,5.34,.042,white,M.stripe)
+  // El ajuste de pendientes baja aquí el terreno unos 20 cm. Hay que
+  // dibujar después, con la cota que se pisa.
+  if(world.aplazados)world.aplazados.push(draw)
+  else draw()
 }
 
 function tenisClub(site){

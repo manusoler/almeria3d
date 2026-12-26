@@ -182,7 +182,7 @@ Consulta también los [paseos por los barrios](GUIA.md#paseos-por-los-34-barrios
 ## Requisitos
 
 - **Para jugar**, un navegador actual en ordenador, móvil o tableta. Va mejor con la aceleración gráfica activada y WebGL 2. Sin WebGL 2 se usa el renderizador por software, con menos resolución e iluminación simplificada.
-- **Para la copia sin conexión**, el archivo `Almeria.html`, que ocupa unos 37 MiB. No necesita Node ni servidor.
+- **Para la copia sin conexión**, el archivo `Almeria.html`, que ocupa unos 27 MiB. No necesita Node ni servidor.
 - **Para compilar o desarrollar**, Node.js 22.23 o posterior.
 
 Si algo no va fino, mira [Si tienes problemas](GUIA.md#si-tienes-problemas).

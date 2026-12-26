@@ -882,6 +882,19 @@ verify('Los paseantes y sus carros de compra libran bancos, árboles y fuentes',
   }
 })
 
+verify('Ningún peatón comparte la ropa flexible del jugador',()=>{
+  const residents=[...city.tables.flatMap(t=>t.residents),...city.promenades.flatMap(w=>w.people.map(p=>({style:p[1]})))]
+  assert.ok(residents.length>40)
+  for(const {style} of residents)assert.ok(style>=1 && style<=9,'Estilo '+style)
+})
+
+verify('El acceso al tenis de Los Molinos se pisa sobre la losa',()=>{
+  const sim=new Simulation(city)
+  sim.visit(places[62],false)
+  const {x,z,y}=sim.player,step=city.stepAt(x,z)
+  assert.ok(step!=null && Math.abs(y-step)<.03,y+' '+step)
+})
+
 verify('Carmen de Burgos tiene paso continuo y salidas en patinete en ambos sentidos',async()=>{
   const {alongBeach,beachU,beachV,promenadeV}=await import('../src/carmen-plan.js')
   const from=alongBeach(-975),end=alongBeach(1104)

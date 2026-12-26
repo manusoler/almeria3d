@@ -36,7 +36,7 @@ export function forWeb(city){
   return {city:pack(map),aerial:aerial?pack(aerial):null,relief}
 }
 
-async function makeImages(root,files){
+export async function makeImages(root,files){
   const { default:sharp }=await import('sharp')
   const cache=join(root,'.cache','texturas-web')
   await mkdir(cache,{recursive:true})

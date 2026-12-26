@@ -49,7 +49,7 @@ Con Node 22.23 o posterior usa `npm ci` al clonar o cambiar las dependencias, `n
 ### Opción 1 · Subir un archivo
 
 1. Crea una carpeta nueva llamada `almeria` en la zona pública de tu alojamiento. Según el proveedor puede llamarse `public_html`, `www` o `httpdocs`. Usa un nombre libre para conservar cualquier web anterior.
-2. Sube `para-subir/index.html` a esa carpeta. Incluye la ciudad, las texturas, los personajes y los avisos de voz. Ocupa unos 37 MiB.
+2. Sube `para-subir/index.html` a esa carpeta. Incluye la ciudad, las texturas, los personajes y los avisos de voz. Ocupa unos 27 MiB.
 3. Abre `https://tu-dominio/almeria/` desde una ventana privada. Si el servidor no abre el índice automáticamente, usa `https://tu-dominio/almeria/index.html`.
 
 ### Opción 2 · ZIP para una carga más ligera

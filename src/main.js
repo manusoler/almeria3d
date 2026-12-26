@@ -430,7 +430,7 @@ function show(name,place=null) {
   }
   if(name==='garage'){
     garage.open(sim)
-    renderer.setNavigation(atlas.dashboard(sim))
+    renderer.setNavigation(atlas.dashboard(sim,software))
   }
   if(name==='map')big.open(place==='activities' || !!place?.activity,place?.activity)
   else if(name!=='dataPage')sim.taxiRank=null
@@ -1003,7 +1003,7 @@ function draw(dt,budget,preview=null) {
   const camera=preview||sim.viewpoint(dt,renderer.width/renderer.height,innerHeight)
   const items=world.visible(camera,budget)
   if(sim.drive && camera.inside && (dirty || Math.abs(dashboardTime-sim.time)>(Math.abs(sim.car.speed)>.05?.084:.5))){
-    renderer.setNavigation(atlas.dashboard(sim))
+    renderer.setNavigation(atlas.dashboard(sim,software))
     dashboardTime=sim.time
   }
   if(!sim.room || preview)car.draw(items,sim.car,sim.drive&&camera.inside,sim.drive&&camera.hideActor,sim.transfer)

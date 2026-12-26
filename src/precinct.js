@@ -37,7 +37,7 @@ export function precinct(world,origin,footprint,main,pattern,id,draw,options={})
     return true
   }
   const m=new LandmarkMesh()
-  m.at(pose(x,y,z,a),()=>draw({m,city,point,y,s,a,block,step,soffit,free,part,tree,grade,local:city.map.source==='local'||!!register,survey:!!register}))
+  m.at(pose(x,y,z,a),()=>draw({m,city,world,point,y,s,a,block,step,soffit,free,part,tree,grade,local:city.map.source==='local'||!!register,survey:!!register}))
   fitMesh(m,x,y,z,s)
   if(m.n)world.attachLandmark(px,pz,m,Math.hypot(width,depth)*s*.54+6,options.distance??588,options.light??.35)
 }

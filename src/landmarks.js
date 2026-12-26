@@ -255,17 +255,17 @@ export function* addLandmarks(world){
   if(local)northDistrict(world)
   if(world.city.survey)yield* group(shoppingPark,juanRojas,hospitalDistrict,torreCardenas,
     generalifeResidences,villaPepita,meetingCorners)
-  yield [67,'Preparando la Universidad…']
+  yield [64,'Preparando la Universidad…']
   yield* group(campus,parks)
-  yield [68,'Situando el centro histórico…']
+  yield [65,'Situando el centro histórico…']
   yield* group(heritage,alcazaba)
   if(local || world.city.survey)yield* group(hoya)
   if(local)yield* group(caves)
   yield* group(cathedral,cloister,station,cable,memorial,bullring)
-  yield [70,'Preparando el Estadio y el Palacio…']
+  yield [66,'Preparando el Estadio y el Palacio…']
   yield* group(stadium,runningTrack,palace,sportingPlaza,lighthouse,abastos,pavia,
     auditorium,streetCourts,velas,fountains)
-  yield [72,'Trazando el puerto y las playas…']
+  yield [67,'Trazando el puerto y las playas…']
   yield* group(ribera,prepareBay,port)
   yield* bridges(world)
   platforms(world)

@@ -122,10 +122,10 @@ export class World {
     this.proyecciones=[]
     this.movingParts=[]
     this.aplazados=city.land.heights?.mdt?[]:null
-    yield [64,'Preparando Carrefour y los barrios…']
+    yield [62,'Preparando Carrefour y los barrios…']
     yield* addLandmarks(this)
     this.fair=new Fairground(this)
-    yield [73,'Ajustando las pendientes…']
+    yield [68,'Ajustando las pendientes…']
     yield* city.land.grades.finishing(city.land)
     const aplazados=this.aplazados
     this.aplazados=null
@@ -136,7 +136,7 @@ export class World {
     yield
     renderer.beacons=city.beacons
     city.restoreBuildings()
-    yield [75,'Situando los portales y los comercios…']
+    yield [70,'Situando los portales y los comercios…']
     yield* linkPortals(city)
     lookout(this)
     yield
@@ -179,6 +179,7 @@ export class World {
     yield
     if(city.birdWalk?.garden)yield* greekPark(this,city.birdWalk.garden)
     yield
+    yield [73,'Plantando los parques…']
     connectParks(city)
     if(city.nueva?.rink)yield* elOcho(this,city.nueva.rink)
     if(city.nueva)yield* nuevaParks(this,city.nueva)
@@ -196,6 +197,7 @@ export class World {
     yield* shoreTrails(this)
     if(city.survey || city.map.source==='local'){
       yield
+      yield [74,'Levantando los barrios…']
       yield* poniente(this)
       if(!city.survey)yield* ponienteLocal(this)
       yield* puertoSur(this)
@@ -206,6 +208,7 @@ export class World {
       yield* interiorNorte(this)
       yield* molinosBarrio(this)
       yield* diezmoBarrio(this)
+      yield [75,'Levantando los barrios del norte…']
       yield* norteUrbano(this)
       yield* norteEquipamientos(this)
       yield* comerciosNorte(this)
@@ -216,6 +219,7 @@ export class World {
       yield* vegaLevante(this)
       yield* huertas(this)
       yield* cascoOeste(this)
+      yield [76,'Abriendo las plazas del centro…']
       yield* centro(this)
       yield* parqueViejo(this)
       yield* equipamientos(this)
@@ -246,6 +250,7 @@ export class World {
     if(city.survey)centreEntrances(city)
     connectRestoy(city)
     yield
+    yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)
     yield
     yield* addCycleParking(city)
@@ -256,7 +261,7 @@ export class World {
     yield* seatNeighbours(city)
     prepareDepartures(city)
     yield* placeFlocks(city)
-    yield [77,'Preparando el tráfico…']
+    yield [80,'Preparando el tráfico…']
     this.cars=new ParkedCars(renderer,city)
     this.horizon=new Horizon(city,renderer)
     yield
