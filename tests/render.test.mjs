@@ -13,7 +13,7 @@ import { registration } from '../src/fleet.js'
 import { newDriver } from '../src/simulation.js'
 import { serve } from '../tools/server.mjs'
 import { Sound } from '../src/audio.js'
-import { districtEntry } from '../src/rincones.js'
+import { activityEntry } from '../src/actividades.js'
 import { readSetting, saveSetting } from '../src/data.js'
 
 function cpu(){
@@ -179,6 +179,10 @@ async function request(url,method='GET',headers={}){
 test('The local server delivers the game, CSS, modules and textures, and limits the served paths',async()=>{
   const page=await request('/?offline')
   assert.equal(page.code,200)
+  const deportes=await request('/docs/deporte.md')
+  assert.equal(deportes.code,200)
+  assert.match(deportes.body,/Climbbox/)
+  assert.match(deportes.body,/CrossFit O3/)
   assert.ok(page.body.includes('src/main.js'))
   assert.ok(page.body.includes('Copyright 2026 manusoler'))
   assert.equal((await request('/index.html','HEAD')).headers['Content-Length'],Buffer.byteLength(page.body))
@@ -226,9 +230,11 @@ test('All destinations generate complete near and distant scenery with valid ver
     assert.equal(world.pending,0)
   }
   for(const [id,room] of city.rooms){
-    const entry=places[id]?{...places[id],indoor:true}:districtEntry('Centro','VestibuloRefugios')
+    const entry=places[id]?{...places[id],indoor:true}:activityEntry(sim,'sala-'+id)?.start
+    assert.ok(entry,room.name)
     assert.ok(sim.visit(entry,false))
-    assert.equal(sim.room,room)
+    // Evitar que un fallo intente volcar las mallas completas de dos salas.
+    assert.ok(sim.room===room,'Se esperaba '+room.name+' y se entró en '+sim.room?.name)
     const scene=world.visible(sim.viewpoint(.5),Infinity)
     const moving=scene.filter(piece=>piece.model)
     assert.equal(scene.length-moving.length,room.polished||room.glazed?3:2) // sala, cubierta y posible suelo pulido o cristal
@@ -237,6 +243,25 @@ test('All destinations generate complete near and distant scenery with valid ver
       assert.equal(moving.length,4+1+4+8+3+2)
       assert.ok(moving.every(piece=>piece.model.every(Number.isFinite)))
       assert.ok(new Set(moving.map(piece=>piece.mesh)).size<moving.length)
+    }else if(room.juego){
+      const escala=room.juego.modo==='escalada'
+      // Tres pesas y tres barras comparten dos mallas. En la pared, el
+      // aro aparece al empezar y el arnés y la cuerda solo en la vía alta.
+      assert.equal(moving.length,escala?0:6)
+      assert.equal(new Set(moving.map(o=>o.mesh)).size,escala?0:2)
+      for(const sitio of room.juego.puestos){
+        const [u,v]=sitio.acceso
+        sim.placeWalker(...room.point(u,v),room.yaw+sitio.yaw)
+        assert.ok(sim.interact())
+        assert.ok(sim.roomState.practica?.sitio===sitio,sitio.nombre)
+        if(escala)room.juego.elegir(sim.roomState.practica,['presaIzq','presaArriba','presaDer'][sitio.apoyos[2].direccion+1],sim)
+        else sim.jump()
+        for(let i=0;i<24;i++)sim.update(1/120,{})
+        const piezas=world.visible(sim.viewpoint(.01),Infinity).filter(o=>o.model)
+        assert.equal(piezas.length,escala?(sitio.s?1:3):6)
+        assert.ok(piezas.every(o=>o.mesh.count>0 && o.model.every(Number.isFinite)))
+        assert.ok(sim.interact())
+      }
     }else if(room.playAt==='Piano'){
       // En reposo se envía el teclado en una pieza. Al tocar, todas las
       // blancas comparten una malla y todas las negras, otra.
@@ -251,7 +276,7 @@ test('All destinations generate complete near and distant scenery with valid ver
     }else assert.equal(moving.length,0)
     assert.ok(scene.every(piece=>piece.mesh.count>0))
     assert.ok(scene[0].mesh.count>6000)
-    assert.equal(renderer.hall,room)
+    assert.ok(renderer.hall===room,room.name)
     assert.equal(world.pending,0)
     sim.interact()
   }

@@ -94,6 +94,31 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="salaDeporte" role="group" aria-label="Entrenamiento" hidden>
+        <div class="salaResumen">
+          <div class="salaEstado glass">
+            <span id="salaLugar"></span><b id="salaCuenta"></b>
+            <strong id="salaTitulo"></strong>
+            <span id="salaDato"></span><time id="salaReloj"></time>
+          </div>
+          <div class="salaMandos">
+            <button data-action="view" class="glass" aria-label="Cambiar de cámara" title="Cambiar de cámara (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+            <button data-action="reset" class="glass" aria-label="Repetir" title="Repetir (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
+            <button data-action="enter" class="glass">Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
+          </div>
+        </div>
+        <div class="salaJuego glass">
+          <div role="status" aria-atomic="true"><strong id="salaAviso"></strong><small id="salaPista"></small></div>
+          <div id="salaFlechas">
+            <button data-action="presaIzq" data-press aria-label="Izquierda">←</button>
+            <button data-action="presaArriba" data-press aria-label="Arriba">↑</button>
+            <button data-action="presaDer" data-press aria-label="Derecha">→</button>
+            <button data-action="presaBajar" data-press aria-label="Destrepar un paso">↓</button>
+          </div>
+          <div id="salaPulso" aria-hidden="true"><i></i><b></b></div>
+          <button data-action="jump" data-press id="salaAccion"><span id="salaVerbo"></span><span class="keyCap">Espacio</span><span class="padCap">A</span></button>
+        </div>
+      </div>
       <div id="penaltis" role="group" aria-label="Cinco penaltis en el Mediterráneo" hidden>
         <div id="penaltyAim" aria-hidden="true"><div id="penaltyTarget"></div></div>
         <div class="penaltyCorner">

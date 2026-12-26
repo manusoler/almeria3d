@@ -29,8 +29,12 @@ const scaleKeys={ArrowLeft:'fruitLeft',KeyA:'fruitLeft',ArrowRight:'fruitRight',
   ArrowDown:'undoFruit',Backspace:'undoFruit',KeyR:'clearFruit',KeyG:'parkWalk',Space:'weigh'}
 for(let i=1;i<=3;i++)scaleKeys['Digit'+i]=scaleKeys['Numpad'+i]='fruit'+(i-1)
 const scalePad={enter:'weigh',jump:'enter',reset:'clearFruit',scooter:'parkWalk',service:'fruitLeft',assist:'fruitRight',horn:'undoFruit'}
-const keysByMode={penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
+const presas={ArrowLeft:'presaIzq',KeyA:'presaIzq',ArrowUp:'presaArriba',KeyW:'presaArriba',
+  ArrowRight:'presaDer',KeyD:'presaDer',ArrowDown:'presaBajar',KeyS:'presaBajar'}
+const fuerza={enter:'jump',jump:'enter'}
+const keysByMode={escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
+const padByMode={crossfit:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
+  penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],

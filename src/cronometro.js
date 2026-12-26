@@ -91,7 +91,7 @@ export function athletes(t){
       const d=Math.min(progress,t.meters)
       const pos=sprint?racePose(t.track,t.meters,d,lane):racePose(t.track,t.meters,(length-t.meters+d)*t.meters/length,lane)
       const moving=progress>0 && progress<t.meters
-      return {...pos,phase:d*cadence(speed),gait:moving?1:0,speed:moving?speed:0,style}
+      return {...pos,phase:d*cadence(speed),gait:moving?1:0,speed:moving?speed:0,style,atleta:true}
     })
 }
 

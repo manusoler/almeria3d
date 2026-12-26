@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict'
+import { activityEntry,beginActivity } from '../src/actividades.js'
+import { localMatches,shopAccess } from '../src/map-fronts.js'
+import { districtRooms } from '../src/rooms.js'
+import { terms } from '../src/search.js'
 import { accessWalk } from '../src/acceso-pie.js'
 import { drawBuilding } from '../src/buildings.js'
 import { carCollision } from '../src/driving.js'
@@ -33,7 +37,7 @@ function edificio(city,x,z){
 }
 
 function accesos(city,real){
-  const claves=['MiradoresCajal','Albaida','Mujer','Coscoja','TalleresNogal','Tesoreria']
+  const claves=['MiradoresCajal','Albaida','Mujer','Coscoja','TalleresNogal','Tesoreria','Climbbox','O3']
   if(real)claves.push('Alcala','Dalias')
   const sim=new Simulation(city)
   for(const key of claves){
@@ -69,6 +73,77 @@ function accesos(city,real){
 export function checkCortijoGrande(check,city,world,plan){
   const real=!!city.survey
   check(plan+' · Los accesos de Cortijo Grande conservan el paso, la cámara y la partida',()=>accesos(city,real))
+
+  check(plan+' · Climbbox y CrossFit O3 enlazan fachada, plano, puestos, cámaras y partida',()=>{
+    const sim=new Simulation(city)
+    const destinos=[['Climbox','Escalada',districtRooms.climbbox,'28','Benitagla'],
+      ['CrossFit O3','CrossFit',districtRooms.o3,'47','Fuente Victoria']]
+    for(const [nombre,clave,id,numero,calle] of destinos){
+      const r=city.rooms.get(id)
+      const ficha=localMatches(city,terms(nombre),[0,0],'shops')[0]
+      assert.equal(ficha.premise.number,numero)
+      assert.ok(ficha.premise.street.includes(calle))
+      const frente=shopAccess(city,ficha),puerta=r.doors[0].slice(0,2)
+      assert.ok(distance(frente.access,puerta)<.01)
+      assert.ok(sim.visit(frente,false))
+      assert.equal(sim.doorway,r)
+      assert.ok(sim.interact())
+      assert.equal(sim.room,r)
+      assert.ok(distance(at(sim.player),r.point(...r.entry.slice(0,2)))<.01)
+      const plan=activityEntry(sim,clave)
+      assert.equal(plan.category,'games')
+      assert.equal(plan.start.insideAt,clave)
+      assert.ok(beginActivity(sim,plan))
+      assert.equal(sim.roomState.practica.sitio,r.juego.puestos[0])
+      assert.ok(sim.interact())
+      for(const sitio of r.juego.puestos){
+        const [u,v]=sitio.acceso
+        assert.ok(!r.blocked(...r.point(u,v)),sitio.nombre)
+        sim.placeWalker(...r.point(u,v),r.yaw+sitio.yaw)
+        assert.equal(sim.roomAction,sitio.accion)
+        assert.ok(sim.interact())
+        const p=sim.roomState.practica
+        assert.equal(p.sitio,sitio)
+        for(let i=0;i<20;i++)sim.update(1/60,{})
+        if(sitio.apoyos){
+          const dir=sitio.apoyos[2].direccion
+          r.juego.elegir(p,['presaIzq','presaArriba','presaDer'][dir+1],sim)
+        }else sim.jump()
+        for(let i=0;i<20;i++)sim.update(1/60,{})
+        assert.ok(p.t>0)
+        const vistas=[],antes=p.t
+        for(const aspecto of [.47,1.77,2.1])for(let i=0;i<2;i++){
+          const c=sim.viewpoint(1/30,aspecto)
+          assert.ok([...c.eye,...c.target,c.fov].every(Number.isFinite))
+          const [a,b]=r.local(c.eye[0],c.eye[2])
+          assert.ok(Math.abs(a)<r.w && Math.abs(b)<r.d)
+          assert.ok(c.eye[1]>r.y && c.eye[1]<r.y+r.h)
+          vistas.push(c.eye)
+          sim.changeCamera()
+        }
+        assert.notDeepEqual(vistas[0],vistas[1])
+        assert.equal(p.t,antes)
+        const partida=restorable(snapshot(sim),city.map)
+        assert.ok(distance(at(partida.walker),puerta)<.05)
+        sim.recover()
+        assert.equal(sim.roomState.practica.t,0)
+        assert.equal(sim.roomState.practica.sitio,sitio)
+        sim.interact()
+        assert.ok(!sim.roomState.practica)
+        assert.ok(distance(at(sim.player),r.point(u,v))<.01)
+      }
+      const partida=restorable(snapshot(sim),city.map)
+      assert.ok(sim.leaveRoom())
+      sim.resumeFrom(partida)
+      assert.ok(!sim.drive && !sim.room && distance(at(sim.player),puerta)<.05)
+    }
+    if(real){
+      const vecino=city.buildingAt(1886.11,390.65)
+      assert.ok(vecino.name.includes('Mizoki'))
+      assert.notEqual(city.buildingAt(1868.24,400.3),vecino)
+      assert.equal(city.buildingAt(1868.24,400.3).name,'CrossFit O3')
+    }
+  })
 
   check(plan+' · La fuente de Albaida se puede rodear y la verja del centro respeta el patio',()=>{
     const fuente=city.fountains.find(t=>t.index===89 && distance([t.x,t.z],[1767.07,672.65])<19)

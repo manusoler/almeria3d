@@ -4,7 +4,7 @@ import { Mesh } from './mesh.js'
 
 // Los recintos de barrio tienen su propio número de iluminación. No
 // ocupan posiciones en la lista de lugares descubiertos de la partida.
-export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003,mill:1004,guitar:1005,refugio:1006})
+export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003,mill:1004,guitar:1005,refugio:1006,climbbox:1007,o3:1008})
 
 // Interiors have their own collision space. They share the horizontal origin
 // and heading of the model on the street. On a smaller imported lot we still

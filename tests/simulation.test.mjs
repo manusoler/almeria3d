@@ -1041,7 +1041,7 @@ import { otherView } from '../src/arrivals.js'
 test('Entrar desde la calle y volver al exterior mantiene el coche y el GPS',()=>{
   const sim=new Simulation(city)
   const lugares=[3,8,15,30,49]
-  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[...lugares,districtRooms.refugio])
+  assert.deepEqual([...city.rooms.keys()].sort((a,b)=>a-b),[...lugares,districtRooms.refugio,districtRooms.climbbox,districtRooms.o3])
   for(const id of lugares){
     const r=city.rooms.get(id)
     sim.visit(places[id],false)

@@ -72,7 +72,7 @@ function recorrido(r){
 
 export function checkRooms(check,city){
   check('Salas · Ninguna pared dibujada alcanza el centro del jugador y todas las acciones siguen a mano',()=>{
-    assert.equal(city.rooms.size,12)
+    assert.equal(city.rooms.size,14)
     for(const room of city.rooms.values()){
       const r=copia(room),cerca=paredes(r),{puntos,topes}=recorrido(r)
       assert.ok(puntos.length>500,r.name)

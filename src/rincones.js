@@ -73,6 +73,8 @@ const entries=districts.map(([name,x,z])=>({name,p:[x,z],icon:'pin',district:tru
   .sort((a,b)=>a.name.localeCompare(b.name,'es'))
 const byName=new Map(entries.map(item=>[streetKey(item.name),item]))
 const rooms=[
+  ['Cortijo Grande','Escalada','Escalar en Climbbox','Climbbox'],
+  ['Cortijo Grande','CrossFit','Entrenar en O3','O3'],
   ['Centro','Palco','Ver desde el palco'],
   ['Centro','VestibuloRefugios','Entrar en los Refugios','Refugios'],
   ['Centro','GaleriaRefugios','Galería bajo el Paseo','Refugios'],
@@ -91,6 +93,7 @@ export function districtEntry(name,variant){
   const place=byName.get(streetKey(name))
   if(!place)return null
   if(variant==='Interior')return {...place,indoor:true}
+  if(place.name==='Cortijo Grande' && variant==='Climbox')variant='Climbbox'
   const sala=rooms.find(([name,key])=>place.name===name && variant===key)
   if(sala)return {...place,indoor:true,insideAt:variant,...(sala[3]?{corner:sala[3]}:{})}
   // Las vistas de barrio se resuelven en su propia ficha. Un parámetro

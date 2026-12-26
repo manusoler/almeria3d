@@ -17,7 +17,7 @@ export const categories={
   ride:'Bici y patinete',travel:'Coche y transporte'
 }
 
-const highlights=['noria','Penaltis','Piano','Ensayo','Churros','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['noria','Penaltis','Piano','Ensayo','Churros','Escalada','CrossFit','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
@@ -38,6 +38,10 @@ const rooms={
   1004:['Poner en marcha el molino','Acércate al volante rojo para abrir o cerrar el paso del agua.','valve'],
   1005:['Explorar el Museo de la Guitarra','Busca la guitarra de la planta baja y la escalera del taller.','guitar'],
   1006:['Bajar a los Refugios','Cruza la pasarela del pabellón y baja a la galería del Paseo.','door'],
+  1007:['Visitar el rocódromo','Busca las cuatro vías de colores junto a las colchonetas.','door'],
+  1008:['Visitar el box de O3','Entra en la sala y mira al grupo entrenar.','door'],
+  Escalada:['Escalar en Climbbox','Sigue las flechas de la vía verde. Hay tres vías más y una zona de cuerda al fondo.','exercise'],
+  CrossFit:['Hacer CrossFit en O3','Empieza con sentadillas. Prueba también el press, el salto al cajón y las dominadas.','exercise'],
   GaleriaRefugios:['Recorrer la galería de los Refugios','Sigue las luces hasta las escaleras de General Tamayo.','door'],
   Despensa:['Visitar la despensa de los Refugios','Entra en la cámara lateral y mira los víveres en los estantes.','door'],
   Quirofano:['Visitar el quirófano de los Refugios','Busca el instrumental entre las paredes de azulejos azules.','door'],
@@ -57,14 +61,14 @@ function indoors(city,add){
   for(const [id,room] of city.rooms||[]){
     const district=Array.from(city.districtViews||[]).find(([,v])=>v.roomId===id)?.[0]
     const access=room.doors[0].slice(0,2)
-    const site=places[id]||district && districtEntry(district)||{roomId:id,name:room.name,p:access}
-    const door={access,carAccess:city.entrances?.get(id)?.carAccess,streetWalk:room.streetWalk}
+    const site=places[id]||district && districtEntry(district)||{roomId:id,name:room.name,p:access,carAccess:room.carAccess}
+    const door={access,carAccess:room.carAccess||city.entrances?.get(id)?.carAccess,streetWalk:room.streetWalk}
     for(const key of [null,...Object.keys(room.arrivals||{})]){
       const [name,hint,icon]=rooms[key||id]||[key||room.title,'Visita el interior de '+room.name+'.','door']
       const music=['piano','guitar','music'].includes(icon)
       const place={...site,roomId:id,indoor:true,insideAt:key}
-      add(key||'sala-'+id,music?'music':'culture',name,room.name,icon,hint,place,
-        {door,aliases:[district,room.title,room.label,key,id===49?'violín viola violonchelo':''].join(' ')})
+      add(key||'sala-'+id,room.juego?'games':music?'music':'culture',name,room.name,icon,hint,place,
+        {door,aliases:[district,room.title,room.label,room.aliases,key,id===49?'violín viola violonchelo':''].join(' ')})
     }
   }
 }

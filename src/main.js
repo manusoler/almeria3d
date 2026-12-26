@@ -132,7 +132,7 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && (sim?.penalties?'penaltis':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
+  playing:()=>!panel && (sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
@@ -617,6 +617,10 @@ function action(name,direct=false){
       break
     default:
       if(panel)return
+      if(sim.roomState?.practica){
+        if(sim.room.juego.elegir?.(sim.roomState.practica,name,sim))return
+        if(!['jump','enter','view','time','hud'].includes(name))return
+      }
       if(sim.penalties && !['enter','view','time','hud'].includes(name))return
       if(name==='enter'){
         if(offerChoices('',direct))break
@@ -734,7 +738,7 @@ function settings(){
     pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
-    if(!panel && sim && (sim.penalties || Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
+    if(!panel && sim && (sim.penalties || sim.roomState?.practica || Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
       sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play'))show('pause')
   })
 }
