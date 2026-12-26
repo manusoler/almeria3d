@@ -1869,7 +1869,8 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
   #map.chosen #scale {display:none}
 }
 @media (pointer:coarse) and (min-width:601px) and (min-height:551px) {
-  body.scooting #meter,body.scooting.cockpit #meter {bottom:172px}
+  /* El cuadro, por encima de los botones, que suben con el alto de pantalla. */
+  #meter,body.cockpit #meter {bottom:calc(var(--bottom) + 134px)}
 }
 /* La distancia y «Ver ruta» pueden ocupar dos líneas sin sangrado. */
 p:has(>#fitRoute) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
@@ -1894,6 +1895,36 @@ p:has(>#fitRoute) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
   #airLower {bottom:var(--bottom)}
   #air .airJump button {padding:0 7px;font-size:12px}
   #air .airJump [data-icon] {display:none}
+}
+/* Mientras llega el código no hay porcentaje que mostrar. */
+.bar.waiting {position:relative}
+.bar.waiting::after {content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,#fff0,#ffffff8c,#fff0);animation:waiting 1.6s ease-in-out infinite}
+@keyframes waiting {from {transform:translateX(-100%)} to {transform:translateX(250%)}}
+/* El foco pasa por código al avanzar: con ratón o táctil no se señala. */
+body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
+/* La distancia que falta no se recorta con el nombre de la calle. */
+#navigation>div {display:grid;grid-template-columns:minmax(0,1fr) auto}
+#navigation>div>:not(small):not(i) {grid-column:1/-1}
+#navigation i {font-style:normal;font-size:12px;color:#dae3e9;margin-top:3px;white-space:pre}
+@media (pointer:coarse) {
+  .mapStatus button {position:relative}
+  .mapStatus button::after {content:"";position:absolute;inset:-12px -8px}
+}
+@media (pointer:coarse) and (max-height:340px) and (min-width:481px) {
+  /* Con tan poca altura, las luces van a la izquierda del cuadro. */
+  body:not(.cockpit) {--meter:88px}
+  body:not(.cockpit) #hazardTouch {top:0;left:-26px}
+  body:not(.cockpit) #riderLight {left:-44px;top:48px}
+}
+@media (max-width:600px) and (min-height:551px) {
+  #toast {top:max(25%,212px)}
+}
+@media (max-width:440px) and (min-height:551px) {
+  body:not(.walking) #doorHint {left:var(--edge);transform:none;max-width:calc(100% - var(--meter) - 2*var(--edge) - 14px)}
+}
+@media (max-width:580px) and (max-height:450px) {
+  #map:not(.chosen) .mapTools {top:auto;bottom:28px;transform:none;grid-template-columns:repeat(4,auto)}
+  #map:not(.chosen) .mapTools button {height:36px}
 }
 </style>
 <link rel="preload" as="fetch" href="recursos/ciudad-d7751c69659c46.bin" crossorigin="anonymous">
@@ -2815,7 +2846,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
     </section>
     <div id="loading">
       <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
-      <div class="bar" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7"><span id="progress"></span></div>
+      <div class="bar waiting" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7"><span id="progress"></span></div>
       <div id="loadingNote">Preparando la ciudad…</div>
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
@@ -2835,7 +2866,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-ef5c8fcf4db7d3.js"></script>
-<script id="game-code" src="recursos/juego-75f5a56314179f.js"></script>
+  <script src="recursos/datos-99793f36ba4721.js"></script>
+<script id="game-code" src="recursos/juego-adc8e51996329f.js"></script>
 </body>
 </html>
