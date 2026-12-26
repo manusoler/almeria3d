@@ -6,10 +6,10 @@ import { M } from './mesh.js'
 import { remateMendez } from './remate-mendez.js'
 
 const blanco=0xfffbef,negro=0x323234,bronce=0x655b49,piedra=0xe7bd87,azul=0x159dc2
-export function placaCalle(m,x,h,nombre){
+export function placaCalle(m,x,h,nombre,tipo='CALLE'){
   m.box(x,h,.087,1.165,.454,.093,0x927c62,M.marble)
   paño(m,x,h,.14,1.117,.409,0xf6eacf,M.marble)
-  letters(m,'CALLE',[x,h+.11,.155],[1,0],.418,.118,negro)
+  letters(m,tipo,[x,h+.11,.155],[1,0],.418,.118,negro)
   letters(m,nombre,[x,h-.071,.155],[1,0],1.041,.16,negro)
 }
 

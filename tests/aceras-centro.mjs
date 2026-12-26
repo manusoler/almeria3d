@@ -51,6 +51,31 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla unen los impares del Paseo con las dos bocacalles junto a Gran Avenida',()=>{
+    const sim=new Simulation(city),desde=[42,-82]
+    destinos(city,sim,desde,[['Unidad de Carreteras','41'],['Galerías Gran Avenida','43'],
+      ['Brao Complementos','45'],['Dewe','45'],['Portal Paseo de Almería 45','45'],
+      ['Bankinter','47'],['Portal Paseo de Almería 47','47'],['Portal Paseo de Almería 49','49'],['Yves Rocher','49']])
+    const b=bordear(city,sim,desde,'Bankinter',[9,0,1],1.471)
+    const fila=b.facades.get(0)
+    assert.deepEqual(fila.map(t=>t.title),['Unidad de Carreteras del Estado','Brao','Galerías Gran Avenida',
+      'DeWe','','Bankinter','','','Yves Rocher'])
+    for(const t of fila){
+      assert.equal(t,city.frontage[t.id])
+      assert.equal(t.street,'Paseo de Almería')
+      assert.equal(typeof t.modelo,'function')
+      const e=city.net.nearest(...t.carAccess,{drive:true,radius:.1}).e
+      assert.equal(e.road.name,'Calle Rueda López')
+      const nombre=t.title || 'Portal '+t.street+' '+t.number
+      const local=addressEntry(city,nombre,desde)
+      paso(city,offset(t.wall,0,.531,Math.atan2(t.dz,t.dx)),local.access,true)
+    }
+    const galeria=city.buildings.find(o=>o.datum?.[0]===b.cx && o.datum[1]===b.cz && o.frentesCentro?.[35])
+    assert.ok(galeria?.frentesCentro[20])
+    assert.equal(galeria.minHeight,b.height)
+    assert.equal(galeria.levels,3)
+  })
+
   check(plan+' · Centro y Rambla trasladan la librería y conservan los portales de los dos barrios',()=>{
     const sim=new Simulation(city),desde=[495,-446]
     destinos(city,sim,desde,[['Millenium Cómics','4'],['Librería Millennium','4'],['Portal Rueda López 4','4'],
@@ -118,7 +143,8 @@ export function checkAcerasCentro(check,city,plan){
       assert.ok(city.buildingAt(...offset(t.wall,0,-.061,Math.atan2(t.dz,t.dx))))
     }
     const planta=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
-    assert.deepEqual(planta.map(t=>t.levels).sort(),[1,2,3,9,9,9])
+    // La segunda pieza de dos plantas cierra el 41 por Méndez Núñez.
+    assert.deepEqual(planta.map(t=>t.levels).sort(),[1,2,2,3,9,9,9])
     for(const t of planta)assert.equal(t.minHeight,b.height)
   })
 

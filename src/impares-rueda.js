@@ -82,4 +82,5 @@ export function imparesRueda(city,finca){
   vistaBarrio(city,'Centro',{key:'CasaLangle',description:'Casa de Guillermo Langle',
     aliases:['Viviendas de Guillermo Langle','Casa Langle Rubio','Rueda López 7'],hour:12.48,
     access:p(43.194,8.247),face:p(34.718,0),pitch:-.285,carAccess:rosa.arrival?.carAccess})
+  return b
 }

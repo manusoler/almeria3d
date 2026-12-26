@@ -1,5 +1,6 @@
 import { casaLangle } from './casa-langle.js'
 import { escaparates } from './escaparates-centro.js'
+import { vueltaPerfumeria } from './gran-avenida.js'
 import { letters } from './lettering.js'
 import { paño } from './levante-arquitectura.js'
 import { M } from './mesh.js'
@@ -65,10 +66,14 @@ function balconCinco(m,x,w,nivel,top,detalle){
   }
 }
 
-export function impares({m,w,y,top,nivel,filas,cota,detalle,semilla}){
+export function impares({m,b,w,y,top,nivel,filas,cota,detalle,semilla}){
   const l=-w*.5
   paño(m,0,(y+top)/2,0,w,top-y,0xe7b694)
-  escaparates(m,w,cota,nivel,filas,semilla,detalle)
+  const tienda=b.facades.get(0)?.at(-1)
+  if(tienda?.title==='Yves Rocher'){
+    const d=filas[0].l-.052
+    vueltaPerfumeria(m,l+d/2,d,cota(l+d/2),nivel,detalle)
+  }else escaparates(m,w,cota,nivel,filas,semilla,detalle)
   const h=(top-nivel)/2
   for(let i=0;i<2;i++){
     const a=nivel+i*h

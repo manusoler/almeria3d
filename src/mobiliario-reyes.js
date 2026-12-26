@@ -290,6 +290,20 @@ export function* mobiliarioReyes(world){
     forecourt(world,[...centro,giro],site=>ruedaLopez(site,e),e.len*.5+7,274)
     yield
   }
+  // Dos metros libres delante de las cristaleras de Carreteras.
+  // El alcorque automático de la esquina quedaba en medio del giro.
+  for(const e of world.city.net.names.get('Calle Méndez Núñez')?.edges||[]){
+    if(!e.entradaMendez)continue
+    const centro=along(e.a,e.b,.5),giro=Math.atan2(-e.dx,e.dz)
+    forecourt(world,[...centro,giro],site=>{
+      const d=e.len*.5
+      for(const z of [8.194,21.651,34.849])alcorque(site,-2.143,z-d,'naranjo')
+      for(const z of [11.373,26.813])alcorque(site,2.073,z-d,'naranjo')
+      farol(site,-2.203,14.612-d)
+      farol(site,2.227,37.863-d)
+    },e.len*.5+7,274)
+    yield
+  }
   const marques=world.city.net.names.get('Calle Marqués de Comillas')
   const pasos=marques?.edges.filter(e=>e.road.foot && e.plataforma)
   if(pasos?.length!==2)return

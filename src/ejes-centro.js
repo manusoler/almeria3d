@@ -86,6 +86,7 @@ export function aceraCentro(e,real){
     ['Calle Zaragoza','Calle Minero','Calle Méndez Núñez','Calle Padre Santaella'].includes(name)){
     e.bocacalleReyes=true
     e.anden=name==='Calle Méndez Núñez'?5.417:4.413
+    if(name==='Calle Méndez Núñez' && e.a[0]<100)e.entradaMendez=true
     // Santaella termina junto a la calzada oblicua de Javier Sanz.
     if(name==='Calle Padre Santaella')e.fin=4.147
     return
@@ -243,7 +244,7 @@ export function aceraCentro(e,real){
 // Las puertas y la parada de la Compañía de María comparten acera. Dejar
 // despejados los accesos también en la segunda pasada de estacionamientos.
 export function accesoCentro(e,x,z){
-  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.alix ||
+  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.alix || e.entradaMendez ||
     e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
   if(e.rambla && e.pavement && andenRambla(x,z))return true
   if(e.rambla && e.dz<0){
