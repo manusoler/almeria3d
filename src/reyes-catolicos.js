@@ -8,6 +8,7 @@ import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
 import { fincasCentro } from './locales-centro.js'
 import { mendezNunez } from './mendez-nunez.js'
+import { calleMinero } from './minero.js'
 import { navarroRodrigo } from './navarro-rodrigo.js'
 import { padreSantaella } from './reyes-28.js'
 import { reyesOcho } from './reyes-8.js'
@@ -35,6 +36,7 @@ function* comercios(world){
   imparesNavarro(city,finca)
   yield* navarroRodrigo(world,finca)
   mendezNunez(finca)
+  yield* calleMinero(world,finca)
   padreSantaella(city,finca)
   reyes25(city,finca)
   zaragoza(city,finca)

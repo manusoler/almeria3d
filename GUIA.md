@@ -78,6 +78,8 @@ Para rodear el colegio, sube por San Leonardo desde [Confecciones Guillén](http
 
 En la acera de enfrente, las ventanas de colores de [Abakan](https://almeria3d.es/?real&offline&buscar=Abakan) marcan el giro hacia González Garbín. Si sigues los [balcones de forja](https://almeria3d.es/?real&offline&buscar=Portal%20Gonz%C3%A1lez%20Garb%C3%ADn%2032), llegarás a Juan Lirola. Si continúas por San Leonardo, verás el [Centro Láser](https://almeria3d.es/?real&offline&buscar=Centro%20L%C3%A1ser%20Almer%C3%ADa) en el cruce con Terriza.
 
+Desde Reyes Católicos, gira por Minero hacia Javier Sanz. En la esquina con García Alix, entra en el [Café Cyrano](https://almeria3d.es/?real&offline&buscar=Caf%C3%A9%20Cyrano) por la puerta que da a Minero. Acércate a una de las cuatro sillas para tomar café o elige **Qué hacer → Café y descanso → [Un café entre libros](https://almeria3d.es/?real&offline&plan=CafeCyrano)**. Al salir, busca la banderola de [Picasso Cómics](https://almeria3d.es/?real&offline&buscar=Picasso%20C%C3%B3mics) en el 11 y los vinilos de [Discos Caverna](https://almeria3d.es/?real&offline&buscar=Discos%20Caverna) en el 14.
+
 Junto a la Compañía de María hay una [parada de taxis en Orberá](https://almeria3d.es/?real&offline&barrio=Centro&vista=TaxiOrbera). También puedes ir a la de [General Tamayo](https://almeria3d.es/?real&offline&barrio=Centro&vista=TaxiTamayo), cerca del Paseo. Acércate al primer coche y pulsa **F** para elegir destino o **Y** para conducir.
 
 ### Más recorridos

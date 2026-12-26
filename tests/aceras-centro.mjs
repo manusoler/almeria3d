@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { activityEntry, beginActivity } from '../src/actividades.js'
 import { accessWalk } from '../src/acceso-pie.js'
 import { drawBuilding } from '../src/buildings.js'
 import { carCollision } from '../src/driving.js'
@@ -649,6 +650,80 @@ export function checkAcerasCentro(check,city,plan){
     const altos=city.buildings.find(o=>o.datum?.[0]===b.cx && o.datum[1]===b.cz)
     assert.equal(altos.levels,4)
     assert.equal(altos.holes.length,2)
+  })
+
+  check(plan+' · Minero enlaza García Alix y Javier Sanz junto al café y las tiendas',()=>{
+    const sim=new Simulation(city),desde=[199.155,111.763]
+    const nombres=[['Cyrano Café','9'],['Picasso Comics','11'],['Discos Caverna','14'],['Fuentevictoria','8'],
+      ['Portal García Alix 15','15'],...['1','5','7','8','9','10','11','12','14'].map(n=>['Portal Minero '+n,n])]
+    destinos(city,sim,desde,nombres)
+    for(const [nombre] of nombres){
+      const t=addressEntry(city,nombre,desde),r=accessWalk(city,t)
+      assert.equal(city.frontage[t.premise.id],t.premise)
+      assert.equal(typeof t.premise.modelo,'function')
+      assert.ok(r && distance(r.points.at(-1),t.access)<.01,nombre)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    const cafe=addressEntry(city,'Cafe Cyrano',desde),discos=addressEntry(city,'Discos Caverna',desde)
+    assert.equal(cafe.premise,addressEntry(city,'Cyrano Café',desde).premise)
+    assert.equal(city.net.nearest(...cafe.carAccess,{drive:true}).e.road.name,'Calle Javier Sanz')
+    assert.ok(distance(discos.premise.wall,[227.66,115.405])<.17)
+    assert.ok(distance(addressEntry(city,'Picasso Cómics',desde).premise.wall,[217.64,108.296])<.12)
+    idaYVuelta(city,sim,[146.037,111.145],desde)
+    idaYVuelta(city,sim,desde,[246.363,111.563])
+    idaYVuelta(city,sim,[198.933,111.223],[195.929,92.715])
+  })
+
+  check(plan+' · El plan de café del Cyrano llega a la mesa por la puerta de Minero',()=>{
+    const sim=new Simulation(city),item=activityEntry(sim,'CafeCyrano')
+    assert.equal(item.category,'cafe')
+    assert.equal(item.start.corner,'CafeCyrano')
+    const entrada=addressEntry(city,'Café Cyrano',[200,110])
+    assert.equal(entrada.premise.number,'9')
+    assert.deepEqual(item.carAccess,entrada.carAccess)
+    const r=accessWalk(city,item)
+    assert.ok(r.points.some(p=>distance(p,[205.529,106.275])<.055))
+    assert.ok(distance(r.points.at(-1),item.seat.cafe.stand)<.01)
+    for(let i=1;i<r.points.length;i++)paso(city,r.points[i-1],r.points[i],true)
+    sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+    follow(sim,r.points.slice(1))
+    assert.ok(beginActivity(sim,item))
+    assert.equal(sim.walker.bench?.seat,item.seat)
+    advance(sim,3.8)
+    sim.interact()
+    advance(sim,4.52)
+    assert.ok(!sim.walker.bench)
+    follow(sim,r.points.slice(0,-1).reverse())
+  })
+
+  check(plan+' · Se puede entrar en el Cyrano desde Minero, sentarse y salir por la misma puerta',()=>{
+    const sim=new Simulation(city),puerta=[205.529,108.435]
+    const p=(u,v)=>offset(puerta,u,v,Math.atan2(-.56,49))
+    for(const u of [-.372,0,.372])idaYVuelta(city,sim,p(u,2.683),p(u,-4.586))
+    for(const u of [-1.984,2.067])assert.ok(city.collision(...p(u,0),.317))
+    assert.ok(city.collision(201.858,105.461,.317))
+    const cafe=addressEntry(city,'Cyrano',puerta)
+    idaYVuelta(city,sim,cafe.access,p(0,2.722))
+    const centro=p(0,-2.16),sillas=city.cafeSeats.filter(t=>distance(at(t),centro)<3)
+    assert.equal(sillas.length,4)
+    for(const seat of sillas){
+      const calle=p(0,2.722)
+      sim.placeWalker(...calle,heading(calle,centro))
+      follow(sim,[centro,seat.cafe.stand])
+      advance(sim,.56)
+      assert.equal(availableBench(sim)?.seat,seat)
+      sim.interact()
+      advance(sim,3.2)
+      assert.equal(sim.walker.bench?.seat,seat)
+      assert.ok(sim.walker.bench.cafe)
+      sim.interact()
+      advance(sim,4.52)
+      assert.ok(!sim.walker.bench)
+      sim.resumeFrom(restorable(snapshot(sim),city.map))
+      assert.ok(distance(at(sim.player),seat.cafe.stand)<.16)
+      follow(sim,[centro,calle])
+    }
   })
 
   check(plan+' · Centro y Rambla enlazan las dos aceras de Navarro Rodrigo y el vado de García Alix',()=>{
