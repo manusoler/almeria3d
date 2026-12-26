@@ -6,6 +6,7 @@ import { ventana } from './ventanas.js'
 import { balconForjado } from './casa-puche.js'
 import { banderas } from './fotografia.js'
 import { oculo } from './portadas.js'
+import { institutoPrevision } from './prevision.js'
 import { edificio } from './fincas.js'
 
 const hierro=0x293034,cerco=0x494647,vidrio=0x395265,caliza=0xebdfc9,piedra=0xc6bbaa,gris=0xa99f96
@@ -196,6 +197,8 @@ function gobierno(m,b,city,detalle,portada){
 
 export function* circular(world){
   const {city}=world,barrio='Oliveros'
+  institutoPrevision(world)
+  yield
   const sede=edificio(city,{barrio,key:'BancoEspana',nombre:'Edificio del Banco de España',
     real:[66.21,546.48,0,[10.11,21.42,-.297]],local:[53.79,512.64,2,[-.2,16.86,-.369]],
     alto:city.survey?undefined:19.2,dibuja:banco,plantas:banco,hora:11.86,

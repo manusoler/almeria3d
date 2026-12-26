@@ -22,7 +22,7 @@ function toldo(m,w,h,c){
   }
 }
 
-function vitrina(m,t,w,h,detalle,{fondo,marco,texto,rotulo=blanco,lona,entrada=0,muestra}){
+export function vitrina(m,t,w,h,detalle,{fondo,marco,texto,rotulo=blanco,lona,entrada=0,muestra}){
   const f=Math.min(.827,h*.222),alto=h-f,tono=marco||fondo
   paño(m,0,h/2-.224,.034,w,h+.458,tono,M.plaster)
   paño(m,0,alto*.5,.051,w-.126,alto-.052,cristal,M.window)
@@ -49,7 +49,7 @@ function vitrina(m,t,w,h,detalle,{fondo,marco,texto,rotulo=blanco,lona,entrada=0
   return true
 }
 
-function expositor(m,w,pisos,ancho,producto,hueco=.482,base=.427){
+export function expositor(m,w,pisos,ancho,producto,hueco=.482,base=.427){
   const n=Math.max(1,Math.floor(w/ancho))
   for(let j=0;j<pisos;j++){
     const h=base+j*hueco
@@ -75,7 +75,7 @@ export function fruteria(m,t,w,h,detalle){
   return vitrina(m,t,w,h,detalle,{fondo:oliva,marco:0xf5dfbe,texto:'FRUTAS JUAN',lona:oliva,muestra:fruta,entrada:-1})
 }
 
-function ramo(m,u,y,k){
+export function ramo(m,u,y,k){
   const colores=[0xf1ba39,0xdf3974,blanco,0xb46abc,0xe75033]
   m.post(u,y,.202,.281,.093,k%2?0xc88054:0xac5534,M.plaster,8,.121)
   m.post(u,y+.244,.202,.046,.128,0xbb6845,M.plaster,8)
@@ -94,7 +94,7 @@ export function floristeria(m,t,w,h,detalle){
   }})
 }
 
-function dulces(m,w,alto,t){
+export function dulces(m,w,alto,t){
   const panes=/guila/i.test(t.title),n=Math.max(1,Math.floor(w/.637))
   expositor(m,w,3,.637,(x,y,k,i,j)=>{
     if(panes || j===1){

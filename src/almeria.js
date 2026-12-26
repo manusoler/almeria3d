@@ -227,7 +227,7 @@ export function fallbackMap() {
   polygon('park',[[1820,1830],[2032,1802],[2134,1998],[1873,1958]])
 
   // Casco histórico
-  way('Paseo de Almería',[[0,-193],[15,-53],[26,77],[46,267],[70,467],[82,552]],4.345,{highway:'living_street',lanes:1,oneway:'yes'})
+  walk('Paseo de Almería',[[0,-193],[15,-53],[26,77],[46,267],[70,467],[82,552]],4.345)
   walk('Calle de las Tiendas',[[0,-193],[-81,-130],[-107,-79],[-105,-25],[-94,4],[-107,97]])
   walk('Calle Real',[[-107,97],[-144,170],[-171,236],[-208,329],fish[6]])
   way('Calle de la Reina',[[-309,11],[-329,78],[-396,241],[-485,368]],5.1)
@@ -277,7 +277,8 @@ export function fallbackMap() {
   walk('Mercado Central',[[134,-144],[127,-82],[122,-38],[116,15]],2.95)
   polygon('plaza',[[124,-141],[143,-135],[135,-66],[118,-66]])
   way('Calle de Javier Sanz',[[208,-109],[186,8],[182,166],[176,277],[176,399]],7)
-  way('Calle de Reyes Católicos',[[15,-53],[111,43],[127,149],[134,258],[174,341]],5.2)
+  walk('Calle de Reyes Católicos',[[15,-53],[111,43],[127,149],[134,258]],5.2)
+  way('Calle de Reyes Católicos',[[134,258],[174,341]],5.2)
   way('Calle de Navarro Rodrigo',[[20,18],[186,8],[273,13],[423,25]],6.2)
   way('Calle de las Méndez Núñez',[[35,158],[127,149],[182,166],[298,172],[382,192]],5.8)
   way('Calle de Rueda López',[[46,267],[134,258],[176,277],[294,295]],6.1)

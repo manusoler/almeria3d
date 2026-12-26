@@ -6,7 +6,7 @@ import { clamp, offset, pose, random, TAU } from './math.js'
 import { arcadeTop, masonry } from './architecture.js'
 import { bars, fence, precinct, sheet } from './precinct.js'
 import { letters } from './lettering.js'
-import { playground, schoolBasket } from './courts.js'
+import { playground, schoolBasket, schoolGoals } from './courts.js'
 import { azcona, padremendez, adela } from './nueva-plan.js'
 import { bahia } from './east-plan.js'
 
@@ -127,10 +127,7 @@ export function yard(site,x,z,w,d,track=false,angle=0,id,paint) {
     y:site.y+(rise+schoolBasket.floor)*site.s,rim:(w/2-schoolBasket.inset)*site.s,rimY:site.y+(rise+schoolBasket.y)*site.s}
   if(site.grade)site.step(x,z,w+2.32,d+1.66,rise+schoolBasket.floor,angle)
   site.city.courts.push(court)
-  for(const s of [-1,1]){
-    for(const j of [-1,1])block(...offset([x,z],s*(w*.5+.48),j*1.5,angle),1.12,.135,2.2,angle)
-    block(...offset([x,z],s*(w*.5+1.303),0,angle),.19,.19,3.55,angle)
-  }
+  schoolGoals(block,x,z,w,angle)
   return court
 }
 

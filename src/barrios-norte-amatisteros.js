@@ -54,7 +54,7 @@ function dinosaurio({m,at,rect},u,v){
   rect(u+1.068,v-.089,.989,.523,.49,-.081)
 }
 
-function trepa({m,at,prop,rect},x,z){
+export function trepa({m,at,prop,rect},x,z){
   at(x,z,0,()=>{
     for(const s of [-1,1]){
       for(const k of [-1,1]){

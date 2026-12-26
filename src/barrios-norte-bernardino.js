@@ -1,4 +1,5 @@
 import { M } from './mesh.js'
+import { papelera } from './mobiliario.js'
 import { offset, TAU } from './math.js'
 import { libre } from './levante-arquitectura.js'
 import { arboles, cartel, flores, isla, plaza, senda, solado, visita } from './plazas.js'
@@ -9,7 +10,7 @@ import { adosadosBernardino } from './barrios-norte-adosados.js'
 import { redBernardino, trenBernardino } from './barrios-norte-tren.js'
 
 const calle=[1744.3,-2297.4,.645776],aproximada=[1788,-2251,-.11]
-const verde=0x256450,metal=0x314849
+const verde=0x256450
 const pasaje=[[-27.112,-45.679],[-23.208,-33.371],[-18.884,-24.937],[-11.587,-18.427],[-9.724,-10.416]]
 
 // Los parterres tienen forma de hoja, con la punta en los cruces
@@ -27,13 +28,7 @@ function hoja(site,x,z,largo,ancho,a,c=0x739948){
 function estancia({m,at,prop,tree},bancos,papeleras){
   for(const [x,z,a] of bancos)tree(x,z,'bench',.947,a)
   for(const [x,z] of papeleras){
-    at(x,z,0,()=>{
-      m.post(0,-.183,0,.541,.067,metal,M.metal,7)
-      m.post(0,.239,0,.654,.222,verde,M.metal,10,.281)
-      m.post(0,.86,0,.064,.305,metal,M.metal,10)
-      m.post(0,.923,0,.019,.24,0x20271e,M.rubber,10)
-      m.post(0,.722,0,.037,.281,0xddcfa0,M.plaster,10)
-    })
+    at(x,z,0,()=>papelera(m))
     prop(x,z,.274,.926)
   }
 }

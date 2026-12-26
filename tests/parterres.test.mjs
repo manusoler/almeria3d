@@ -124,11 +124,32 @@ test('Las casetas se ajustan solo dentro de un parque y respetan nombres, altura
   }
 })
 
+test('Los ficus de la calle conservan la poda y la corteza al cambiar de distancia',()=>{
+  const obj={x:34,z:104,height:7.18,copa:'ficus',poda:true,garland:true}
+  const perfiles=[]
+  for(const detalle of [false,true]){
+    const m=new Mesh(),hojas=new Set(),mats=new Set()
+    arbol(m,obj,random(76598),detalle)
+    for(let i=0;i<m.n;i++){
+      const mat=m.bytes[i*STRIDE+15]
+      mats.add(mat)
+      if(mat===M.tree)hojas.add(m.floats.subarray(i*7,i*7+3).join())
+    }
+    assert.ok(mats.has(M.smoothBark) && !mats.has(M.bark))
+    assert.equal(mats.has(M.lamp),detalle)
+    perfiles.push(hojas)
+  }
+  assert.equal(perfiles[0].size,8*5)
+  assert.ok(perfiles[1].size>perfiles[0].size)
+  for(const p of perfiles[0])assert.ok(perfiles[1].has(p))
+})
+
 test('El arbolado conserva el pie, las copas principales y el color al pasar a primer plano',()=>{
   const plot={x:34,z:104,height:8,seed:seedAt(34,104)}
   const crowns=new Set()
-  for(const copa of ['estrecha','naranjo','extendida','redonda','jacaranda']){
-    const obj={...plot,copa}
+  for(const copa of ['estrecha','naranjo','extendida','redonda','jacaranda','hibisco','bola']){
+    const obj=copa==='hibisco'?{...plot,copa,height:4.103,anchoCopa:1.04}:
+      copa==='bola'?{...plot,copa,height:3.084,anchoCopa:.588}:{...plot,copa}
     assert.equal(porte(obj),copa)
     const samples=[]
     for(const detail of [false,true]){
@@ -143,9 +164,10 @@ test('El arbolado conserva el pie, las copas principales y el color al pasar a p
       assert.ok(m.count<900)
       samples.push(leaves)
     }
-    assert.equal(samples[0].length,8)
+    const principales=copa==='hibisco'?12:8
+    assert.equal(samples[0].length,principales)
     assert.ok(samples[1].length>samples[0].length)
-    assert.deepEqual(samples[1].slice(0,8),samples[0])
+    assert.deepEqual(samples[1].slice(0,principales),samples[0])
     crowns.add(samples[0][0].join())
   }
   assert.ok(crowns.size>=3)

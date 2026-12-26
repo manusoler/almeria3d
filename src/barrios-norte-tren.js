@@ -66,7 +66,7 @@ function vagon({m,at,rect},x,z,motor){
   rect(x,z,3.264,1.671,motor?2.492:1.415)
 }
 
-function trepa({m,at,prop,rect},x,z){
+export function trepa({m,at,prop,rect},x,z){
   at(x,z,0,()=>{
     m.post(0,-.209,0,4.027,.105,azul,M.metal,9)
     m.ellipsoid(0,3.793,0,.224,.239,.223,amarillo,M.plaster,9,6)

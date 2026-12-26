@@ -18,10 +18,10 @@ export function dock(city,x,y,z,yaw,finish){
   return stop
 }
 
-function allowed(city,p,yaw,anchors){
+function allowed(city,p,yaw,anchors,margen=.557){
   for(const d of [0,.781,-.781]){
     const [x,z]=offset(p,.051,d,yaw)
-    if(city.net.surface(x,z,.557,true) || city.net.surface(x,z,.117) ||
+    if(city.net.surface(x,z,margen,true) || city.net.surface(x,z,.117) ||
       city.collision(x,z,.48) || city.stepAt(x,z)!=null)return false
   }
   for(const q of anchors)if(Math.abs(q[0]-p[0])<4.2 && distance(q,p)<4.156)return false
@@ -47,7 +47,7 @@ function stand(city,x,z,capacity,anchors,localName){
       for(let j=0;j<desired+4;j++){
         const d=(j-(desired+3)*.5)*pitch
         const p=offset(center,d,s,yaw)
-        if(!allowed(city,p,yaw,anchors)){run=[];continue}
+        if(!allowed(city,p,yaw,anchors,road.e.margenBici)){run=[];continue}
         run.push(p)
         if(run.length>desired)run.shift()
         if(run.length<2)continue
@@ -121,15 +121,39 @@ function* localBays(city,anchors){
   }
 }
 
+// En la prolongación peatonal del Paseo hay tres horquillas en las
+// propias losas. Reservar el eje para entrar al mercado y al portal
+// de enfrente. El cálculo normal descarta cualquier pavimento a nivel.
+function aguilar(city,[x,z,n]){
+  const tramo=city.net.nearest(x,z,{radius:3,filter:e=>e.road.name==='Calle Aguilar de Campoo'})
+  if(!tramo)return
+  const yaw=Math.atan2(-tramo.e.dz,-tramo.e.dx),total=Math.round(n/2)
+  const puntos=Array.from({length:total},(_,i)=>offset([x,z],(i+.5-total*.5)*pitch,.462,yaw))
+  for(const p of puntos)for(const d of [0,.781,-.781]){
+    const q=offset(p,0,d,yaw)
+    if(city.collision(...q,.494) || city.stepAt(...q)==null || city.net.surface(...q,.62,true))return
+  }
+  const add=bikeRack(city,tramo.e.road.name)
+  for(const [i,p] of puntos.entries()){
+    const o=city.prop('bikeStand',...p,yaw,.307,1.084,1-i%2)
+    o.y=city.stepAt(...p)
+    if(o.variant)rackModel(add,o)
+    for(const d of [-.558,.558])city.prop('wall',...offset(p,.07,d,yaw),yaw,.226,.92)
+  }
+}
+
 export function* addCycleParking(city){
   const anchors=places.map(p=>(city.entrances.get(p.id)||p).access||p.p)
   if(city.map.source==='local')yield* localBays(city,anchors)
-  let count=0
+  let count=0,mercado
   for(const [x,z,n] of city.map.racks||[]){
     if(city.survey && len2(x-1753,z+161)<31)continue
-    stand(city,x,z,n,anchors)
+    if(city.survey && len2(x-60.38,z+29.3)<.142)mercado=[x,z,n]
+    else stand(city,x,z,n,anchors)
     if(++count%12===0)yield
   }
+  // Mantener los índices de las bicicletas de las partidas anteriores.
+  if(mercado)aguilar(city,mercado)
 }
 
 export function drawStand(m,o){

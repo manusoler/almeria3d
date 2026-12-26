@@ -34,6 +34,7 @@ import { checkCortijoGrande } from './cortijo-grande.mjs'
 import { checkRefugios } from './refugios.mjs'
 import { checkNorteEquipamientos } from './norte-equipamientos.mjs'
 import { checkCaridad } from './popular-caridad.mjs'
+import { checkCentroActual } from './centro-actual.mjs'
 import { checkNorteUrbano } from './norte-urbano.mjs'
 import { checkBirds } from './pajaros.mjs'
 import { checkActivities } from './actividades.mjs'
@@ -83,6 +84,7 @@ export function checkDistricts(check,city,world,plan){
   checkNorteUrbano(check,city,world,plan)
   checkNorteEquipamientos(check,city,world,plan)
   checkComerciosNorte(check,city,world,plan)
+  checkCentroActual(check,city,world,plan)
   checkCaridad(check,city,world,plan)
   check(plan+' · Rincones de barrio reúne los 34 barrios por distancia y conserva las vistas de la plaza Circular',()=>{
     const sim=new Simulation(city)
@@ -449,9 +451,10 @@ export function checkDistricts(check,city,world,plan){
   check(plan+' · Cada columpio mantiene las manos en las cadenas, los pies libres y el encuadre estable',()=>{
     const sim=new Simulation(city)
     const seats=city.swings.filter(o=>o.swingHeight)
-    assert.equal(seats.length,city.survey?38:36)
+    assert.equal(seats.length,city.survey?40:36)
     assert.equal(city.swingStops.get('Nueva Andalucía').seat.swingPark,'San Isidro')
-    assert.equal(city.swingStops.size,city.survey?15:14)
+    assert.equal(city.swingStops.size,city.survey?16:14)
+    if(city.survey)assert.equal(city.swingStops.get('Altamira').seat.swingPark,'la Plaza de los Niños')
     assert.equal(city.swingStops.get('Torrecárdenas').seat.swingPark,'Bernardino Delgado')
     assert.equal(city.swingStops.get('Nueva Almería').seat.swingPark,'los Jardines de la Enfermería')
     assert.equal(city.swingStops.get('La Goleta').seat.swingPark,'La Goleta')

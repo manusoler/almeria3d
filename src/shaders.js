@@ -114,6 +114,7 @@ void main(){
     if(tex.a<.42) discard;
     c*=tex.rgb;
   }else if(kind==71)c*=texture(uTexture,vec3(vPos.xz/8.5,0)).rgb;
+  else if(kind==126)c*=texture(uTexture,vec3(vUV,1.)).rgb;
   else if(kind>=39 && kind<=42) {
     c*=texture(uTexture,vec3(vUV,float(kind-30))).rgb;
   }else if(kind>=101 && kind<=103)c*=texture(uTexture,vec3(vUV,float(kind-74))).rgb;
@@ -318,6 +319,14 @@ void main() {
     float fleck=texture(uTexture,vec3(vPos.xz*.323,0)).g-.33;
     alb*=tiles*(.952+.111*hash(floor(q))+.51*fleck-.374*seam);
     gloss=.068;power=44.;
+  } else if(kind==126){
+    // Losas mojadas de las fuentes a ras de calle. El reflejo se mueve
+    // sobre las juntas sin desplazar el pavimento ni el borde de desagüe.
+    vec2 p=vPos.xz*4.74;
+    float a=noise(p+uTime.x*.539)-.5,b=noise(p*2.7-uTime.x*.765)-.5;
+    n=normalize(n+vec3(.183*a,0.,.179*b));
+    alb*=texture(uTexture,vec3(vUV,1.)).rgb*(.931+.11*b);
+    gloss=.87;power=112.;reflectivity=.283+.126*a;
   } else if(kind==72) {
     // Exterior terrazzo. The large joint between the 40 cm slabs has a
     // different scale from the four non-slip grooves in each slab.
@@ -849,6 +858,18 @@ void main() {
     vec2 xy=vUV*vec2(11.,45.);
     float ridge=fract(xy.y+.31*sin(xy.x*6.28));
     alb*=.58+.42*ridge+.3*noise(xy);
+  } else if(kind==77) {
+    // Escamas irregulares en coordenadas del mundo. En la horquilla
+    // la textura se continúa entre las ramas sin costuras ni anillos.
+    vec2 p=vPos.xz*4.68+vPos.y*vec2(.72,-1.03);
+    vec2 q=vPos.xy*vec2(6.6,4.7)+vPos.z*vec2(-4.2,2.4);
+    float grain=noise(p)-.5, shade=noise(q+1.86*grain)-.5;
+    float nearDetail=1.-smoothstep(.41,2.,length(fwidth(q)));
+    float fleck=noise(4.4*q+2.2*grain)-.5;
+    float patchiness=smoothstep(.062,.21,shade+.38*fleck)-.32;
+    alb*=1.+grain*.268+nearDetail*(.145*fleck+.158*patchiness);
+    alb+=vec3(.024,.031,.044)*nearDetail*patchiness;
+    gloss=.027;
   } else if(kind==28 || kind==31) {
     alb*=.90+.23*texture(uTexture,vec3(vUV*2.,0)).r;
     gloss=.06;

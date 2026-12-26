@@ -3,6 +3,8 @@ import { pose } from './math.js'
 import { letters } from './lettering.js'
 import { edificio } from './fincas.js'
 import { volumen, paño } from './levante-arquitectura.js'
+import { curvaArtero, entradaArtero, plantaArtero } from './curva-artero.js'
+import { frenteAlas } from './ventanas-artero.js'
 import { banderola, cristalera, ventana } from './ventanas.js'
 
 const marfil=0xf2eee6,rosa=0xd9ae9e,hormigon=0xe0dcd2,acero=0x343b3c,azul=0x3e5962
@@ -78,9 +80,10 @@ function altasArtero(m,b,city,detalle){
     const h=b.height,mitad=(h+low)*.5
     wall()
     if(w>2.32){
-      for(const y of [low,mitad])arcosArtero(m,w,y,y+mitad-low,detalle,i===1)
+      const especial=frenteAlas(m,b,i,w,low,detalle)
+      if(!especial)for(const y of [low,mitad])arcosArtero(m,w,y,y+mitad-low,detalle,i===1)
       m.box(0,h-.232,.064,w,.239,.233,hormigon,M.plaster)
-      if(detalle)m.box(0,mitad-.028,.017,w,.098,.091,tint(hormigon,.903),M.marble)
+      if(detalle && !especial)m.box(0,mitad-.028,.017,w,.098,.091,tint(hormigon,.903),M.marble)
     }
   },b.height,0xc1bbb1)
 }
@@ -104,6 +107,7 @@ function escalera(m,x,y,w,detalle){
 }
 
 function artero(m,b,city,detalle,puerta){
+  if(b.artero)return plantaArtero(m,b,city,detalle)
   const h=city.survey?b.height:4.053
   return volumen(m,b,city,marfil,({i,w,base,low,wall})=>{
     wall()
@@ -114,7 +118,7 @@ function artero(m,b,city,detalle,puerta){
       m.box(0,top-.187,.07,w,.388,.253,hormigon,M.plaster)
     }
     if(i===puerta){
-      const x=city.survey?-3.103:0,d=city.survey?11.237:7.825
+      const x=city.survey?entradaArtero:0,d=city.survey?11.237:7.825
       // En la rambla el pavimento se inclina respecto a la cubierta.
       const y=base+(city.survey?.145:0)
       escalera(m,x,y,d,detalle)
@@ -135,8 +139,9 @@ export function bibliotecas(city){
     aliases:['Biblioteca Pública Provincial','Hermanos Machado'],
     real:[298.18,454.04,18,[14.47,18,-.226,17.42]],local:[298.61,460.6,3,[4.27,18.43,-.217]],
     alto:15.472,dibuja:villaespesa,hora:15.334})
-  edificio(city,{barrio:'Altamira',key:'Artero',nombre:'Biblioteca Municipal José María Artero',
+  const b=edificio(city,{barrio:'Altamira',key:'Artero',nombre:'Biblioteca Municipal José María Artero',
     aliases:['Biblioteca Central','Cuartel de la Policía Local'],
     real:[447.83,-198.19,18,[-3.61,12.15,-.224,-3.18]],local:[431.93,-199.19,3,[-6.88,15.72,-.173]],
     alto:city.survey?null:11.74,dibuja:artero,plantas:altasArtero,hora:14.564})
+  if(city.survey)curvaArtero(city,b)
 }

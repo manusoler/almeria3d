@@ -125,6 +125,7 @@ export function galleryEntry(options){
 // Where a view is specific to the surveyed city, don't offer it in a
 // smaller custom extract or on the separate schematic plan.
 const angles={
+  Mariposas:[2,'Casa de las Mariposas · Cúpula',[9.184,-178.172],[19.771,-189.82],-.562,true],
   Claustro:[3,'Visitar el claustro',[-329.684,244.245],[-313.475,229.681],-.178,true],
   PatineteEstadio:[30,'Patinete al Estadio por Manuel Azaña · 2,3 km',[1500.486,-162.34],[1502.25,-215.1],.083,true],
   PatineteAzana:[43,'Patinete al Estadio · 2,1 km',[1514.511,-357.999],[1570.409,-354.451],0.046,true],

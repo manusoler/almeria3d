@@ -4,6 +4,7 @@ import { offset, pose, random, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { fitPlot,entrance } from './plots.js'
 import { fitMesh, masonry, arcadeTop } from './architecture.js'
+import { mercadoCentral } from './mercado-central.js'
 
 const block=0xeed4a9,pale=0xf6e6c6,iron=0x304846,zinc=0x788b86,red=0xc0754d
 function abundance(m){
@@ -153,7 +154,7 @@ function hall(m){
   }
 }
 
-function stalls(m,street=null,gap=5.04){
+function stalls(m,street=null,gap=5.04,fila=[-2.5,-1.5,-.5,.5,1.5,2.5].map(i=>i*6.13)){
   const products=street?[
     ['Aceitunas',0x5e8034,0x646631,0x815b39],['Naranjas',0xbe562a,0xff9632,0xfe7830],
     ['Tomates',0x267563,0xb31f17,0xe9451a],['Limones',0xb49334,0xedc839,0xefd44b],
@@ -164,9 +165,9 @@ function stalls(m,street=null,gap=5.04){
     ['Uvas',0x725172,0x60546e,0xabb641],['Pan',0xbe7948,0xbd6e35,0xd08b4f]
   ]
   const rng=random(33)
-  for(const s of [-1,1])for(let i=0;i<6;i++){
+  for(const s of [-1,1])for(let i=0;i<fila.length;i++){
     const level=street?street(s,i):0
-    m.at(pose(s*gap,level,(i-2.5)*6.13,s===1?Math.PI/2:-Math.PI/2),()=>{
+    m.at(pose(s*gap,level,fila[i],s===1?Math.PI/2:-Math.PI/2),()=>{
     const [label,color,c1,c2]=products[(i+(s===1?0:2))%6]
     m.box(0,.39,0,5.56,1.05,3.12,0xdbd6ce,M.plaster)
     m.box(0,.99,0,5.59,.18,3.21,0xc0c4c4,M.metal)
@@ -284,6 +285,10 @@ export function* abastos(world){
   if(scale && (!site || site[2]<scale-.094))site=[122,-38,scale,rotation]
   if(!site)return
   entrance(city,14,[122,-38,rotation],site)
+  // Conservar la transformación del antiguo aparcamiento para recuperar
+  // partidas. La nave real gira hacia Aguilar de Campoo en esta parcela.
+  if(city.survey && city.net.names.has('Calle Circunvalación Ulpiano Díaz'))
+    return yield* mercadoCentral(world,front,stalls)
   const [x,z,s,yaw]=site,y=city.land.base(x,z),outer=new LandmarkMesh(),inside=new LandmarkMesh()
   city.halls.push({name:'Mercado Central',x,y,z,cos:Math.cos(yaw),sin:Math.sin(yaw),w:16*s,d:23*s,h:9*s})
   const solid=(u,v,w,d,h)=>{

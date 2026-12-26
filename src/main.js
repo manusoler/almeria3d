@@ -205,6 +205,9 @@ async function chooseCity(data) {
   if(data.heights)heights=data.heights
   if(heights && !data.heights)data={...data,heights}
   const city=new City(),next=new World()
+  // El entoldado temporal del centro se retira al terminar el verano.
+  const mes=new Date().getMonth()
+  next.entoldado=options.has('toldos')?options.get('toldos')!=='0':mes>=5 && mes<=8
   await prepare(city.prepare(data))
   try{await prepare(next.prepare(city,renderer))}
   catch(err){

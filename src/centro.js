@@ -2,6 +2,24 @@ import { offset } from './math.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { edificio } from './fincas.js'
 import { circular } from './plaza-circular.js'
+import { colegiosCentro } from './colegios-centro.js'
+import { diputacion } from './diputacion.js'
+import { reyesCatolicos } from './reyes-catolicos.js'
+import { motosCentro } from './motos-centro.js'
+import { ramblaCentro } from './rambla-centro.js'
+import { mobiliarioPaseo } from './mobiliario-paseo.js'
+import { plazasPaseo } from './plazas-paseo.js'
+import { frentesCentro } from './frentes-centro.js'
+import { edificiosPaseo } from './edificios-paseo.js'
+import { edificiosOrbera } from './edificios-orbera.js'
+import { orberaNavarro } from './orbera-navarro.js'
+import { orberaSanLeonardo } from './orbera-san-leonardo.js'
+import { sanLeonardo } from './san-leonardo.js'
+import { casaSindical } from './casa-sindical.js'
+import { tiendasJavierSanz } from './tiendas-javier-sanz.js'
+import { fincasCentro } from './locales-centro.js'
+import { orberaCentro } from './orbera.js'
+import { ulpianoDiaz } from './ulpiano-diaz.js'
 import { apolo } from './apolo.js'
 import { casaPuche } from './casa-puche.js'
 import { plazaBendicho } from './bendicho.js'
@@ -16,7 +34,7 @@ import { sebastian, sanPedro, santiago } from './templos-centro.js'
 export function* centro(world){
   const {city}=world
   edificio(city,{barrio:'Centro',key:'Apolo',nombre:'Teatro Apolo',
-    real:[199.31,-69.09,4,[-3.4,16.83,-.292,0,0,[246.9,-41.59]]],local:[185.14,-70.03,1,[-4,16,-.295]],
+    real:[199.31,-69.09,4,[5.02,16.57,-.292,0,0,[246.9,-41.59]]],local:[185.14,-70.03,1,[-4,16,-.295]],
     ancho:16.78,alto:9.55,dibuja:apolo,hora:15.88})
   yield
   const reloj=edificio(city,{barrio:'Centro',key:'Sebastian',nombre:'Iglesia de San Sebastián',
@@ -58,4 +76,28 @@ export function* centro(world){
   if(santuarioMar)plazaVirgen(world)
   yield
   yield* circular(world)
+  // La vista de la Compañía de María llega a la acera de los pares.
+  // Corregir su alineación antes de comprobar que cabe el peatón.
+  if(city.survey){
+    orberaNavarro(city)
+    const finca=fincasCentro(city)
+    orberaSanLeonardo(city,finca)
+    casaSindical(city,finca)
+    tiendasJavierSanz(city,finca)
+    yield
+  }
+  yield* colegiosCentro(world)
+  if(city.survey)yield* sanLeonardo(world)
+  yield* ramblaCentro(world)
+  yield* plazasPaseo(world)
+  yield* mobiliarioPaseo(city)
+  yield* edificiosPaseo(world)
+  yield* edificiosOrbera(city)
+  yield* orberaCentro(world)
+  yield* ulpianoDiaz(world)
+  yield* diputacion(world)
+  yield* reyesCatolicos(world)
+  motosCentro(world)
+  yield
+  yield* frentesCentro(city)
 }

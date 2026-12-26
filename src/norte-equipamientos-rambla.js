@@ -119,7 +119,7 @@ function cascada({m,h,city,p,rng}){
     const l=x(i),r=x(i+1)
     for(let j=0;j<3;j++){
       const d=inicio+j*ancho,e=d+ancho,y=.746-j*.364
-      m.quad(punto(l,d,y),punto(r,d,y),punto(r,e,y),punto(l,e,y),agua,M.pool,undefined,UP)
+      m.quad(punto(l,d,y),punto(r,d,y),punto(r,e,y),punto(l,e,y),agua,M.lake,undefined,UP)
       m.quad(punto(l,e,y-.37),punto(r,e,y-.37),punto(r,e,y),punto(l,e,y),azulejo,M.porcelain)
       if(!j){
         const z=h(...polar(l,d))-.205
@@ -129,7 +129,7 @@ function cascada({m,h,city,p,rng}){
         const q=(t,k)=>punto(t,e+k*.369,y+.026-.398*k*k)
         for(let j=0;j<4;j++){
           const a=j/4,b=a+.25
-          m.quad(q(l,a),q(r,a),q(r,b),q(l,b),i%3?agua:0x9edce4,M.pool)
+          m.quad(q(l,a),q(r,a),q(r,b),q(l,b),i%3?agua:0x9edce4,M.jet)
           if(i%2===0)m.tube(q(l,a),q(l,b),.022,.028,espuma,M.jet,5,false)
         }
         m.ellipsoid(...punto(l,e+.408,y-.326),.239,.067,.135+.163*rng(),espuma,M.jet,6,3)

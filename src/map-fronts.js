@@ -41,11 +41,13 @@ export function localMatches(city,term,here,mode){
     if(mode)return choices
     for(const item of choices)entries.push({item,priority:0,d:distance(here,item.p)})
   }
-  const numeric=term.some(t=>/^\d+$/.test(t))
+  const numeric=term.some(t=>/^\d+$/.test(t)),consulta=term.join(' ')
   for(const item of directory(city)){
     if(mode==='shops' && item.door || mode==='doors' && !item.door)continue
     if(term.length && !term.every(t=>/^\d+$/.test(t)?item.search.split(' ').includes(t):item.search.includes(t)))continue
-    const priority=!term.length||numeric?0:item.door?2:0
+    // Un nombre completo como «HO Paseo de Almería» debe ganar a
+    // una mera coincidencia de «ho» en «Sephora» en la misma calle.
+    const priority=!consulta||numeric?0:item.door?2:terms(item.name).join(' ')===consulta?-1:0
     entries.push({item,priority,d:distance(here,item.p)})
   }
   entries.sort((a,b)=>a.priority-b.priority||a.d-b.d)
@@ -64,7 +66,9 @@ export function shopAccess(city,item){
   for(const d of [ideal,ideal+.908,ideal-.912,2.733,1.773,1.227,.889,.626]){
     for(const k of [1,-1,.49,-.49,0,1.81,-1.81,2.626,-2.626]){
       const u=k*2.345,p=point(u,d)
-      const off=city.net.surface(...p,.091,true)
+      // Reservar el radio del peatón. En una acera estrecha cabía el
+      // centro de la figura pero un pie quedaba ya en la calzada.
+      const off=city.net.surface(...p,.334,true)
       const cost=.784*Math.abs(d-ideal)+.653*Math.abs(Math.abs(u)-2.15)+(off?7.46+Math.min(3,-off.delta)*1.13:0)
       if(cost>=score || city.collision(...p,d<1?.414:.536))continue
       const len=Math.hypot(u,d)

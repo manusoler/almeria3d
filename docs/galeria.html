@@ -206,12 +206,47 @@ const groups=[
   [43,"En patinete al Rafael Florido","PatineteGeneralife"]
  ]]
 ]
+const centro=[
+  ['Centro','El Cañillo de Purchena','Canillo'],
+  ['Centro','Fuente de Puerta de Purchena','FuentePurchena'],
+  [6,'Paseo de Almería peatonal'],
+  ['Centro','Plaza del Educador y Banesto','Educador'],
+  ['Centro','El ficus centenario','Ficus'],
+  ['Centro','Terraza del Círculo Mercantil','CirculoMercantil'],
+  ['Centro','Reloj de Unicaja · General Tamayo','RelojPaseo'],
+  ['Centro','Casino Cultural','CasinoCultural'],
+  ['Centro','Fuente de la plaza Circular','FuenteCircular'],
+  ['Oliveros','Museo de Arte Doña Pakyta · Calle Gerona','Pakyta'],
+  ['Centro','Aguilar de Campoo y la Casa de Pedro Plaza','AguilarCampoo'],
+  ['Centro','Entre los puestos del Mercado Central','NaveMercado'],
+  ['Centro','Juan Leal y El Quinto Toro','JuanLeal'],
+  ['Centro','Palacio de la Diputación Provincial','Diputacion'],
+  ['Centro','Calle Reyes Católicos','ReyesCatolicos'],
+  ['Centro','San Nicolás · Antigua capilla de la Sagrada Familia','SanNicolas'],
+  ['Centro','Obispo Orberá y el Mercado Central','MercadoOrbera'],
+  ['Centro','Escuela Municipal de Música y Artes','EMMA'],
+  ['Centro','Compañía de María','CompaniaMaria'],
+  ['Barrio Alto','Cascada del anfiteatro de la Rambla','CascadaLateral'],
+  ['Barrio Alto','Calistenia y pérgolas de la Rambla','Calistenia'],
+  ['Altamira','Plaza de los Niños','PlazaRambla'],
+  ['Altamira','Biblioteca José María Artero desde la Concordia','Concordia'],
+  ['Centro','Santos Zárate y la fuente del Obelisco','SantosZarate'],
+  ['Altamira','Monumento del centenario de La Salle','CentenarioSalle'],
+  ['Altamira','La Salle','LaSalle'],
+  ['Oliveros','Mirador de la Rambla','MiradorRambla'],
+  ['Oliveros','Terraza de Gamberro','Gamberro'],
+  ['Centro','Casa Sindical · Javier Sanz y Méndez Núñez','CasaSindical'],
+  ['Oliveros','Celia Viñas · Javier Sanz','CeliaVinas'],
+  ['Oliveros','Jesuitinas · Stella Maris','Jesuitinas'],
+  ['Las Almadrabillas','Cascada de la plaza de las Velas','CascadaVelas']
+]
+groups.push(['El Paseo, Reyes Católicos, Obispo Orberá y la Rambla','Centro y Rambla',centro])
 // Los destinos numéricos conservan su número de lugar. Los demás son
 // accesos de barrio y no necesitan un número de descubrimiento.
 const walks=[
   ['Centro','Teatro Cervantes','Cervantes'],
   ['Centro','El escenario desde un palco','Palco','Palco'],
-  [2,'Casa de las Mariposas','Mariposas'],
+  [2,'Casa de las Mariposas','Mariposas','Mariposas'],
   [3,'Claustro de la Catedral','Claustro','Claustro'],
   ['Casco histórico','Museo de la Guitarra','Cuerdas'],
   ['Casco histórico','Guitarra suspendida','Guitarra','Interior'],
@@ -332,16 +367,18 @@ groups.push(['Paseos por los barrios','Barrios',walks])
 const el=s=>document.querySelector(s),viewer=el('dialog'),mode=el('#mode'),list=groups.flatMap(g=>g[2])
 const src=id=>'capturas/gal'+id+'.jpg'
 const walking=new Map(walks.map(([id,,name,angle])=>[name,{id,angle}]))
+for(const [id,,name] of centro)walking.set(String(name??id),{id,angle:name,street:true})
 const garageImages=new Map(list.filter(v=>Number.isInteger(v[3])).map(([id,,name,c])=>[name,'../Almeria.html?garaje='+id+'&color='+c]))
 const shops=new Map(Object.entries({"Telepizza":"Telepizza Manuel Azaña","Portal127":"Manuel Azaña 127"}))
 function href(id,image=id){
   if(garageImages.has(image))return garageImages.get(image)
   const car=mode.checked?'&coche':''
   if(shops.has(image))return '../Almeria.html?buscar='+encodeURIComponent(shops.get(image))+car
-  const stop=walking.get(image)
+  const stop=walking.get(String(image))
   if(stop){
     const key=Number.isInteger(stop.id)?'lugar':'barrio'
-    const view=car||(!stop.angle?'':'&vista='+encodeURIComponent(stop.angle))
+    const angle=stop.angle?'&vista='+encodeURIComponent(stop.angle):''
+    const view=stop.street?angle+car:car||angle
     return '../Almeria.html?real&offline&'+key+'='+encodeURIComponent(stop.id)+view
   }
   const angle=image==='Interior'+id?'Interior':image
@@ -350,7 +387,7 @@ function href(id,image=id){
 let current=0
 groups.forEach(([title,label,items],i)=>{
   const link=document.createElement('a')
-  const anchor=items===walks?'barrios':'grupo'+i
+  const anchor=items===walks?'barrios':items===centro?'centro':'grupo'+i
   link.textContent=label;link.href='#'+anchor
   el('nav').insertBefore(link,el('nav label'))
   const section=document.createElement('section')

@@ -1,0 +1,47 @@
+import { bancoRueda } from './banco-rueda.js'
+import { cafeSantaella } from './cafe-santaella.js'
+import { juanLeal } from './juan-leal.js'
+import { picasso } from './librerias.js'
+import { fincasCentro } from './locales-centro.js'
+import { mendezNunez } from './mendez-nunez.js'
+import { padreSantaella } from './reyes-28.js'
+import { reyes25 } from './reyes-25.js'
+import { mobiliarioReyes } from './mobiliario-reyes.js'
+import { sanNicolas } from './san-nicolas.js'
+import { tamayoReyes } from './tamayo-reyes.js'
+import { ceremoniaRueda } from './rueda-lopez.js'
+import { vistaBarrio } from './vistas-barrio.js'
+import { zaragoza } from './reyes-12.js'
+
+function comercios(world){
+  const {city}=world
+  // Sólo en las parcelas del levantamiento. El plano aproximado utiliza
+  // los alzados de las fincas que realmente bordean su eje peatonal.
+  const finca=fincasCentro(city)
+  juanLeal(city,finca)
+  mendezNunez(finca)
+  padreSantaella(city,finca)
+  reyes25(city,finca)
+  zaragoza(city,finca)
+  cafeSantaella(world,finca)
+  bancoRueda(city,finca)
+  ceremoniaRueda(city,finca)
+  sanNicolas(city,finca)
+  tamayoReyes(city,finca)
+  const libreros=finca(117.54,122.79)
+  for(const t of libreros?.facades?.get(6)||[])if(t.title==='Librería Picasso' && t.r-t.l>5.85)t.modelo=picasso
+}
+
+export function* reyesCatolicos(world){
+  const {city}=world,real=city.survey
+  if(real)comercios(world)
+  yield* mobiliarioReyes(world)
+  yield
+  const vista=(key,description,access,face,pitch,hour)=>vistaBarrio(city,'Centro',{
+    key,description,access,face,pitch,hour,
+    carAccess:real?[121.18,240.1]:[131.02,258.31]
+  })
+  vista('ReyesCatolicos','Calle Reyes Católicos',real?[144.71,153.63]:[129.17,178.32],
+    real?[140.22,114.69]:[128.24,150.67],-.146,13.52)
+  if(real)vista('MendezNunez','Reyes Católicos con Méndez Núñez',[147.825,152.221],[138.417,147.037],-.255,11.31)
+}

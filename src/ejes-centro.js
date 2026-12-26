@@ -1,0 +1,195 @@
+import { offset } from './math.js'
+import { andenNorte } from './ejes-rambla.js'
+
+// Eje del andén entre Paco Aquino y la Plaza de las Velas. La abscisa
+// mide la distancia al centro y la ordenada crece hacia el puerto.
+const eje=[425.146,-.942]
+export const giroRambla=Math.atan(.534)
+const c=Math.cos(giroRambla),s=Math.sin(giroRambla)
+export const rambla=(u,v)=>offset(eje,u,v,giroRambla)
+export const lateral=(x,z)=>(x-eje[0])*c+(z-eje[1])*s
+export const tramo=(x,z)=>(z-eje[1])*c-(x-eje[0])*s
+export const losaRambla=-.062
+// Las losas laterales arrancan bajo la cuadrícula de Reyes Católicos.
+// La pequeña diferencia de cota evita solapar los dos despieces.
+export const nivelBocacalle=.016
+
+// Desde Purchena hacia la Rambla. Los pares están al sur de la calzada.
+const origenOrbera=[30.96,-162.16]
+export const giroOrbera=Math.atan(.721)
+export const orbera=(u,v)=>offset(origenOrbera,u,v,giroOrbera)
+
+// Cabecera de la fila medida desde el primer nodo de la calzada. Los
+// destinos a pie miran hacia el primer taxi desde detrás del bordillo.
+export const paradasCentro=[
+  {calle:'Calle Rambla Obispo Orberá',inicio:[306.32,36.17],distancia:21.314,
+    key:'TaxiOrbera',nombre:'Obispo Orberá',access:[290.134,13.795],face:[296.459,21.939],hour:10.614,pitch:-.048},
+  {calle:'Calle General Tamayo',inicio:[65.83,342.28],distancia:31.923,
+    key:'TaxiTamayo',nombre:'General Tamayo',access:[29.317,339.907],face:[40.406,339.787],hour:13.512,pitch:-.071}
+]
+
+// Las dos grandes áreas verdes del plano incluyen el paseo, sus plazas y
+// el carril bici. Se plantan por filas en vez de dispersar árboles al azar.
+export function andenRambla(x,z){
+  if(z< -129 && andenNorte(x,z,-3.014))return true
+  if(x<112 || x>526 || z< -159 || z>551 || Math.abs(lateral(x,z))>16.45)return false
+  const v=tramo(x,z)
+  return v> -160 && v<612
+}
+
+// Cada serie termina en un cruce. Las divisiones interiores sólo acotan
+// el coste de construir y dibujar un tramo.
+const andenes=[[-157,-64,13,91],[108,218],[230,322,405,484,547,610]]
+export const tramosRambla=andenes.flatMap(a=>a.slice(1).map((b,i)=>[a[i],b]))
+export function sueloRambla(x,z,margen=0){
+  if(z< -129 && andenNorte(x,z,margen))return losaRambla
+  if(!andenRambla(x,z) || Math.abs(lateral(x,z))>12.26-margen)return null
+  const v=tramo(x,z)
+  for(const a of andenes)if(v>=a[0]+margen && v<=a.at(-1)-margen)return losaRambla
+  return null
+}
+
+// Distancia a las fachadas medida desde el bordillo. En la Rambla las dos
+// calzadas son de sentido único y las casas quedan a la derecha de ambas.
+// La acera interior termina antes del carril bici y de los jardines.
+export function aceraCentro(e,real){
+  const {name}=e.road
+  if(real && e.road.foot){
+    // El tramo sin nombre entre la salida de Juan Leal y la rampa
+    // de Orberá cierra el anillo peatonal por el lado de García Alix.
+    if(name==='Calle Circunvalación Ulpiano Díaz' ||
+      !name && Math.hypot(e.a[0]-162.01,e.a[1]+18.37)<.15 && e.len>45){
+      e.ulpiano=true
+      return
+    }
+    if(name==='Calle Aguilar de Campoo' || name==='Calle Juan Antonio Martínez de Castro'){
+      e.entornoDiputacion=true
+      return
+    }
+  }
+  if(real && !e.road.foot && (name==='Calle General Tamayo' || name==='Calle Rambla Obispo Orberá')){
+    const [x,z]=e.a
+    for(const t of paradasCentro)if(name===t.calle && Math.hypot(x-t.inicio[0],z-t.inicio[1])<.15)e.paradaTaxi=t
+  }
+  if(real && !e.road.foot && (name==='Calle General Tamayo' || name==='Calle Gerona')){
+    e.travesiaPaseo=true
+    if(name==='Calle General Tamayo' && e.road.oneway)e.pavement=[3.642,3.682]
+    return
+  }
+  if(real && e.road.foot && e.len>20 && e.a[0]<170 && e.b[0]<235 &&
+    ['Calle Zaragoza','Calle Minero','Calle Méndez Núñez','Calle Padre Santaella'].includes(name)){
+    e.bocacalleReyes=true
+    e.anden=name==='Calle Méndez Núñez'?5.417:4.413
+    // Santaella termina junto a la calzada oblicua de Javier Sanz.
+    if(name==='Calle Padre Santaella')e.fin=4.147
+    return
+  }
+  if(name==='Calle Reyes Católicos' || name==='Calle de Reyes Católicos'){
+    e.reyes=true
+    if(e.road.foot){
+      // De Navarro Rodrigo a Rueda López. Los dos extremos se ajustan
+      // al borde de la calzada transversal y conservan la salida en coche.
+      if(real || e.a[1]>10){
+        e.plataforma=real?7.34:7.18
+        if(e.a[1]<(real?41:15))e.inicio=real?1.791:3.26
+        if(e.b[1]>(real?230:257))e.fin=real?3.103:3.145
+        if(real && Math.abs(e.b[1]-151.45)<.12)e.mendez=-1
+        if(real && Math.abs(e.a[1]-151.45)<.12)e.mendez=1
+      }
+      return
+    }
+  }
+  if(!real && name==='Calle de Navarro Rodrigo' && e.a[0]<117 && e.b[0]>82){
+    e.pavement=[3.324,2.45]
+    return
+  }
+  if(real && name==='Calle Rueda López' && e.road.width<3.5 && !e.road.foot){
+    e.rueda=true
+    e.entornoDiputacion=true
+    e.pavement=[3.758,3.546]
+    return
+  }
+  if(real && name==='Calle Valero Rivera' && !e.road.foot){
+    e.pavement=[3.796,3.718]
+    return
+  }
+  if(real && name==='Calle Terriza' && e.a[0]>420){
+    e.pavement=[3.467,2.833]
+    e.margenSenal=.318
+    return
+  }
+  if(real && name==='Calle San Leonardo' && e.road.oneway){
+    // Plataforma única hasta Santos Zárate. Al otro lado de la
+    // intersección se recuperan los bordillos hacia Alcalde Muñoz.
+    e.sanLeonardo=e.a[1]>-210
+    e.pavement=[4.137,e.a[1]<-160 && e.sanLeonardo?4.523:2.724]
+    if(e.sanLeonardo)e.margenSenal=.318
+    return
+  }
+  if(!real && name==='Rambla de Almería' && e.road.foot && e.a[1]<=562.1 && e.b[1]>=-147.1){
+    e.anden=9.548
+    return
+  }
+  if(name==='Calle Rambla Obispo Orberá' || name==='Rambla del Obispo Orberá'){
+    const x=(e.a[0]+e.b[0])/2
+    if(x>398)return
+    e.orbera=true
+    if(real){
+      const mercado=x<178
+      e.pavement=mercado?[8.06,8.925]:x<230?[7.933,4.18]:x<265?[7.933,6.434]:[7.935,6.42]
+    }
+    return
+  }
+  if(real && !e.road.foot && (name==='Calle Navarro Rodrigo' || name==='Calle Juan Leal' ||
+    name==='Calle García Alix' || name==='Calle Reyes Católicos')){
+    e.entornoDiputacion=true
+    e.pavement=name==='Calle Navarro Rodrigo'?[3.025,4.274]:[3.417,3.686]
+    return
+  }
+  if(name==='Avenida Federico García Lorca'){
+    const z=(e.a[1]+e.b[1])/2
+    if(z<(real?-452:-196) || z>553)return
+    const este=e.dz<0
+    e.rambla=true
+    if(real){
+      const v=tramo(...e.a)
+      const fondo=z>501?16.964:v>109 && v<223?13.813:11.31
+      e.pavement=[4.1,z< -192?5.83:este?fondo:6.514]
+    }
+  }else if(real && name==='Avenida Reina Regente' && e.dz<0 && e.road.width<7){
+    // Los soportales de Oliveros quedan muy retirados de la calzada
+    // de subida, hasta la esquina de Maestro Serrano.
+    e.rambla=true
+    e.pavement=[4.1,e.a[1]<=653?15.524:6.371]
+  }else if(real && name==='Calle Javier Sanz' && e.a[1]<312){
+    if(e.a[1]>158){
+      e.pavement=[6.963,5.544]
+      // Paso entre los dos extremos de los aparcabicis y el bordillo.
+      e.margenBici=1.348
+    }else{
+      // Entre Méndez Núñez y Orberá el eje cambia tres veces de
+      // dirección. Los portales quedan a 7-10 m del centro del carril.
+      const z=e.a[1]
+      e.pavement=z>132?[7.134,6.216]:z>78?[5.16,6.932]:[7.322,5.879]
+    }
+  }else if(real && name==='Calle Santos Zárate' && e.a[0]>373){
+    // Los dos últimos tramos llegan hasta los pies de la marquesina
+    // del autobús y el frente curvo de la Biblioteca José María Artero.
+    e.pavement=[5.816,5.584]
+  }
+}
+
+// Las puertas y la parada de la Compañía de María comparten acera. Dejar
+// despejados los accesos también en la segunda pasada de estacionamientos.
+export function accesoCentro(e,x,z){
+  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
+  if(e.rambla && e.pavement && andenRambla(x,z))return true
+  if(e.rambla && e.dz<0){
+    if(!e.pavement)return Math.abs(z-67)<6 || Math.abs(z-324)<8
+    return Math.abs(z-48)<7 || Math.abs(z-349)<7
+  }
+  if(e.road.name!=='Calle Javier Sanz')return false
+  const instituto=(z-e.a[1])*e.dx-(x-e.a[0])*e.dz>0
+  if(!instituto && (Math.abs(z-137.5)<6.63 || Math.abs(z-173)<4.817))return true
+  return Math.abs(z-227)<(instituto?17.45:6.31)
+}

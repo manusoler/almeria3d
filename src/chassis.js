@@ -2,6 +2,7 @@ import { halfTrack,roadBody } from './body-spec.js'
 import { clamp,mix,mul,pose,smooth,spring } from './math.js'
 import { SURFACE } from './terrain.js'
 import { sueloVado } from './channel.js'
+import { nivelPaseo, sobrePlataforma } from './paseo.js'
 
 // Wheel order is front left, front right, rear left, rear right.
 // A positive steering command turns right. Both front stub axles point
@@ -42,6 +43,9 @@ function contact(city,x,z,radius,anterior){
     const pista=sueloVado(city,x,z,anterior)
     if(pista!=null)return pista-.016
   }
+  if(x> -20 && x<158 && z> -212 && z<569 && net.grid){
+    for(const e of net.grid.cell(x,z))if(sobrePlataforma(e,x,z))return land.base(x,z)+nivelPaseo
+  }
   const road=net.surface(x,z,4.2,true)
   if(!road){
     const type=land.type(x,z)
@@ -49,7 +53,7 @@ function contact(city,x,z,radius,anterior){
     return land.height(x,z)-.112
   }
   const h=land.base(x,z),{delta,e,t}=road
-  if(delta<-.26 || !e || e.road.parking)return h
+  if(delta<-.26 || !e || e.road.parking || e.sanLeonardo)return h
   const d=e.len*t
   if(e.from.junction && d<e.from.radius+1 || e.to.junction && d>e.len-e.to.radius-1)return h
   const bays=city.parking?.get(e.id)

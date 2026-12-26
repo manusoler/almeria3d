@@ -16,6 +16,7 @@ import { aim, changeZoom, nearbyScope, observe, putAway, scopeView } from './pri
 import { rotuloBarrio } from './vistas-barrio.js'
 import { districtVisit } from './rincones.js'
 import { canApproach, faceWalk, joinWalk, streetRoute } from './paseos.js'
+import { sobrePlataforma } from './paseo.js'
 import { footAccess, fromFootpaths, linkedWalk } from './enlaces-pie.js'
 import { followPark, nearbyWalk } from './paseo-vega.js'
 import { birdRoute } from './paseo-pajaros.js'
@@ -99,6 +100,7 @@ function parkNear(city,x,z,body){
   const clearance=radius+2.06
   const blocked=(u,v)=>{
     for(const e of grid.cell(u,v)){
+      if(sobrePlataforma(e,u,v,radius))return true
       if(e.road.roundabout && nearest(u,v,e.a,e.b).d<e.road.width*.5+radius)return true
       if(!e.crossings)continue
       const x=u-e.a[0],z=v-e.a[1]

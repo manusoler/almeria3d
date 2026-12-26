@@ -220,6 +220,14 @@ export function roofStructure(m,w,d,eave,rise) {
   }
 }
 
+// El mismo par de porterías y soportes en patios abiertos y cerrados.
+export function schoolGoals(block,x,z,width,angle){
+  for(const s of [-1,1]){
+    for(const j of [-1,1])block(...offset([x,z],s*(width*.5+.48),j*1.5,angle),1.12,.135,2.2,angle)
+    block(...offset([x,z],s*(width*.5+1.303),0,angle),.19,.19,3.55,angle)
+  }
+}
+
 // Mixed-use school court. A pair of backboards is supported behind the
 // handball goals, leaving the full centre strip navigable on foot.
 export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0xad5443,border=0xad5443}={}){

@@ -33,6 +33,40 @@ function flor(m,x,y,z,w,c){
   m.tri(a,e,d,c,M.plaster,UP)
 }
 
+// Copa pequeña de los alcorques de Reyes Católicos. Las ramas se
+// abren por encima de la cabeza del peatón, bajo los toldos de verano.
+function hibisco(m,h,radio,r,detalle){
+  const y=2.227,a=r()*TAU,color=pick(r,[0xbfcf9d,0xc6d3ac,0x9dbb94])
+  const ox=.125*Math.cos(a),oz=.125*Math.sin(a)
+  const tallo=0x897769
+  m.tube([0,-.106,0],[-ox*.357,1.228,oz*.186],.091,.072,tallo,M.bark,7,false,1.8)
+  m.tube([-ox*.357,1.209,oz*.186],[ox,y-.084,oz],.076,.054,tallo,M.bark,7,false,1.6)
+  for(let i=0;i<3;i++)grupo(m,ox,y,oz,a+i*Math.PI/3,radio,h-y,radio*.141,color)
+  if(!detalle)return
+  for(let i=0;i<5;i++){
+    const ang=a+TAU*(i+r()*.227)/5,c=Math.cos(ang),s=Math.sin(ang)
+    const v=y+.158+r()*(h-y)*.224
+    const p=(u,d,h)=>[ox+radio*(c*u-s*d),h,oz+radio*(s*u+c*d)]
+    const pie=p(-.052,0,y-.244+r()*.19),nudo=p(.295,.041,y-.014)
+    m.tube(pie,nudo,.047,.034,tallo,M.bark,5,false)
+    for(const signo of [-1,1]){
+      const d=signo*.232
+      m.tube(nudo,p(.534,d,v+.26),.032,.017,tallo,M.bark,5,false)
+      const [x,b,z]=p(.528,d,v-.103)
+      grupo(m,x,b,z,ang+Math.PI*.5,radio*.476,(h-b)*(.536+r()*.271),-.074,color)
+      if(r()<.427)continue
+      const [u,q,w]=p(.842,d*.867,v+.162+r()*.352)
+      const tono=pick(r,[0xca3735,0xf4534c,0xec6661])
+      for(let j=0;j<5;j++){
+        const t=j*TAU/5,k=.051*Math.cos(t),l=.051*Math.sin(t)
+        m.tri([u,q,w],[u-c*.058-s*k,q+l,w-s*.058+c*k],
+          [u-c*.047+s*l,q+k,w-s*.047-c*l],tono,M.plaster,UP)
+      }
+      m.tube([u,q,w],[u+c*.048,q+.023,w+s*.048],.012,.013,0xffbb4e,M.plaster,4,false)
+    }
+  }
+}
+
 // Ficus de copa podada. El tronco y la horquilla siguen visibles por
 // debajo del follaje denso, también desde el banco que hay a su pie.
 function ficus(m,h,r,detail){
@@ -58,11 +92,130 @@ function ficus(m,h,r,detail){
   }
 }
 
+// Los ficus del Paseo tienen la copa recortada en la misma dirección.
+// Cada uno conserva su inclinación y su horquilla, con raíces visibles
+// por encima del enlosado y ramas secundarias bajo la copa.
+function tronco(m,r,arranque,ancho,detalle){
+  const ang=TAU*r(),c=Math.cos(ang),s=Math.sin(ang)
+  const radio=.206+.069*r(),tronco=arranque-1.103-.361*r(),curva=.08+.389*r()
+  const corteza=pick(r,[0xb19d83,0x9b8a73,0x998370,0xaa957a])
+  const centro=t=>[c*curva*t*t,tronco*t,s*curva*t*t]
+  const nudo=centro(1)
+  if(detalle)m.loft([[-.21,radio*1.601,radio*1.482,0,0],[.263,radio*1.137,radio*1.176,0,0],
+    ...[.287,.662,.921,1.044].map(t=>{
+      const [x,y,z]=centro(t),g=radio*(1.106-.268*t)
+      return [y,g,g*.945,x,z]
+    })],corteza,M.smoothBark,10)
+  else m.tube([0,-.214,0],nudo,radio*1.196,radio*.907,corteza,M.smoothBark,5,false)
+  const ramas=3+Math.floor(r()*3)
+  for(let i=0;i<ramas;i++){
+    const t=ang+TAU*(i+r()*.376)/ramas,x=Math.cos(t),z=Math.sin(t),d=ancho*(.395+.191*r())
+    const raiz=.292+r()*.148,altura=.692+r()*.69
+    const desde=centro(.854+r()*.145)
+    const codo=[nudo[0]*.63+x*d*.497,tronco+.362+r()*.394,nudo[2]*.63+z*d*.497]
+    const punta=[x*d,arranque+.786,z*d]
+    if(!detalle){
+      m.tube(desde,punta,radio*.718,.071,corteza,M.smoothBark,4,false)
+      continue
+    }
+    m.tube([x*raiz,-.124,z*raiz],[x*.117,altura,z*.117],.128,.034,corteza,M.smoothBark,5,false)
+    m.tube(desde,codo,radio*.692,radio*.511,corteza,M.smoothBark,7,false)
+    const r0=radio*.551
+    m.ellipsoid(...codo,r0,r0*1.09,r0,corteza,M.smoothBark,6,3)
+    m.tube(codo,punta,radio*.543,.059,corteza,M.smoothBark,6,false)
+    m.tube(codo,[x*d*1.116-z*.431,arranque+.341,z*d*1.131+x*.431],.082,.031,corteza,M.smoothBark,5,false)
+  }
+}
+
+// Dos vueltas de luz en la falda de la copa. Cada tramo cae ligeramente
+// entre ramas. Las dos caras cruzadas evitan una caja por cada bombilla.
+function guirnalda(m,puntos){
+  for(let i=0;i<puntos.length;i++){
+    const a=puntos[i],b=puntos[(i+1)%puntos.length]
+    for(let k=0;k<2;k++){
+      const t=k*.5,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t
+      const y=a[1]+(b[1]-a[1])*t-k*.071
+      for(const [u,v] of [[.031,.016],[-.016,.031]]){
+        m.quad([x-u,y-.032,z-v],[x+u,y-.032,z+v],[x+u,y+.032,z+v],[x-u,y+.032,z-v],
+          0xffd791,M.lamp,undefined,UP)
+      }
+    }
+  }
+}
+
+function ficusPodado(m,{height:h,garland,anchoCopa},r,detalle){
+  const y=(anchoCopa?2.871:3.423)+.338*r(),ancho=anchoCopa||h*(.278+.026*r())
+  tronco(m,r,y,ancho,detalle)
+  const orientacion=TAU*r(),verde=pick(r,verdes)
+  const lados=[],luces=detalle && garland?[[],[]]:null
+  // En cada radio la copa se redondea desde su base hasta la coronación.
+  // Los paños interiores también muestrean hojas al pasar justo por debajo.
+  // El perfil lejano muestrea una de cada dos secciones del cercano.
+  // Consumir la misma secuencia para conservar posición, poda y color.
+  for(let i=0;i<16;i++){
+    const a=orientacion+TAU*i/16,u=Math.cos(a),v=Math.sin(a)
+    const radio=ancho*(.896+.107*r())/Math.pow(u**4+v**4,.25)
+    const altura=y+(r()-.47)*.31,alto=h-altura
+    const espesor=ancho*(.454+.192*r()),k=.521+.158*r()
+    if(!detalle && i%2)continue
+    const punto=(k,t,l=0)=>[u*radio*k+v*l,altura+t*alto,v*radio*k*1.213-u*l]
+    lados.push([punto(.096,.353),punto(.704,.055),punto(.891,.522),punto(.682,.893),punto(.057,1.009)])
+    if(luces){
+      luces[0].push(punto(.571,-.064))
+      luces[1].push(punto(.901,-.073,.164))
+    }
+    if(!detalle)continue
+    // Las puntas cubren los encuentros de las caras y dejan ver el cielo
+    // entre las ramas, sin usar la parte del tronco que incluye la textura.
+    const hojas=[.008,.679,.992,.018]
+    m.quad(punto(.878,-.084,-espesor),punto(.878,-.094,espesor),
+      punto(1.039,.827,espesor),punto(1.039,.827,-espesor),verde,M.tree,hojas,UP,sombreado)
+    m.quad(punto(k,-.09,-espesor),punto(k,-.05,espesor),
+      punto(1.183,.534,espesor),punto(1.183,.536,-espesor),0xacb590,M.tree,hojas,UP,sombreado)
+  }
+  if(luces)for(const vuelta of luces)guirnalda(m,vuelta)
+  const n=lados.length
+  for(let i=0;i<n;i++){
+    const p=lados[i],q=lados[(i+1)%n]
+    for(let k=0;k<4;k++){
+      const c=k?0xa9bb87:0x708052
+      m.quad(p[k],q[k],q[k+1],p[k+1],c,M.tree,[.164,.188,.839,.559],UP,sombreado)
+    }
+  }
+}
+
+// En los arriates bajos de la Rambla las hojas salen en abanico.
+// Cada lámina comparte la base con sus vecinas y termina en una punta.
+function palmito(m,h,r,detalle){
+  const y=h-1.397,verde=[0x4e692f,0x596f32,0x63793c,0x779142]
+  m.post(0,-.144,0,y+.147,.186,0x826348,M.palm,8,.27)
+  const n=detalle?36:20,l=detalle?11:6,origen=TAU*r()
+  for(let i=0;i<n;i++){
+    const ang=origen+i*2.39996,u=Math.cos(ang),v=Math.sin(ang)
+    const a=2.372*i/n-1,r0=.329+.237*r(),alto=.974+r()*.369
+    const punto=(k,d)=>{
+      const t=a-.041*d
+      const radio=Math.cos(t)*k
+      return [u*radio-v*d,y+k*Math.sin(t),v*radio+u*d]
+    }
+    const base=punto(r0,0),color=i<4?0x9a7848:pick(r,verde)
+    if(detalle)m.tube([0,y-.146,0],base,.04,.021,color,M.plaster,4,false)
+    for(let j=0;j<l;j++){
+      const d=(j+.5)/l-.5,borde=r0+alto*(1-.934*d*d)
+      const p=punto(borde-.344,d-.556/l),q=punto(borde-.344,d+.556/l)
+      m.tri(base,p,q,color,M.plaster,UP)
+      m.tri(p,punto(borde,d),q,color,M.plaster,UP)
+    }
+  }
+}
+
 export function arbol(m,obj,r,detail){
   const tipo=porte(obj),alto=tipo==='estrecha',ancho=tipo==='extendida'||tipo==='jacaranda'
-  if(tipo==='ficus')return ficus(m,obj.height,r,detail)
-  const h=obj.height,radio=h*((alto?.213:ancho?.47:.383)+.048*r())
-  const y=Math.min(h*.68,Math.max(2.18,h*(alto?.53:ancho?.385:.307)))
+  if(tipo==='palmito')return palmito(m,obj.height,r,detail)
+  if(tipo==='ficus')return obj.poda?ficusPodado(m,obj,r,detail):ficus(m,obj.height,r,detail)
+  const h=obj.height,radio=obj.anchoCopa??h*((alto?.213:ancho?.47:.383)+.048*r())
+  if(tipo==='hibisco')return hibisco(m,h,radio,r,detail)
+  const y=tipo==='bola'?h-1.134:Math.min(h*.68,Math.max(2.18,h*(alto?.53:ancho?.385:.307)))
   const a=r()*Math.PI,c=pick(r,verdes)
   const corteza=ancho?0x796652:0x928169
   const fuste=Math.min(.235,h*(ancho?.029:.025))

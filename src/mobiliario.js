@@ -25,6 +25,42 @@ for(const [family,colors] of Object.entries({
 export const streetFinish=(x,z)=>finishes.get(district(x,z))
 
 const cream=0xf5ebd7
+
+export function papelera(m,verde=0x256450,metal=0x314849){
+  m.post(0,-.183,0,.541,.067,metal,M.metal,7)
+  m.post(0,.239,0,.654,.222,verde,M.metal,10,.281)
+  m.post(0,.86,0,.064,.305,metal,M.metal,10)
+  m.post(0,.923,0,.019,.24,0x20271e,M.rubber,10)
+  m.post(0,.722,0,.037,.281,0xddcfa0,M.plaster,10)
+}
+
+// Mismos postes y banco que la marquesina normal, con un lateral
+// para el plano de líneas y un cerramiento de vidrio de canto oscuro.
+export function marquesinaCentro(m,obj){
+  const acero=0x303a38
+  for(const z of [1,3.12]){
+    m.box(1.28,1.174,z,.096,2.638,.114,acero,M.metal)
+    m.box(1.28,.071,z,.197,.159,.211,acero,M.metal)
+    m.box(1.019,.41,z,.599,.084,.085,acero,M.metal)
+  }
+  m.box(1.285,1.394,2.065,.044,1.768,2.011,0x5a6869,M.glass)
+  for(const h of [.523,1.19,2.314])m.box(1.27,h,2.061,.076,.057,2.114,acero,M.metal)
+  m.box(.94,2.534,2.04,1.511,.094,3.534,acero,M.metal)
+  m.box(.203,2.461,2.04,.081,.196,3.542,acero,M.metal)
+  m.box(.207,2.354,2.04,.093,.028,3.552,0x78a9ad,M.metal)
+  letters(m,obj.stopName,[.148,2.458,2.04],[0,1],2.996,.197,cream)
+  m.box(.946,.493,2.046,.587,.114,2.287,acero,M.metal)
+  m.box(.915,1.307,3.486,1.019,2.242,.119,acero,M.metal)
+  for(const s of [-1,1]){
+    m.box(.914,1.384,3.486+s*.072,.861,1.786,.029,cream,M.metal)
+    letters(m,'SURBUS',[.913,2.108,3.486+s*.102],[s,0],.766,.157,acero)
+    for(let i=0;i<5;i++){
+      const x=.618+i*.149,y=1.327+i*.108
+      m.box(x,y,3.486+s*.092,.022,.89+i*.098,.013,i%2?0x397d83:0xad2924,M.metal)
+      for(let j=0;j<4;j++)m.box(x,y-.371+j*.234,3.486+s*.106,.061,.061,.018,acero,M.metal)
+    }
+  }
+}
 export const seatHeight=.46
 // Distancias desde el pedestal. La taza se apoya en el plato de su lado.
 export const cafeTable=Object.freeze({chair:.758,x:.159,z:.192,surface:.766,plate:.023,
@@ -41,6 +77,23 @@ export function bench(m,finish,detail,name){
   const {family,paint}=finish,tiles=family==='azulejo',sea=family==='costa',old=family==='forja'
   const wood=old?0x95562e:sea?0xc19764:0xaf7246
   const h=seatHeight
+  if(family==='prefabricado'){
+    m.box(0,h-.084,0,1.976,.169,.579,cream,M.marble)
+    m.box(0,h*.5-.174,0,1.82,h+.017,.483,paint,M.ashlar)
+    if(detail)for(const y of [.054,h-.175])m.box(0,y,0,1.853,.021,.5,0x89796d,M.marble)
+    return
+  }
+  if(family==='reyes'){
+    m.box(0,h-.049,0,1.922,.098,.512,paint,M.metal)
+    if(detail){
+      for(let i=0;i<5;i++)m.box(0,h-.015,(i-2)*.098,1.904,.055,.089,0x965237,M.iroko)
+    }else m.box(0,h-.011,0,1.902,.044,.48,wood,M.iroko)
+    for(const s of [-1,1])m.box(.694*s,.184,0,.074,.474,.432,paint,M.metal)
+    for(const x of [-.817,-.136])
+      m.tube([x,h-.092,.176],[x,h+.29,.252],.03,.03,paint,M.metal,6)
+    m.tube([-.879,h+.28,.249],[-.074,h+.28,.249],.069,.069,paint,M.chrome,9)
+    return
+  }
   if(!detail){
     m.box(0,h-.05,0,1.9,.1,.51,tiles?cream:wood)
     m.box(0,.745,.268,1.9,.379,.073,tiles?paint:wood)
@@ -91,7 +144,13 @@ export function bench(m,finish,detail,name){
 }
 
 export function lantern(m,h,{family,paint}){
-  if(family==='forja' || family==='azulejo'){
+  if(family==='rambla'){
+    m.box(0,h-.151,0,1.64,.077,.092,paint,M.metal)
+    for(const s of [-1,1]){
+      m.post(.796*s,h-.254,0,.187,.395,paint,M.metal,10,.21)
+      m.post(.796*s,h-.319,0,.078,.335,0xffefd7,M.lamp,10,.382)
+    }
+  }else if(family==='forja' || family==='azulejo'){
     m.post(0,h-.692,0,.223,.171,paint,M.metal,8,.096)
     m.post(0,h-.488,0,.073,.181,paint,M.metal,8,.231)
     m.post(0,h-.415,0,.513,.186,0xffe6b3,M.lamp,6,.274)
@@ -115,6 +174,21 @@ export function lantern(m,h,{family,paint}){
 // Mantener el foco a 1,61 m del poste, en la posición que ilumina la calzada.
 export function avenueLight(m,h,{family,paint},detail){
   const tube=(a,b,r=.049)=>m.tube([0,...a],[0,...b],r,r,paint,M.metal,5,false)
+  if(family==='rambla'){
+    tube([h-.634,0],[h+.436,-1.582])
+    m.post(0,h-.12,0,1.161,.046,paint,M.metal,6,.034)
+    m.post(0,h+.277,-1.61,.193,.431,paint,M.metal,10,.204)
+    m.post(0,h+.216,-1.61,.073,.308,0xffefd7,M.lamp,9,.351)
+    return
+  }
+  if(family==='orbera'){
+    for(const s of [-1,1]){
+      tube([h-.038,0],[h+.218,1.595*s])
+      m.ellipsoid(0,h+.264,1.61*s,.293,.123,.458,paint,M.metal,detail?9:5,3)
+      m.ellipsoid(0,h+.172,1.61*s,.254,.067,.381,0xffefd7,M.lamp,detail?8:5,3)
+    }
+    return
+  }
   if(detail && family==='forja'){
     tube([h+.12,0],[h+.681,-.831])
     tube([h+.681,-.831],[h+.616,-1.61])

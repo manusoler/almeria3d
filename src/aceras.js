@@ -5,7 +5,8 @@ import { isPaseo } from './paseo.js'
 export const bisel=.448
 
 export function sidewalk(road){
-  if(isPaseo(road))return road.foot?0:Math.max(3,12-road.width*.5)
+  if(isPaseo(road))return Math.max(3,12-road.width*.5)
+  if(road.foot && road.name==='Calle de Reyes Católicos')return 2.45
   return road.foot || road.parking?0:road.major?4.1:road.width>5?2.45:1.55
 }
 

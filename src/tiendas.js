@@ -52,7 +52,7 @@ function awning(m,w,y,color,plain){
     m.tube([x,y-.128,.157],[x,y-.041,depth],.026,.026,metal,M.metal,4)
   }
 }
-function terminal(m,x){
+export function terminal(m,x){
   m.box(x,1.348,.207,.957,1.762,.237,0x636b70,M.metal)
   m.box(x,1.504,.335,.741,.724,.168,iron,M.metal)
   plane(m,x-.072,1.359,.421,.463,.348,0x78cad3,M.light)
@@ -64,6 +64,7 @@ function terminal(m,x){
   line(m,'CAJERO',x,2.271,.351,.774,.226)
 }
 export function portal(m,t,w,h,detail){
+  if(t.modelo?.(m,t,w,h,detail))return
   const s=Math.abs(t.seed),paint=[0x554435,0x314544,0x282e35,0x6b4737,0x717777][s%5]
   const stone=s%2?0xd4bea5:0xbcb9b3
   const width=Math.min(w*.92,1.849),y=Math.min(2.46,h-.381)
@@ -106,7 +107,7 @@ export function shop(m,t,w,h,detail){
   if(t.modelo?.(m,t,w,h,detail))return
   const {kind,title}=t
   const seed=Math.abs(t.seed),style=display[kind]
-  const color=/telepizza/i.test(title)?0xd11827:/caixabank/i.test(title)?0x172b33:/hazaña/i.test(title)?0x24574b:style[2+seed%3]
+  const color=t.colorRotulo??(/telepizza/i.test(title)?0xd11827:/caixabank/i.test(title)?0x172b33:/hazaña/i.test(title)?0x24574b:style[2+seed%3])
   const row=kind==='fashion'?[0,1,3][(seed>>3)%3]:style[1]
   const trim=seed%2===0?0x353639:seed%3?0xb5b6b1:0xedece4
   const border=.099,banner=clamp(h*.215,.496,.891),high=h-banner

@@ -10,7 +10,7 @@ import { setLake,shore,bank } from './lago-plan.js'
 import { SURFACE } from './terrain.js'
 import { caveTerrace } from './meson-plan.js'
 import { mallPaving } from './mall-plan.js'
-import { len2, offset, nearest, smooth } from './math.js'
+import { along, distance, len2, offset, nearest, smooth } from './math.js'
 
 export const inAlmeria=map=>map.source==='osm' && map.roads.length>2000 &&
   map.buildings.some(b=>b.name==='Carrefour' && b.points.some(([x,z])=>len2(x-1757,z+165)<3.5))
@@ -100,6 +100,10 @@ export function precinctSurfaces(land){
 // Trees near custom structures have to respect both the outline and any
 // unobstructed approach. The hand-placed trees are added with the models.
 export function medianPools(x,z){
+  if(x>47 && x<77 && z>669 && z<690){
+    const [u,v]=offset([0,0],x-62.03,z-680.16,-Math.atan(.514))
+    return Math.abs(u)<13.935 && Math.abs(v)<2.646
+  }
   if(x<1550 || x>1735 || z<890 || z>1877)return false
   if(len2(x-1584.7,z-917.1)<23.672 || len2(x-1651.8,z-1434.7)<23.47)return true
   if(z<1827)return false
@@ -194,6 +198,44 @@ function cornerClearance(p){
   return p
 }
 
+// El corte provisional por las obras ya no une Ricardos con Navarro
+// Rodrigo. En las dos bocacalles sólo los peatones continúan desde la
+// línea de fachadas hasta el eje. Reutilizar el último tramo recto sin
+// alterar los cruces anteriores ni los puntos guardados en el extracto.
+function bocacallesPaseo(roads){
+  for(const [name,eje] of [['Calle Ricardos',[41.2,64.27]],['Calle Navarro Rodrigo',[39.56,51.29]]]){
+    const i=roads.findIndex(r=>r.name===name && !r.foot && distance(r.points.at(-1),eje)<.12)
+    if(i<0)continue
+    const r=roads[i],a=r.points.at(-3),b=r.points.at(-1)
+    if(!a || distance(a,b)<20 || nearest(...r.points.at(-2),a,b).d>.08)continue
+    const borde=along(b,a,15.683/distance(a,b))
+    roads.splice(i,1,{...r,points:[...r.points.slice(0,-2),borde]},
+      {...r,points:[borde,b],foot:true,major:false,oneway:false,hw:'pedestrian'})
+  }
+}
+
+// Con el cruce del Paseo cerrado, los vados de Navarro Rodrigo tienen
+// que poder volver por delante de la Diputación y salir por García Alix.
+// En la explanada del mercado faltan los últimos metros de la servidumbre.
+function salidaDiputacion(roads){
+  const salida=roads.find(r=>r.name==='Calle García Alix' && distance(r.points.at(-1),[169.48,-38.85])<.1)
+  const lirola=roads.find(r=>r.name==='Calle Juan Lirola' && distance(r.points[0],[173.19,-59.78])<.1)
+  if(!salida || !lirola || !lirola.points[2] || distance(lirola.points[1],[211.48,-104.12])>.1)return
+  for(let i=0;i<roads.length;i++){
+    const r=roads[i]
+    if(r.name==='Calle Navarro Rodrigo' && !r.foot && r.points[0][0]<184)
+      roads[i]={...r,oneway:false}
+  }
+  // El carril de Orberá termina en la entrada al aparcamiento. Evitar
+  // enviar al conductor hasta Purchena. La salida de servicio enlaza
+  // con González Garbín sin abrir al tráfico el resto de Juan Lirola.
+  const servicio={hw:'service',foot:false,private:true,oneway:true,lanes:1,width:3.49,kerbs:[-1,-1],enlosado:true}
+  const points=[...salida.points,[166.587,-50.126],lirola.points[0]]
+  roads[roads.indexOf(salida)]={...salida,...servicio,points}
+  roads.splice(roads.indexOf(lirola),1,{...lirola,...servicio,points:lirola.points.slice(0,2)},
+    {...lirola,points:lirola.points.slice(1)})
+}
+
 // Preserve the original point IDs at both ends of each section. The two
 // cycle tracks turn around the Trivium plinths, clear of the façades.
 export function surveyRoads(map){
@@ -264,6 +306,32 @@ export function surveyRoads(map){
     if(road.oneway && road.width===6.68 && (road.name==='Calle San Juan' ||
       road.name==='Calle de la Almedina' || road.name==='Calle de las Tiendas'))
       return {...road,lanes:1,width:road.name==='Calle de las Tiendas'?3.29:3.47,kerbs:[-1,-1]}
+    // Recuperar las dos aceras y las reservas de taxis y motos junto al
+    // Paseo. La calle se estrecha entre las esquinas de los edificios.
+    if(!road.foot && !road.oneway && road.width===6.68 && !road.cycle){
+      if(road.name==='Calle General Tamayo' && road.points.some(p=>p[0]>0))
+        return {...road,width:5.072,kerbs:[-1,-1]}
+      if(road.name==='Calle Gerona')return {...road,width:5.31,kerbs:[-1,-1]}
+    }
+    // La antigua fila de coches de San Leonardo es zona de estancia.
+    if(road.name==='Calle San Leonardo' && road.oneway && road.width===4.7)
+      return {...road,width:3.376,kerbs:[-1,-1]}
+    // Un único carril entre los escaparates y los bolardos de la
+    // Diputación. En García Alix la salida es de servicio sobre losas.
+    if(road.width===6 && !road.foot){
+      // El eje de Javier Sanz pasa a siete metros de la puerta del
+      // instituto. Dejar acera entre las plazas de bici y el carril.
+      if(road.name==='Calle Javier Sanz' && road.oneway && road.points[0][1]>220)
+        return {...road,width:4.418,kerbs:road.kerbs||[0,0]}
+      const rueda=road.name==='Calle Rueda López' && Math.hypot(road.points[0][0]-119.99,road.points[0][1]-231.51)<.12
+      const terriza=road.name==='Calle Terriza' && road.points[0][0]>420
+      if(road.oneway && (rueda || terriza || road.name==='Calle Valero Rivera' ||
+        road.name==='Calle Navarro Rodrigo' || road.name==='Calle Reyes Católicos' ||
+        road.name==='Calle General Tamayo'))
+        return {...road,lanes:1,width:3.376,kerbs:[-1,-1]}
+      if(road.name==='Calle Juan Leal')
+        return {...road,width:4.832,kerbs:[-1,-1],enlosado:true}
+    }
     // Los seis metros incluían la fila de aparcamiento de la plaza y
     // tapaban las aceras de los Olmos y de la Casa de los Puche.
     if(road.oneway && road.lanes===1 && road.width===6 &&
@@ -298,6 +366,8 @@ export function surveyRoads(map){
     })
     return points.some((p,i)=>p!==road.points[i])?{...road,points}:road
   })
+  bocacallesPaseo(roads)
+  salidaDiputacion(roads)
   extendPromenade(roads)
   // El paseo de Oliveros se detenía antes de la acera, dejando la
   // zona infantil sin salida en el GPS. Cruzar el carril bici por el

@@ -1,10 +1,12 @@
 import { drawStand } from './aparcabicis.js'
 import { arbol } from './arbolado.js'
 import { planting } from './paseo.js'
+import { ficusPaseo } from './ficus-paseo.js'
+import { motoAparcada } from './motos-centro.js'
 import { bodySpec } from './body-spec.js'
 import { passengerCar } from './vehicles.js'
 import { cypress } from './nature.js'
-import { avenueLight, bench, lantern, streetFinish } from './mobiliario.js'
+import { avenueLight, bench, lantern, marquesinaCentro, streetFinish } from './mobiliario.js'
 import { letters,streetLabel } from './lettering.js'
 import { M, UP, tint } from './mesh.js'
 import { clamp, offset, pick, pose, random, TAU, unit } from './math.js'
@@ -127,8 +129,29 @@ function roadSign(m,obj){
   }
 }
 
+// El cerco y la rejilla se inclinan con las losas. El árbol conserva
+// la vertical aunque suba la acera, como en la Rambla y San Leonardo.
+function alcorque(m,city,{x,z,yaw}){
+  const cota=(u,v)=>city.land.base(...offset([x,z],u,v,yaw))
+  const giro=Math.atan((cota(0,-.71)-cota(0,.71))/1.42)
+  const caida=Math.atan((cota(.71,0)-cota(-.71,0))/1.42)
+  m.at(pose(0,0,0,0,giro,caida),()=>{
+    m.box(0,-.032,0,1.42,.108,1.42,0x948981,M.marble)
+    m.floor(0,.029,0,1.214,1.214,0x59483c,M.dirt)
+    for(const s of [-1,1]){
+      for(let i=0;i<6;i++)m.box(s*(.339+.043*i),.046,0,.025,.023,1.178,0x3f4540,M.metal)
+      m.box(0,.046,s*.487,.686,.023,.042,0x454947,M.metal)
+    }
+  })
+}
+
 export function drawProp(m,shade,city,obj,detail){
   const {x,z,type,variant,seed,yaw,height:h}=obj
+  if(type==='moto'){
+    m.at(pose(x,obj.y,z,yaw),()=>motoAparcada(m,obj,detail))
+    if(detail)shade.at(pose(x,obj.y+.026,z,yaw),()=>shade.floor(0,0,0,1.508,2.865,0x161715,M.shade))
+    return
+  }
   if (!detail && !['palm','tree','lamp','signal','parked','cypress','bench'].includes(type)) return
   if(type==='bikeStand')return m.at(pose(x,obj.y,z,yaw),()=>drawStand(m,obj))
   const hard=city.net.surface(x,z,4.2,true)
@@ -149,10 +172,15 @@ export function drawProp(m,shade,city,obj,detail){
       }
       for(const v of [-2.919,2.805])fill(-1.184,v,2.37,.114,.032,line)
       letters(m,'TAXI',null,null,1.995,.896,line,(u,v)=>p(u,-v,.034))
+      if(obj.cabecera){
+        for(const u of [-1.291,1.174])fill(u,-6.302,.117,3.378,.031,line)
+        fill(-1.184,-6.302,2.37,.114,.032,line)
+        letters(m,'TAXI',null,null,2.177,1.071,line,(u,v)=>p(-v,-4.615-u,.036))
+      }
     }
     if(type==='taxiStop'){
       const ink=0x172738
-      m.post(0,-.22,0,3.087,.052,0xb6b8b2,M.metal,9)
+      m.post(0,-.22,0,2.381,.052,0xb6b8b2,M.metal,9)
       m.box(0,2.51,0,.746,.748,.064,0x1e5c9b,M.metal)
       m.box(0,2.515,0,.613,.614,.074,0xf7f7f5)
       for(const s of [-1,1]){
@@ -190,7 +218,8 @@ export function drawProp(m,shade,city,obj,detail){
         letters(m,obj.stopName,[0,1.861,s*.088],[s,0],.389,.081,steel)
         for(let j=0;j<9;j++)m.box(0,1.733-.046*j,.085*s,.318,.009,.009,j%3===0?red:steel,M.plain)
       }
-      if(obj.shelter) {
+      if(obj.shelter && obj.centro)marquesinaCentro(m,obj)
+      else if(obj.shelter) {
         for(const z of [1,3.12])m.post(1.28,0,z,2.5,.073,steel,M.metal,6)
         m.box(1.27,1.45,2.04,.04,1.66,2.07,0x7495a4,M.glass)
         m.box(.94,2.53,2.04,1.428,.127,3.42,red,M.metal)
@@ -202,10 +231,12 @@ export function drawProp(m,shade,city,obj,detail){
         letters(m,'Y SOL',[.91,1.36,3.52],[1,0],.68,.22)
       }
     }
+    if(detail && obj.alcorque)alcorque(m,city,obj)
     if (type==='palm') palm(m,h,r,detail)
     if (type==='tree') {
-      arbol(m,obj,r,detail)
-      if(detail && obj.bed)planting(m,r,obj.garland)
+      if(obj.copa==='centenario')ficusPaseo(m,r,city,obj,detail)
+      else arbol(m,obj,r,detail)
+      if(detail && obj.bed)planting(m,r,city,obj,y)
     }
     if (type==='cypress')cypress(m,h,r,detail)
     if (type==='parked') {
@@ -213,10 +244,10 @@ export function drawProp(m,shade,city,obj,detail){
       m.at(pose(0,0,0,0,pitch),()=>simpleVehicle(m,vehiclePaints[variant],variant,detail))
     }
     if (type==='lamp') {
-      const finish=streetFinish(x,z),c=finish.paint
-      m.post(0,-.22,0,h+(h<=6?-.04:.25),.091,c,M.metal,detail?7:4,.052)
+      const finish=obj.finish||streetFinish(x,z),c=finish.paint
+      m.post(0,-.22,0,h+(h<6?-.04:.25),.091,c,M.metal,detail?7:4,.052)
       if (detail) m.post(0,0,0,.74,.147,0x384549,M.metal,7,.132)
-      if(h>6)avenueLight(m,h,finish,detail)
+      if(h>=6)avenueLight(m,h,finish,detail)
       else if(detail)lantern(m,h,finish)
       else {
         m.post(0,h-.39,0,.41,.154,0xffebbd,M.lamp,7,.31)
@@ -231,6 +262,7 @@ export function drawProp(m,shade,city,obj,detail){
       m.box(0,v,0,w,.325,.081,0xedece3,M.metal,false)
       m.box(0,v,0,w-.048,.289,.092,0x175986,M.plain,false)
       letters(m,text,[0,v,.049],[1,0],w-.117,.246)
+      if(obj.centro)letters(m,text,[0,v,-.049],[-1,0],w-.117,.246)
     }
     if(type==='bench')bench(m,obj.finish||streetFinish(x,z),detail,obj.neighbourhood)
   })

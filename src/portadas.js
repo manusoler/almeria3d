@@ -1,9 +1,34 @@
 import { M, tint } from './mesh.js'
+import { flag } from './brisa.js'
 import { pose, TAU } from './math.js'
 import { arco, paño, cuarterones } from './levante-arquitectura.js'
 import { arcadeTop } from './architecture.js'
 
 const cal=0xffe6be, bronce=0x6a563a, pardo=0x937055
+
+export function banderasFachada(m,x,y,z,alto){
+  for(const s of [-1,1]){
+    m.tube([x+s*.214,y,z],[x+s*.413,y+alto,z+.93],.038,.023,0xc6a980,M.metal,7)
+    m.ellipsoid(x+s*.413,y+alto,z+.93,.07,.07,.07,0xddb66b,M.metal,8,4)
+    m.at(pose(x+s*.409,y+alto-.185,z+.889,s<0?2.708:.379,.19*s,-.132),()=>{
+      const bandas=s<0?[0xc3262d,0xffcb29,0xc3262d]:[0x16814f,0xfff9ea,0x16814f]
+      flag(m,0,0,0,1.079,1.178,bandas,{stripe:s<0?.25:1/3})
+    })
+  }
+}
+
+export function farolDePared(m,x,y,hierro,vidrio=0xffe6ae){
+  m.box(x,y+.166,.31,.149,.654,.122,hierro,M.metal)
+  const p=t=>[x,y+.417+.136*Math.sin(1.7*Math.PI*t),.331+t*.559]
+  for(let i=0;i<9;i++)m.tube(p(i/9),p((i+1)/9),.023,.023,hierro,M.metal,5,false)
+  m.post(x,y-.303,.89,.471,.136,vidrio,M.lamp,6,.189)
+  m.post(x,y+.168,.89,.219,.246,hierro,M.metal,6,.046)
+  m.post(x,y-.451,.89,.167,.046,hierro,M.metal,6,.169)
+  for(let i=0;i<6;i++){
+    const c=Math.cos(TAU*i/6),s=Math.sin(TAU*i/6)
+    m.tube([x+c*.136,y-.303,.89+s*.136],[x+c*.193,y+.17,.89+s*.193],.018,.018,hierro,M.metal,4,false)
+  }
+}
 
 export function oculo(m,x,y,z,r,cerco,fondo,detalle,medio=false){
   const n=detalle?16:8

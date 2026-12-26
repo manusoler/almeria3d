@@ -13,6 +13,7 @@ import { paredesPaso, tramosCerrados } from './pasajes.js'
 import { elevationType, elevationUV, residentialDetails } from './balcones.js'
 import { ensanche } from './ensanche.js'
 import { drawFronts } from './tiendas.js'
+import { alzadoCentro } from './frentes-centro.js'
 import { letters } from './lettering.js'
 import { lobby, mirador, smallHouses, streetSide, warehouse } from './fachadas.js'
 import { streetFinish } from './mobiliario.js'
@@ -100,8 +101,14 @@ export function drawBuilding(mesh,b,city,detail) {
     const hasWindows=length>2.65 && top-Math.max(ya,yb)>1.65 && !industrial
     const floorH=(top-base-.22)/floors
     const rows=p===outer && b.facades?.get(i)
-    const level=Math.min(top,raised?base:base+floorH+.21)
+    const frente=p===outer && !centro && !industrial && b.frentesCentro?.[i]
+    let level=Math.min(top,raised?base:base+floorH+.21)
+    if(frente && b.dintelesCentro?.[i]>level)level=b.dintelesCentro[i]
     if(rows)drawFronts(mesh,rows,city,top,level,detail)
+    if(frente){
+      alzadoCentro({m:mesh,b,i,a,f,w:length,base,top,ya,yb,plantas:floors,nivel:level,filas:rows,detalle:detail})
+      continue
+    }
     if(comercio){
       fachadaComercial({m:mesh,b,forma:comercio,detalle:detail,exterior:p===outer,i,filas:rows,
         pos,n,base,plantas:floors,ancho:length,alto:top,sueloA:bottomA,sueloB:bottomB,ya,yb,nivel:level})

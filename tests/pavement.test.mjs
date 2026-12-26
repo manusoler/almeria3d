@@ -28,6 +28,26 @@ test('Los bordillos se cortan en la calzada que cruza y la textura conserva la e
   assert.equal(mesh.count,12)
 })
 
+test('El enlosado de la Rambla llega sin solapes al cruce y deja sitio a la calle transversal',()=>{
+  const mesh=new Mesh(),net={grid:new Grid(8)}
+  const from={junction:true,radius:3.34},to={junction:false}
+  const e={a:[0,0],b:[0,-20],from,to:{},dx:0,dz:-1,len:20,road:{width:6}}
+  const q={a:[0,0],b:[20,0],from,to,dx:1,dz:0,len:20,rambla:true,pavement:[6.51,4.1],road:{width:6.68}}
+  for(const seg of [e,q])net.grid.insert(seg,bounds([seg.a,seg.b]),12)
+  const clip=clipKerbs(mesh,net,e,0,20,7)
+  const corta=(x,u,a,b)=>clip([x,.091,a],[u,.091,a],[u,.091,b],[x,.091,b],
+    0xffffff,M.tile,[0,b/2,1,a/2],UP)
+  assert.equal(corta(4.5,7,-4.5,-8),true)
+  assert.equal(mesh.count,0)
+  assert.equal(corta(3.57,4.2,-4.5,-8),false)
+  assert.equal(corta(4.5,7,-8,-14),true)
+  assert.equal(mesh.count,6)
+  for(let i=0;i<mesh.n;i++){
+    const z=mesh.floats[i*7+2]
+    assert.ok(z<=-9.849 && Math.abs(z/2-mesh.floats[i*7+6])<.001)
+  }
+})
+
 test('El talón de la acera baja hasta el parque y respeta el ancho de cada lado',()=>{
   const net={grid:new Grid(8)}
   const road={width:6},e={a:[0,0],b:[0,-20],dx:0,dz:-1,road}

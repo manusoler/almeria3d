@@ -62,7 +62,7 @@ export function picketFence(site,play,turf,gate){
   }
 }
 
-export function slide({m,at,rect},u,v,{turn=0,floor=0,slats=false}={}){
+export function slide({m,at,rect},u,v,{turn=0,floor=0,slats=false,puente=false}={}){
   const wood=0x824c2e
   at(u,v,turn,()=>m.at(pose(0,floor,0),()=>{
     for(const s of [-1,1]){
@@ -74,9 +74,11 @@ export function slide({m,at,rect},u,v,{turn=0,floor=0,slats=false}={}){
           m.ellipsoid(x,3.083,z,.119,.133,.119,red,M.plaster,7,5)
         }
       }
-      m.box(x,1.842,0,.073,.783,1.451,slats?s>0?green:gold:blue,M.plaster)
-      for(let i=0;i<4;i++)m.tube([x,2.13,-.494+i*.313],[x,2.688,-.494+i*.313],.028,.028,green,M.metal,6)
-      m.box(x,2.691,0,.103,.08,1.411,red,M.metal)
+      if(!puente || s>0){
+        m.box(x,1.842,0,.073,.783,1.451,slats?s>0?green:gold:blue,M.plaster)
+        for(let i=0;i<4;i++)m.tube([x,2.13,-.494+i*.313],[x,2.688,-.494+i*.313],.028,.028,green,M.metal,6)
+        m.box(x,2.691,0,.103,.08,1.411,red,M.metal)
+      }
       m.tube([.43*s,-.183,-1.876],[.43*s,1.442,-.71],.056,.056,slats?wood:gold,M.metal,7)
       m.tube([.436*s,.301,-1.889],[.436*s,2.281,-.607],.042,.042,blue,M.metal,7)
     }

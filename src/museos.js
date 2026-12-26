@@ -3,6 +3,7 @@ import { pose, offset } from './math.js'
 import { letters } from './lettering.js'
 import { arcadeTop } from './architecture.js'
 import { edificio } from './fincas.js'
+import { casaMontoya } from './casa-montoya.js'
 import { volumen, paño, arco, contorno, frente, maceta, libre } from './levante-arquitectura.js'
 import { fronton, columna, oculo, tejado } from './portadas.js'
 import { ventana, cristalera, banderola } from './ventanas.js'
@@ -125,6 +126,7 @@ function jardinMuseo(world,b,i){
 
 export function museoPakyta(world){
   const {city}=world
+  if(casaMontoya(world))return
   const b=edificio(city,{barrio:'Oliveros',key:'Pakyta',nombre:'Casa doña Pakyta',
     descripcion:'Museo de Arte Doña Pakyta',aliases:['Casa Vasca','Plaza Circular'],
     real:[48.11,526.08,0,[-7.38,19.52,-.153]],local:[53.79,512.64,2,[5,16.42,-.179]],

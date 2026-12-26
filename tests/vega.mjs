@@ -52,7 +52,9 @@ export function checkVega(check,city,plan){
 
   check(title+'Las dos manos mantienen el agarre de la barra y los pies se recogen al subir',()=>{
     let reps
-    for(const [barrio,llave] of [['Cortijo Grande','Dominadas'],['Nueva Almería','BarraEnfermeria']])
+    const barras=[['Cortijo Grande','Dominadas'],['Nueva Almería','BarraEnfermeria']]
+    if(city.survey)barras.push(['Barrio Alto','Calistenia'])
+    for(const [barrio,llave] of barras)
     for(const hz of [20,30,60,120]){
       const sim=new Simulation(city)
       assert.ok(sim.visit(districtEntry(barrio,llave),false))

@@ -1,6 +1,7 @@
 import { clamp,distance,heading,mix,nearest,smooth } from './math.js'
 import { bisel, outerKerb } from './aceras.js'
-import { isPaseo } from './paseo.js'
+import { nivelBocacalle } from './ejes-centro.js'
+import { nivelPaseo, sobrePlataforma } from './paseo.js'
 
 // Sample the direction across a bend, not just at a pair of GPS points
 // a few centimetres apart. A dropped kerb near a bus stop often has five
@@ -135,20 +136,31 @@ export function pathLevel(net,x,z){
   for(const e of net.grid.cell(x,z)){
     const p=nearest(x,z,e.a,e.b)
     if(e.road.foot){
-      const bike=e.road.hw==='cycleway',off=p.d-e.road.width*.5
+      if(sobrePlataforma(e,x,z))return nivelPaseo
+      const anden=e.anden && (!e.fin || p.t*e.len<e.len-e.fin)
+      const bike=e.road.hw==='cycleway',off=p.d-(anden?e.anden:e.road.width*.5)
       if(bike?off>=bisel:off>.036)continue
-      const h=bike?mix(trackHeight(e,p.t)+.006,-.1,Math.max(0,off/bisel)):e.road.hw==='path'?-.058:-.042
+      const h=bike?mix(trackHeight(e,p.t)+.006,-.1,Math.max(0,off/bisel)):
+        e.bocacalleReyes && anden?nivelBocacalle:e.road.hw==='path'?-.058:-.042
       foot=foot==null?h:Math.max(foot,h)
     }else if(p.d<=e.road.width*.5)lane=true
     else if(!lane && !e.road.parking){
       const side=e.dx*(z-e.a[1])-e.dz*(x-e.a[0])
+      // En las reservas de taxis y motocicletas el bordillo retrocede
+      // hasta el fondo de la plaza, igual que para las ruedas del coche.
+      if(e.reservas?.some(b=>b.s*side>0 && p.t*e.len>=b.start && p.t*e.len<=b.end &&
+        p.d<=e.road.width*.5+(b.taxi||b.depth))){
+        lane=true
+        continue
+      }
       const off=p.d-outerKerb(e,side)
       if(off>=bisel)continue
-      const h=mix(isPaseo(e.road)?.021:.102,-.1,Math.max(0,off/bisel))
+      const h=mix(e.sanLeonardo?.013:.102,-.1,Math.max(0,off/bisel))
       kerb=kerb==null?h:Math.max(kerb,h)
     }
   }
   const h=lane?.013:kerb
+  if(h==null && foot==null && net.sueloRambla)return net.sueloRambla(x,z)
   return h==null?foot:foot==null?h:Math.max(h,foot)
 }
 

@@ -85,6 +85,7 @@ export class SoftwareRenderer {
         i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36
       this.maps[kind]=mips(surfaces.layers[i],surfaces.size)
     }
+    this.maps[M.wetTile]=this.maps[M.tile]
     this.maps[M.print]=this.maps[M.portraitC]
     this.maps[M.showcase]=this.maps[M.retail]
     this.maps[M.scarf]=this.maps[M.leather]=this.maps[M.denim]=this.maps[M.jersey]
@@ -514,6 +515,7 @@ export class SoftwareRenderer {
     }
     // El brillo propio del agua es el del cielo que refleja.
     const lit=1-.9*night
+    if(mat===M.wetTile)shine=lit*(11+7*Math.sin(this.time*1.838+v[a*7]*4.73+v[a*7+2]))
     if(mat===M.lake){r=76;g=127;bl=134;power=.21*lit}
     if(this.hall?.id===1002 && mat===M.balustrade){
       power=.37+.097*Math.sin(this.time*.72+v[a*7]*2.61+v[a*7+2])

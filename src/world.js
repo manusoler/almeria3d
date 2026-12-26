@@ -288,10 +288,10 @@ export class World {
       renderer.lastProbe=null
     }
   }
-  clock(x,y,z,depth,yaw,radius){
+  clock(x,y,z,depth,yaw,radius,color){
     const [u,v]=offset([x,z],0,depth,yaw)
     for(const minute of [true,false]){
-      const m=clockHand(radius,minute)
+      const m=clockHand(radius,minute,color)
       this.hands.push({mesh:this.renderer.upload(m),x:u,y,z:v,yaw,minute})
     }
   }
@@ -305,7 +305,7 @@ export class World {
     const lamps=[...this.city.fixtures.near(x,z,178)]
     for (const p of this.city.features.near(x,z,178)){
       if(p.type!=='lamp')continue
-      const tall=p.height>6,r=tall?1.61:0
+      const tall=p.height>=6,r=tall?1.61:0
       const y=(p.y??this.city.land.base(p.x,p.z))+p.height+(tall?.29:-.16)
       lamps.push([p.x+Math.sin(p.yaw)*r,y,p.z-Math.cos(p.yaw)*r,tall?1.1:.76])
     }

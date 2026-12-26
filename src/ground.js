@@ -1,7 +1,8 @@
 import { clipKerbs } from './kerb.js'
 import { cotaPista } from './channel.js'
 import { trackHeight } from './cycleways.js'
-import { isPaseo } from './paseo.js'
+import { isPaseo, losasPaseo } from './paseo.js'
+import { losasReyes } from './losas-reyes.js'
 import { clamp, distance, len2, mix, normal, random, TAU, unit } from './math.js'
 import { M, Mesh, UP, tint } from './mesh.js'
 import { SURFACE } from './terrain.js'
@@ -57,12 +58,17 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
   const river=land.channel?.rampas && land.channel.edge(x0+size*.5,z0+size*.5)<size
   const n=steps?size:near || basement || pond || river?size/3:size/8, step=size/n
   const heights=new Float32Array((n+1)*(n+1))
+  const andén=x0<586 && x0+size>111 && z0<551 && z0+size> -454 && city.net?.sueloRambla
   const outer=x0>3260 || x0<-1650 || z0<-2700
   const areas=near && !steps && city.parterres?.cell(x0,z0)
   const edges=contornos(areas,x0,z0,n,step)
   for (let j=0;j<=n;j++) for (let i=0;i<=n;i++) {
     const x=x0+i*step,z=z0+j*step
-    heights[j*(n+1)+i]=land.height(x,z,true)-.135
+    // Ocultar el sustrato del parque bajo el andén, sin tocar las
+    // cotas de los bordes. La cuadrícula del relieve es más gruesa que
+    // las losas y puede asomar en los cambios de pendiente del mirador.
+    const cubierto=andén && andén(x,z,step)!=null
+    heights[j*(n+1)+i]=land.height(x,z,true)-(cubierto?.351:.135)
   }
   for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
     const x=x0+i*step,z=z0+j*step, k=j*(n+1)+i
@@ -98,7 +104,7 @@ function edgePoint(e,d,lateral,land) {
 // Join the outside of successive kerbs. At a bend in a narrow service
 // road the widened road surface in a taxi rank may reach well past the
 // ordinary pavement. Use both kerb widths and follow the ground here too.
-function kerbBend(city,mesh,node,e,q,tiles,stone,clip){
+function kerbBend(city,mesh,node,e,q,material,stone,clip){
   const u=e.from===node?1:-1,v=q.from===node?1:-1
   const side=Math.sign((q.dx*e.dz-q.dz*e.dx)*u*v)
   if(!side || q.road.parking || e.road.parking || isPaseo(q.road))return
@@ -127,7 +133,7 @@ function kerbBend(city,mesh,node,e,q,tiles,stone,clip){
   for(let i=0;i<n;i++){
     if(a.w<a.r || b.w<b.r)slab(i,'w',.005,'r',.005,0xebe8e3,M.road)
     slab(i,'r',0,'r',.103,0x988f84,M.plaster)
-    slab(i,'r',.091,'outer',.091,tiles?stone:0xf7eee7,tiles?M.paving:M.tile)
+    slab(i,'r',.091,'outer',.091,stone,material)
   }
 }
 
@@ -146,11 +152,12 @@ export function roadMesh(city,parts,detail,mesh) {
     const hasCycle=s=>road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
     const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1))):null
-    const tiles=e.a[0]>688&&e.a[1]<1664
-    const stone=/Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
+    const tiles=e.orbera || e.rambla || (e.a[0]>688&&e.a[1]<1664)
+    const stone=e.rueda || e.reyes || road.enlosado?0xd4dfe8:!tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
+      /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
     const h=e.vado?-.046:walkway?-.052:track?-.065:0
-    const surface=track?M.dirt:walkway?M.tile:road.parking?M.road:M.street
-    const color=e.vado?0xeed6aa:track?0xc6aa8a:walkway?0xebe4da:0xf8f8ff
+    const surface=track?M.dirt:walkway || road.enlosado?M.tile:road.parking?M.road:M.street
+    const color=e.vado?0xeed6aa:track?0xc6aa8a:walkway?0xebe4da:road.enlosado?0xb7cfe7:0xf8f8ff
     // Recursive subdivision, paint and kerbs share the same samples.
     // Keep only this edge's exact (distance, lateral offset) pairs.
     const samples=new Map()
@@ -205,22 +212,13 @@ export function roadMesh(city,parts,detail,mesh) {
       if (d1>.001+d0) plane(lo,hi,d0,d1,y,c,m,4)
     }
     if(isPaseo(road)){
-      const span=city.map.source==='local'?12.03:road.foot?w:w+3.356
-      const inner=Math.min(2.17,span)
-      for(let i=0;i<n;i++){
-        const a=mix(start,end,i/n)-.022,b=mix(start,end,(i+1)/n)+.022
-        plane(-inner,inner,a,b,.012,0xf4eee3,M.tile,3.8)
-        if(span<=inner)continue
-        for(const s of [-1,1]){
-          const side=(u,v,h,c,mat=M.tile)=>plane(s>0?u:-v,s>0?v:-u,a,b,h,c,mat,3.8)
-          side(inner,inner+.261,.015,0xbaaa92,M.marble)
-          side(inner+.26,span,.012,0xfff9ec)
-          if(detail && span>8.6){
-            side(8.325,8.558,.026,0xd3c3a9,M.marble)
-            side(8.62,8.717,.024,0xc0ad95,M.marble)
-          }
-        }
-      }
+      losasPaseo(e,start,end,n,detail,plane)
+      continue
+    }
+    if(e.reyes && e.plataforma || e.bocacalleReyes){
+      losasReyes(e,start,end,detail,plane)
+      if(e.bocacalleReyes && e.fin && end>len-e.fin)
+        plane(-w,w,Math.max(start,len-e.fin),end,h,color,surface,3.5)
       continue
     }
     for (let i=0;i<n;i++) {
@@ -231,7 +229,14 @@ export function roadMesh(city,parts,detail,mesh) {
           plane(u0,u1,d0-.035,d1+.035,-.028,0xf5ebdf,M.tile,3.8)
         }
       }
-      if(e.vado && detail){
+      if(e.anden){
+        plane(-3.113,3.113,d0,d1,h,0xf5ebdf,M.tile,3.69)
+        for(const s of [-1,1]){
+          plane(s*3.113,s*3.283,d0,d1,h,0xce9f8c,M.marble,3.69)
+          plane(s*3.283,s*3.509,d0,d1,h,0xfff9ea,M.marble,3.69)
+          plane(s*3.509,s*e.anden,d0,d1,h,0xe4cdb9,M.tile,3.69)
+        }
+      }else if(e.vado && detail){
         // Rodadas continuas sobre zahorra. Las cinco franjas comparten
         // los bordes de la calzada para que no parpadeen en pendientes.
         const a=Math.min(.59,w*.354),b=Math.min(1.032,w*.63)
@@ -240,23 +245,30 @@ export function roadMesh(city,parts,detail,mesh) {
       }
       else if (!detail || foot || road.parking) plane(-w,w,d0-.015,d1+.015,h,color,surface,walkway?3.5:9)
       else {
-        const shoulder=Math.min(.92,w*.3)
-        plane(-w,-w+shoulder,d0,d1,h,color,surface,8.5,[.62,1,1,.62])
-        plane(-w+shoulder,w-shoulder,d0,d1,h,color,surface,8.5)
-        plane(w-shoulder,w,d0,d1,h,color,surface,8.5,[1,.62,.62,1])
+        const shoulder=road.enlosado?.447:Math.min(.92,w*.3),scale=road.enlosado?2.16:8.5
+        const banda=road.enlosado?0x88939d:color
+        plane(-w,-w+shoulder,d0,d1,h,banda,surface,scale,[.62,1,1,.62])
+        plane(-w+shoulder,w-shoulder,d0,d1,h,color,surface,scale)
+        plane(w-shoulder,w,d0,d1,h,banda,surface,scale,[1,.62,.62,1])
         for (let s of [-1,1]) {
           const lo=Math.max(d0,from.junction?from.radius+1:0)
           const hi=Math.min(d1,len-(to.junction?to.radius+1:0))
           if (hi-lo<.1) continue
           const pave=(l,r,u)=>{
             if(r-l<.001)return
+            if(e.sanLeonardo){
+              // Rigola y loseta a ras del asfalto, sin resalto vertical.
+              plane(s*u,s*(u+.163),l,r,.004,0x928e86,M.tile,3)
+              plane(s*(u+.163),s*extent(s),l,r,.004,0xd3c5b6,M.paving,3.8)
+              return
+            }
             const a=p(l,s*u,.004), b=p(r,s*u,.004)
             const c=p(r,s*u,.103), d=p(l,s*u,.103)
             const uv=[0,0,(r-l)/2,.1]
             if(!clip?.(a,b,c,d,0x988f84,M.plaster,uv))mesh.quad(a,b,c,d,0x988f84,M.plaster,uv)
             plane(s*u,s*(u+.21),l,r,.104,0xd7cec0,M.tile,3)
             const fin=extent(s)
-            plane(s*(u+.2),s*fin,l,r,.091,tiles?stone:0xf7eee7,tiles?M.paving:M.tile,3.8)
+            plane(s*(u+.2),s*fin,l,r,.091,stone,tiles?M.paving:M.tile,3.8)
             const t=s>0?l:r,v=s>0?r:l
             const exterior=[p(t,s*fin,.091),p(t,s*(fin+bisel),-.111),
               p(v,s*(fin+bisel),-.111),p(v,s*fin,.091)]
@@ -303,7 +315,7 @@ export function roadMesh(city,parts,detail,mesh) {
       const links=node.edges.filter(q=>!!(q.road.foot||q.vado)===foot)
       if(!foot && links.length===2 && !node.junction){
         const q=links[0]===e?links[1]:links[0]
-        if(detail && e.id<q.id)kerbBend(city,mesh,node,e,q,tiles,stone,clip)
+        if(detail && e.id<q.id)kerbBend(city,mesh,node,e,q,tiles?M.paving:M.tile,stone,clip)
         if(Math.abs(e.dx*q.dx+e.dz*q.dz)>.9997)continue
       }
       if(foot && (node.axis || (links.length===2 && Math.abs(links[0].dx*links[1].dx+links[0].dz*links[1].dz)>.9997)))continue

@@ -7,6 +7,8 @@ import { places } from './almeria.js'
 import { medianPools } from './survey.js'
 import { beachWalk } from './carmen-plan.js'
 import { isPaseo } from './paseo.js'
+import { accesoCentro, paradasCentro } from './ejes-centro.js'
+import { vistaBarrio } from './vistas-barrio.js'
 
 // A rank occupies the shoulder at road level, including the pull-out
 // at its head. Reserve the adjacent kerb even along short curved ways.
@@ -30,6 +32,7 @@ function taxiShoulder(city,car){
       shared.taxi=Math.max(shared.taxi,edge)
     }else bays.push({s,start,end,taxi:edge})
     city.parking.set(e.id,bays)
+    if(e.paradaTaxi)e.reservas=bays
     ;(e.walkEdge??=[0,0])[s<0?0:1]=edge+1.05
   }
 }
@@ -37,7 +40,15 @@ function taxiShoulder(city,car){
 // Fit a short queue on the road side of each mapped taxi pole. The point
 // marking a rank is sometimes on the centreline instead of the pavement.
 export function addTaxiRanks(city){
-  const ranks=city.map.taxis?.length?city.map.taxis:[[715.21,577]]
+  const ranks=city.map.taxis?.length?[...city.map.taxis]:[[715.21,577]]
+  // Paradas tras la peatonalización del Paseo. En Orberá frente a la
+  // Compañía de María y en General Tamayo junto al Teatro Cervantes.
+  if(city.survey)for(const t of paradasCentro){
+    const e=city.net.names.get(t.calle)?.edges.find(q=>q.paradaTaxi===t)
+    if(!e)continue
+    const p=offset(e.a,e.road.width/2+1.467,-t.distancia,e.yaw)
+    if(!ranks.some(([x,z])=>len2(x-p[0],z-p[1])<12))ranks.push(p)
+  }
   city.taxiRanks=[]
   for(const [x,z] of ranks){
     const intermodal=len2(x-715.21,z-577)<10
@@ -60,7 +71,8 @@ export function addTaxiRanks(city){
       car.padHeight=.034
       taxiShoulder(city,car)
       cars.push(car)
-      city.prop('taxiBay',u,v,yaw)
+      const bay=city.prop('taxiBay',u,v,yaw)
+      if(t?.e.paradaTaxi && !delta)bay.cabecera=true
       if(cars.length>=(intermodal?3:2))break
     }
     const lead=cars.at(-1),q=cars[0]
@@ -73,6 +85,11 @@ export function addTaxiRanks(city){
       break
     }
     if(post || lead)city.taxiRanks.push({p:[x,z],post,cars})
+    if(lead && t?.e.paradaTaxi){
+      const {key,nombre,access,face,hour,pitch}=t.e.paradaTaxi
+      vistaBarrio(city,'Centro',{key,description:'Parada de taxis de '+nombre,aliases:['Taxi '+nombre],
+        access,face,hour,pitch})
+    }
   }
 }
 
@@ -136,6 +153,7 @@ export function* addBays(city){
       for(let d=start+r()*1.923;d<=end;d+=gap){
         if(r()>prob || bays.some(v=>v.s===s && d>=v.start-2.793 && d<=v.end+2.793))continue
         const [x,z]=pt(d,w+1.153)
+        if(accesoCentro(e,x,z))continue
         const surface=city.land.type(x,z)
         if((surface!==SURFACE.town && surface!==SURFACE.parking) || blocked(x,z))continue
         if(![0,-1.67,1.67,-2.359,2.359].every(t=>{

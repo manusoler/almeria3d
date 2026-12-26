@@ -1,4 +1,5 @@
 import { villa } from './cortijo.js'
+import { casaMariposas } from './casa-mariposas.js'
 import { M, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { fitPlot,entrance } from './plots.js'
@@ -46,8 +47,34 @@ function ribbedDome(m,x,y,z,r,h,c){
   m.post(x,y+h,z,1.66,.067,0x8c784e,M.metal,6,.043)
   m.ellipsoid(x,y+h+.43,z,.242,.28,.242,0xb78a41,M.metal,10,6)
 }
+function castillete(m,h){
+  for(let i=0;i<2;i++){
+    const r=i===0?3.5:2.86,t=h+.18+i*3.13
+    m.post(0,t,0,3.2,r*.849,0x39464c,M.glass,14)
+    m.post(0,t,0,.37,r+.13,stone,M.plaster,24)
+    m.post(0,t+2.96,0,.41,r+.245,ivory,M.plaster,24)
+    m.post(0,t+3.32,0,.13,r+.46,stone,M.plaster,24)
+    for(let j=0;j<12;j++)m.at(pose(0,t,0,j*TAU/12),()=>{
+      m.post(0,.29,r-.235,2.77,.146,ivory,M.plaster,9,.121)
+      m.box(0,.43,r-.235,.48,.41,.49,0xefe1c4,M.plaster)
+      m.box(0,2.847,r-.235,.46,.32,.5,ivory,M.plaster)
+      if(!i){
+        for(const s of [-1,1]){
+          const q=(u,v)=>[u*s,1.93+v,r-.016]
+          m.tri(q(0,0),q(.303,.488),q(.552,.353),0xd79347,M.metal)
+          m.tri(q(0,0),q(.552,.353),q(.416,.052),0xf3bd59,M.metal)
+          m.tri(q(0,0),q(.275,-.309),q(.4,.055),0x6ab2c0,M.metal)
+          m.tube(q(0,.154),q(.157,.426),.021,.009,black,M.metal,4,false)
+        }
+        m.post(0,1.714,r,.546,.064,black,M.metal,6)
+      }
+    })
+  }
+  ribbedDome(m,0,h+6.84,0,3.077,3.695,0x566868)
+}
 function butterflies(world) {
   const {city}=world,local=city.map.source==='local'
+  if(city.survey && casaMariposas(city,castillete))return
   const site=local?city.site(8,-223,24,26,0,23):fitPlot(city,8,-223,24,26,0,/mariposas|rapallo/i)
   if(!site)return
   const [x,z,s=1,yaw=0]=site,m=new LandmarkMesh(),y=city.land.base(x,z)-.23
@@ -94,33 +121,14 @@ function butterflies(world) {
           m.tube(v(a,0),v(a,.858),.024,.024,black,M.metal,4,false)
         }
       }
-      for(let i=0;i<2;i++){
-        const r=i===0?3.5:2.86,t=h+.18+i*3.13
-        m.post(0,t,0,3.2,r*.849,0x39464c,M.glass,14)
-        m.post(0,t,0,.37,r+.13,stone,M.plaster,24)
-        m.post(0,t+2.96,0,.41,r+.245,ivory,M.plaster,24)
-        m.post(0,t+3.32,0,.13,r+.46,stone,M.plaster,24)
-        for(let j=0;j<12;j++)m.at(pose(0,t,0,j*TAU/12),()=>{
-          m.post(0,.29,r-.235,2.77,.146,ivory,M.plaster,9,.121)
-          m.box(0,.43,r-.235,.48,.41,.49,0xefe1c4,M.plaster)
-          m.box(0,2.847,r-.235,.46,.32,.5,ivory,M.plaster)
-          if(!i){
-            for(const s of [-1,1]){
-              const q=(u,v)=>[u*s,1.93+v,r-.016]
-              m.tri(q(0,0),q(.303,.488),q(.552,.353),0xd79347,M.metal)
-              m.tri(q(0,0),q(.552,.353),q(.416,.052),0xf3bd59,M.metal)
-              m.tri(q(0,0),q(.275,-.309),q(.4,.055),0x6ab2c0,M.metal)
-              m.tube(q(0,.154),q(.157,.426),.021,.009,black,M.metal,4,false)
-            }
-            m.post(0,1.714,r,.546,.064,black,M.metal,6)
-          }
-        })
-      }
-      ribbedDome(m,0,h+6.84,0,3.077,3.695,0x566868)
+      castillete(m,h)
     })
   })
   fitMesh(m,x,y,z,s)
-  // Public drinking fountain at the edge of the square.
+  if(!city.survey)canillo(city,m)
+  world.attachLandmark(x,z,m,56,1310)
+}
+function canillo(city,m){
   const spout=city.site(-13,-195,1.2,1.4,0,7)
   if(spout){
     const [u,v]=spout
@@ -132,7 +140,6 @@ function butterflies(world) {
     })
     city.prop('wall',u,v,0,.44,1.42)
   }
-  world.attachLandmark(x,z,m,56,1310)
 }
 function townHall(world){
   const m=new LandmarkMesh(),{city}=world

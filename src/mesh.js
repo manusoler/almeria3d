@@ -10,11 +10,12 @@ export const M = Object.freeze({
   mirror:43, purchena:44, farWall:45, farLand:46, amber:47, dashboard:48, surf:49, wetSand:50,
   ashlar:51, brick:52, sol:53, hall:54, jet:55, marble:56, hyper:57, turf:58, seat:59, beacon:60, film:61, crop:62, iroko:63, lanes:64,
   terrace:65, goods:66, painting:67, porcelain:68, bulbs:69, pool:70,
-  street:71, paving:72, tactile:73, cover:74, campra:75, buffBrick:76, cortes:78, balustrade:79,
+  street:71, paving:72, tactile:73, cover:74, campra:75, buffBrick:76, smoothBark:77, cortes:78, balustrade:79,
   autoGlass:80, blinkerL:81, blinkerR:82, signLED:83, backlit:84, fountain:85, lake:86, studio:87,reverse:88,retail:89,belt:90,mediaPanel:91,maritime:92,palm:93,scooterHead:94,briseSoleil:95,
   services:96,grocers:97,workshops:98,showcase:99,shutter:100,
   exposed:101,veranda:102,lime:103,rail:104,rooftop:105,photovoltaic:106,ortho:107,diamond:108,stadiumLED:109,siding:110,portrait:111,neighbor:112,portraitB:113,skin:114,hair:115,
-  jersey:116,denim:117,leather:118,scarf:119,portraitC:120,print:121,pennant:122,linen:123,soundboard:124,postal:125
+  jersey:116,denim:117,leather:118,scarf:119,portraitC:120,print:121,pennant:122,linen:123,soundboard:124,postal:125,
+  wetTile:126
 })
 export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','retratos','vestuario','estampas','postales']
 export const STRIDE=28

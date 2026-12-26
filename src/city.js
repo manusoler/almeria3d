@@ -23,6 +23,7 @@ import { courtName, nuevaGarden, nuevaPlan, nuevaPlots, parishName } from './nue
 import { eastPlots } from './east-plan.js'
 import { sportsPlots } from './sports-plan.js'
 import { isPaseo, paseoProps } from './paseo.js'
+import { accesoCentro, andenRambla } from './ejes-centro.js'
 import { sidewalk } from './aceras.js'
 export { sidewalk } from './aceras.js'
 import { volumeSteps, roofRise } from './volumes.js'
@@ -154,7 +155,7 @@ export class City {
     // Small custom imports still use the general-purpose landmark fitter.
     this.survey=inAlmeria(map)
     this.net=new Network()
-    yield* this.net.prepare(this.survey?surveyRoads(map):map)
+    yield* this.net.prepare(this.survey?surveyRoads(map):map,this.survey)
     yield [54,'Preparando el relieve…']
     const land=new Terrain()
     yield* land.build(map,this.survey)
@@ -266,6 +267,10 @@ export class City {
       const b=original?.has(shape)?surveyedBuilding(shape):shape
       const box=bounds(b.points)
       if (box.x1-box.x0>480 || box.z1-box.z0>480) continue
+      // El Catastro aún describe el antiguo ambulatorio del 18 de
+      // Julio, demolido. La tapia se traza desde la Plaza de la Concordia.
+      if(this.survey && b.type==='public' && !b.name && b.points.length===10 &&
+        Math.hypot(box.cx-482.82,box.cz+236.64)<.15)continue
       // El polígono del teatro al aire libre del Ferial delimita el
       // vallado, no un edificio. Se conserva para trazar el recinto.
       if(this.survey && b.type==='yes' && Math.hypot(box.cx-2958.54,box.cz-720.47)<.15 &&
@@ -551,6 +556,7 @@ export class City {
         if(this.net.surface(u,v,ref?.321:.78)|| this.land.water(u,v)||this.buildingAt(u,v,.65)||this.objectAt(u,v,1.19))continue
         const obj=this.prop('busStop',u,v,yaw,.118,3)
         obj.stopName=name||e.road.name
+        if(e.orbera || e.rambla)obj.centro=true
         const shelter=offset([u,v],.92,1.96,yaw)
         if(e.road.major && this.site(...shelter,1.45,3.8,yaw,0)){
           obj.shelter=true
@@ -579,6 +585,10 @@ export class City {
       const {road}=e
       if(this.map.source==='local' && road.foot && e.a[0]>2810 && e.a[0]<3170 && e.a[1]>77 && e.a[1]<1150)continue
       if(isPaseo(road)){paseoProps(this,e);continue}
+      // La fachada y las jardineras del mercado llegan a las dos
+      // bandas de arbolado que generaría la calle circundante.
+      if(e.ulpiano)continue
+      if(e.reyes && road.foot && e.plataforma)continue
       if(e.a[0]< -1920 && e.b[0]< -1920 && road.name==='Carretera de Málaga')continue
       const palms=/Marítimo|Rambla|Almería|Cabo de Gata|Federico García Lorca|Mediterráneo|Reina Regente|Nicolás Salmerón|del Parque|Nueva Almería/.test(road.name)
       const pedestrian=road.foot && road.width>3.5
@@ -592,21 +602,26 @@ export class City {
         if(otherSide && (road.oneway || road.foot || !e.from.junction)) continue
         const cycle=road.cycle?.[s<0?0:1]
         const base=(alongM,extra=0)=>offset(e.a,(cycle?Math.max(verge,road.width/2+3.46):verge+extra)*s,-alongM,e.yaw)
-        const sidewalkFree=([x,z])=>!(this.survey && (medianPools(x,z) || beachWalk(x,z))) && !(this.map.source==='local' && ((x-2453)**2+(z-210)**2<10**2)) && !this.land.water(x,z) && !this.buildingAt(x,z,.48) &&
-          !this.net.surface(x,z,.65) && !this.objectAt(x,z,.85) && !onCrossing(x,z)
+        const sidewalkFree=([x,z],margen=.65)=>!(this.survey && (medianPools(x,z) || beachWalk(x,z))) && !(this.map.source==='local' && ((x-2453)**2+(z-210)**2<10**2)) && !this.land.water(x,z) && !this.buildingAt(x,z,.48) &&
+          !this.net.surface(x,z,margen) && !this.objectAt(x,z,.85) && !onCrossing(x,z)
         const interval=palms?14:road.major?18:26
         if(!otherSide)for (let d=7+rng()*4;d<e.len-4;d+=interval) {
           const p=base(d)
           if (pedestrian || palms || (road.width>5 && rng()<.49)) {
             const isPalm=palms || (p[1]>530 && rng()<.59)
-            plant(...p,isPalm,isPalm?7.2+rng()*4:5.7+rng()*3)
+            const altura=isPalm?7.2+rng()*4:5.7+rng()*3
+            // Conservar los pies cartografiados. La alineación de Orberá
+            // y la acera de los colegios tienen su propio arbolado.
+            const reservar=e.rambla && this.survey?e.dz<0 || andenRambla(...p):accesoCentro(e,...p)
+            if(!reservar)plant(...p,isPalm,altura)
           }
           if (pedestrian && rng()<.33) {
             const t=base(d+4,1)
             if (sidewalkFree(t) && !(this.survey && customGardens(...t))) this.prop('bench',...t,e.yaw+s*Math.PI/2,.45)
           }
         }
-        if(!otherSide)for (let d=12;d<e.len-6;d+=road.major?30:37) {
+        // En estas calles las farolas se alinean con los alcorques.
+        if(!otherSide && !e.rueda && !e.reyes && !e.sanLeonardo)for (let d=12;d<e.len-6;d+=road.major?30:37) {
           let p=base(d,e.north===s?4.669:-.38)
           if(onCrossing(...p))p=base(d-2.91,e.north===s?4.669:-.38)
           if (sidewalkFree(p) && !(this.survey && approachSpace(...p)) && !inTaxiQueue(...p) && !(this.survey && len2(p[0]-4097,p[1]-10)<4.1) && !(this.survey && ((Math.abs(p[0]-991)<5.4 || Math.abs(p[0]-1002)<5.3) && Math.abs(p[1]-39)<11))) this.prop('lamp',...p,e.yaw-s*Math.PI/2,.12,road.major?7.5:5.3)
@@ -622,14 +637,18 @@ export class City {
               return (e.dx*out.dx+e.dz*out.dz)*dir*s<-.66
             })
             if(sharp && e.len>n.radius+8.8)d-=s*4.4
-            const setback=e.north===s?4.283:road.major?-.44:-.062
+            // Dejar libre la salida de los taxis antes del cruce.
+            if(e.paradaTaxi && s===1)d+=1.108
+            // Junto a la Compañía de María las señales comparten la
+            // alineación de los bolardos para no partir la acera en dos.
+            const setback=e.margenSenal?e.margenSenal-1.03:e.north===s?4.283:road.major?-.44:-.062
             let p=base(d,setback)
             if(onCrossing(...p)){
               d-=s*3.23
               if(d<0 || d>e.len)return
               p=base(d,setback)
             }
-            if (sidewalkFree(p)) {
+            if (sidewalkFree(p,e.margenSenal && e.margenSenal-.021)) {
               const minor=!road.major && n.axis?.road.width>road.width+1
               const sign=isLight?'signal':n.roundabout?'yield':minor?'stop':
                 road.limit || e.id%5===1?'speed':road.name?'name':''
@@ -637,6 +656,7 @@ export class City {
               const signal=this.prop(isLight?'signal':'sign',...p,e.yaw+(s<0?Math.PI:0),.09,0,phase)
               if(isLight)(e.lightPosts??=[]).push({d,phase,reverse:s<0})
               signal.label=road.name
+              if(e.orbera || e.rambla || e.entornoDiputacion || e.travesiaPaseo)signal.centro=true
               signal.sign=sign
               signal.limit=road.limit||(road.major && road.lanes>=4?50:30)
               if(sign==='stop'||sign==='yield')e[s>0?'toSign':'fromSign']=sign
@@ -651,6 +671,7 @@ export class City {
           for (let d=15;d<e.len-14;d+=6.5+rng()*6) {
             if (rng()>.62 || road.width<5.5 || !road.major) continue
             const p=base(d,-.43)
+            if(accesoCentro(e,...p))continue
             if(this.land.channel.edge(...p)<9)continue
             if (![d-2.27,d,d+2.27].every(t=>{
               const v=base(t,-.43)
@@ -676,6 +697,7 @@ export class City {
         if(++planted%768===0)yield
         const x=box.x0+(box.x1-box.x0)*r(),z=box.z0+(box.z1-box.z0)*r()
         if (this.land.type(x,z)!==SURFACE.park || this.net.surface(x,z,1.3) || special(x,z)) continue
+        if (this.survey && andenRambla(x,z))continue
         plant(x,z,r()<.25,5.5+r()*4.6)
       }
     }

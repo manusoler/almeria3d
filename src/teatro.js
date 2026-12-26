@@ -275,12 +275,12 @@ function plan(g,last){
   for(let i=0;i<n;i++)g.fillRect(well,run-i*tread,w-well,.133)
 }
 
-export function theatreRoom(city,site,y){
+export function theatreRoom(city,site,y,entrada){
   registerRoom(city,districtRooms.theatre,site,y,{
     name:'Teatro Cervantes',title:'Patio y palcos',label:'Teatro',w,d,h,stacked:true,
-    doors:[[0,d+1.87,4.44]],entry:[0,6.17,0,-.166],exit:[0,d-.16],
+    doors:[entrada,[0,d+1.87,4.44]],entry:[0,6.17,0,-.166],exit:[0,d-.16],
     arrivals:{Palco:[0,12.371,0,.138,rise*2]},
-    exitAt:(x,z,y)=>y<.08 && z>15.82 && Math.abs(x)<2.241?0:null,exitLabels:['Salir al Paseo'],
+    exitAt:(x,z,y)=>y<.08 && z>15.82 && Math.abs(x)<2.241?0:null,exitLabels:['Salir a Poeta Villaespesa'],
     level:theatreHeight,ceiling,drawPlan:plan,draw:house,score:musicBox
   })
 }

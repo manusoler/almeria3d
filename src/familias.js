@@ -12,6 +12,15 @@ const silver=0xd4d8d1,iron=0x4f6169,steel=0x9ca5a1
 
 // Encode height above the water and nozzle order independently. The same
 // wave is sampled by both renderers without rebuilding the mesh each frame.
+export function fountainUV(m,first,index,level){
+  m.edit(first,(data,start,end)=>{
+    for(let i=start*7;i<end*7;i+=7){
+      data[i+5]=index
+      data[i+6]=Math.max(0,data[i+1]-level)
+    }
+  })
+}
+
 export function nozzle(m,x,y,z,h,index,ground){
   const first=m.n
   m.post(x,y,z,h,.061,0xb6e5f1,M.fountain,6,.037)
@@ -20,12 +29,7 @@ export function nozzle(m,x,y,z,h,index,ground){
     const a=2.431*i+index*2
     m.post(x+.084*Math.cos(a),y+h-.218*i,z+.079*Math.sin(a),.073,.022,0xd7eef4,M.fountain,4,.013)
   }
-  m.edit(first,(data,start,end)=>{
-    for(let i=start*7;i<end*7;i+=7){
-      data[i+5]=index
-      data[i+6]=Math.max(0,data[i+1]-ground-y)
-    }
-  })
+  fountainUV(m,first,index,ground+y)
   m.post(x,y-.018,z,.054,.147,0xace2f5,M.jet,7)
 }
 function waterway(city,m){

@@ -9,6 +9,7 @@ import { centroAltamira } from './altamira.js'
 export function* equipamientos(world){
   const {city}=world
   museoPakyta(world)
+  yield
   espacioDos(world)
   yield
   bibliotecas(city)

@@ -70,16 +70,20 @@ export function checkComerciosNorte(check,city,world,plan){
       accesoNorte(sim,vista)
     }
   })
-  check(plan+' · Los dieciséis escaparates conservan las referencias de búsqueda y la acera libre',()=>{
-    const modelos=new Set(Object.values(escaparates)),tiendas=[]
+  check(plan+' · Los dieciséis escaparates del norte y los de Orberá conservan sus referencias y los dos niveles de detalle',()=>{
+    const modelos=new Set(Object.values(escaparates)),tiendas=[],centro=[]
     for(const b of city.buildings)if(b.facades){
-      for(const fila of b.facades.values())for(const t of fila)if(modelos.has(t.modelo))tiendas.push(t)
+      for(const fila of b.facades.values())for(const t of fila)if(modelos.has(t.modelo)){
+        if(t.street==='Calle Javier Sanz' || t.street==='Calle Rambla Obispo Orberá')centro.push(t)
+        else tiendas.push(t)
+      }
     }
     assert.equal(tiendas.length,16)
+    assert.deepEqual(centro.map(t=>t.title).sort(),city.survey?['Barista38','Luis Gázquez','VeraCruz']:[])
     const bodega=tiendas.find(t=>t.modelo===escaparates.bodega)
     assert.equal(bodega?.title,'Bodega Gálvez')
     if(city.survey)assert.match(bodega.aliases,/Gávez/)
-    for(const t of tiendas){
+    for(const t of [...tiendas,...centro]){
       if(city.survey)assert.equal(city.frontage[t.id],t,t.title)
       else assert.ok(t.id==null && !city.frontage.includes(t),t.title)
       niveles((m,detalle)=>shop(m,t,t.r-t.l,3.664,detalle),t.title,true)

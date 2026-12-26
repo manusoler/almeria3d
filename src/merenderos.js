@@ -64,7 +64,7 @@ function service(m,name,accent,w,rng,index){
   m.box(0,3.304,0,w+.981,.198,4.573,paint,M.iroko)
 }
 
-export function table(m,accent,id,style){
+export function table(m,accent,id,style,armazon){
   m.post(0,0,0,.066,.288,ink,M.metal,10)
   m.post(0,.057,0,.632,.047,ink,M.metal,7)
   const woodwork=style%2===0
@@ -74,7 +74,7 @@ export function table(m,accent,id,style){
   for(const s of [-1,1]){
     const z=s*cafeTable.chair
     m.at(pose(0,0,z,s<0?Math.PI:0),()=>{
-      const c=style%2?ivory:ink
+      const c=armazon??(style%2?ivory:ink)
       for(const x of [-.187,.187]){
         m.box(x,.237,-.153,.038,.481,.041,c,M.metal)
         m.box(x,.432,.188,.041,.866,.043,c,M.metal)

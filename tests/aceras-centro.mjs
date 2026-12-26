@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict'
+import { carCollision } from '../src/driving.js'
+import { rambla } from '../src/ejes-centro.js'
+import { contorno, frente } from '../src/levante-arquitectura.js'
+import { addressEntry } from '../src/map-fronts.js'
+import { along, distance, heading, offset } from '../src/math.js'
+import { at, Simulation } from '../src/simulation.js'
+import { walkLevel } from '../src/suelo.js'
+import { follow } from './a-pie.mjs'
+
+export function paso(city,a,b,acera=false){
+  const n=Math.ceil(distance(a,b)/.135)
+  let anterior=walkLevel(city,...a)
+  for(let i=0;i<=n;i++){
+    const p=along(a,b,i/n),y=walkLevel(city,...p)
+    if(city.collision(...p,.328))assert.fail('Obstáculo en '+p)
+    if(acera && city.net.surface(...p,.334,true))assert.fail('El itinerario invade la calzada en '+p)
+    if(!(Math.abs(y-anterior)<.204))assert.fail('Cambio de rasante en '+p)
+    anterior=y
+  }
+}
+
+function idaYVuelta(city,sim,a,b){
+  paso(city,a,b,true)
+  sim.placeWalker(...a,heading(a,b))
+  follow(sim,[b,a])
+}
+
+function destinos(city,sim,desde,locales){
+  for(const [nombre,numero] of locales){
+    const local=addressEntry(city,nombre,desde)
+    assert.equal(local?.premise?.number,numero,nombre)
+    assert.ok(!city.collision(...local.access,.34) && !city.net.surface(...local.access,.334,true),nombre)
+    assert.ok(sim.visit(local,true) && !carCollision(city,sim.car.x,sim.car.z,sim.car.yaw),nombre)
+    assert.ok(sim.visit(local,false) && distance(at(sim.player),local.access)<.06,nombre)
+  }
+}
+
+export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{
+    const sim=new Simulation(city)
+    destinos(city,sim,rambla(31,177),[
+      ['HLA','50'],['Orange','50'],['Vintage 54','54'],['Escucha','54'],
+      ['Adeslas','58'],['Carmen Palenzuela',''],['La Dulce Alianza','1']
+    ])
+    for(const u of [32.615,33.757])idaYVuelta(city,sim,rambla(u,109.906),rambla(u,213.752))
+    for(const [u,v] of [[43,121],[50,132],[40,211],[54,212.78]]){
+      const p=rambla(u,v)
+      assert.ok(walkLevel(city,...p)>city.land.base(...p))
+    }
+  })
+
+  check(plan+' · Centro y Rambla mantienen los portales del Goiânia, las dos esquinas de Valero Rivera y la parada del 47',()=>{
+    const sim=new Simulation(city),desde=rambla(-26,139)
+    destinos(city,sim,desde,[
+      ['Edificio Goiania','55'],['Ibercaja','55'],['Viajes Ágora','49'],['Targobank','47'],
+      ['CaixaBank 43','43'],['Cajamar 45','45'],['Avalon','9'],['ANPE','9'],
+      ...['5','7','9','11'].map(n=>['Calle Valero Rivera '+n,n])
+    ])
+    assert.equal(addressEntry(city,'Targobank',desde).premise.title,'Edificio Concordia')
+    const portal=addressEntry(city,'Edificio Goiania',desde).premise
+    const base=city.buildingAt(...portal.wall,.07)
+    const bloque=city.buildings.find(o=>o.datum?.[0]===base.cx && o.datum[1]===base.cz)
+    assert.equal(bloque.holes.length,4)
+    for(const patio of bloque.holes){
+      const x=patio.reduce((s,p)=>s+p[0],0)/patio.length
+      const z=patio.reduce((s,p)=>s+p[1],0)/patio.length
+      assert.equal(city.buildingAt(x,z,0,9),null)
+      assert.equal(city.buildingAt(x,z,0,32.4),null)
+    }
+    for(const u of [-25.822,-26.834])idaYVuelta(city,sim,rambla(u,110.445),rambla(u,139))
+    for(const u of [-27.136,-26.37])idaYVuelta(city,sim,rambla(u,147),rambla(u,179))
+    for(const v of [137.38,137.75])idaYVuelta(city,sim,rambla(-67,v),rambla(-29,v+2.422))
+  })
+
+  check(plan+' · Centro y Rambla dejan los portales del 57 al 83 y las dos aceras de Terriza a pie',()=>{
+    const sim=new Simulation(city)
+    destinos(city,sim,rambla(-25.647,-61),[
+      ['Bibabuk','57'],['Al.Cioccolato','63'],['Aural','67'],['Abanca Almería','83'],
+      ...['57','63','67','75','77','83'].map(n=>['Avenida Federico García Lorca '+n,n])
+    ])
+    for(const u of [-26.3,-25.13]){
+      idaYVuelta(city,sim,rambla(u,-26.341),rambla(u,58.232))
+      idaYVuelta(city,sim,rambla(u,-89.763),rambla(u,-36.943))
+    }
+    const e=city.net.names.get('Calle Terriza').edges[0]
+    const p=(u,v)=>offset(e.a,u,v,e.yaw-Math.PI/2)
+    for(const v of [-3.61,-2.83,2.961,3.215])idaYVuelta(city,sim,p(8,v),p(141.51,v))
+    const casas=['35','37','39','41','43','45','47','49','51']
+    destinos(city,sim,p(133,3),[...casas.map(n=>['Calle Terriza '+n,n]),['Sanare','20'],['San Leonardo 20','20']])
+    const esquina=addressEntry(city,'Sanare',p(119,3)).premise
+    assert.equal(esquina.street,'Calle San Leonardo')
+    assert.equal(city.buildingAt(...esquina.wall,.08),city.buildingAt(...p(138,6)))
+    for(const n of [39,41,43]){
+      const portal=addressEntry(city,'Terriza '+n,p(95,3)).premise
+      assert.equal(city.buildingAt(...portal.wall,.08).levels,2)
+    }
+  })
+
+  check(plan+' · Centro y Rambla enlazan Orberá y Santos Zárate por las dos aceras sin bordillo de San Leonardo',()=>{
+    const sim=new Simulation(city),desde=[235,-32]
+    destinos(city,sim,desde,[
+      ['TwentyTwo','29'],['Abuela Ili','31'],['Pastelería Virgen del Mar','31'],['Confecciones Guillén','33'],
+      ['Casa de la Orden','4'],...['1','2','3','4'].map(n=>['San Leonardo '+n,n])
+    ])
+    const calle=city.net.names.get('Calle San Leonardo').edges
+    const tramos=calle.filter(e=>e.sanLeonardo)
+    assert.equal(tramos.length,4)
+    for(const e of tramos){
+      assert.ok(e.road.oneway && !e.road.foot && !city.parking.has(e.id))
+      const p=(u,v)=>offset(e.a,u,v,e.yaw-Math.PI/2)
+      for(const v of [-3.324,-3.16,2.489,2.624])idaYVuelta(city,sim,p(5.72,v),p(e.len-5.72,v))
+      for(const s of [-1,1])for(const d of [0,.071,.253,.428,.882]){
+        const q=p(e.len*.5,s*(e.road.width*.5+d))
+        assert.ok(Math.abs(walkLevel(city,...q)-city.land.base(...q)-.013)<1e-5)
+      }
+      const luces=city.streetProps.filter(o=>o.type==='lamp' && o.height===6 && distance(p(e.len*.5,-2.175),[o.x,o.z])<e.len*.5)
+      assert.equal(luces.length,3)
+    }
+    const ultima=calle[4],v=offset(ultima.a,15,-2.75,ultima.yaw-Math.PI/2)
+    assert.ok(walkLevel(city,...v)-city.land.base(...v)>.08)
+  })
+
+  check(plan+' · Centro y Rambla dejan abiertos los patios altos de la Compañía de María',()=>{
+    const p=(u,v)=>offset([422.92,-36.96],u,v,-2.53435)
+    for(const q of [p(124,-60),p(131,-35),p(131,-20)]){
+      assert.equal(city.buildingAt(...q,0,2.1)?.type,'school')
+      assert.equal(city.buildingAt(...q,0,7.628),null)
+      assert.equal(city.buildingAt(...q,0,16.98),null)
+    }
+    assert.equal(city.buildingAt(...p(131,-28),0,18.75)?.levels,2)
+    for(const u of [72,82,91,99,111])assert.ok(city.collision(...p(u,-4.73),.19))
+  })
+
+  check(plan+' · Centro y Rambla conservan la vuelta de los escaparates a Javier Sanz y los peldaños de la Casa Sindical',()=>{
+    const sim=new Simulation(city),desde=[239,146]
+    destinos(city,sim,desde,[
+      ['Alain Afflelou','30'],['Café Veracruz','34'],['Tramas','38'],['Barista38','38'],
+      ['Luis Gázquez','2'],['XAXO','12'],['Hortensia',''],['Mundo de las Chuches',''],['Javier Sanz 14','14']
+    ])
+    assert.equal(addressEntry(city,'Luis Gázquez',desde).premise.street,'Calle Javier Sanz')
+    assert.equal(city.frontage.filter(t=>t.title==='Luis Gázquez').length,1)
+    const portal=addressEntry(city,'Javier Sanz 14',desde).premise
+    const b=city.buildingAt(...portal.wall,.08),f=frente(contorno(b),11)
+    assert.equal(b.levels,6)
+    const p=(u,v)=>offset(portal.wall,u,v,f.yaw)
+    for(const u of [-1,0,1]){
+      const a=p(u,3.124),q=p(u,.514)
+      assert.ok(walkLevel(city,...q)-walkLevel(city,...a)>.436)
+      idaYVuelta(city,sim,a,q)
+    }
+    for(const v of [2.043,3.216])idaYVuelta(city,sim,p(-19,v),p(25,v))
+    for(const [nombre,i] of [['Luis Gázquez',5],['XAXO',1]]){
+      const t=addressEntry(city,nombre,desde).premise
+      const {x,z,w,yaw}=frente(contorno(city.buildingAt(...t.wall,.08)),i)
+      const acera=u=>offset([x,z],u*w,1.052,yaw)
+      idaYVuelta(city,sim,acera(-.489),acera(.489))
+    }
+  })
+
+  check(plan+' · Centro y Rambla unen las dos alas de Artero y separan los pares de Santos Zárate de la biblioteca',()=>{
+    const sim=new Simulation(city)
+    const b=city.buildings.find(b=>b.artero && !b.minHeight)
+    const {x,z,yaw,puerta}=b.artero
+    const p=(u,v)=>offset([x,z],u,v,yaw)
+    assert.equal(city.buildingAt(...puerta,.1),b)
+    const principio=offset(puerta,0,3.051,yaw),fin=offset(puerta,0,.574,yaw)
+    paso(city,principio,fin,true)
+    assert.equal(city.stepAt(...fin),b.artero.piso)
+    sim.placeWalker(...principio,heading(principio,fin))
+    follow(sim,[fin])
+    assert.ok(sim.viewpoint(.01).eye[1]<city.land.base(b.cx,b.cz)+b.height)
+    follow(sim,[principio])
+    for(const u of [9,16,20]){
+      const q=p(u,-4.322)
+      const alto=city.buildingAt(...q,0,6)
+      assert.ok(alto?.artero && alto.minHeight===b.height)
+      assert.equal(city.buildingAt(...q,0,10),null)
+    }
+    // Balcón abierto en primera planta, con el vidrio en ángulo detrás.
+    const esquina=p(23,-2.678)
+    assert.equal(city.buildingAt(...esquina),b)
+    assert.equal(city.buildingAt(...esquina,0,6),null)
+    const cocina=addressEntry(city,'Cocinas Élite',puerta).premise
+    const finca=city.buildingAt(...cocina.wall,.12)
+    assert.ok(finca && finca!==b && cocina.number==='14')
+    assert.equal(cocina.street,'Calle Santos Zárate')
+    const f=frente(contorno(finca),3)
+    const acera=(u,v)=>offset([f.x,f.z],u-f.w*.5,v,f.yaw)
+    const portales=finca.facades.get(3).filter(t=>t.kind==='door')
+    assert.deepEqual(portales.map(t=>t.number),['26','24','22','20','18','16','14'])
+    for(const t of portales)paso(city,acera(t.u,.411),acera(t.u,1.623),true)
+    for(const [a,c] of [[p(-38,1.143),p(32,1.143)],[acera(.264,1.31),acera(f.w-.22,1.31)]]){
+      paso(city,a,c,true)
+      sim.placeWalker(...a,heading(a,c))
+      follow(sim,[c,a])
+    }
+    const kiosco=addressEntry(city,'K18J',puerta)
+    assert.equal(kiosco.premise.title,'Kiosco 18 de Julio')
+    assert.equal(kiosco.premise.street,'Plaza de la Concordia')
+    assert.equal(kiosco.premise,addressEntry(city,'Quiosco 18 de Julio',puerta).premise)
+    assert.ok(sim.visit(kiosco,false) && distance(at(sim.player),kiosco.access)<.06)
+    const barra=p(35.331,-3.836)
+    paso(city,kiosco.access,barra,true)
+    follow(sim,[barra,kiosco.access])
+    assert.ok(sim.visit(kiosco,true) && !carCollision(city,sim.car.x,sim.car.z,sim.car.yaw))
+    paso(city,p(28.753,-15.473),p(28.753,1.308),true)
+  })
+}

@@ -1,4 +1,6 @@
 import { separateTracks } from './cycleways.js'
+import { isPaseo, plataformaPeatonal } from './paseo.js'
+import { aceraCentro } from './ejes-centro.js'
 import { Grid, along, angle, bounds, clamp, distance, heading, intersection, len2, nearest, offset } from './math.js'
 import { streetKey } from './geo.js'
 
@@ -83,7 +85,7 @@ export class Network {
   constructor(map) {
     if(map)for(const _ of this.prepare(map)){}
   }
-  *prepare(map){
+  *prepare(map,survey=false){
     this.grid=new Grid(40)
     this.edges=[]
     this.nodes=[]
@@ -123,7 +125,14 @@ export class Network {
             n.edges.push(edge)
             n.radius=Math.max(n.radius,road.width*0.5)
           }
-          this.grid.insert(edge,bounds([from.p,to.p]),road.width/2+6)
+          if(survey || map.source==='local')aceraCentro(edge,survey)
+          if(edge.anden || edge.plataforma || isPaseo(road))plataformaPeatonal(edge,map.source==='local')
+          // Incluir el bisel exterior incluso en las aceras de más de
+          // seis metros, para pisarlas a la misma altura a ambos lados
+          // del límite de una celda.
+          const margen=edge.pavement?Math.max(6,Math.max(...edge.pavement)+.5):6
+          const alcance=edge.plataforma?edge.plataforma+2:edge.anden?edge.anden+.5:road.width/2+margen
+          this.grid.insert(edge,bounds([from.p,to.p]),alcance)
           if (road.name) {
             let item=this.names.get(road.name)
             if (!item) {

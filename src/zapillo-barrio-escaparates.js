@@ -88,7 +88,7 @@ export function zebras(m,t,w,h,detalle){
   return true
 }
 
-function barra(m,x,w,alto,s){
+export function barra(m,x,w,alto,s){
   panel(m,x,.217,.06,w,.877,0x805038,M.iroko,[0,0,w/1.26,.866])
   m.box(x,1.084,.108,w,.091,.114,0xe0c39a,M.marble)
   const n=Math.floor(w/1.39)
