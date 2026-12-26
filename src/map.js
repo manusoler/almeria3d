@@ -587,6 +587,8 @@ export class BigMap {
     this.plans=null
     const booking=!!this.sim.taxiRank
     const trip=ridingLine(this.sim.passenger)
+    this.filter.querySelector('[value="people"]').hidden=!this.sim.city.encuentros?.length
+    if(this.filter.selectedOptions[0]?.hidden)this.filter.value='all'
     this.order.querySelector('[value="bikes"]').hidden=!this.sim.city.bicycles?.length
     this.order.querySelector('[value="scooters"]').hidden=!this.sim.city.docks?.length
     for(const mode of ['shops','doors'])this.order.querySelector('[value="'+mode+'"]').hidden=!this.sim.city.frontage?.some(t=>(t.kind==='door')===(mode==='doors'))
@@ -709,13 +711,25 @@ export class BigMap {
       empty.textContent='No hay planes con ese filtro. Prueba otra categoría o busca por barrio.'
       this.list.append(empty)
     }
+    const album=this.handlers.album
+    if(album && this.filter.value==='people' && this.sim.city.encuentros?.length){
+      const albumButton=document.createElement('button')
+      albumButton.className='openAlbum'
+      albumButton.dataset.padColumn='plan'
+      albumButton.innerHTML=icon('album',19)+'Ver álbum <span></span>'
+      albumButton.querySelector('span').textContent=album.progress(this.sim.city.encuentros)
+      albumButton.onclick=this.handlers.openAlbum
+      this.list.append(albumButton)
+    }
     const add=item=>{
       const row=document.createElement('button'),go=document.createElement('button')
       row.className='place tourRow planRow'
       row.dataset.padColumn='plan'
       row.dataset.activity=item.activity
       row.innerHTML=icon(item.icon,20)+'<div><span></span><small></small></div>'
-      row.querySelector('span').textContent=item.name
+      const visto=item.start.person && album?.seen.has(item.activity)
+      row.querySelector('span').textContent=item.name+(visto?' ✓':'')
+      if(visto)row.classList.add('found')
       row.querySelector('small').textContent=asDistance(distance(here,item.p))+' · '+item.description
       row.title=item.hint
       row.onclick=()=>this.choose(row,item)

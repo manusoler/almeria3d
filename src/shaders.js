@@ -12,7 +12,9 @@ out float vAccent;
 out vec2 vUV;
 flat out int kind;
 void main(){
-  kind=int(normalMaterial.w);
+  // Solo las normales tienen signo. Recuperar el cuarto octeto tal como
+  // se escribió, también para los materiales a partir del 128.
+  kind=int(normalMaterial.w)&255;
   vec4 p=uModel*vec4(position,1.);
   vNormal=mat3(uModel)*(normalMaterial.xyz/127.);
   if(kind==8 || kind==9){
@@ -121,7 +123,8 @@ void main(){
   else if(kind>=96 && kind<=99)c*=texture(uTexture,vec3(vUV,kind==99?23.:float(kind-72))).rgb;
   else if(kind>=116 && kind<=119)c*=texture(uTexture,vec3(vUV,33.)).rgb;
   else if(kind==120 || kind==121)c*=texture(uTexture,vec3(vUV,34.)).rgb;
-  else if(kind==125){c*=texture(uTexture,vec3(vUV,35.)).rgb;light=.38+.61*uTime.z;}
+  else if(kind==128)c*=texture(uTexture,vec3(vUV,36.)).rgb;
+  else if(kind==125 || kind==127){c*=texture(uTexture,vec3(vUV,kind==125?35.:36.)).rgb;light=.38+.61*uTime.z;}
   else if(kind>=111 && kind<=113)c*=texture(uTexture,vec3(vUV,float(kind-81))).rgb;
   else if(kind==104 && fract(vUV.x*7.)>.18)discard;
   else if(kind==44)c*=texture(uTexture,vec3(vUV,13.)).rgb;
@@ -617,8 +620,8 @@ void main() {
       }
     }
     if(kind==16) alb*=vec3(.84+.19*macro,1.,1.);
-  } else if(kind==125){
-    alb*=texture(uTexture,vec3(vUV,35.)).rgb;
+  } else if(kind==125 || kind==127){
+    alb*=texture(uTexture,vec3(vUV,kind==125?35.:36.)).rgb;
     emissive=.57+.427*night;
   } else if(kind==124){
     // Corte simétrico de las dos hojas de la tapa armónica, sin juntas.
@@ -700,8 +703,8 @@ void main() {
   } else if(kind==19) {
     alb*=.67+texture(uTexture,vec3(vPos.xz*.22,0)).r*.9;
     emissive=.035;
-  } else if((kind>=111 && kind<=114) || kind==120) {
-    if(kind!=114)alb*=texture(uTexture,vec3(vUV,kind==120?34.:float(kind-81))).rgb;
+  } else if((kind>=111 && kind<=114) || kind==120 || kind==128) {
+    if(kind!=114)alb*=texture(uTexture,vec3(vUV,kind==128?36.:kind==120?34.:float(kind-81))).rgb;
     gloss=.053;
     power=24.;
   } else if(kind==115) {
@@ -885,7 +888,7 @@ void main() {
   vec3 ambient=uAmbient*mix(vec3(.66,.59,.56),vec3(1.05,1.11,1.17),hemi);
   if(foliage) ambient*=1.24;
   vec3 illumination=ambient+uDirect*lambert*light;
-  if((kind>=111 && kind<=114) || kind==120){
+  if((kind>=111 && kind<=114) || kind==120 || kind==128){
     // Wide, warm soft fill on skin. Preserve facial features in shade.
     float soft=max(0.,dot(n,uSun)*.73+.27);
     illumination=ambient+vec3(1.,.959,.957)*(.196-.149*night)+uDirect*soft*(.82*light+.07);

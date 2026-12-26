@@ -41,6 +41,26 @@ Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pa
 
 Los planes disponibles dependen del plano y del tráfico. Para viajar como pasajero activa el tráfico en Pausa. Los enlaces con `?plan=` dejan a salvo tu posición guardada, igual que los de la galería.
 
+### Gente de Almería
+
+En **M → Qué hacer → Gente de Almería** hay siete encuentros. Si te apetece buscarlos, abre **Ver álbum** y elige una ficha con interrogación para leer su pista. **Ruta GPS** te guía desde donde estás. **Ir** te deja junto al retrato y abre la ficha.
+
+También puedes descubrirlos paseando. Acércate a un panel verde y dorado y pulsa **F**, **A** en el mando o el botón del álbum en la pantalla táctil. Las frases aparecen solo por escrito. Las seis históricas llevan la indicación «Frase recreada para el juego».
+
+| A quién buscar | Dónde mirar |
+| --- | --- |
+| [Cantante Internacional](https://almeria3d.es/?real&offline&plan=Cantante) | Cruza el arco de Conciertos del ferial de La Goleta. En primera fila, acércate a la figura con el micrófono. |
+| [Nicolás Salmerón](https://almeria3d.es/?real&offline&plan=Salmeron) | Junto a su estatua, al comienzo del Paseo en Puerta de Purchena. |
+| [Celia Viñas](https://almeria3d.es/?real&offline&plan=CeliaVinas) | A la derecha de la escalinata del instituto de Javier Sanz. |
+| [Guillermo Langle](https://almeria3d.es/?real&offline&plan=Langle) | En la entrada de los Refugios, cerca del Kiosco Amalia. |
+| [Carmen de Burgos](https://almeria3d.es/?real&offline&plan=Colombine) | En el paseo marítimo que lleva su nombre, frente a la playa del Zapillo. |
+| [Jayrán](https://almeria3d.es/?real&offline&plan=Jayran) | En la alberca alta de los jardines de la Hoya, al pie de la muralla. |
+| [Antonio de Torres](https://almeria3d.es/?real&offline&plan=AntonioTorres) | Junto a su casa taller en la calle Real de la Cañada. |
+
+Cada vez que abres un retrato en la calle, **Siguiente pista** señala a la persona más cercana que aún te falta. Pulsa **Ruta GPS** para continuar hasta allí o **Seguir** para quedarte en el mismo sitio. En **Pausa → Gente de Almería** puedes releer las fichas y comprobar cuántas llevas. El álbum se guarda en el navegador y se comparte entre los dos planos.
+
+Si has fallado los cinco [penaltis del Mediterráneo](#cinco-penaltis-en-el-mediterráneo), pásate por el ferial en esa misma partida. Ahora puedes contestar al saludo.
+
 ## Paseos por los 34 barrios
 
 En **M → Lugares → Rincones de barrio** tienes una lista ordenada por distancia. Selecciona un rincón para verlo en el mapa, pedir la ruta GPS o ir directamente. En el mapa incluido hay 266 rincones y en el aproximado, 190. Los dos cubren los 34 barrios del juego.

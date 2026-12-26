@@ -81,11 +81,12 @@ export class SoftwareRenderer {
     this.maps=[]
     for(let i=0;i<Math.min(14,surfaces.layers.length);i++)this.maps[i<9?i+1:i===13?M.purchena:i+30]=mips(surfaces.layers[i],surfaces.size)
     for(let i=15;i<surfaces.layers.length;i++){
-      const kind=i===35?M.postal:i===34?M.portraitC:i===33?M.jersey:i>=30?i+81:i>=27?i+74:
+      const kind=i===36?M.gente:i===35?M.postal:i===34?M.portraitC:i===33?M.jersey:i>=30?i+81:i>=27?i+74:
         i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36
       this.maps[kind]=mips(surfaces.layers[i],surfaces.size)
     }
     this.maps[M.wetTile]=this.maps[M.tile]
+    this.maps[M.efigie]=this.maps[M.gente]
     this.maps[M.print]=this.maps[M.portraitC]
     this.maps[M.showcase]=this.maps[M.retail]
     this.maps[M.scarf]=this.maps[M.leather]=this.maps[M.denim]=this.maps[M.jersey]
@@ -430,7 +431,7 @@ export class SoftwareRenderer {
     const accent=mat===M.shade?0:(1-col[i+19]/255)*night
     let power=accent*.72,shine=0
     if(accent>0){r*=1+accent*.22;bl*=1-accent*.34}
-    if(mat>=M.portrait && mat<=M.skin || mat===M.portraitC){
+    if(mat>=M.portrait && mat<=M.skin || mat===M.portraitC || mat===M.efigie){
       power+=.215-.15*night
       sunlight*=.76
     }
@@ -471,7 +472,7 @@ export class SoftwareRenderer {
     if(mat===M.bulbs)power=.26+1.93*night
     if(mat===M.terrace)power=.31*night
     if(mat===M.retail)power=.193
-    if(mat===M.postal){sunlight*=.31;power=.483+.519*night}
+    if(mat===M.postal || mat===M.gente){sunlight*=.31;power=.483+.519*night}
     if(mat>=M.services && mat<=M.showcase){sunlight*=.58;power=.273+.571*night}
     if(mat===M.hyper)power=.15+.69*night
     if(mat===M.jet || mat===M.fountain)power=.31+.55*night

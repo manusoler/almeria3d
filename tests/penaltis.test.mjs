@@ -77,6 +77,22 @@ test('Penaltis · cinco tiros con parada, engaño, poste y larguero a 20, 30, 60
   }
 })
 
+test('Gente de Almería · el guiño del ferial solo cuenta tandas completas, aunque haya un récord anterior',()=>{
+  const sim=visit()
+  sim.penaltiesBest=5
+  for(const goals of [0,1]){
+    startPenalties(sim)
+    for(let i=0;i<5;i++){
+      assert.equal(sim.lastPenalties,goals?0:undefined)
+      shoot(sim,0,1.14,i<goals?.7:0)
+      tick(sim,5)
+    }
+    assert.equal(sim.penalties.phase,'finished')
+    assert.equal(sim.lastPenalties,goals)
+    assert.equal(sim.penaltiesBest,5)
+  }
+})
+
 test('Penaltis · un toque sin cargar se queda corto y el exceso de fuerza eleva el tiro',()=>{
   for(const [t,result] of [[0,'short'],[.1,'short'],[.6,'goal'],[.9,'goal'],[1.4,'wide']]){
     const sim=visit(),s=sim.penalties

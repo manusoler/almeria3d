@@ -84,6 +84,8 @@ Más capturas en los mosaicos de [vehículos](docs/movilidad.jpg), [transporte](
 
 Abre **[Qué hacer](GUIA.md#qué-hacer)** desde el mapa o la pausa. Busca un plan, como [subir a la noria](https://almeria3d.es/?real&offline&plan=noria), o elige **Por cercanía**. Pulsa **Ir** para empezar o abre la ficha y marca **Ruta GPS** para llegar por tu cuenta.
 
+En **[Gente de Almería](GUIA.md#gente-de-almería)** puedes reunir siete retratos. Empieza por el [Cantante Internacional](https://almeria3d.es/?real&offline&plan=Cantante) en el recinto ferial y sigue las pistas. Para abrir tu álbum, entra en **Pausa → Gente de Almería**.
+
 Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://almeria3d.es/), podrás continuar donde dejaste tu partida.
 
 | [Sube a la Alcazaba](https://almeria3d.es/?real&lugar=0) | [Recorre el Zapillo en patinete](https://almeria3d.es/?real&lugar=4&vista=PatineteMar) |

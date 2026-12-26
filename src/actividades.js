@@ -12,12 +12,12 @@ import { districtEntry,districtVisit } from './rincones.js'
 import { terms } from './search.js'
 
 export const categories={
-  all:'Todos los planes',near:'Por cercanía',music:'Música y teatro',games:'Juegos y deporte',
+  all:'Todos los planes',near:'Por cercanía',music:'Música y teatro',games:'Juegos y deporte',people:'Gente de Almería',
   cafe:'Café y descanso',sea:'Mar y playa',culture:'Cultura y miradores',walk:'Paseos con GPS',
   ride:'Bici y patinete',travel:'Coche y transporte'
 }
 
-const highlights=['noria','Penaltis','Piano','Ensayo','Churros','Escalada','CrossFit','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['noria','Penaltis','Piano','Ensayo','Churros','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
@@ -246,6 +246,11 @@ export function activities(sim,here=[sim.player.x,sim.player.z]){
   indoors(city,add)
   trips(sim,add,here)
   neighbourhoods(city,add)
+  for(const spot of city.encuentros||[]){
+    const p=spot.person
+    add(p.key,'people',p.name,p.where,'album',p.clue,spot,
+      {aliases:'Gente de Almería álbum personaje retrato conocer '+p.aliases})
+  }
   for(const [id,key,category,name,icon,hint] of sites){
     const start=key?link(id,key):places[id]
     if(start.surveyView && !city.survey || !city.survey && city.map.source!=='local' && !city.entrances?.has(id))continue

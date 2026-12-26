@@ -2,6 +2,24 @@
 
 Las texturas se empaquetan en WebP para su uso local. Las imágenes generadas con la herramienta integrada se documentan a continuación con sus indicaciones originales.
 
+### gente.webp
+
+Lámina de nueve ilustraciones creada con la herramienta integrada de imágenes. Las siete primeras casillas se usan en las fichas y en la calle. Las dos últimas muestran la Alcazaba y el faro. Esta es la indicación de creación con el nombre del cantante sustituido por su descripción. En el juego aparece como «Cantante Internacional».
+
+A single square 1:1 illustrated print atlas. Use a strict grid of EXACTLY three columns and three rows, nine equal square tiles. Horizontal and vertical cuts at precisely one third and two thirds. Each is a separate full bleed illustration flush to the edge of its own tile. No gutters, outlines around tiles, frames, margins, inscriptions, titles, letters, digits, glyphs, logos or signatures anywhere. No overlap between tiles.
+
+One coherent collection of sophisticated contemporary lithographic postcards from Almería, Spain. A sunlit Mediterranean palette of deep petrol blue shadows, turquoise, saffron gold, terra cotta, cream and coral. Luminous, highly recognizable mature faces with strong distinctive features, natural anatomy and fine expressive eyes. Crisp cut shapes of light and shadow with subtle ink grain. Original graphic illustrations. For the first seven tiles show ONE person per tile, head and top of shoulders, like an intimate portrait. Eyes near the horizontal middle, top of hair inside the tile, chin well above the bottom edge. Keep faces large and centered, key details within the inner 85%. Each background evokes a different place with a few bold shapes.
+
+Top left. Spanish international singer in his forties, exuberant warm wide toothy smile, characteristic short tousled dark corkscrew curls catching golden light, stubble and white open shirt, a microphone off to the side. Deep blue evening sky, golden outdoor concert spotlights.
+Top center. Nicolás Salmerón y Alonso, the elderly 19th century Spanish statesman, very high bald forehead, round expressive eyes, oval head, short grey hair over ears, full short white beard and swept white moustache, dark brown frock coat and stiff white collar. Turquoise sky, bright cream balconies of Puerta de Purchena.
+Top right. Celia Viñas Olivella, Spanish poet and teacher in her thirties, slim long face, attentive kind eyes, straight dark hair parted in the center smoothed tight into a low bun behind the head, pearl stud earrings, ivory check blouse with round collar. Books and rose ochre school arches.
+Middle left. Guillermo Langle Rubio, Spanish architect around 1937, age 42, lean clean shaven serious face with neatly combed back dark hair, dark suit, white shirt, patterned necktie. Deep blue geometric rhythm of a vaulted underground passage in perspective behind him.
+Middle center. Carmen de Burgos, Colombine, Spanish journalist aged 52, full rounded face, gently waved dark hair in the 1920s style parted center covering the ears, drop earrings, pearls, embroidered dark teal blouse. Behind her golden sand, white waves and a palm.
+Middle right. Jayrán, imagined portrait of the early eleventh century Andalusi ruler of Almería, weathered face with greying brown beard, ivory cloth turban and draped blue robe, a long crenellated ochre hillside wall in late afternoon coral light.
+Bottom left. Antonio de Torres Jurado, 19th century Spanish luthier in his late sixties. Gaunt elongated face, high receding hairline, silver hair swept back, large single bushy dark moustache, clean shaven chin, dark jacket and white shirt. Part of a beautiful amber Spanish guitar with decorated round sound hole at his shoulder.
+Bottom center. Landscape without people. Alcazaba of Almería castle spreading across a warm rocky ridge in the sun, whitewashed houses, deep blue green agave in the foreground. Bright turquoise sky.
+Bottom right. Landscape without people. Huge yellow setting sun amid coral sky above the azure sea, gold reflections, a small white lighthouse perched on the rugged dark Cape of Gata on the right, pale curling waves. No text.
+
 ### postales.webp
 
 El proyector de la plaza de Manuel Falces muestra ocho capturas del propio juego. [El generador](../tools/postales.mjs) lee los originales de [la galería](galeria.html), los distribuye en dos columnas de cuatro fotogramas y genera esta textura de 1024 × 1024 píxeles. La selección de la imagen sigue el reloj de simulación.

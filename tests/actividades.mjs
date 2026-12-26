@@ -20,6 +20,7 @@ function active(sim,item){
   if(p.trial)return sim.training?.meters===p.trial
   if(p.driver)return sim.car.work && sim.drive
   if(p.quickRide)return sim.passenger
+  if(p.person)return sim.reading===p
   if(p.quickDrive)return sim.drive
   if(p.indoor){
     const room=sim.room
@@ -144,7 +145,7 @@ export function checkActivities(check,city,plan){
         const a=walk.points[i-1],b=walk.points[i],steps=Math.ceil(distance(a,b)/.1)
         for(let j=0;j<=steps;j++)assert.ok(!city.collision(...along(a,b,j/steps),.33),key)
       }
-      if(!(item.goal || item.seat || item.action || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || key==='noria' || key==='Penaltis'))continue
+      if(!(item.goal || item.seat || item.action || p.person || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || key==='noria' || key==='Penaltis'))continue
       assert.ok(s.travel(...item.p,false),key)
       const parked=at(s.car)
       s.target(item)

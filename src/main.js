@@ -1,6 +1,8 @@
 import { addressEntry } from './map-fronts.js'
 import { activityEntry,beginActivity,starterPlans } from './actividades.js'
 import { Tutorial } from './tutorial.js'
+import { Album } from './album.js'
+import { albumKey,leerAlbum } from './gente.js'
 import { takeBike } from './bicicleta.js'
 import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
@@ -107,6 +109,18 @@ if(prefs.appearance!==appearance || Object.hasOwn(prefs,'met')){
 }
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
+const album=new Album({
+  close:from=>show(from),
+  visit:spot=>{
+    if(sim.visit(spot,false))closeMap()
+  },
+  route:spot=>{
+    const item=activityEntry(sim,spot.person.key)
+    if(!item || !sim.routeTo(item))return show('map',item)
+    sim.target(item)
+    closeMap()
+  }
+})
 const tutorial=new Tutorial(byId('tutorial'),{
   plans:()=>starterPlans(sim),
   openMap:item=>show('map',item),
@@ -138,7 +152,7 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
-    if(['credits','pause','dataPage','tutorial'].includes(panel))byId(panel).querySelector('.panel').scrollTop+=y*580*dt
+    if(['credits','pause','dataPage','tutorial','album'].includes(panel))byId(panel).querySelector('.panel').scrollTop+=y*580*dt
     if(panel!=='map' || !big)return
     big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
     big.zoom(Math.exp(zoom*1.7*dt))
@@ -342,7 +356,7 @@ async function chooseCity(data) {
   }
   world?.dispose()
   sim=game;world=next;atlas=plan
-  if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:closeMap})
+  if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:closeMap,album,openAlbum:()=>show('album')})
   else big.update(atlas,sim)
   hud.bind(sim,atlas)
   if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan))openWebView(plan,false)
@@ -363,6 +377,7 @@ async function chooseCity(data) {
 addEventListener('storage',e=>{
   if(!e.newValue)return
   if(e.key===settingsKey)addProgress(readSetting(settingsKey,{}))
+  if(e.key===albumKey)leerAlbum(album.seen)
   if(sim && e.key==='almeria.vias.'+sim.city.map.source){
     const streets=readSetting(e.key,[])
     if(Array.isArray(streets))for(const name of streets)if(sim.city.net.names.has(name))sim.visited.add(name)
@@ -377,17 +392,25 @@ addEventListener('storage',e=>{
 function show(name,place=null) {
   if(!sim || busy) return
   const from=panel
+  // Tanto «Ir» y los enlaces directos como la interacción a pie abren
+  // una sola ficha. Al cerrarla se vuelve al mundo en el mismo sitio.
+  if(!name && sim.reading){
+    name='album'
+    place=sim.reading
+    sim.reading=null
+    dirty=true
+  }
   // El botón de la partida que abre el panel recupera el foco al cerrarlo.
   if(!from && name)opener=focusNav() && document.activeElement?.closest?.('#hud button')
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  if(from==='map' && !name)atlas.tiles.clear()
+  if(from==='map' && (!name || name==='album'))atlas.tiles.clear()
   if(from==='tutorial' && name!==from){
     tutorial.close()
     if(!prefs.tutorial){prefs.tutorial=true;save()}
   }
-  for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
+  for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices','album'])byId(key).hidden=name!==key
   if(name){
     silencePiano(sim)
     cancelPenalty(sim.penalties)
@@ -407,8 +430,12 @@ function show(name,place=null) {
       credits.querySelector('.close').focus({preventScroll:true})
     }
   }
+  if(name==='album')album.open(sim,place,from)
   if(name==='tutorial')tutorial.open(from==='pause')
   if(name==='pause') {
+    byId('albumButton').hidden=!sim.city.encuentros?.length
+    byId('albumProgress').textContent=album.progress(sim.city.encuentros||[])
+    if(from==='album')byId('albumButton').focus()
     hud.pauseHelp()
     if(from==='credits')byId('creditsButton').focus()
     if(from==='tutorial')byId('tutorialButton').focus()
@@ -446,7 +473,13 @@ function show(name,place=null) {
     garage.open(sim)
     renderer.setNavigation(atlas.dashboard(sim,software))
   }
-  if(name==='map')big.open(place==='activities' || !!place?.activity,place?.activity)
+  if(name==='map'){
+    if(from==='album' && album.parent==='map' && !place){
+      // Conservar la búsqueda, la posición y la escala al volver del álbum.
+      byId('matches').querySelector('.openAlbum')?.focus({preventScroll:true})
+      big.redrawSoon()
+    }else big.open(place==='activities' || !!place?.activity,place?.activity)
+  }
   else if(name!=='dataPage')sim.taxiRank=null
   if(name==='dataPage')dataPanel()
   if(!name){
@@ -562,9 +595,11 @@ function action(name,direct=false){
     case 'back':show(previousPanel);break
     case 'pause':
       if(panel==='dataPage')show(previousPanel)
+      else if(panel==='album')album.back()
       else if(panel==='tutorial')show(tutorial.replay?'pause':'')
       else show(!panel || panel==='credits'?'pause':'')
       break
+    case 'album':if(sim.city.encuentros?.length)show('album');break
     case 'tutorial':show('tutorial');break
     case 'map':show(panel==='map'?'':'map');break
     case 'activities':show('map','activities');break
@@ -626,6 +661,7 @@ function action(name,direct=false){
       if(name==='enter'){
         if(offerChoices('',direct))break
         if(sim.interact()==='taxi')show('map')
+        else if(sim.reading)show('')
         changed=true;hud.update(0,true)
       }
       // In the player's own car the pad's left and right arrows have no
@@ -1143,7 +1179,7 @@ function frame(now) {
       } else if(panel==='garage'){
         garage.draw(Math.min(dt,.1),dirty)
         dirty=false
-      } else if (takingPhoto || ((panel==='pause' || panel==='tutorial') && (dirty || world.pending))) draw(.016,10)
+      } else if (takingPhoto || ((panel==='pause' || panel==='tutorial' || panel==='album') && (dirty || world.pending))) draw(.016,10)
     }
     requestAnimationFrame(frame)
   }catch(err){fail(err)}
@@ -1198,6 +1234,7 @@ async function start(){
     const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
       prefs.quality==='auto' && (!gl || autoQ===0 || navigator.deviceMemory<=4))
     const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
+    byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
     const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying)
     loading(33,'Iluminando la ciudad…')
     return result
@@ -1322,6 +1359,7 @@ async function start(){
     if(style && catalogue.some(v=>v.id===+style))garage.select(+style)
     else garage.update()
   }else if(options.has('vuelo'))show('air',entry)
+  else if(sim.reading)show('')
   else if(firstGame)show('tutorial')
   if(!offline && !local && !data && navigator.onLine!==false)requestCity(true)
 }

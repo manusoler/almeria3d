@@ -227,6 +227,98 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .overlay,#loading {display:grid;place-items:center;background:rgba(9,15,21,.58);backdrop-filter:blur(6px);padding:16px}
 .panel {padding:30px;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
 .panel header {margin-bottom:24px}
+/* Álbum de retratos. Las acciones quedan a mano también en horizontal. */
+#album {
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:#06101669;backdrop-filter:blur(2px);grid-template:100% / minmax(0,1fr)
+}
+#albumProgress,#albumCount {margin-left:auto;font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+#matches .openAlbum {grid-column:1/-1;color:var(--accent);padding:11px 9px;border-radius:10px;background:#ffcb5515;justify-content:start;font-size:14px;font-weight:700}
+.openAlbum span {margin-left:auto}
+.albumBook {
+  --gutter:clamp(14px,3vw,26px);
+  display:flex;flex-direction:column;max-height:100%;width:min(780px,100%);background:#10222cf7;overflow:hidden
+}
+.albumBook header {flex:none;padding:10px var(--gutter);color:var(--accent)}
+.albumBook h1 {font-size:clamp(16px,2.4vw,20px);color:var(--paper)}
+#albumClose {margin:0 -3px 0 2px;color:var(--paper);width:40px;height:40px}
+#albumPages {width:100%;min-height:0;padding:var(--gutter);background:#fff3db;color:#172e37;scrollbar-color:#918572 #e2d4b8}
+#albumIntro {font-weight:550;font-size:15px;line-height:1.42;margin-bottom:17px}
+#albumGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,17px)}
+#albumGrid>* {padding:5px;background:#fffaf0;border:1px solid #d9cdb6;box-shadow:0 2px 4px #54341221;border-radius:5px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:start;color:#193642}
+#albumGrid button:hover,#albumGrid button:focus-visible,body.padNav #albumGrid button:focus {color:#052b38;outline:3px solid #11746c;outline-offset:1px}
+#albumGrid>*>span:last-child {font-size:14px;min-height:40px;padding:4px 0 0;font-weight:750;display:grid;align-content:center;text-align:center;line-height:1.17}
+.albumArt {width:100%;display:block;position:relative;aspect-ratio:1;background-color:#59736c;background-image:var(--album-image);background-repeat:no-repeat}
+.unknown .albumArt {background-color:#126269;background-blend-mode:luminosity}
+.unknown .albumArt::after {
+  content:"?";position:absolute;inset:0;display:grid;place-items:center;background:#0a4451b5;
+  color:#fff1cd;font:700 40px/1 Georgia,serif
+}
+#albumGrid .albumStamp {border:1px dashed #8b7055;box-shadow:none;background:none;color:#79553c}
+.albumStamp .albumArt {border-radius:50%}
+#albumCard {display:grid;align-items:center;grid-template-columns:42% 1fr;gap:var(--gutter);min-height:278px}
+#albumFrame {padding:8px 8px 0;color:#156763;background:#fffaf0;box-shadow:0 3px 9px #54341224,0 0 0 1px #54341222;transform:rotate(-1.6deg)}
+#albumPortrait {background-color:#e3cda9}
+#albumStatus {display:block;text-align:center;padding:12px 0;font-size:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:800}
+.albumText {min-width:0}
+#albumWhere {font-size:13px;color:#0d6565;font-weight:750;line-height:1.4}
+#albumName {font-size:clamp(23px,3vw,32px);line-height:1.03;letter-spacing:-.03em;margin-top:5px}
+#albumName:focus {outline:0}
+#albumQuote {font:italic 600 clamp(21px,2.8vw,27px)/1.14 Georgia,serif;color:#9e3f26;margin:17px 0 6px}
+#albumOrigin {display:block;font-size:12px;color:#735d4d}
+#albumReply {display:block;margin-top:9px;padding:9px;color:#fff4d8;background:#075e61;font-size:14px;font-weight:650;border-radius:9px}
+#albumReply:disabled {background:#fff9e9;color:#0b696a;cursor:default;opacity:1;transition:none}
+#albumAbout {margin-top:14px;font-size:15px;line-height:1.4}
+#albumClue {margin-top:15px;padding-top:12px;border-top:1px dashed #a99a7c;font-size:14px;line-height:1.4}
+#albumTip {display:block;color:#126465;font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+#albumClue.complete #albumTip {color:#9e3f26}
+.albumBook footer {display:flex;flex:none;gap:10px;padding:13px var(--gutter);justify-content:flex-end}
+.albumBook footer button {padding:0 15px;min-height:45px;border-radius:10px;font-size:15px;font-weight:750}
+.albumBook footer button:not(.primary) {background:#ffffff10}
+#albumList {margin-right:auto}
+@media (max-width:620px) {
+  #albumGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #albumCard {display:block;text-align:center}
+  #albumFrame {width:clamp(130px,24vh,223px);max-width:80%;margin:1px auto 18px;padding:5px 5px 0}
+  #albumStatus {font-size:10px;padding:8px 0}
+  #albumQuote {margin-top:12px}
+  #albumAbout {margin-top:10px;font-size:14px}
+  #albumReply {margin-inline:auto}
+  #albumClue {margin-top:12px;padding-top:10px}
+  .albumBook footer {padding:10px;gap:6px}
+  .albumBook footer button {font-size:14px;gap:6px;padding:0 11px}
+}
+@media (max-width:379px) {
+  .albumBook header {gap:6px;padding-block:6px}
+  .albumBook header>span[data-icon],.albumBook footer span[data-icon] {display:none}
+  .albumBook footer button {padding:0 9px}
+  #albumGrid>*>span:last-child {font-size:13px}
+}
+@media (max-width:499px) and (max-height:645px) {
+  .albumBook {--gutter:10px}
+  .albumBook header,.albumBook footer {padding-block:5px}
+  #albumFrame {width:clamp(94px,calc(100vh - 457px),141px);margin-bottom:10px}
+  #albumStatus {padding:6px 0;letter-spacing:.055em}
+  #albumName {font-size:21px}
+  #albumQuote {font-size:20px;margin-top:8px}
+  #albumAbout,#albumClue {margin-top:7px;line-height:1.28}
+  #albumClue {padding-top:7px}
+}
+@media (min-width:621px) and (max-height:689px) {
+  #album .albumBook:has(#albumCard[hidden]) {--gutter:16px;width:min(714px,100%)}
+}
+@media (max-height:510px) and (min-width:500px) {
+  .albumBook {--gutter:12px}
+  .albumBook header,.albumBook footer {padding-block:5px}
+  #albumCard {display:grid;grid-template-columns:min(31%,max(128px,100vh - 181px)) 1fr;align-items:center;min-height:0;text-align:left}
+  #albumGrid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #albumFrame {width:auto;max-width:100%;margin:2px 0}
+  #albumStatus {padding:7px 0;font-size:10px}
+  #albumName {font-size:23px}
+  #albumQuote {margin-top:10px;font-size:21px}
+  #albumAbout,#albumClue {margin-top:8px;font-size:13px}
+  #albumClue {padding-top:7px}
+}
 /* Primeros pasos. Sólo se desplaza el texto, siempre se puede salir. */
 #tutorial {
   --inset:clamp(16px,4vw,27px);

@@ -314,13 +314,35 @@ export class Simulation {
     const scale=this.city.quemadero?.scale
     if(scale && canApproach(this) && distance(at(this.walker),scale.access)<1.65)return scale
   }
+  get nearbyEncounter(){
+    const lista=this.city.encuentros
+    if(!lista || !canApproach(this))return
+    const here=at(this.walker)
+    for(const spot of lista){
+      // La muralla de la Hoya está a menos de tres metros del panel,
+      // pero la alberca queda varios metros por debajo.
+      if(Math.abs(this.walker.y-spot.level)>1.06)continue
+      if(distance(here,spot.access)<1.65)return spot
+      // También se puede leer pegado a la lámina. No ofrecer la
+      // interacción desde detrás de la valla ni al otro lado de un muro.
+      const [x,z]=spot.panel,dx=here[0]-x,dz=here[1]-z
+      if(dz*Math.cos(spot.yaw)-dx*Math.sin(spot.yaw)<=0)continue
+      if(dx*dx+dz*dz<6.25 || spot.figura && distance(here,spot.figura)<2.5)return spot
+    }
+  }
+  readPortrait(spot){
+    this.reading=spot
+    return true
+  }
   get nearbyWalk(){return nearbyWalk(this)}
   // Mantener la acción elegida al terminar el GPS. Una misma puerta
   // permite, por ejemplo, escuchar el ensayo o dirigir el cuarteto.
   get nearbyPlan(){
     const plan=this.goal?.activity?this.goal:this.planHere
-    if(!plan || !canApproach(this) || distance(at(this.walker),plan.p)>1.65)return
+    if(!plan || !canApproach(this))return
     const {start,goal,seat,action}=plan
+    if(start.person)return this.nearbyEncounter===start?plan:undefined
+    if(distance(at(this.walker),plan.p)>1.65)return
     if(goal || start.trial || start.indoor && this.doorway?.id===start.roomId ||
        seat && this.nearbyBench?.seat===seat || action==='bike' && this.bikePickup ||
        action==='scooter' && this.nearbyRide || action==='scope' && this.nearbyScope ||
@@ -333,6 +355,7 @@ export class Simulation {
     const {start,goal,seat,action}=plan
     this.target(null)
     if(goal){this.target(goal);faceWalk(this);return true}
+    if(start.person)return this.readPortrait(start)
     if(start.indoor)return this.visitRoom(this.doorway,start.insideAt)
     if(start.trial)return this.startTrial(start)
     if(seat)return sitDown(this,this.nearbyBench)
@@ -599,7 +622,7 @@ export class Simulation {
     }
     releaseSeat(this)
     this.taxiRank=this.chosenBus=this.ride=this.bike=this.parkedBike=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
-    this.dockTarget=this.bikeTarget=this.planHere=null
+    this.dockTarget=this.bikeTarget=this.planHere=this.reading=null
     this.drive=drive
     if (!drive) {
       const options=[[x,z],[dest.x,dest.z]]
@@ -696,6 +719,10 @@ export class Simulation {
       this.frameCar()
     }
     this.target(null)
+    if(!drive && place.person){
+      if(Number.isFinite(place.hour))this.hour=place.hour
+      this.readPortrait(place)
+    }
     if(!drive && place.variant==='Penaltis')startPenalties(this)
     if(!drive && place.rayuela)startRayuela(this)
     if(!drive && place.practica)empezarVuelta(this)
@@ -800,6 +827,7 @@ export class Simulation {
       return previousParking(this.city,this.car,true)
   }
   recover() {
+    this.reading=null
     if(this.roomState?.practica)return repetir(this)
     leaveSkate(this)
     this.agility=this.weighing=this.rayuela=this.penalties=this.voyage=null
@@ -1009,6 +1037,7 @@ export class Simulation {
     else if(observe(this,this.nearbyScope))return true
     else if(sitDown(this,this.nearbyBench))return true
     else if(followPark(this))return true
+    else if(this.nearbyEncounter)return this.readPortrait(this.nearbyEncounter)
     else this.announce('Coche a '+asDistance(this.toCar)+' · R para recuperarlo')
   }
   exitVehicle() {

@@ -55,7 +55,7 @@ export async function makeImages(root,files){
       if(!Object.hasOwn(light,name))continue
       const input=normal[name]
       for(const width of [512,1024]){
-        const face=['protagonista','vecinos','retratos','estampas'].includes(name)
+        const face=['protagonista','vecinos','retratos','estampas','gente'].includes(name)
         const quality=face?91:width===512?79:83
         const options={quality,effort:5,smartSubsample:true}
         const id=sha(JSON.stringify([sha(input),width,options,sharp.versions]))

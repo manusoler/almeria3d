@@ -28,6 +28,7 @@ import { parqueOliveros } from './oliveros.js'
 import { gloriaFuertes } from './gloria-fuertes.js'
 import { jardinesGoleta } from './parque-goleta.js'
 import { recintoConciertos } from './recinto-conciertos.js'
+import { encuentros } from './encuentros.js'
 import { plazaTagarete } from './plaza-tagarete.js'
 import { plazaCajal } from './ramon-cajal.js'
 import { parqueVallejo } from './vallejo.js'
@@ -257,6 +258,7 @@ export class World {
     yield
     yield* walkingSigns(this)
     yield* prepareBikeVisits(city)
+    yield* encuentros(this)
     swingStops(city)
     yield* seatNeighbours(city)
     prepareDepartures(city)

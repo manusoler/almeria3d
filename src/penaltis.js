@@ -46,6 +46,7 @@ function next(s,sim){
     s.phase='finished'
     s.close=false
     s.age=0
+    sim.lastPenalties=s.points
     s.record=s.points>s.best
     if(s.record)sim.penaltiesBest=s.best=s.points
     sim.event('finishPenalties',s.points)
