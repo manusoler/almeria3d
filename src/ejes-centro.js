@@ -120,8 +120,14 @@ export function aceraCentro(e,real){
     return
   }
   if(real && name==='Calle Rueda López' && e.road.width<3.5 && !e.road.foot){
+    if(e.b[0]<72)return // Cruce enlosado del Paseo.
     e.rueda=true
     e.entornoDiputacion=true
+    if(e.a[0]<72){
+      e.pavement=[7.089,3.951]
+      e.margenSenal=.446
+      return
+    }
     // Dos ensanches triangulares junto al instituto y la heladería.
     e.pavement=e.road.salidaRambla?[12.452,15.284]:[3.758,3.546]
     if(e.road.salidaRambla)e.terrazo=0xccb6a7

@@ -369,7 +369,9 @@ export function surveyRoads(map){
       // instituto. Dejar acera entre las plazas de bici y el carril.
       if(road.name==='Calle Javier Sanz' && road.oneway && road.points[0][1]>220)
         return {...road,width:4.418,kerbs:road.kerbs||[0,0]}
-      const rueda=road.name==='Calle Rueda López' && Math.hypot(road.points[0][0]-119.99,road.points[0][1]-231.51)<.12
+      // Desde el paso transversal de Lachambre hay un solo carril.
+      // Los seis metros del extracto se comían la acera de los pares.
+      const rueda=road.name==='Calle Rueda López' && road.lanes===1
       const terriza=road.name==='Calle Terriza' && road.points[0][0]>420
       if(road.oneway && (rueda || terriza || road.name==='Calle Valero Rivera' ||
         road.name==='Calle Navarro Rodrigo' || road.name==='Calle Reyes Católicos' ||

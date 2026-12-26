@@ -118,6 +118,17 @@ function curvaBanco({m,on},e){
 
 function ruedaLopez(site,e){
   const d=e.len*.5,u=e.road.width*.5+.569
+  if(e.a[0]<72){
+    // Los dos primeros portales dan al tramo más estrecho, al lado
+    // del chaflán. Dejar despejados los huecos entre los naranjos.
+    for(const z of [8.637,17.628,26.101,36.926,42.38])pivote(site,-u,z-d,false)
+    for(const z of [13.32,22.017,39.045])alcorque(site,-u,z-d,'naranjo')
+    for(const z of [10.686,24.535,33.459,43.46])alcorque(site,u,z-d,'naranjo')
+    farol(site,u,15.624-d)
+    farol(site,-u,28.287-d)
+    desague(site,12.433-d,.025)
+    return
+  }
   if(e.road.salidaRambla){
     for(const z of [6.472,10.324,14.22,18.091,21.925]){
       pivote(site,u,z-d,false)
@@ -190,6 +201,12 @@ function tramo(site,e){
       const v=site.city.survey?d-8.667:-d+8.667
       pivote(site,s*u,v,false)
       for(let z=-d+6.46+(s<0?4.128:0);z<d-9;z+=9.873){
+        // Junto a Rueda López la acera de poniente mide 1,62 m.
+        // Un alcorque en esa fila cerraría el paso hacia el chaflán.
+        if(site.city.survey && s>0 && z+d>80){
+          pivote(site,u-.327,z,false)
+          continue
+        }
         // En el frente de San Nicolás el alcorque se aparta de la portada y los faroles.
         const capilla=site.city.survey && s>0 && Math.abs(z+d-45.952)<.1
         alcorque(site,s*u,capilla?z-2.658:z,site.city.survey && z+d<58?'bola':'naranjo')

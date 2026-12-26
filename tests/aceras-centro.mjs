@@ -51,6 +51,50 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla trasladan la librería y conservan los portales de los dos barrios',()=>{
+    const sim=new Simulation(city),desde=[495,-446]
+    destinos(city,sim,desde,[['Millenium Cómics','4'],['Librería Millennium','4'],['Portal Rueda López 4','4'],
+      ['Portal Rueda López 6','6'],['General Óptica','51'],['Portal Paseo de Almería 51','51'],
+      ['Vidal Peluqueros','99'],['Portal Murcia 99','99'],['Portal Murcia 101','101'],['Mini Market Murcia','']])
+    const libros=addressEntry(city,'Millenium',desde).premise
+    const portal=addressEntry(city,'Portal Murcia 99',desde).premise
+    assert.equal(libros.street,'Calle Rueda López')
+    assert.equal(city.frontage[libros.id],libros)
+    assert.equal(portal.kind,'door')
+    assert.ok(distance(libros.wall,portal.wall)>700)
+    const flowers=city.frontage.filter(t=>/^flowers$/i.test(t.title))
+    assert.equal(flowers.length,1)
+    assert.ok(distance(flowers[0].wall,[218,258])<2)
+    for(const [numero,x,z] of [['4',102.76,231.56],['6',111.68,233.61],['51',73.9,234.31]]){
+      const calle=numero==='51'?'Paseo de Almería':'Rueda López'
+      const puerta=addressEntry(city,'Portal '+calle+' '+numero,desde)
+      const t=puerta.premise
+      assert.equal(t.kind,'door')
+      assert.ok(distance(t.wall,[x,z])<1.53)
+      paso(city,offset(t.wall,0,.423,Math.atan2(t.dz,t.dx)),puerta.access,true)
+      const e=city.net.nearest(...puerta.carAccess,{drive:true,radius:.1}).e
+      assert.equal(e.road.name,'Calle Rueda López')
+      assert.ok(e.rueda && e.road.oneway)
+    }
+  })
+
+  check(plan+' · Centro y Rambla unen el 51 del Paseo con Reyes Católicos por los pares de Rueda López',()=>{
+    const sim=new Simulation(city),desde=[69,230]
+    const b=bordear(city,sim,desde,'Millenium Comics',[3,4,5,6],.79)
+    const fila=b.facades.get(5)
+    assert.deepEqual(fila.map(t=>t.number),['6','4','4'])
+    assert.equal(b.facades.get(6)[0].title,'General Óptica')
+    const pisos=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
+    assert.deepEqual(pisos.map(t=>t.levels).sort(),[2,2,4])
+    for(const t of pisos)assert.equal(t.minHeight,b.height)
+    const cruce=city.net.names.get('Calle Rueda López').edges.find(e=>e.rueda && e.a[0]<72)
+    assert.ok(cruce.road.lanes===1 && cruce.road.width<3.5)
+    for(let i=0;i<=100;i++){
+      const p=along(cruce.a,cruce.b,i/100)
+      assert.ok(!carCollision(city,...p,cruce.yaw))
+    }
+  })
+
   check(plan+' · Centro y Rambla permiten salir por Rueda López y volver por Tamayo sin circular en sentido contrario',()=>{
     const rueda='Calle Rueda López',rambla='Avenida Federico García Lorca'
     const cruce=(a,b)=>{

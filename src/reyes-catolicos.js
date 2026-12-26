@@ -17,6 +17,7 @@ import { sanNicolas } from './san-nicolas.js'
 import { tamayoOcho } from './tamayo-8.js'
 import { tamayoReyes } from './tamayo-reyes.js'
 import { ceremoniaRueda } from './rueda-lopez.js'
+import { paresRueda } from './pares-rueda.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { zaragoza } from './reyes-12.js'
 
@@ -37,6 +38,7 @@ function* comercios(world){
   cafeSantaella(world,finca)
   bancoRueda(city,finca)
   yield
+  yield* paresRueda(city,finca)
   ceremoniaRueda(city,finca)
   heladeriaRueda(world,finca)
   yield
