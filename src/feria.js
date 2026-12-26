@@ -1,5 +1,5 @@
 import { M, Mesh } from './mesh.js'
-import { TAU, pose, offset, random, seedAt, inside } from './math.js'
+import { TAU, pose, offset, random, seedAt, inside, outOfView } from './math.js'
 import { plant } from './landscape.js'
 import { bulbs } from './portada.js'
 import { letters } from './lettering.js'
@@ -328,7 +328,7 @@ export class Fairground {
       const x=o.x-eye[0],z=o.z-eye[2]
       const d=Math.hypot(x,z)
       if(d>o.far)continue
-      const hidden=x*dx+z*dz<d*cutoff-41
+      const hidden=outOfView(x*dx+z*dz,d,cutoff,41)
       const cast=d<112
       if(hidden && !cast)continue
       const model=o.speed?pose(o.x,o.y,o.z,o.yaw+time*o.speed):o.model

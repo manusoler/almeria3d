@@ -79,7 +79,7 @@ import { drawBay } from './bahia.js'
 import { placeFlocks } from './bandadas.js'
 import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
-import { along, clamp, len2, offset, pose } from './math.js'
+import { along, clamp, len2, offset, outOfView, pose } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
 import { Mesh } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
@@ -511,7 +511,10 @@ export class World {
     const dx=target[0]-eye[0], dz=target[2]-eye[2], d=len2(dx,dz)||1
     const aspect=this.renderer.width/this.renderer.height
     const tangent=Math.tan(fov/2)*aspect
-    let cutoff=Math.cos(Math.atan(tangent)+.14),range=far
+    // Al inclinar la mirada, las esquinas de la imagen abarcan más ángulo.
+    const tilt=Math.atan2(Math.abs(eye[1]-target[1]),d)
+    const edge=Math.cos(tilt)-Math.tan(fov/2)*Math.sin(tilt)
+    let cutoff=Math.cos(Math.min(Math.PI,Math.atan2(tangent,edge)+.14)),range=far
     const focusRadius=camera.aerial?Math.min(far+73,316):0
     if(camera.aerial){
       // At a steep down angle the bottom two corners of the frustum can
@@ -547,7 +550,7 @@ export class World {
       const dist=len2(u,v)
       if (dist>range+73) continue
       const fwd=(u*dx+v*dz)/d
-      const behind=fwd<dist*cutoff-113
+      const behind=outOfView(fwd,dist,cutoff,84)
       if (behind && dist>160) continue
       const k=key(x,z), old=this.cache.get(k)
       // Hysteresis prevents rebuilding the same tile repeatedly at a detail boundary.
@@ -597,7 +600,7 @@ export class World {
     const singular=[],queue=[]
     for(const obj of this.landmarks) {
       const dist=len2(obj.x-eye[0],obj.z-eye[2])
-      const behind=((obj.x-eye[0])*dx+(obj.z-eye[2])*dz)/d<dist*cutoff-obj.radius*1.52
+      const behind=outOfView(((obj.x-eye[0])*dx+(obj.z-eye[2])*dz)/d,dist,cutoff,obj.radius*1.1)
       const cast=camera.aerial?len2(obj.x-target[0],obj.z-target[2])<obj.radius+162:dist<obj.radius+100
       // The bowl of an open stadium remains visible through the roof
       // when looking down from a hill, the Ferris wheel or a camera.

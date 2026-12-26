@@ -50,6 +50,13 @@ export const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
 export const normal = (a, b, c) => unit(cross(diff(b, a), diff(c, a)))
 export const offset = (a, x, z, yaw) => [a[0] + x * Math.cos(yaw) - z * Math.sin(yaw), a[1] + x * Math.sin(yaw) + z * Math.cos(yaw)]
 export const heading = (a, b) => Math.atan2(b[0]-a[0], a[1]-b[1])
+// Un círculo queda fuera del campo de visión solo si lo está entero. `front`
+// es su avance en el eje de la mirada y `cutoff`, el coseno del semiángulo.
+export function outOfView(front,dist,cutoff,radius){
+  if(dist<=radius || front>=dist*cutoff)return false
+  const side=Math.sqrt(Math.max(0,dist*dist-front*front)),sine=Math.sqrt(Math.max(0,1-cutoff*cutoff))
+  return front*cutoff+side*sine<0 || side*cutoff-front*sine>radius
+}
 export function nearest(x, z, a, b) {
   const dx = b[0]-a[0], dz = b[1]-a[1]
   const t = clamp(((x-a[0])*dx + (z-a[1])*dz) / (dx*dx + dz*dz || 1), 0, 1)

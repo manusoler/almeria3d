@@ -1,6 +1,6 @@
 import { extents } from './occlusion.js'
 import { M, Mesh, UP, tint } from './mesh.js'
-import { area, len2, unit } from './math.js'
+import { area, len2, outOfView, unit } from './math.js'
 import { EXTENT } from './geo.js'
 import { SURFACE } from './terrain.js'
 
@@ -102,7 +102,7 @@ export class Horizon {
     for(const s of this.sectors){
       const x=s.x+MID-eye[0],z=s.z+MID-eye[2]
       const d=len2(x,z)
-      if(d>range+RADIUS || d<far*.71-RADIUS || x*nx+z*nz<d*cosine-RADIUS-80)continue
+      if(d>range+RADIUS || d<far*.71-RADIUS || outOfView(x*nx+z*nz,d,cosine,RADIUS+20))continue
       if(!s.ready)queue.push({s,d})
       else if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
     }

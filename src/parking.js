@@ -1,7 +1,7 @@
 import { M, Mesh } from './mesh.js'
 import { fleet } from './fleet.js'
 import { simpleVehicle, vehiclePaints } from './props.js'
-import { Grid, len2, offset, pose, random, seedAt } from './math.js'
+import { Grid, len2, offset, pose, random, seedAt, outOfView } from './math.js'
 import { SURFACE } from './terrain.js'
 import { places } from './almeria.js'
 import { medianPools } from './survey.js'
@@ -217,7 +217,7 @@ export class ParkedCars {
       const d=len2(x,z)
       const view=target?len2(o.x-target[0],o.z-target[2]):d
       if(Math.min(view,d)>(low?174:264))continue
-      const hidden=x*dx+z*dz<d*cutoff-4.728,cast=view<(target?153:94)
+      const hidden=outOfView(x*dx+z*dz,d,cutoff,4.728),cast=view<(target?153:94)
       if(hidden && !cast)continue
       const depth=target?Math.hypot(d,eye[1]-o.box[1]):d
       if(!hidden && depth<15.2+this.renderer.quality*4.3){
