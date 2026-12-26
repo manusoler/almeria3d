@@ -173,6 +173,9 @@ export function checkNueva(check,city,plan){
       assert.equal(s.goal?.corner,to.corner)
       const {points,total}=s.route
       assert.ok(points.length>=3,id)
+      // Al rodear la esquina de los juzgados y la del estanque no
+      // se desanda el camino, ni a la ida ni a la vuelta.
+      if(id==='justice' || id==='garden')assert.ok(s.route.turns.every(t=>Math.abs(t.angle)<2.47),id)
       const {signs}=city.nueva.walks[id]
       assert.ok(signs.length>=2,id)
       for(const {x,z} of signs){

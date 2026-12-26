@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { activityEntry, beginActivity, starterPlans } from '../src/actividades.js'
 import { rambla } from '../src/ejes-centro.js'
 import { distance, nearest } from '../src/math.js'
+import { nextTurn } from '../src/network.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { fuentesPaseo } from '../src/plazas-paseo.js'
 import { districtEntry } from '../src/rincones.js'
@@ -53,10 +54,17 @@ export function checkPaseosCentro(check,city,plan){
           else paso(city,a,b,true)
         }
         assert.equal(cruces.length,0)
+        // Al salir de La Salle se gira dos veces para tomar el paso
+        // de Orberá. Son giros distintos, separados por unos siete metros.
+        const giro=u=>sim.route.turns.find(t=>distance(points[t.index],rambla(u,88.084))<.1)
+        assert.ok(giro(12.437)?.angle>1.5 && giro(5.626)?.angle< -1.5)
       }
     }else{
       assert.ok(Math.abs(total-(real?244:392))<1)
-      assert.ok(sim.route.edges.some(e=>e.road.name.includes('Javier Sanz')))
+      const aviso=nextTurn(sim.route)
+      assert.ok(aviso.name.includes('Javier Sanz'))
+      assert.equal(aviso.action,real?'Gira a la derecha':'Gira a la izquierda')
+      assert.ok(Math.abs(aviso.distance-(real?40:70))<2)
       if(real)for(let i=2;i<points.length;i++)paso(city,points[i-1],points[i],true)
     }
     for(let i=1;i<points.length;i++)paso(city,points[i-1],points[i])
@@ -70,6 +78,11 @@ export function checkPaseosCentro(check,city,plan){
     assert.ok(distance(at(partida.player),item.goal.access)<.16 && !partida.goal)
     partida.target(districtEntry('Centro',inicio))
     assert.ok(partida.route.guidedWalk && Math.abs(partida.route.total-total)<.32)
+    if(key==='PaseoJavierSanz'){
+      const aviso=nextTurn(partida.route)
+      assert.ok(aviso.name.includes('Orberá'))
+      assert.equal(aviso.action,real?'Gira a la izquierda':'Gira a la derecha')
+    }
     follow(partida,partida.route.points.slice(1))
     assert.ok(distance(at(partida.player),item.p)<.16 && !partida.goal)
   })

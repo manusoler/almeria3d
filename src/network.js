@@ -396,6 +396,10 @@ export function makeRoute(pts,drive,links) {
       lengths.push(lengths.at(-1)+d)
     }
   }
+  // A pie, dos giros opuestos separados por una acera corta marcan la
+  // entrada y la salida de un paso de peatones. Conservar ambos avisos.
+  const approach=drive?7:2
+  let entry
   for(let i=1;i<points.length-1;i++){
     const before=edges[i-1].road,after=edges[i].road
     if(drive && !before.roundabout && after.roundabout){
@@ -407,17 +411,25 @@ export function makeRoute(pts,drive,links) {
     }
     let left=i-1,right=i+1
     if(before!==after) {
-      while (left>0 && lengths[i]-lengths[left]<7 && edges[left-1].road.name===before.name)left--
-      while (right<points.length-1 && lengths[right]-lengths[i]<7 && edges[right].road.name===after.name)right++
+      while (left>0 && lengths[i]-lengths[left]<approach && edges[left-1].road.name===before.name)left--
+      while (right<points.length-1 && lengths[right]-lengths[i]<approach && edges[right].road.name===after.name)right++
     }
-    const turn=angle(heading(points[i],points[right])-heading(points[left],points[i]))
+    const from=heading(points[left],points[i]),to=heading(points[i],points[right])
+    const turn=angle(to-from)
     if(Math.abs(turn)<(before===after || !!before.name && before.name===after.name?1.18:.57))continue
     const previous=turns.at(-1)
     if(previous && !previous.exit && lengths[i]-previous.at<5 && Math.sign(previous.angle)===Math.sign(turn)){
-      previous.angle=clamp(previous.angle+turn,-Math.PI,Math.PI)
+      // Si el tramo es muy corto, la primera indicación ya abarca parte
+      // de la segunda. Medir el giro desde la entrada hasta la salida.
+      if(drive)previous.angle=clamp(previous.angle+turn,-Math.PI,Math.PI)
+      else{
+        const bend=angle(to-entry)
+        previous.angle=Math.sign(bend)===Math.sign(turn)?bend:Math.sign(turn)*Math.PI
+      }
       previous.name=after.name||previous.name
       continue
     }
+    entry=from
     turns.push({at:lengths[i],angle:turn,name:after.name,index:i})
   }
   return {points,lengths,turns,edges,drive,total:lengths.at(-1),cursor:0,progress:0}
