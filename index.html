@@ -1099,7 +1099,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 }
 
 /* Los instrumentos ocupan el centro entre las dos bandas de controles. */
-body.playing #hud>:not(#rayuela,#balanza,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
+body.playing #hud>:not(#penaltis,#rayuela,#balanza,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
 body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
 #instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
 #instrument .glass {border-radius:13px}
@@ -1700,6 +1700,117 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
 }
 
 /* El tablero queda en el centro, libre entre el tanteo y los saltos. */
+/* Penaltis. El centro queda libre para la portería y el videomarcador. */
+#penaltis {position:absolute;inset:0;--pen-edge:clamp(9px,2.4vw,36px);--target:#fff;font-size:14px;font-weight:650}
+#penaltis .glass {background:#0b1a2df2;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3;border-radius:12px}
+#penaltis button {min-height:42px;padding:0 12px;border-radius:10px;touch-action:manipulation}
+#penaltis button:active:not(:disabled) {transform:translateY(1px)}
+#penaltyAim {position:absolute;inset:0 0 calc(-1 * env(safe-area-inset-bottom,0px));pointer-events:auto;touch-action:none;cursor:crosshair}
+#penaltyTarget {
+  position:absolute;transform:translate(-50%,-50%);width:clamp(24px,4.1vmin,36px);aspect-ratio:1;
+  border:3px solid var(--target);border-radius:50%;box-shadow:inset 0 0 0 2px #071326bc,0 0 0 2px #071326bc;
+  background:radial-gradient(var(--target) 12%,#071326 14% 21%,transparent 23%);pointer-events:none
+}
+.penaltyCorner {position:absolute;top:var(--pen-edge);left:max(var(--pen-edge),env(safe-area-inset-left))}
+#penaltis .penaltyScore {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 15px;
+  border-left:6px solid #ec3641;padding:9px 16px 10px 12px
+}
+.penaltyScore strong,.penaltyTools,#penaltyAttempts {display:flex;align-items:center;gap:6px}
+.penaltyScore strong {text-transform:uppercase;letter-spacing:.07em;font-size:13px;font-weight:850}
+.penaltyScore strong svg,.penaltyScore b {color:var(--accent)}
+.penaltyScore b {text-align:right;font-size:20px}
+#penaltyBest {font-size:12px;color:#d4dfeb;text-align:right}
+#penaltyAttempts i {
+  display:grid;place-items:center;box-sizing:border-box;width:18px;height:18px;border-radius:50%;
+  font:900 15px/1 Arial,sans-serif;background:#415270
+}
+#penaltyAttempts i.scored {color:#05281e;background:#84ecad}
+#penaltyAttempts i.missed {color:#fff;background:#d73448}
+#penaltyAttempts i.current {background:transparent;border:2px solid #fff}
+.penaltyTools {margin-top:7px;justify-content:space-between}
+#penaltis.finished .penaltyTools button:not([data-action=enter]) {display:none}
+.penaltyTray {
+  position:absolute;left:50%;transform:translateX(-50%);bottom:max(24px,var(--bottom));
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 22px;
+  width:min(660px,100% - var(--pen-edge)*2);padding:13px 15px 14px 19px
+}
+.penaltyMessage strong,.penaltyMessage small {display:block}
+.penaltyMessage strong {font-size:18px;line-height:1.13}
+.penaltyMessage small {font-size:13px;line-height:1.31;color:#cbd9ed;margin-top:3px}
+#penaltyGauge {
+  position:relative;height:10px;border-radius:5px;margin:0 4px 1px 3px;
+  background:linear-gradient(to right,#62748c 41.3%,#77e7aa 41.3% 82.5%,#f16260 82.5%)
+}
+#penaltyGauge i {
+  position:absolute;top:50%;width:7px;height:19px;border-radius:3px;transform:translate(-50%,-50%);
+  background:#fff;box-shadow:0 0 0 2px #081626,0 2px 6px #0007
+}
+#penaltis #penaltyKick {grid-area:1/2/3/3;height:100%;min-height:53px;min-width:174px;background:var(--accent);color:#091a31;touch-action:none;font-size:16px;font-weight:770}
+#penaltyKick :is(.keyCap,.padCap) {border-color:#0713276b}
+#penaltis[data-charge=good] {--target:#89ffbe}
+#penaltis[data-charge=good] #penaltyKick {background:var(--target)}
+#penaltis[data-charge=high] {--target:#ff7357}
+#penaltis[data-charge=high] #penaltyKick {background:var(--target)}
+#penaltis.celebrate #penaltyCue {color:#8bf3b6}
+#penaltis.finished .penaltyTray {grid-template-columns:minmax(0,1fr) auto auto;gap:12px}
+#penaltis.finished #penaltyKick {grid-area:auto}
+#penaltyPhoto {background:#284260}
+@media (pointer:coarse) {
+  #penaltis .keyCap {display:none}
+  #penaltis #penaltyKick {min-width:119px}
+}
+@media (max-width:760px),(max-height:510px) {
+  #penaltis {--pen-edge:9px;font-size:13px}
+  #penaltis .penaltyScore {padding:6px 10px 7px;gap:4px 9px;border-width:4px}
+  .penaltyScore strong {font-size:11px}
+  .penaltyScore strong svg {width:17px;height:17px}
+  .penaltyScore b {font-size:16px}
+  #penaltyBest {font-size:11px}
+  #penaltyAttempts {gap:4px}
+  #penaltyAttempts i {width:15px;height:15px;font-size:13px}
+  .penaltyTools {gap:4px;margin-top:5px}
+  #penaltis button {gap:5px;min-height:36px;padding:0 9px}
+  #penaltis .penaltyTools :is(.keyCap,.padCap) {display:none}
+  .penaltyTray {padding:10px 12px 12px;gap:8px 14px}
+  .penaltyMessage strong {font-size:15px}
+  .penaltyMessage small {font-size:12px}
+  #penaltis #penaltyKick {min-width:0;font-size:14px;min-height:44px}
+}
+@media (max-width:600px) {
+  .penaltyTray {bottom:34px}
+  #penaltis .penaltyTray button [data-icon] {display:none}
+}
+@media (max-height:490px) {
+  .penaltyTray {padding:7px 10px 9px;gap:6px 12px}
+  .penaltyMessage strong {font-size:14px}
+  .penaltyMessage small {font-size:11px;margin-top:2px}
+  #penaltyGauge {height:7px}
+  #penaltyGauge i {height:13px}
+  #penaltis #penaltyKick {min-height:39px}
+  #penaltis .penaltyTray :is(.keyCap,.padCap) {font-size:10px;padding:0 3px;min-width:19px;line-height:17px}
+  #penaltis .penaltyTools button {padding:0;width:38px;gap:0;font-size:0}
+  .penaltyTools {justify-content:start}
+}
+@media (max-width:500px) {
+  .penaltyTray,#penaltis.finished .penaltyTray {gap:10px;grid-template-columns:minmax(0,1fr) auto}
+  .penaltyMessage {grid-area:1/1/2/3}
+  .penaltyMessage strong {font-size:15px}
+  #penaltis #penaltyKick {grid-area:2/2/3/3}
+  #penaltis.finished #penaltyKick {grid-area:2/1/3/2}
+}
+@media (max-width:500px) and (max-height:490px) {
+  .penaltyTray {grid-template-columns:1fr auto}
+  #penaltis:not(.finished) .penaltyMessage {grid-area:1/1/2/2}
+  #penaltis:not(.finished) #penaltyKick {grid-area:1/2/3/3}
+  .penaltyMessage strong {font-size:12px}
+  .penaltyMessage small {font-size:10px}
+  #penaltis .penaltyTray :is(.keyCap,.padCap) {display:none}
+  #penaltis .penaltyScore {grid-template-columns:1fr;padding:5px 8px}
+  .penaltyScore strong,#penaltyBest {display:none}
+  .penaltyScore b {text-align:left}
+}
+
 #rayuela {position:absolute;inset:0;font-size:14px;font-weight:650;--hop-edge:clamp(10px,2.4vw,36px)}
 #rayuela .glass {background:#0b292aef;border-radius:14px;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
 #rayuela button {min-height:42px;padding:0 12px;touch-action:manipulation}
@@ -1992,6 +2103,7 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
     <symbol id="i-paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="6" rx="2.2" ry="3.3"/><ellipse cx="15" cy="6" rx="2.2" ry="3.3"/><ellipse cx="20" cy="10" rx="2.1" ry="3"/><path d="M12 11c-2 0-3.1 1-4.9 3.2C2 20.5 6 22.3 9.2 21c2-.8 3.6-.8 5.6 0C18 22.3 22 20.5 16.9 14.2 15.1 12 14 11 12 11"/></symbol>
+    <symbol id="i-football" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7l4.7 3.4-1.8 5.6H9.1l-1.8-5.6z" fill="currentColor"/><path d="M12 7V2m4.7 8.4 4.7-1.6M14.9 16l2.8 4M9.1 16l-2.8 4m.9-9.6L2.6 8.8"/></symbol>
     <symbol id="i-rayuela" viewBox="0 0 24 24"><path d="M9 10V6a3 3 0 0 1 6 0v4M5 10h14v6H5zM9 16v6h6v-6m-3 0v-6M9 6h6"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 6M4 4v6h6"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
@@ -2007,6 +2119,31 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="penaltis" role="group" aria-label="Cinco penaltis en el Mediterráneo" hidden>
+        <div id="penaltyAim" aria-hidden="true"><div id="penaltyTarget"></div></div>
+        <div class="penaltyCorner">
+          <div class="penaltyScore glass">
+            <strong><span data-icon="football"></span>Penaltis</strong><b id="penaltyGoals"></b>
+            <div id="penaltyAttempts" role="img"></div><span id="penaltyBest"></span>
+          </div>
+          <div class="penaltyTools">
+            <button data-action="enter" class="glass" aria-label="Volver al paseo" title="Volver al paseo (F)"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
+            <button data-action="view" class="glass" aria-label="Cambiar de cámara" title="Cambiar de cámara (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+            <button data-action="reset" class="glass" aria-label="Reiniciar la tanda" title="Reiniciar la tanda (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
+          </div>
+        </div>
+        <div class="penaltyTray glass">
+          <div class="penaltyMessage" role="status" aria-atomic="true">
+            <strong id="penaltyCue"></strong>
+            <small id="penaltyHint"></small>
+          </div>
+          <div id="penaltyGauge" role="meter" aria-label="Fuerza del disparo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <i></i>
+          </div>
+          <button id="penaltyKick" data-touch="own"><span data-icon="football"></span><span id="penaltyAction"></span><span class="keyCap">Espacio</span><span class="padCap">A</span></button>
+          <button data-action="photo" id="penaltyPhoto" hidden><span data-icon="photo"></span>Foto<span class="keyCap">K</span><span class="padCap">Y</span></button>
+        </div>
+      </div>
       <div id="rayuela" role="group" aria-label="Rayuela · CEPR Padre Méndez" hidden>
         <div class="hopInfo">
           <div class="hopScore glass">
@@ -2866,7 +3003,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-99793f36ba4721.js"></script>
-<script id="game-code" src="recursos/juego-ed8cb9d823f557.js"></script>
+  <script src="recursos/datos-9fa2bfd59fb29b.js"></script>
+<script id="game-code" src="recursos/juego-12020520b3847d.js"></script>
 </body>
 </html>
