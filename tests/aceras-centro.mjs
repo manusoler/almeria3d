@@ -197,6 +197,50 @@ export function checkAcerasCentro(check,city,plan){
     assert.ok(city.collision(...columna,.2))
   })
 
+  check(plan+' · La acera de Artés enlaza Ingeniero López Rodríguez con la Carrera de los Picos',()=>{
+    const sim=new Simulation(city),desde=oliveros(-6,-56)
+    const locales=[['Portal José Artés de Arcos 4','4'],['Peluquería Maes','2'],['Mercería Lilas','12'],
+      ['Portal Carrera de los Picos 12','12'],['Dos-D Fotógrafos','12'],['Portal Carrera de los Picos 10','10'],
+      ['Donnabella','10'],['Nati Torres','6'],['Portal Carrera de los Picos 6','6']]
+    destinos(city,sim,desde,locales)
+    const b=bordear(city,sim,desde,'Mercería Lilas',[6,7,0,1,2,3],.973)
+    for(const [nombre] of locales){
+      const entrada=addressEntry(city,nombre,desde),{premise:t,access}=entrada
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(city.buildingAt(...t.wall,.08),b)
+      assert.equal(typeof t.modelo,'function')
+      const p=offset(t.wall,0,.574,Math.atan2(t.dz,t.dx))
+      paso(city,access,p,true)
+      assert.equal(city.stepAt(...access),walkLevel(city,...access))
+      assert.ok(city.stepAt(...p)>city.land.base(...p))
+      assert.ok(sim.visit(entrada,false))
+      const {eye,hideActor}=sim.viewpoint(.01)
+      assert.ok(!hideActor && distance(access,[eye[0],eye[2]])>3,nombre)
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),access)<.01)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    const altos=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
+    assert.deepEqual(altos.map(t=>t.levels).sort((a,b)=>a-b),[4,5,6,8,9,10,10])
+    assert.ok(altos.every(t=>t.minHeight===b.height && t.frentesCentro.some(f=>typeof f==='function')))
+  })
+
+  check(plan+' · Pasitos conserva una sola ficha junto al portal 10 de Reyes Católicos',()=>{
+    const sim=new Simulation(city),desde=[133,65]
+    destinos(city,sim,desde,[['Pasitos','10'],['Portal Reyes Católicos 10','10'],['Rool Polo Club','12'],['Coosy','12']])
+    const t=addressEntry(city,'Calzados Pasitos',desde).premise
+    const puerta=addressEntry(city,'Portal Reyes Católicos 10',desde).premise
+    assert.equal(t.street,'Calle Reyes Católicos')
+    assert.equal(city.frontage[t.id],t)
+    assert.deepEqual(city.frontage.filter(q=>/pasitos/i.test(q.title)),[t])
+    const fila=city.buildingAt(...t.wall,.08).facades.get(7)
+    assert.deepEqual(fila.slice(-2),[puerta,t])
+    assert.ok(fila.every((q,i)=>typeof q.modelo==='function' && (!i || q.l>=fila[i-1].r)))
+    const giro=Math.atan2(t.dz,t.dx)
+    idaYVuelta(city,sim,offset(t.wall,-8.78,.944,giro),offset(t.wall,.796,.944,giro))
+  })
+
   const vicario=(u,v)=>oliveros(72+u,-76+v)
   check(plan+' · El Aplauso sustituye el aparcamiento del Vicario y se conserva la partida de quien iba en coche',()=>{
     const sim=new Simulation(city),p=vicario

@@ -1,3 +1,4 @@
+import { carreraPicos } from './carrera-picos.js'
 import { forecourt } from './forecourt.js'
 import { hermanosMachado } from './hermanos-machado.js'
 import { fincasCentro } from './locales-centro.js'
@@ -54,6 +55,8 @@ export function* moscardo(world){
   hermanosMachado(world,finca)
   yield
   yield* villaespesa(world,e,finca)
+  yield
+  yield* carreraPicos(world,e,finca)
   yield
   yield* plazaVicario(world,e,finca)
 }
