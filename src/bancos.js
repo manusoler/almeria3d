@@ -3,6 +3,7 @@ import { Grid, mix, mul, offset, point, pose, smooth, TAU } from './math.js'
 import { cafeTable, seatHeight } from './mobiliario.js'
 import { reserveBenches } from './bancos-barrio.js'
 import { M, Mesh } from './mesh.js'
+import { vaso } from './americano.js'
 
 // Un mismo banco sirve para el modelo, la altura de la pelvis y el
 // apoyo de los zapatos. Descarta los que miran a una pared o a un bordillo.
@@ -66,7 +67,7 @@ export function cupLift(time){
 
 // Las coordenadas de la vajilla se miden desde el suelo. Se aproxima el
 // borde de la taza a la boca y después se inclina alrededor de ese punto.
-export function sip(body,t,weight=1){
+export function sip(body,t,weight=1,americano=false){
   const phase=t%sipPeriod
   const lift=weight*cupLift(t)
   const drink=weight*smooth(3.92,4.69,phase)*(1-smooth(4.79,5.23,phase))
@@ -77,19 +78,27 @@ export function sip(body,t,weight=1){
   const face=mul(torso,pose(0,.613,-.026,0,nod-.748*body.pitch))
   const target=point(face,[0,.034,-.096])
   const {x,surface,plate,z,chair}=cafeTable
-  const pivot=[x,surface+plate+.091,z-chair+.054].map((v,i)=>mix(v,target[i],lift))
+  const height=americano?vaso.alto:.091,radius=americano?vaso.radio:.054
+  const pivot=[x,surface+plate+height,z-chair+radius].map((v,i)=>mix(v,target[i],lift))
   pivot[1]+=.082*Math.sin(Math.PI*lift)
   const pitch=lift*.154+.467*drink
-  const cup=mul(pose(...pivot,0,pitch),pose(0,-.091,-.054))
-  const grip=point(cup,[.151,.06,.073])
+  const cup=mul(pose(...pivot,0,pitch),pose(0,-height,-radius))
+  const grip=point(cup,americano?vaso.agarre:[.151,.06,.073])
   // El brazo se resuelve en el marco del pecho. La muñeca derecha gira
   // con el asa y la izquierda queda paralela al tablero al inclinarse.
   const table=pose(0,0,0,0,-body.pitch-lean)
   const handle=pose(0,0,0,0,pitch-body.pitch-lean)
   const right={...hand(1,grip,point(handle,[-.451,-.091,-.888])),absolute:true,
     pole:[1.127+.268*lift,-1.68,-.125+.828*lift],across:point(handle,[.888,0,-.451]),shape:'fist'}
+  if(americano){
+    // Sin asa se alcanza más lejos. Abrir el codo al apoyar el vaso
+    // deja que el antebrazo pase por encima del canto de la mesa.
+    right.pole[1]+=.911*(1-smooth(0,.66,lift))
+    right.grip=mul(cup,pose(...vaso.agarre,0,Math.PI/2))
+    right.shape='glass'
+  }
   const left={...hand(-1,[-.21,.824,-.412],point(table,[.31,.011,-.95])),absolute:true,across:point(table,[0,-1,0])}
-  return {cup,lean,nod,glance:look*.492*Math.sin(.636*t),twist:0,tilt:0,hands:[left,right]}
+  return {cup,americano,lean,nod,glance:look*.492*Math.sin(.636*t),twist:0,tilt:0,hands:[left,right]}
 }
 
 export function benchPosture(body,seat,time){

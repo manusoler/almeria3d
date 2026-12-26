@@ -60,6 +60,9 @@ export function localMatches(city,term,here,mode){
 export function shopAccess(city,item){
   if(!item?.premise || item.access)return item
   const t=item.premise,{wall:[x,z],dx,dz}=t
+  // En una terraza con actividad, la llegada ya está comprobada junto
+  // a las sillas. La proyección de la fachada puede caer al otro lado.
+  if(t.arrival)return Object.assign(item,t.arrival)
   const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
   const ideal=clamp(2.917+(t.r-t.l)*.233,3.682,5.48)
   let score=Infinity,best
@@ -101,7 +104,15 @@ export function addressEntry(city,query,here){
   if(term.length){
     const corner=cornerMatches(term,city)[0]
     if(corner?.rank===0)return corner.item
-    return shopAccess(city,localMatches(city,term,here)[0])||corner?.item
+    const local=localMatches(city,term,here)[0]
+    // «Americano» identifica un plan. «Pensión Americano» sigue
+    // encontrando el negocio aunque el jugador esté en la otra punta.
+    if(corner?.rank===1 && corner.item.activityInfo){
+      const {key,activityInfo}=corner.item,plan=term.join(' ')
+      if(terms(activityInfo.id||key).join(' ')===plan &&
+        (!local || terms(local.name).join(' ')!==plan))return corner.item
+    }
+    return shopAccess(city,local)||corner?.item
   }
 }
 

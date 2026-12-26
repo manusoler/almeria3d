@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { vaso } from '../src/americano.js'
 import { benchPosture } from '../src/bancos.js'
 import { pigeon, startle } from '../src/bandadas.js'
 import { breeze, flag, linen } from '../src/brisa.js'
@@ -8,7 +9,7 @@ import { bin, craneMotion, head, hold, reach } from '../src/descarga.js'
 import { cue, cycle, musicBox } from '../src/escenario.js'
 import { groupBounds } from '../src/frustum.js'
 import { locomotion, posture } from '../src/marcha.js'
-import { Grid, offset, point } from '../src/math.js'
+import { Grid, offset, point, pose } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { cafeTable, seatHeight } from '../src/mobiliario.js'
 import { People } from '../src/people.js'
@@ -137,10 +138,10 @@ test('Al entrar y salir por cualquiera de los lados las rodillas pasan bajo la m
   const people=new People({upload:m=>m},true)
   people.build().next()
   const rig=people.rigs[0]
-  const arms=new Set([rig.arm,rig.gripArm,...rig.hands.loose,...rig.hands.fist])
+  const arms=new Set([rig.arm,rig.gripArm,...rig.hands.loose,...rig.hands.fist,...rig.hands.glass])
   const {chair,width,depth,surface,thickness}=cafeTable
-  for(const side of [-1,1]){
-    const seat={x:0,y:0,z:0,yaw:0,cafe:{side}}
+  for(const side of [-1,1])for(const americano of [false,true]){
+    const seat={x:0,y:0,z:0,yaw:0,cafe:{side,americano}}
     const bench={seat,aligned:true,elapsed:1,approach:1,startFeet:[-.03,-.03],feet:[0,0],t:0}
     const walker={bench,y:-.03,yaw:0,phase:0,gait:0,jump:0,speed:0}
     let above=0,below=0
@@ -164,6 +165,38 @@ test('Al entrar y salir por cualquiera de los lados las rodillas pasan bajo la m
     }
     assert.ok(above && below && !walker.bench)
   }
+})
+
+test('El americano pasa del plato a la mano una sola vez en las dos cámaras',()=>{
+  const people=new People({upload:m=>m},true)
+  people.build().next()
+  const seat={x:0,y:0,z:0,yaw:0,cafe:{side:1,americano:true}}
+  const {x,surface,plate,z,chair}=cafeTable
+  seat.cafe.cup=pose(x,surface+plate,z-chair)
+  const bench={seat,aligned:true,elapsed:1,approach:1,startFeet:[0,0],feet:[0,0],t:0}
+  const walker={bench,x:.987,y:0,z:-.105,yaw:0,phase:0,gait:0,jump:0,speed:0}
+  const sim={walker,city:{cafeSeats:[seat]},groundY:()=>0,car:{}}
+  const mano=people.rigs[0].hands.glass[1]
+  let arriba=0
+  for(let i=1;i<=240 && walker.bench;i++){
+    sim.time=i/30
+    if(i===174)rise(walker)
+    benchStep(sim,1/30,{forward:0,right:0})
+    for(const inside of [true,false]){
+      const items=[]
+      people.drawPlayer(items,sim,{inside,eye:[0,1.3,1]})
+      const vasos=items.filter(t=>t.mesh===people.americano && !t.hidden)
+      assert.equal(vasos.length,1)
+      const {model}=vasos[0]
+      if(model[13]<1)continue
+      const manoVisible=items.find(t=>t.mesh===mano && !t.hidden)
+      assert.ok(manoVisible)
+      const agarre=point(model,vaso.agarre)
+      agarre.forEach((v,j)=>close(v,manoVisible.model[12+j],.003))
+      arriba++
+    }
+  }
+  assert.ok(arriba>30 && !walker.bench)
 })
 
 test('La taza sale del plato, gira cerca de la boca y vuelve a apoyarse sin desplazar a quien bebe',()=>{

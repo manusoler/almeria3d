@@ -24,7 +24,7 @@ import { follow } from './a-pie.mjs'
 import { checkAcerasCentro, paso } from './aceras-centro.mjs'
 
 const comunes=[
-  ['Centro','CompaniaMaria Orbera Apolo EMMA FuentePurchena TenorIribarne Diputacion NavarroRodrigo ReyesCatolicos Educador Banesto Ficus Hacienda CasinoCultural FuenteCircular'],
+  ['Centro','CompaniaMaria Orbera Apolo EMMA FuentePurchena Amalia TenorIribarne Diputacion NavarroRodrigo ReyesCatolicos Educador Banesto Ficus Hacienda CasinoCultural FuenteCircular'],
   ['Altamira','LaSalle'],['Oliveros','CeliaVinas Jesuitinas Telamones Prevision Pakyta']
 ]
 const incluidas=[

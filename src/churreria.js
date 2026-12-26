@@ -150,7 +150,7 @@ function terrace(site){
     at(s,v,0,()=>parasol(m,0,floor,0,1.773,3.081,pair?ivory:azul))
     prop(s,v,.059,3.142)
     if(pair)cafePair(city,p(u,v),y+base,a,pair,1.656*pair)
-    else seats.push(freeTable(city,p(u,v),y+base,a,true))
+    else seats.push(freeTable(city,p(u,v),y+base,a,{order:'churros'}))
   }
   return seats[0]
 }

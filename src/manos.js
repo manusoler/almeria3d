@@ -9,7 +9,7 @@ export function palm(m,look,s,shape='loose'){
   m.loft([[-.101,.01,.03],[-.091,.019,.04],[-.067,.023,.043],
     [-.043,.021,.04],[-.019,.02,.034],[.013,.024,.031]],skin,M.skin,n)
   m.ellipsoid(-s*.011,-.049,-.021,.014,.032,.02,tint(skin,.974),M.skin,n,5)
-  const open=shape==='open',point=shape==='point',bent=shape==='fist'||point
+  const open=shape==='open',point=shape==='point',glass=shape==='glass',bent=shape==='fist'||point||glass
   const curl=bent?1:open?.025:.312
   for(let i=0;i<4;i++){
     const c=point&&i===0?0:curl
@@ -19,7 +19,8 @@ export function palm(m,look,s,shape='loose'){
     let [x,y,z]=start
     let r=.0102-.00051*i
     for(let j=0;j<3;j++){
-      const bend=c*[1.02,2.617,3.719][j]+.043
+      // Con el vaso entre pulgar y dedos no se cierra el puño del asa.
+      const bend=glass?[1.046,1.661,1.78][j]:c*[1.02,2.617,3.719][j]+.043
       const d=len*[.481,.307,.212][j]
       const b=[x-s*Math.sin(bend)*d,y-Math.cos(bend)*d,z+Math.sin(spread)*d]
       const r1=r*.91
@@ -34,8 +35,8 @@ export function palm(m,look,s,shape='loose'){
     }
   }
   const thumb=[-s*.017,-.048,-.027]
-  const middle=[-s*mix(.026,.043,curl),-.078,open?-.061:-.046]
-  const tip=[-s*mix(.025,.055,curl),-.102,open?-.081:bent?-.019:-.053]
+  const middle=glass?[-.03,-.021,-.043]:[-s*mix(.026,.043,curl),-.078,open?-.061:-.046]
+  const tip=glass?[-.059,-.012,-.032]:[-s*mix(.025,.055,curl),-.102,open?-.081:bent?-.019:-.053]
   m.tube(thumb,middle,.0163,.012,skin,M.skin,n,false)
   m.ellipsoid(...middle,.012,.013,.012,skin,M.skin,n,4)
   m.tube(middle,tip,.012,.01,skin,M.skin,n,false)
@@ -63,5 +64,6 @@ export function createHands(mesh,look){
   const loose=pair('loose'),open=look.detail?pair('open'):loose
   const fist=look.detail?pair('fist'):loose
   const point=look.index===10||look.index===11?pair('point'):loose
-  return {loose,open,fist,point,wrist}
+  const glass=look.index===0?[loose[0],mesh(m=>palm(m,look,1,'glass'))]:loose
+  return {loose,open,fist,point,wrist,glass}
 }

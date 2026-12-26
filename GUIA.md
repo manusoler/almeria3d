@@ -32,7 +32,7 @@ En la [entrada del IES Bahía de Almería](https://almeria3d.es/?real&lugar=42),
 
 En el último paso del tutorial aparece un plan al azar. **Otra idea** cambia la propuesta. **Ver en el mapa** abre su ficha y **Empezar** te lleva allí. Para seguir desde donde estás, elige **Explorar a mi aire** o pide una **Ruta GPS** desde la ficha.
 
-Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo) y [los churros](https://almeria3d.es/?real&offline&plan=Churros). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
+Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo), [los churros](https://almeria3d.es/?real&offline&plan=Churros) y [el americano](https://almeria3d.es/?real&offline&plan=Americano). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
 
 - **Ir** empieza directamente. Pulsa el nombre del plan o su estrella en el mapa para leer la ficha y elegir entre **Empezar** y **Ruta GPS**.
 - Si varios planes comparten entrada, la ficha te dice cuántos hay. Pulsa **3 planes aquí** en el Conservatorio para visitar la sala, escuchar el ensayo o dirigir el cuarteto. Con el mando, cambia de plan con ← y → en ese selector.
@@ -60,6 +60,8 @@ Con el mando, baja hasta «Todos los lugares» y pulsa a la derecha para elegir 
 En la [galería del centro](docs/galeria.html#centro) puedes ampliar las fotos y empezar a jugar desde cada calle.
 
 Para seguir las flechas, abre **M → Qué hacer → Paseos con GPS** y elige [Puerta de Purchena → Plaza Circular](https://almeria3d.es/?real&offline&plan=PaseoAlmeria) o [Diputación → San Nicolás](https://almeria3d.es/?real&offline&plan=PaseoReyes). **Empezar** te coloca al principio de la ruta. Si prefieres ir por tu cuenta hasta la salida, marca **Ruta GPS** y pulsa **F** al llegar. En el plano aproximado el segundo paseo termina en la vista de Reyes Católicos.
+
+Antes de salir de Purchena, acércate al [Kiosco Amalia](https://almeria3d.es/?real&offline&barrio=Centro&vista=Amalia), junto a los Refugios. Ponte al lado de una silla libre y pulsa **F**, **A** en el mando o **Tomar un americano** en la pantalla. La bebida rosa lleva leche, crema de cola, limón y canela. Prueba **V** hasta verla en primera persona. Para levantarte, vuelve a pulsar el botón de interacción. También puedes ir directo a la mesa desde **Qué hacer → Café y descanso → [Tomar un americano](https://almeria3d.es/?real&offline&plan=Americano)**.
 
 Si marcas **Llegar en coche** para ir al Apolo, la EMMA o la vista del Mercado en Orberá, aparecerás junto al desvío de San Leonardo. Baja del coche y sigue el GPS por la acera de las taquillas. La línea cruza al otro lado por el paso de cebra para que puedas ver las fachadas desde enfrente.
 

@@ -17,7 +17,7 @@ export const categories={
   ride:'Bici y patinete',travel:'Coche y transporte'
 }
 
-const highlights=['noria','Piano','Ensayo','Churros','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['noria','Piano','Ensayo','Churros','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))

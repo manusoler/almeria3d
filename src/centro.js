@@ -9,6 +9,7 @@ import { motosCentro } from './motos-centro.js'
 import { ramblaCentro } from './rambla-centro.js'
 import { mobiliarioPaseo } from './mobiliario-paseo.js'
 import { plazasPaseo } from './plazas-paseo.js'
+import { amalia } from './amalia.js'
 import { paseosCentro } from './paseos-centro.js'
 import { frentesCentro } from './frentes-centro.js'
 import { edificiosPaseo } from './edificios-paseo.js'
@@ -89,6 +90,7 @@ export function* centro(world){
   if(city.survey)yield* sanLeonardo(world)
   yield* ramblaCentro(world)
   yield* plazasPaseo(world)
+  yield* amalia(world)
   yield* mobiliarioPaseo(city)
   yield* edificiosPaseo(world)
   yield* edificiosOrbera(city)

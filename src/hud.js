@@ -106,6 +106,7 @@ function seatAction(seat,activity){
   if(seat.swing)return activity?'Bajarse':'Columpiarse'
   if(seat.bars)return activity?'Dejar de tocar':'Tocar el '+seat.bars.name.toLowerCase()
   if(activity)return 'Levantarse'
+  if(seat.cafe?.americano)return 'Tomar un americano'
   if(seat.cafe?.churro)return 'Café con churros'
   return seat.cafe?'Tomar un café':'Sentarse'
 }
@@ -113,6 +114,7 @@ function seatAction(seat,activity){
 function walkMode(sim,speed,looking){
   const seat=sim.walker.bench?.seat
   if(seat?.exercise)return seat.exercise.name
+  if(seat?.cafe?.americano)return 'Americano en Amalia'
   if(seat?.cafe)return seat.cafe.churro?'Café con churros':'Tomando café'
   if(seat?.bars)return seat.bars.name
   if(seat)return seat.swing?'Columpio':'Descansando'

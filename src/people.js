@@ -13,6 +13,7 @@ import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
 import { benchPosture, coffeeCup, drawBook } from './bancos.js'
 import { churroMesh } from './desayuno.js'
+import { americano } from './americano.js'
 import { malletMesh } from './laminas.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
@@ -157,6 +158,10 @@ export class People {
       items.push({mesh:shadow,model:pose(x,floor+.021,z),blend:true})
     }
   }
+  drink(order){
+    if(order.americano)return this.americano??=americano(this.renderer)
+    return this.cup??=coffeeCup(this.renderer)
+  }
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
     if(camera.voyage)return drawHelm(items,this.rigs[0],camera)
@@ -177,7 +182,7 @@ export class People {
     if(!sim.room && sim.city.cafeSeats)for(const seat of sim.city.cafeSeats){
       if(activity?.cafe && activity.seat===seat)continue
       if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<31**2){
-        items.push({mesh:this.cup??=coffeeCup(this.renderer),model:seat.cafe.cup,cast:true})
+        items.push({mesh:this.drink(seat.cafe),model:seat.cafe.cup,cast:true})
         if(seat.cafe.churro)items.push({mesh:this.churro??=churroMesh(this.renderer),model:seat.cafe.churro,cast:true})
       }
     }
@@ -229,7 +234,7 @@ export class People {
     const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
     draw(rig.chest,torso)
     if(rest?.book)drawBook(this,draw,torso,rest)
-    if(rest?.cup)arm(this.cup??=coffeeCup(this.renderer),mul(root,rest.cup))
+    if(rest?.cup)arm(this.drink(rest),mul(root,rest.cup))
     if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mul(root,rest.churro))
     if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))
     const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
