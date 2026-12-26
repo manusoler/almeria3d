@@ -12,6 +12,7 @@ import { marinRosa } from './marin-rosa.js'
 import { paseoImpares } from './paseo-impares.js'
 import { paseoCastelar } from './paseo-castelar.js'
 import { comerciosPaseo } from './comercios-paseo.js'
+import { paseoGoya } from './paseo-goya.js'
 import { plazaSuizos } from './plaza-suizos.js'
 import { paseo33 } from './paseo-33.js'
 import { paseo39 } from './paseo-39.js'
@@ -43,6 +44,8 @@ export function* edificiosPaseo(world){
     yield* paseoImpares(city)
     paseoCastelar(city)
     comerciosPaseo(city)
+    yield
+    paseoGoya(city)
     paseo33(city)
     yield
     paseo39(city)

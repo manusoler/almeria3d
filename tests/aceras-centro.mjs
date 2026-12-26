@@ -431,6 +431,68 @@ export function checkAcerasCentro(check,city,plan){
     }
   })
 
+  check(plan+' · Del 20 al 26 del Paseo se llega a los cuatro escaparates y se gira hacia el portal del Goya',()=>{
+    const sim=new Simulation(city),desde=[36,35]
+    const tiendas=[['Joyería León','20'],['Druni','22'],['Kutxabank','24'],['Joyería Canaima','26']]
+    const portales=tiendas.slice(0,3).map(([,n])=>['Portal Paseo de Almería '+n,n])
+    destinos(city,sim,desde,[...tiendas,...portales,['Edificio Goya','2']])
+    const busca=nombre=>addressEntry(city,nombre,desde)
+    // El árbol de Ricardos deja el paso exterior junto al bordillo.
+    const goya=bordear(city,sim,desde,'Edificio Goya',[0,1,2],1.832)
+    assert.equal(goya.name,'Edificio Goya')
+    assert.equal(busca('Edificio Goya').premise.street,'Calle Ricardos')
+    assert.equal(busca('CajaSur').premise,busca('Kutxabank').premise)
+    assert.equal(busca('Antiguo Springfield').premise,busca(portales[0][0]).premise)
+    const p=contorno(goya),a=frente(p,2).yaw
+    idaYVuelta(city,sim,offset(p[2],.276,1.427,a),offset(p[3],36.329,1.427,a))
+    for(const [i,[nombre]] of tiendas.entries()){
+      const entrada=busca(nombre),t=entrada.premise
+      const b=city.buildingAt(...t.wall,.054)
+      assert.ok(distance([b.cx,b.cz],[[13.61,17.3],[11.65,29.73],[9.28,44.36],[17.78,50.45]][i])<.093)
+      assert.equal(t,city.frontage[t.id])
+      assert.equal(t.street,'Paseo de Almería')
+      assert.equal(typeof t.modelo,'function')
+      assert.ok(b.facades.get(i===3?2:0).includes(t))
+      if(i<3)assert.ok(b.facades.get(0).includes(busca(portales[i][0]).premise))
+      paso(city,entrada.access,offset(t.wall,0,.681,Math.atan2(t.dz,t.dx)),true)
+      const ruta=accessWalk(city,entrada)
+      assert.ok(ruta && distance(ruta.points.at(-1),entrada.access)<.01)
+      sim.placeWalker(...ruta.points[0],heading(...ruta.points.slice(0,2)))
+      follow(sim,ruta.points.slice(1))
+    }
+  })
+
+  check(plan+' · Los umbrales de Ricardos y el Paseo siguen la cuesta y los ocho miradores del Goya conservan el chaflán',()=>{
+    const m=new Mesh()
+    for(const nombre of ['Joyería León','Druni','Kutxabank','Edificio Goya']){
+      const t=addressEntry(city,nombre,[29,41]).premise,b=city.buildingAt(...t.wall,.054)
+      const p=contorno(b),goya=b.name==='Edificio Goya',chaflan=frente(p,1)
+      for(const detalle of [false,true]){
+        m.clear()
+        drawBuilding(m,b,city,detalle)
+        const umbrales=[...b.facades].flatMap(([i,fila])=>fila.flatMap(t=>
+          [t.l,t.r].map(u=>offset(p[i],u,.082,frente(p,i).yaw))))
+        const alturas=new Set()
+        for(let i=0;i<m.n;i++){
+          const mat=m.bytes[i*STRIDE+15]
+          if(mat!==M.marble && mat!==M.veranda)continue
+          const [x,y,z]=m.floats.subarray(i*7,i*7+3)
+          if(mat===M.marble){
+            const j=umbrales.findIndex(q=>distance([x,z],q)<.013)
+            if(j<0)continue
+            const h=y-walkLevel(city,...umbrales[j])
+            if(h>.024 && h<.072)umbrales.splice(j,1)
+          }else if(goya){
+            const [u,v]=offset([0,0],x-chaflan.x,z-chaflan.z,-chaflan.yaw)
+            if(Math.abs(u)<.812 && v>2.428 && v<2.561)alturas.add(Math.round(100*y))
+          }
+        }
+        assert.deepEqual(umbrales,[],nombre)
+        if(goya)assert.equal(alturas.size,16)
+      }
+    }
+  })
+
   check(plan+' · Centro y Rambla unen los impares del Paseo con las dos bocacalles junto a Gran Avenida',()=>{
     const sim=new Simulation(city),desde=[42,-82]
     destinos(city,sim,desde,[['Unidad de Carreteras','41'],['Galerías Gran Avenida','43'],
