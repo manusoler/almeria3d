@@ -47,7 +47,9 @@ function arenaBobar(land,x,z){
   return [[mix(217,189,t),mix(196,152,t),mix(166,121,t)],M.sand,6.41]
 }
 
-const cotaSuelo=(land,x,z)=>land.height(x,z,true)-(land.solados?.cells.size && land.bajoSolado(x,z)?.225:.135)
+// Bajo un recinto pavimentado el terreno se hunde sin dejar ver el borde.
+// En su interior, donde la celda queda cubierta por completo, baja más.
+const hundido=(land,x,z)=>!land.solados?.cells.size || !land.bajoSolado(x,z)?.135:land.cubierto(x,z,3.1)?.6:.225
 
 // En una ladera la cuerda de una celda de tres metros puede asomar por
 // encima de la vía. Se reparte en tramos de un metro sólo donde ocurre.
@@ -103,18 +105,21 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
   const pond=land.lagoon && x0<3061 && x0+size>2973 && z0<1554 && z0+size>1425
   const river=land.channel?.rampas && land.channel.edge(x0+size*.5,z0+size*.5)<size
   const n=steps?size:near || basement || pond || river?size/3:size/8, step=size/n
-  const heights=new Float32Array((n+1)*(n+1))
+  const heights=new Float32Array((n+1)*(n+1)),natural=new Float32Array((n+1)*(n+1))
   const andén=x0<586 && x0+size>111 && z0<551 && z0+size> -454 && city.net?.sueloRambla
   // Ocultar el sustrato del parque bajo el andén, sin tocar las
   // cotas de los bordes. La cuadrícula del relieve es más gruesa que
   // las losas y puede asomar en los cambios de pendiente del mirador.
-  const cota=(x,z)=>andén && andén(x,z,step)!=null?land.height(x,z,true)-.351:cotaSuelo(land,x,z)
+  const hueco=(x,z)=>andén && andén(x,z,step)!=null?.351:hundido(land,x,z)
+  const cota=(x,z)=>land.height(x,z,true)-hueco(x,z)
   const outer=x0>3260 || x0<-1650 || z0<-2700
   const areas=near && !steps && city.parterres?.cell(x0,z0)
   const edges=contornos(areas,x0,z0,n,step)
   for (let j=0;j<=n;j++) for (let i=0;i<=n;i++) {
     const x=x0+i*step,z=z0+j*step
-    heights[j*(n+1)+i]=cota(x,z)
+    // La pendiente que decide el acabado es la del terreno sin hundir.
+    const h=natural[j*(n+1)+i]=land.height(x,z,true)
+    heights[j*(n+1)+i]=h-hueco(x,z)
   }
   const fino=near && !steps && city.net
   const filas=[],columnas=[]
@@ -128,9 +133,10 @@ export function terrainMesh(city,x0,z0,size,near,mesh) {
     const a=heights[k], b=heights[k+1], c=heights[k+n+2],d=heights[k+n+1]
     if (Math.max(a,b,c,d)<-.8) continue
     const surface=land.type(x+step*.5,z+step*.5)
-    const base=outer || Math.max(Math.abs(a-b),Math.abs(a-d))>step*.145?SURFACE.rock:SURFACE.town
+    const na=natural[k],nb=natural[k+1],nc=natural[k+n+2],nd=natural[k+n+1]
+    const base=outer || Math.max(Math.abs(na-nb),Math.abs(na-nd))>step*.145?SURFACE.rock:SURFACE.town
     let type=surface===SURFACE.town?base:surface
-    const norm=unit([a-b+d-c,2*step,a-d+b-c])
+    const norm=unit([na-nb+nd-nc,2*step,na-nd+nb-nc])
     const border=edges?.[j*n+i]
     const styles=x>-580 && x<-413 && z>-250 && z<-109?hoyaStyles:terrainStyles
     const lados=fino && [filas[k],filas[k+n+1],columnas[k],columnas[k+1]]
@@ -257,6 +263,11 @@ export function roadMesh(city,parts,detail,mesh) {
     const stone=road.name==='Calle Navarro Rodrigo'?0xbed0df:e.rueda || e.reyes || road.enlosado?0xd4dfe8:
       !tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
       /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
+    // La base que asoma en los cruces lleva la misma loseta que la acera.
+    // Un solo tono y la trama en coordenadas del mundo evitan parpadeos
+    // donde se superponen las bases de dos calles.
+    const loseta=detail && tiles && !road.parking && !e.orbera && !e.rambla
+    const base=loseta?[0xbeb09c,M.paving,3.2]:[0xf5ebdf,M.tile,3.8]
     const h=e.vado?-.046:walkway?-.052:track?-.065:0
     const surface=track?M.dirt:walkway || road.enlosado?M.tile:road.parking?M.road:M.street
     const color=e.vado?0xeed6aa:track?0xc6aa8a:walkway?0xebe4da:road.enlosado?0xb7cfe7:0xf8f8ff
@@ -301,7 +312,7 @@ export function roadMesh(city,parts,detail,mesh) {
       }
       const normalVec=normal(a,b,d)
       if(!uv && mat===M.street)uv=[(u0+w)*lanes/(4*w),d1/8.5,(u1+w)*lanes/(4*w),d0/8.5]
-      if(!uv && mat===M.paving)uv=[u0/3.2,d1/3.2,u1/3.2,d0/3.2]
+      if(!uv && mat===M.paving && height>0)uv=[u0/3.2,d1/3.2,u1/3.2,d0/3.2]
       if(height>.084 && mat!==M.stripe && clip?.(a,b,c,d,col,mat,uv,normalVec,scale,height===.091?1:0))return
       if (!uv) {
         const k=mesh.n
@@ -328,7 +339,7 @@ export function roadMesh(city,parts,detail,mesh) {
       if (!foot && !road.parking) {
         for (let s of [-1,1]) {
           const u0=s===1?w:-extent(s), u1=s===1?extent(s):-w
-          plane(u0,u1,d0-.035,d1+.035,-.028,0xf5ebdf,M.tile,3.8)
+          plane(u0,u1,d0-.035,d1+.035,-.028,...base)
         }
       }
       if(e.anden){
@@ -423,10 +434,10 @@ export function roadMesh(city,parts,detail,mesh) {
       if(foot && (node.axis || (links.length===2 && Math.abs(links[0].dx*links[1].dx+links[0].dz*links[1].dz)>.9997)))continue
       if (node.edges.length>1 && node.edges.some(q=>q!==e && !!(q.road.foot||q.vado)===foot &&
           (q.road.width>road.width || (q.road.width===road.width && q.id<e.id)))) continue
-      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,-.037,M.tile,0xf6ece2],[w+.03,h+.004,surface,color]]) {
+      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,-.037,base[1],loseta?base[0]:0xf6ece2],[w+.03,h+.004,surface,color]]) {
         const [cx,cz]=node.p, count=detail?16:9
         const base=mesh.n
-        const scale=mat===M.tile?3.8:8.5
+        const scale=mat===M.tile?3.8:mat===M.paving?3.2:8.5
         const vert=(x,z)=>mesh.vertex([x,(e.vado?cotaPista(land,x,z):land.base(x,z))+y,z],UP,col,mat,mat===M.street?((z-e.a[1])*e.dx-(x-e.a[0])*e.dz+w)*lanes/(4*w):x/scale,z/scale)
         vert(cx,cz)
         const rings=adapt && detail?Math.max(1,Math.ceil(r/1.61)):1

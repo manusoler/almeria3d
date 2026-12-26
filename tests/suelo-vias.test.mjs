@@ -93,3 +93,15 @@ test('Dos aceras de losa que se solapan no se dibujan una sobre otra',()=>{
   assert.ok(clip(...losa,0xffffff,M.paving,[0,0,1,1],UP,undefined,1))
   for(const t of triangulos(mesh))for(const p of t)assert.ok(p[0]<=-4.5-4.1+.02)
 })
+
+test('Hundir el terreno bajo un recinto no cambia el acabado de alrededor',()=>{
+  const dentro=(x,z)=>x>40 && x<60 && z>40 && z<60,base=(x,z)=>x*.13
+  const city=ciudad([],base)
+  Object.assign(city.land,{solados:{cells:new Map([[0,1]])},bajoSolado:dentro,
+    cubierto:(x,z,r)=>dentro(x-r,z-r) && dentro(x+r,z+r)})
+  const m=new Mesh()
+  terrainMesh(city,0,0,96,true,m)
+  assert.equal([...triangulos(m,mat=>mat===M.rock)].length,0)
+  assert.ok(cota([...triangulos(m)],50,50)<base(50,50)-.55)
+  assert.ok(Math.abs(cota([...triangulos(m)],30,30)-base(30,30)+.135)<1e-3)
+})

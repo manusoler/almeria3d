@@ -15,6 +15,9 @@ const path=[[-166.7,1.3],[-154.6,-22],[-126.6,-79.2],[-121,-109.4],[-101.2,-135.
 const outline=[[-162.1,-3.7],[-122.63,-79.2],[-118.2,-109.11],[-100.3,-134.04],[-32,-161.67],
   [4.94,-162.17],[100.7,-102.3],[130.1,-55.97],[126.3,70.99],[88.38,104.29],
   [37.46,139.67],[-64.01,155.76],[-110.16,46.56],[-124.36,26.531],[-159.94,20.94],[-183.92,27.73]]
+// La explanada deja su hueco al aparcamiento. Dos suelos casi a la
+// misma altura se atravesaban en las pendientes.
+const court=[[-155.2,-13.43],[-141.8,-21.59],[-98.8,-22.38],[-94.8,-13.8],[-95.16,14.22],[-116.26,13.87],[-143.48,5.02]]
 const gardens=[
   [[-143,-25],[-130.1,-58.56],[-92.39,-52.11],[-99.19,-27.32]],
   [[-117.8,-73.8],[-79.49,-65.46],[-82.94,-59.81],[-99.73,-61.48]],
@@ -29,7 +32,7 @@ const gardens=[
 ]
 function slabs(site){
   const gap=Array.from({length:64},(_,i)=>ellipse(1.5*i,.948))
-  paving(site,path,cream,M.tile,-.068,5.25,[gap],2.96)
+  paving(site,path,cream,M.tile,-.068,5.25,[gap,court],2.96)
   ribbon(site,outline,1.033,slate,M.tile,-.043)
   for(const area of gardens){
     paving(site,area,0x899852,M.grass,-.036,2.1,[],2.137)
@@ -75,7 +78,6 @@ function yLamp(site,u,v,turn){
   })
 }
 function parking(site){
-  const court=[[-155.2,-13.43],[-141.8,-21.59],[-98.8,-22.38],[-94.8,-13.8],[-95.16,14.22],[-116.26,13.87],[-143.48,5.02]]
   paving(site,court,0xd8d6ca,M.tile,-.036,3.8,[],1.842)
   // Two short, slightly oblique rows. A continuous opening from the
   // barrier to the tunnel leaves room to cross on foot or drive through.

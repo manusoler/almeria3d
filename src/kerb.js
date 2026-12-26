@@ -126,7 +126,7 @@ export function clipKerbs(mesh,net,e,start,end,reach,parking=null){
       const borde=aceraPrincipal(q)
       if(borde)roads.push(borde)
     }else if(parking && !q.road.parking && !q.vado && !isPaseo(q.road) && !q.road.foot && !q.plataforma &&
-      !q.bocacalleReyes && !q.sanLeonardo && (Math.abs(dx*q.dx+dz*q.dz)<.97 || !unidas)){
+      !q.bocacalleReyes && !q.sanLeonardo && (Math.abs(dx*q.dx+dz*q.dz)<.97 || !unidas || (q.from===e.from || q.to===e.from?e.from:e.to).junction)){
       const manda=!jerarquia && (q.road.width===e.road.width?q.id<e.id:q.road.width>e.road.width)
       for(const losa of losas(q,parking))
         if(losa.x0<=x1 && losa.x1>=x0 && losa.z0<=z1 && losa.z1>=z0)aceras.push({losa,manda})

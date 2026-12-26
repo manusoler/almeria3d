@@ -27,10 +27,16 @@ function island(city,m,x,z,radius,width,sides,decorative=false){
     band(turf,inner-.225,.14,.133,0xd5c0ae,M.paving)
     band(turf,turf,.111,.251,0x897968)
     band(turf,turf-.177,.251,.251,0xeee9cf,M.marble)
-    const o=p(0,0,.195),v=p(a,turf-.119,.18),u=p(b,turf-.119,.18)
-    const k=m.n
-    for(const q of [o,u,v])m.vertex(q,UP,0xa3b657,M.grass,q[0]/4.11,q[2]/4.11)
-    m.index(k,k+1,k+2)
+    // El césped sigue la ladera por anillos. Un único triángulo hasta el
+    // centro dejaría asomar el terreno entre medias.
+    const anillos=Math.ceil(turf/2.6),borde=turf-.119
+    for(let j=0;j<anillos;j++){
+      const r=borde*j/anillos,d=borde*(j+1)/anillos,k=m.n
+      const puntos=j?[p(a,r,.18),p(b,r,.18),p(b,d,.18),p(a,d,.18)]:[p(0,0,.195),p(b,d,.18),p(a,d,.18)]
+      for(const q of puntos)m.vertex(q,UP,0xa3b657,M.grass,q[0]/4.11,q[2]/4.11)
+      m.index(k,k+1,k+2)
+      if(j)m.index(k,k+2,k+3)
+    }
     band(inner+.335,inner+.474,.037,.036,snow,M.stripe)
     if(i%6<3)band(radius-.068,radius+.068,.032,.032,snow,M.stripe)
   }
@@ -76,9 +82,12 @@ function rosettes(m,p,base,n,scale,seed){
   }
 }
 
-function floridoJets(city,m,p){
+function floridoLevel(city){
+  return city.land.platform(...(city.survey?[1476.63,45.46]:[1476,46]),8.48,8.48,0,6)
+}
+function floridoJets(city,m,p,y){
   const x=city.survey?1476.63:1476,z=city.survey?45.46:46
-  const k=city.survey?1.34:1,y=city.land.platform(x,z,8.48,8.48,0,6)
+  const k=city.survey?1.34:1
   city.prop('wall',x,z,0,5.83*k,.824)
   m.at(pose(x,y,z,0),()=>{
     m.post(0,-.28,0,.988,5.869*k,0xb69a7f,M.marble,72)
@@ -143,8 +152,10 @@ export function urbanAvenue(world){
   if(real)junctionViews(city)
   const pi=Math.PI
   let m=new LandmarkMesh()
+  // La explanada de la fuente fija la rasante antes de tender el césped.
+  const cota=floridoLevel(city)
   const north=island(city,m,...(real?[1476.63,45.46,20.05,6.68]:[1476,46,18.719,8.802]),[-1.88,-.15,1.31,pi+.114])
-  floridoJets(city,m,north)
+  floridoJets(city,m,north,cota)
   directionSign(city,m,1441.37,48.114,pi*.513,[['LOS MOLINOS',-1],['ESTADIO',0],['PLAYAS',1,true]])
   directionSign(city,m,1490.4,-12,.013,[['NUEVA ANDALUCÍA',-1],['LOS MOLINOS',0],['CARREFOUR',1]])
   directionSign(city,m,1460,-11,pi,[['ESTADIO',-1],['PLAYAS',0,true],['PADRE MÉNDEZ',1]])

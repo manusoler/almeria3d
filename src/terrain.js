@@ -129,6 +129,10 @@ export class Terrain {
     }
     return false
   }
+  cubierto(x,z,r){
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j) && !this.bajoSolado(x+i*r,z+j*r))return false
+    return true
+  }
   paint(points,value) {
     if (points.length<3) return
     this.parcelas?.push({points,type:value})
