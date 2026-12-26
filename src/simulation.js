@@ -190,6 +190,7 @@ function slide(city,p,dx,dz,blocked) {
 // cada columna. Acercarlo al eje del peatón hasta que pase el último
 // pilar. Al mirar de frente a una tienda se conserva el encuadre normal.
 function margenSoportal(city,p,forward){
+  if(!city.ceilings)return 1
   let margen=1
   for(const t of city.ceilings.cell(p.x,p.z)){
     if(!t.soportal || p.y>=t.y)continue
