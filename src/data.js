@@ -35,18 +35,26 @@ export function mergeSettings(disk,known,mine){
 }
 export const addSetting=(k,values)=>saveSetting(k,union(readSetting(k,[]),values))
 
-function storage(mode,fn) {
+// Un almacén colgado o sin su tabla debe acabar en error: hay paneles que
+// esperan la respuesta para seguir.
+function storage(mode,fn,limit=12000) {
   return new Promise((resolve,reject)=>{
+    let late=false
+    const timer=setTimeout(()=>{late=true;reject(new Error('El almacenamiento no responde'))},limit)
+    const end=(settle,value)=>{clearTimeout(timer);settle(value)}
     const task=indexedDB.open('almeria',1)
     task.onupgradeneeded=()=>task.result.createObjectStore('ciudad')
-    task.onerror=()=>reject(task.error)
-    task.onblocked=()=>reject(new Error('Almacenamiento ocupado'))
+    task.onerror=()=>end(reject,task.error)
+    task.onblocked=()=>end(reject,new Error('Almacenamiento ocupado'))
     task.onsuccess=()=>{
       const db=task.result
-      const tx=db.transaction('ciudad',mode)
-      const request=fn(tx.objectStore('ciudad'))
-      tx.oncomplete=()=>{db.close();resolve(request.result)}
-      tx.onabort=()=>{db.close();reject(tx.error)}
+      if(late){db.close();return}
+      try{
+        const tx=db.transaction('ciudad',mode)
+        const request=fn(tx.objectStore('ciudad'))
+        tx.oncomplete=()=>{db.close();end(resolve,request.result)}
+        tx.onabort=()=>{db.close();end(reject,tx.error)}
+      }catch(error){db.close();end(reject,error)}
     }
   })
 }
