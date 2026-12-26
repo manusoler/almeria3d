@@ -1,9 +1,12 @@
+import { muebles } from './comercios-norte-escaparates.js'
 import { orbera } from './ejes-centro.js'
 import { escaparates } from './escaparates-centro.js'
 import { pisosSobre, replantear } from './fincas.js'
+import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta, colocar, fincasCentro } from './locales-centro.js'
 import { M } from './mesh.js'
+import { cristalera } from './ventanas.js'
 import { zapateria } from './zapaterias.js'
 
 const calle='Calle Rambla Obispo Orberá'
@@ -22,6 +25,19 @@ function bajos({m,w,nivel,y,filas,cota,semilla,detalle}){
   paño(m,0,(nivel+y)*.5,0,w,nivel-y,0xe6d7bf,M.marble)
   escaparates(m,w,cota,nivel,filas,semilla,detalle)
   m.box(0,nivel-.091,.142,w,.216,.481,0xa7a29b,M.marble)
+}
+
+function portal25(m,t,w,h,detalle){
+  const granito=0x5a5552,cal=0xefe9dc
+  paño(m,0,h/2-.224,.037,w,h+.458,granito,M.marble)
+  cristalera(m,-.079,.077,w-.727,h-.824,0x9d8b63,0x42545a,detalle)
+  letters(m,'25',[-.079,h-.407,.109],[1,0],.658,.486,cal)
+  if(detalle){
+    m.box(w*.421,1.311,.123,.229,.477,.136,0x848786,M.chrome)
+    for(let i=0;i<5;i++)paño(m,w*.421,1.407-.053*i,.197,.133,.026,granito)
+    m.box(-.079,h-.712,.153,w-.465,.067,.202,cal,M.lamp)
+  }
+  return true
 }
 
 // Cada cuerpo toma la cota de su soporte. El bloque entre medianeras
@@ -66,6 +82,14 @@ function esquina(city,b){
     const w=frente(b.points,i).w
     for(const t of b.facades.get(i))colocar(t,b,i,t.l,Math.min(w-.086,t.r))
     b.frentesCentro[i]=bajos
+  }
+  const [milord,puerta]=b.facades.get(1),algo=b.facades.get(2)[0]
+  if(milord.title==='Milord' && puerta.number==='25' && algo.title==='ALGO'){
+    milord.number='25'
+    puerta.modelo=portal25
+    Object.assign(algo,{number:'25',aliases:'ALGO Interiorismo',modelo:muebles})
+    const calzado=alta(city,b,1,milord.r+.081,puerta.l-.09,'fashion','Lovely Shoes','25',zapateria,puerta.street)
+    if(calzado)calzado.colorRotulo=0x763847
   }
   const eva=b.facades.get(3)[1]
   colocar(eva,b,3,6.724,13.159)

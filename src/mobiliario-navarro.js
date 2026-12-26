@@ -101,13 +101,13 @@ function alix(site,b){
 }
 
 function navarro(site,finca,esquina,casa,pares){
-  // La acera norte se estrecha al llegar al cruce de Orberá.
-  // Los tramos más angostos sólo llevan los cubos de granito.
+  // El 25 se adelanta hasta el bordillo. Dejar libre la acera norte
+  // desde el último par de cubos del 23 hasta la vuelta a Orberá.
   for(const s of [-1,1]){
     for(const x of [7.187,17.586,27.846,38.476,48.66,59.369,69.673,79.983]){
       const u=x+(s<0?1.475:0)-47
-      if(s>0 || x<54)florera(site,u,s*2.176)
-      if(s<0 && x>67)continue
+      if(s<0 && x>54)continue
+      florera(site,u,s*2.176)
       // El último cubo queda antes del itinerario transversal de Orberá.
       for(const d of [3.383,6.776])if(x+d<85)granito(site,u+d,s*2.083)
     }
@@ -116,7 +116,8 @@ function navarro(site,finca,esquina,casa,pares){
   aplique(site,casa,0,4.913,5.743)
   aplique(site,pares,3,15.542,5.248)
   aplique(site,finca(229.21,15.11),0,11.629,5.721)
-  aplique(site,finca(246.13,36.3),2,3.033,5.573)
+  const optica=site.city.buildingAt(...site.p(22.7,5.76))
+  if(optica?.umbralNavarro)aplique(site,optica,6,.371,5.893)
 }
 
 export function* mobiliarioNavarro(world,finca,b,casa,pares){

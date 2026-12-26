@@ -5,6 +5,7 @@ import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta, colocar } from './locales-centro.js'
 import { along } from './math.js'
 import { M } from './mesh.js'
+import { navarroVeintiseis } from './navarro-veintiseis.js'
 import { ventana } from './ventanas.js'
 
 const metal=0x262727,arena=0xdaa47c,crema=0xe6dccc,blanco=0xfffaeb
@@ -123,7 +124,7 @@ function galeria(m,x,y,w,h,detalle,flores){
 }
 
 // Desde el 22 se ven el ladrillo de los paños ciegos y el vuelo
-// de las galerías. El extremo oriental continúa en el bloque alto.
+// de las galerías, antes del bloque alto del 26.
 function viviendas({m,w,y,nivel,top,plantas,detalle}){
   const h=(top-nivel)/(plantas-1),d=w-5.549
   paño(m,0,(y+top)/2,0,w,top-y,ladrillo,M.brick,[0,0,w/3,(top-y)/3])
@@ -155,20 +156,20 @@ export function navarroVeintidos(city,finca,casa){
   if(p.length!==8 || q.length!==4 || r.length!==9)return
   // La medianera de poniente es común hasta el patio de la casa
   // de García Alix. La planta del ático se retira de la calle.
-  const fondo=along(p[0],p[7],.605)
-  replantear(city,b,[p[0],fondo,q[2],q[3]])
+  const fondo=along(p[0],p[7],.605),medianera=navarroVeintiseis(city,finca,torre)
+  if(!medianera)torre.frentesCentro=[,,,'bandas']
+  replantear(city,b,[p[0],fondo,...(medianera||q.slice(2))])
   replantear(city,pisos,[...r.slice(0,4),along(p[0],p[7],.147),fondo,...r.slice(6)])
   b.frentesCentro=[,,,viviendas]
   pisos.frentesCentro=[,,,'ladrillo']
-  torre.frentesCentro=[,,,'bandas']
   const w=frente(contorno(b),3).w
-  Object.assign(colocar(joyas,b,3,.064,5.876),{title:'Joyería La Esfera',number:'22',modelo:esfera,aliases:'Relojería'})
-  Object.assign(colocar(moda,b,3,5.958,10.374),{number:'22',colorRotulo:metal})
-  Object.assign(colocar(ropa,b,3,10.452,14.745),{number:'22',colorRotulo:0x492635})
-  colocar(puerta,b,3,14.823,20.837).modelo=portal
-  Object.assign(colocar(bar,b,3,20.914,25.596),{number:'22',modelo:chevalier})
+  Object.assign(colocar(joyas,b,3,.064,4.627),{title:'Joyería La Esfera',number:'22',modelo:esfera,aliases:'Relojería'})
+  Object.assign(colocar(moda,b,3,4.702,8.107),{number:'22',colorRotulo:metal})
+  Object.assign(colocar(ropa,b,3,8.179,11.948),{number:'22',colorRotulo:0x492635})
+  colocar(puerta,b,3,12.021,17.274).modelo=portal
+  Object.assign(colocar(bar,b,3,17.353,21.586),{number:'22',modelo:chevalier})
   fila.sort((a,b)=>a.l-b.l)
-  const oficina=alta(city,b,3,25.674,w-.086,'office','Look & Find','22',agencia,'Calle Navarro Rodrigo')
+  const oficina=alta(city,b,3,21.664,w-.086,'office','Look & Find','22',agencia,'Calle Navarro Rodrigo')
   oficina.aliases='Look and Find · Inmobiliaria'
   return b
 }

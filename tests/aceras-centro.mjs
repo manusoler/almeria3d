@@ -111,6 +111,53 @@ export function checkAcerasCentro(check,city,plan){
       ['Óptica Central',[0]],['Navarro Rodrigo 22',[3]],['García Alix 9',[0,1]]])bordear(city,sim,desde,nombre,lados)
   })
 
+  check(plan+' · Centro y Rambla alinean los escaparates del 22 al 30 de Navarro Rodrigo hasta Orberá',()=>{
+    const sim=new Simulation(city),desde=[241,25]
+    destinos(city,sim,desde,[
+      ['Portal Navarro Rodrigo 22','22'],['Portal Navarro Rodrigo 26','26'],['Portal Navarro Rodrigo 28','28'],
+      ['San Patrick','26'],['Tempo','26'],['Óptica Almería','28'],['Alain Afflelou','30'],
+      ['Milord','25'],['Portal Navarro Rodrigo 25','25'],['Lovely Shoes','25'],['ALGO Interiorismo','25']
+    ])
+    const e=city.net.names.get('Calle Navarro Rodrigo').edges.find(e=>e.luzEnFachada)
+    const p=(u,v)=>offset(e.b,u,v,Math.atan2(-e.dz,-e.dx))
+    for(let i=40;i<85.3;i+=.14){
+      assert.ok(city.buildingAt(...p(i,7.53),.08),i.toFixed(2))
+    }
+    idaYVuelta(city,sim,p(41,3.239),p(84,3.239))
+    idaYVuelta(city,sim,p(55,-3.15),p(70.532,-2.462))
+    idaYVuelta(city,sim,p(58,-2.35),p(77.39,-2.35))
+    const opticas=['Óptica Central','Óptica Almería','Alain Afflelou'].map(nombre=>{
+      const t=addressEntry(city,nombre,desde).premise
+      assert.equal(t.title,nombre)
+      assert.equal(t.street,'Calle Navarro Rodrigo')
+      assert.ok(t.modelo && city.frontage[t.id]===t)
+      return city.buildingAt(...t.wall,.08)
+    })
+    assert.equal(new Set(opticas).size,3)
+    assert.ok(opticas[1].umbralNavarro)
+  })
+
+  check(plan+' · Centro y Rambla suben los seis peldaños del 28 hasta la puerta y vuelven a la acera',()=>{
+    const portal=addressEntry(city,'Portal Navarro Rodrigo 28',[254,21])
+    assert.equal(portal.premise.kind,'door')
+    const b=city.buildingAt(...portal.premise.wall,.07)
+    const {x,z,yaw}=frente(contorno(b),4)
+    const p=d=>offset([x,z],0,d,yaw)
+    const sim=new Simulation(city)
+    for(let i=0;i<6;i++){
+      const escalon=p(2.297-i*.291)
+      assert.ok(Math.abs(walkLevel(city,...escalon)-b.umbralNavarro-.145*(i+1))<.003)
+    }
+    const inicio=p(4.047),fin=p(.552)
+    paso(city,inicio,fin,true)
+    sim.placeWalker(...inicio,heading(inicio,fin))
+    follow(sim,[fin])
+    const pie=walkLevel(city,...at(sim.player))
+    assert.ok(Math.abs(pie-b.umbralNavarro-.87)<.003)
+    assert.ok(city.belowCeiling(...at(sim.player),pie+5,pie)<pie+3.03)
+    follow(sim,[inicio])
+  })
+
   check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{
     const sim=new Simulation(city)
     destinos(city,sim,rambla(31,177),[

@@ -6,7 +6,7 @@ import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta, colocar, fincasCentro } from './locales-centro.js'
 import { pose } from './math.js'
 import { M } from './mesh.js'
-import { optica } from './opticas-paseo.js'
+import { afflelou } from './optica-almeria.js'
 
 const orbera='Calle Rambla Obispo Orberá',calle='Calle Javier Sanz'
 
@@ -51,8 +51,8 @@ export function orberaJavierSanz(city){
   const gafas=b?.facades?.get(0)?.[0]
   const [cafe,hogar]=b?.facades?.get(7)||[]
   if(gafas?.title==='Óptica Almería' && cafe?.title==='VeraCruz' && hogar?.title==='Todo para el Hogar'){
-    Object.assign(gafas,{title:'Alain Afflelou',aliases:gafas.title+' Orberá 34',modelo:optica,number:'30',colorRotulo:0x214470})
-    colocar(gafas,b,0,.048,8.447)
+    Object.assign(gafas,{title:'Alain Afflelou',aliases:'Afflelou Orberá 34',modelo:afflelou,number:'30'})
+    colocar(gafas,b,0,.048,frente(contorno(b),0).w-.088)
     colocar(cafe,b,7,.124,7.976)
     Object.assign(cafe,{number:'34',modelo:cafeteria})
     colocar(hogar,b,7,10.698,18.386)

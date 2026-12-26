@@ -11,7 +11,7 @@ import { along, bounds } from './math.js'
 import { M } from './mesh.js'
 import { mobiliarioNavarro } from './mobiliario-navarro.js'
 import { navarroVeintidos } from './navarro-veintidos.js'
-import { optica } from './opticas-paseo.js'
+import { opticaCentral } from './opticas-paseo.js'
 import { vadoAlix } from './vado-alix.js'
 import { cristalera, ventana } from './ventanas.js'
 import { zapateria } from './zapaterias.js'
@@ -53,7 +53,7 @@ function balconesVerdes({m,w,y,top,plantas,detalle}){
 function torrefer(city,t,c,pisos){
   const central=t?.facades?.get(0)?.[0]
   if(central?.title!=='Óptica Central' || t.minHeight || t.plinth || t.points.length!==6)return
-  Object.assign(central,{modelo:optica,number:'23',colorRotulo:metal})
+  Object.assign(central,{modelo:opticaCentral,number:'23'})
   const base=city.land.base(t.cx,t.cz),desnivel=city.land.base(c.cx,c.cz)-base
   const p=contorno(t),corte=along(p[0],p[1],.467)
   t.height=c.height+desnivel
@@ -142,6 +142,7 @@ export function* navarroRodrigo(world,finca){
   navarroDieciocho(city,finca)
   const casa=finca(196.8,45.3)
   casaGarciaAlix(city,casa)
+  yield
   const pares=navarroVeintidos(city,finca,casa)
   yield
   const esquina=impares(city,finca)
