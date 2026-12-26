@@ -2021,3 +2021,12 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
   #map:not(.chosen) .mapTools {top:auto;bottom:28px;transform:none;grid-template-columns:repeat(4,auto)}
   #map:not(.chosen) .mapTools button {height:36px}
 }
+@media (max-width:600px) and (min-height:551px) {
+  /* El nombre de la calle del giro se lee entero, con la distancia detrás. */
+  #navigation>div {display:block}
+  #navigation small {display:inline;white-space:normal}
+  body:has(#navigation:not([hidden])) .placeText {max-width:calc(49vw - 2*var(--edge) - 6px)}
+}
+@media (max-height:550px) {
+  #gear {font-size:11px;padding:2px 5px;min-width:21px}
+}

@@ -20,6 +20,8 @@ import { districtRooms } from '../src/rooms.js'
 import { point as meson, level as terraceLevel } from '../src/meson-plan.js'
 import { galleryEntry,otherViews } from '../src/arrivals.js'
 import { AirCamera,panoramas,airStart,roofLevel } from '../src/panoramas.js'
+import { activities,activityMatches } from '../src/actividades.js'
+import { terms } from '../src/search.js'
 import { AirPanel } from '../src/vuelo.js'
 import { heightAt } from '../src/elevation.js'
 
@@ -45,6 +47,12 @@ verify('Las casetas sin altura no se convierten en torres y no crecen árboles b
   }
   const indoors=city.streetProps.filter(o=>o.y==null && /^(tree|palm)$/.test(o.type) && city.hallAt(o.x,o.z))
   assert.deepEqual(indoors.map(o=>[o.x,o.z]),[])
+})
+verify('Qué hacer busca por comienzo de palabra y pone delante los nombres que coinciden',()=>{
+  const sim=game(),find=text=>activityMatches(activities(sim),terms(text),'all',at(sim.player)).map(a=>a.name)
+  assert.deepEqual(find('fruta'),['Pesar fruta en la balanza'])
+  assert.ok(find('taxi').length>1 && /taxi/i.test(find('taxi')[0]))
+  assert.ok(find('piano')[0].includes('piano'))
 })
 verify('El suelo cercano aparece en el acto y completa su detalle por partes',()=>{
   const renderer={quality:1,width:1280,height:720,profile:{near:146,far:545},upload:m=>({count:m.data().indices.length,bytes:1}),free(){}}

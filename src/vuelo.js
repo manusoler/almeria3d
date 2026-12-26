@@ -59,14 +59,26 @@ export class AirPanel{
     })
     document.addEventListener('keydown',e=>{
       if(!this.camera || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select,input'))return
-      if((e.code==='Enter'||e.code==='Space') && e.target.matches('button'))return
+      if((e.code==='Enter'||e.code==='Space') && e.target.matches('button')){
+        if(e.target.dataset.rise){
+          e.preventDefault()
+          this.lift=Number(e.target.dataset.rise)
+        }
+        return
+      }
       if(!commands[e.code] && !keys.has(e.code))return
       e.preventDefault()
       if(commands[e.code]){
         if(!e.repeat)el(commands[e.code]).click()
       }else this.keys.add(e.code)
     })
-    document.addEventListener('keyup',e=>this.keys.delete(e.code))
+    document.addEventListener('keyup',e=>{
+      this.keys.delete(e.code)
+      if((e.code==='Enter'||e.code==='Space') && e.target.dataset?.rise){
+        e.preventDefault()
+        this.lift=0
+      }
+    })
     window.addEventListener('blur',()=>this.clear())
   }
   bindGestures(){
@@ -98,6 +110,13 @@ export class AirPanel{
       e.preventDefault()
     }
     for(const button of el('Lift').querySelectorAll('button')){
+      // Un lector de pantalla activa el botón sin tecla ni puntero.
+      button.onclick=e=>{
+        if(e.detail || this.lift)return
+        this.lift=Number(button.dataset.rise)
+        setTimeout(()=>{this.lift=0},420)
+      }
+      button.onblur=()=>{this.lift=0}
       button.onpointerdown=e=>{
         e.preventDefault()
         button.setPointerCapture(e.pointerId)

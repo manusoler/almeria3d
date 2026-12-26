@@ -251,7 +251,17 @@ export function activities(sim,here=[sim.player.x,sim.player.z]){
 }
 
 export function activityMatches(list,term,filter,here){
-  const results=list.filter(a=>(filter==='all'||filter==='near'||a.category===filter) && term.every(t=>a.search.includes(t)))
+  // Por comienzo de palabra: «fruta» no debe encontrar «disfruta».
+  const has=(text,t)=>(' '+text).includes(' '+t)
+  const results=list.filter(a=>(filter==='all'||filter==='near'||a.category===filter) && term.every(t=>has(a.search,t)))
+  if(term.length){
+    // Primero el nombre, después el sitio y al final la descripción.
+    const order=new Map(results.map(a=>{
+      const name=terms(a.name).join(' '),site=name+' '+terms(a.description).join(' ')
+      return [a,term.every(t=>has(name,t))?0:term.every(t=>has(site,t))?1:2]
+    }))
+    results.sort((a,b)=>order.get(a)-order.get(b))
+  }
   if(filter==='near')results.sort((a,b)=>distance(a.p,here)-distance(b.p,here))
   return results
 }

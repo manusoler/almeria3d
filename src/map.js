@@ -774,7 +774,17 @@ export class BigMap {
         const collator=new Intl.Collator('es',{sensitivity:'base',numeric:true})
         streets.sort((a,b)=>collator.compare(a.name,b.name))
       }
-      candidates.push(...streets)
+      if(!roads && term.length){
+        // La calle escrita tal cual va antes que lo hallado por parecido.
+        const query=term.join(' '),same=item=>terms(item.name).join(' ')===query
+        const exact=streets.filter(same)
+        if(exact.length){
+          let k=candidates.findIndex(item=>!item.activity && !same(item))
+          if(k<0)k=candidates.length
+          candidates.splice(k,0,...exact)
+          candidates.push(...streets.filter(item=>!exact.includes(item)))
+        }else candidates.push(...streets)
+      }else candidates.push(...streets)
       if(!roads && term.length)candidates.push(...localMatches(this.sim.city,term,here))
     }
     this.found=candidates.length
