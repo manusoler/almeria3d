@@ -171,7 +171,7 @@ export function aceraCentro(e,real){
     // Plataforma única hasta Santos Zárate. Al otro lado de la
     // intersección se recuperan los bordillos hacia Alcalde Muñoz.
     e.sanLeonardo=e.a[1]>-210
-    e.pavement=[4.137,e.a[1]<-160 && e.sanLeonardo?4.523:2.724]
+    e.pavement=e.sanLeonardo?[3.014,e.a[1]<-160?4.994:3.817]:[4.137,2.724]
     if(e.sanLeonardo)e.margenSenal=.318
     return
   }

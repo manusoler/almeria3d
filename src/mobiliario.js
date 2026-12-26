@@ -195,6 +195,15 @@ export function avenueLight(m,h,{family,paint},detail){
     m.post(0,h+.216,-1.61,.073,.308,0xffefd7,M.lamp,9,.351)
     return
   }
+  if(family==='leonardo'){
+    // Pescante corto de la plataforma de San Leonardo.
+    tube([h-.268,0],[h-.116,-1.486],.075)
+    tube([h-.614,0],[h-.116,-1.157],.033)
+    tube([h-.119,-1.442],[h-.415,-1.442],.043)
+    m.post(0,h-.471,-1.442,.159,.418,paint,M.metal,detail?14:7,.156)
+    m.post(0,h-.502,-1.442,.044,.348,0xffefd7,M.lamp,detail?14:7,.417)
+    return
+  }
   if(family==='orbera'){
     for(const s of [-1,1]){
       tube([h-.038,0],[h+.218,1.595*s])

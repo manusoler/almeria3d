@@ -962,16 +962,89 @@ export function checkAcerasCentro(check,city,plan){
     for(const e of tramos){
       assert.ok(e.road.oneway && !e.road.foot && !city.parking.has(e.id))
       const p=(u,v)=>offset(e.a,u,v,e.yaw-Math.PI/2)
-      for(const v of [-3.324,-3.16,2.489,2.624])idaYVuelta(city,sim,p(5.72,v),p(e.len-5.72,v))
+      for(const v of [-2.489,-2.624,-2.955,3.16,3.324,3.45])idaYVuelta(city,sim,p(5.72,v),p(e.len-5.72,v))
       for(const s of [-1,1])for(const d of [0,.071,.253,.428,.882]){
         const q=p(e.len*.5,s*(e.road.width*.5+d))
         assert.ok(Math.abs(walkLevel(city,...q)-city.land.base(...q)-.013)<1e-5)
       }
-      const luces=city.streetProps.filter(o=>o.type==='lamp' && o.height===6 && distance(p(e.len*.5,-2.175),[o.x,o.z])<e.len*.5)
-      assert.equal(luces.length,3)
     }
     const ultima=calle[4],v=offset(ultima.a,15,-2.75,ultima.yaw-Math.PI/2)
     assert.ok(walkLevel(city,...v)-city.land.base(...v)>.08)
+  })
+
+  check(plan+' · San Leonardo reserva la banda del colegio a los bancos, las farolas y los naranjos',()=>{
+    const sim=new Simulation(city)
+    for(const e of city.net.names.get('Calle San Leonardo').edges.filter(e=>e.sanLeonardo)){
+      const banda=(v,seleccion)=>city.streetProps.filter(o=>{
+        if(!seleccion(o))return false
+        const x=o.x-e.a[0],z=o.z-e.a[1],u=e.dx*x+e.dz*z
+        return u>0 && u<e.len && Math.abs(z*e.dx-x*e.dz-v)<.01
+      })
+      assert.equal(banda(2.233,o=>o.type==='lamp' && o.finish?.family==='leonardo' && o.height===6).length,3)
+      assert.equal(banda(2.437,o=>o.copa==='naranjo').length,2)
+      const bancos=banda(2.331,o=>o.type==='bench')
+      assert.equal(bancos.length,2)
+      for(const seat of bancos){
+        const q=offset(at(seat),0,-.934,seat.yaw)
+        assert.ok(!city.net.surface(...q,.33,true))
+        sim.placeWalker(...q,seat.yaw)
+        assert.equal(availableBench(sim)?.seat,seat)
+        sim.interact()
+        advance(sim,1.5)
+        assert.equal(sim.walker.bench?.seat,seat)
+        sim.interact()
+        advance(sim,1.5)
+        assert.ok(!sim.walker.bench && availableBench(sim)?.seat===seat)
+      }
+    }
+  })
+
+  check(plan+' · El ambulatorio de San Leonardo y el portal del 7 se alcanzan por dos zaguanes distintos',()=>{
+    const sim=new Simulation(city),desde=[266,-83]
+    const nombres=['Centro de Salud Almería Centro','Portal San Leonardo 7']
+    destinos(city,sim,desde,nombres.map(t=>[t,'7']))
+    const entradas=nombres.map(t=>addressEntry(city,t,desde))
+    assert.equal(addressEntry(city,'Ambulatorio San Leonardo',desde).premise,entradas[0].premise)
+    assert.ok(distance(...entradas.map(t=>t.premise.wall))>4.8)
+    for(const entrada of entradas){
+      const t=entrada.premise
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(t.street,'Calle San Leonardo')
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),entrada.access)<.02)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+      const p=v=>offset(t.wall,0,v,Math.atan2(t.dz,t.dx)),q=p(.564)
+      idaYVuelta(city,sim,q,p(2.611))
+      const y=walkLevel(city,...q),ojo=city.belowCeiling(...q,100,y)-y
+      assert.ok(ojo>2.246 && ojo<2.389)
+      const partida=restorable(snapshot(sim),city.map)
+      assert.ok(partida)
+      sim.visit(entrada,false)
+      sim.resumeFrom(partida)
+      assert.ok(distance(at(sim.player),q)<.21)
+    }
+  })
+
+  check(plan+' · El coche pasa por cada giro permitido de San Leonardo entre Orberá y Santos Zárate',()=>{
+    const tramos=city.net.names.get('Calle San Leonardo').edges.filter(e=>e.sanLeonardo)
+    let pasos=0
+    for(const n of [tramos[0].from,...tramos.map(e=>e.to)]){
+      const vias=n.edges.filter(e=>!e.road.foot)
+      const entradas=vias.filter(e=>e.to===n || !e.road.oneway)
+      const salidas=vias.filter(e=>e.from===n || !e.road.oneway)
+      const cerca=e=>along(n.p,e.from===n?e.b:e.a,Math.min(.5,3.54/e.len))
+      for(const a of entradas)for(const b of salidas){
+        if(a===b || !(a.sanLeonardo || b.sanLeonardo))continue
+        const u=cerca(a),v=cerca(b)
+        for(let i=0;i<=30;i++){
+          const t=i/30,l=along(u,n.p,t),r=along(n.p,v,t)
+          assert.ok(!carCollision(city,...along(l,r,t),heading(l,r)),a.road.name+' → '+b.road.name)
+        }
+        pasos++
+      }
+    }
+    assert.equal(pasos,10)
   })
 
   check(plan+' · Centro y Rambla dejan abiertos los patios altos de la Compañía de María',()=>{

@@ -1,4 +1,5 @@
 import { anexo } from './alzados-terriza.js'
+import { arcadaColegio, casaOrden as residencial } from './colegio-san-leonardo.js'
 import { pisosSobre, replantear, sobreZocalo } from './fincas.js'
 import { forecourt } from './forecourt.js'
 import { contorno } from './levante-arquitectura.js'
@@ -20,8 +21,8 @@ function pabellon(city,b){
   const alto=pisosSobre(city,b,[p[0],p[1],p[6],p[7]],1,3.546)
   const patio=planta([[134.63,-66.45],[116.95,-66.76],[116.67,-56.65],[134.36,-56.38]])
   alto.holes=[patio]
-  anexo(city,b,0xc3a48e,{fachadas:[0,3,5,6,7],acceso:{i:7,x:1.55,num:'2'}})
-  anexo(city,alto,0xe6c9ac,{anillo:patio,relieve:1.117})
+  anexo(city,b,0xc3a48e,{fachadas:[0,3,5,6],leonardo:arcadaColegio,acceso:{i:7,x:1.55,num:'2'}})
+  anexo(city,alto,0xe6c9ac,{anillo:patio,relieve:1.117,leonardo:arcadaColegio})
 }
 
 // La crujía que da a Terriza acaba una planta antes que la de
@@ -41,9 +42,9 @@ function casaOrden(city,b){
   alto.holes=[sur,norte]
   const torre=pisosSobre(city,alto,[sur[3],sur[2],punto(123.52,-31.23),punto(123.64,-27.1),
     punto(125.77,-27.05),norte[1],norte[0]],2,5.825)
-  anexo(city,b,0xc9af99,{acceso:{i:5,x:3.171,num:'4'}})
-  anexo(city,ala,0xe1c0ab,{fachadas:[2,3,4]})
-  anexo(city,alto,0xe2c1a8,{anillo:[sur[0],sur[1],norte[2],norte[3]],relieve:1.089})
+  anexo(city,b,0xc9af99,{leonardo:residencial,acceso:{i:5,x:3.171,num:'4'}})
+  anexo(city,ala,0xe1c0ab,{fachadas:[2,3],leonardo:residencial})
+  anexo(city,alto,0xe2c1a8,{anillo:[sur[0],sur[1],norte[2],norte[3]],relieve:1.089,leonardo:residencial})
   anexo(city,torre,0xe8c5a5,{fachadas:[0,1,5,6]})
 }
 

@@ -272,6 +272,14 @@ export function roadMesh(city,parts,detail,mesh) {
     const lanes=major?laneCount(road):road.oneway?1:2
     const hasCycle=s=>!e.ciclocalle && road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
+    // En San Leonardo la acera de la escuela sigue de largo ante las
+    // bocacalles que sólo desembocan por la izquierda.
+    const retranqueo=(n,s)=>{
+      if(!n.junction)return 0
+      if(e.sanLeonardo && s>0 && n.edges.every(q=>q.sanLeonardo || q.road.foot ||
+        (e.dx*q.dz-e.dz*q.dx)*(q.from===n?1:-1)<-.5))return 0
+      return n.radius+1
+    }
     // El abanico de una curva sobresale del extremo de su tramo. El recorte
     // debe alcanzar también las calzadas que quedan más allá.
     const reach=Math.max(extent(-1),extent(1))
@@ -383,8 +391,8 @@ export function roadMesh(city,parts,detail,mesh) {
         plane(-w+shoulder,w-shoulder,d0,d1,h,color,surface,scale)
         plane(w-shoulder,w,d0,d1,h,banda,surface,scale,[1,.62,.62,1])
         for (let s of [-1,1]) {
-          const lo=Math.max(d0,from.junction?from.radius+1:0)
-          const hi=Math.min(d1,len-(to.junction?to.radius+1:0))
+          const lo=Math.max(d0,retranqueo(from,s))
+          const hi=Math.min(d1,len-retranqueo(to,s))
           // En los cruces la base remata con el mismo bisel que la acera.
           for(const [l,r] of hi>lo?[[d0,lo],[hi,d1]]:[[d0,d1]])if(r-l>.01){
             const fin=extent(s),t=s>0?l:r,v=s>0?r:l
@@ -398,7 +406,8 @@ export function roadMesh(city,parts,detail,mesh) {
             if(e.sanLeonardo){
               // Rigola y loseta a ras del asfalto, sin resalto vertical.
               plane(s*u,s*(u+.163),l,r,.004,0x928e86,M.tile,3)
-              plane(s*(u+.163),s*extent(s),l,r,.004,0xd3c5b6,M.paving,3.8)
+              if(s>0)plane(u+.163,u+1.411,l,r,.004,0xe5d9c6,M.paving,4.234)
+              plane(s*(u+(s>0?1.411:.163)),s*extent(s),l,r,.004,0x999596,M.paving,4.234)
               return
             }
             const a=p(l,s*u,.004), b=p(r,s*u,.004)

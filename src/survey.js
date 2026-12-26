@@ -274,6 +274,26 @@ function salidaRueda(roads){
   }
 }
 
+// Entre Orberá y Santos Zárate la franja de estancia está a la
+// derecha al subir. Mover cada cruce con sus ramales transversales
+// para mantener los giros hacia el Mercado y la Rambla.
+function plataformaLeonardo(roads){
+  const nombre='Calle San Leonardo'
+  const cruces=[
+    [[230.35,-18.58],[230.092,-18.765]],
+    [[263.44,-64.6],[262.169,-65.514]],
+    [[303.27,-120.1],[302.28,-120.812]],
+    [[336.91,-166.27],[336.136,-166.826]]
+  ]
+  const via=roads.filter(r=>r.name===nombre && r.oneway && r.width===3.376)
+  if(!cruces.every(([q])=>via.some(r=>r.points.some(p=>distance(p,q)<.08))))return
+  const calles=new Set([nombre,'Calle Rambla Obispo Orberá','Calle González Garbín','Calle Terriza','Calle Dolores Rodríguez Sopeña'])
+  for(const [i,r] of roads.entries())if(calles.has(r.name)){
+    const points=r.points.map(p=>cruces.find(([q])=>distance(p,q)<.08)?.[1]||p)
+    if(points.some((p,j)=>p!==r.points[j]))roads[i]={...r,points}
+  }
+}
+
 // Preserve the original point IDs at both ends of each section. The two
 // cycle tracks turn around the Trivium plinths, clear of the façades.
 export function surveyRoads(map){
@@ -426,6 +446,7 @@ export function surveyRoads(map){
   bocacallesPaseo(roads)
   salidaDiputacion(roads)
   salidaRueda(roads)
+  plataformaLeonardo(roads)
   extendPromenade(roads)
   // El paseo de Oliveros se detenía antes de la acera, dejando la
   // zona infantil sin salida en el GPS. Cruzar el carril bici por el

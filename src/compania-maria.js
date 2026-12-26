@@ -12,7 +12,7 @@ const lados=[-1,1]
 
 // Vano de medio punto con jambas, intradós oscuro y un segundo arco
 // en relieve. Los mismos perfiles sirven para las galerías del ático.
-function vano(m,x,pie,arranque,z,r,detalle,puerta=false){
+export function vano(m,x,pie,arranque,z,r,detalle,puerta=false){
   const n=detalle?12:6,h=arranque-pie,c=puerta?madera:vidrio
   if(puerta && r>1.2){
     paño(m,x,pie+h/2,z,2*r,h,madera,M.iroko,[0,0,1.31,1.871])
@@ -261,15 +261,25 @@ function esquina(city,m,punto,f){
     const [x,z]=punto(u,v),y=city.land.base(x,z)
     if(city.net.surface(x,z,.37))continue
     m.at(pose(x,y,z,giro),()=>{
-      m.box(0,2.246,0,w+.09,6.53,.39,0xa48d82,M.plaster)
+      m.box(0,2.246,0,w+.09,6.53,.39,0xc7997e,M.plaster)
       m.box(0,.086,.102,w+.089,2.084,.224,arenisca,M.ashlar)
       m.box(0,5.55,.028,w+.182,.23,.613,caliza,M.marble)
       for(const s of lados)m.box(s*(w/2-.229),2.387,0,.574,6.613,.533,caliza,M.marble)
+      for(let j=1.13;j<5.4;j+=.55)paño(m,0,j,.207,w-.943,.021,0x956e56)
+      for(const s of lados){
+        const x=s*(w/2-.229)
+        for(let j=1.42;j<5.546;j+=1.09)m.box(x,j,.163,.775,.49,.262,arenisca,M.marble)
+        m.box(x,5.697,0,.717,.247,.698,caliza,M.marble)
+      }
       if(v< -10)return
+      // La reja de la esquina continúa la de Orberá.
+      paño(m,0,6.184,.04,w-.561,1.083,bronce,M.rail,[0,0,w*.739,1])
+      for(const y of [5.82,6.49])m.box(0,y,.04,w-.54,.056,.067,bronce,M.metal)
+      for(let i=0;i<6;i++)m.box((w-.612)*(i/5-.5),6.217,.04,.055,1.138,.061,bronce,M.metal)
       m.box(6.414,3.126,.209,1.714,.583,.069,caliza,M.marble)
       letters(m,'SAN LEONARDO',[6.414,3.128,.256],[1,0],1.548,.258,bronce)
     })
-    city.solid(x,z,w,.39,giro,5.67)
+    city.solid(x,z,w,.39,giro,v< -10?5.67:6.754)
   }
 }
 

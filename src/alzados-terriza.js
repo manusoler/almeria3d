@@ -62,7 +62,7 @@ function galerias(m,b,y,alero,color,detalle){
 
 // El paño bajo sigue la pendiente y los dinteles superiores comparten
 // forjado. La torre se apoya entre los dos patios, fuera de sus huecos.
-export function anexo(city,b,color,{fachadas,acceso,anillo,relieve=0}={}){
+export function anexo(city,b,color,{fachadas,acceso,anillo,relieve=0,leonardo}={}){
   const p=contorno(b),alero=b.height
   const y=city.land.base(...(b.datum||[b.cx,b.cz]))
   if(acceso){
@@ -74,17 +74,22 @@ export function anexo(city,b,color,{fachadas,acceso,anillo,relieve=0}={}){
   b.modelo=(m,b,city,detalle)=>{
     volumen(m,b,city,color,l=>{
       const {x,z,yaw,w,i,low,wall}=l
-      wall()
-      if(w<.7)return
+      if(w<.7)return wall()
       const cota=u=>city.land.base(...offset([x,z],u,0,yaw))-y
       const puerta=i===acceso?.i?acceso:null
+      // Los dos pabellones cierran su contorno por San Leonardo.
+      if(leonardo && i===p.length-1){
+        leonardo(m,l,b,alero,cota,puerta,detalle)
+        if(puerta)portal(m,puerta.x,cota(puerta.x),puerta.num,detalle)
+        return
+      }
+      wall()
       if(!b.minHeight){
         const alto=Math.max(cota(-w/2),cota(w/2))+.626
         paño(m,0,(low+alto)/2,.014,w,alto-low,0xad9481,M.ashlar,[0,0,w/3,(alto-low)/3])
       }
       if(!fachadas || fachadas.includes(i))
         ventanas(m,w,b.minHeight||0,alero,b.levels,color,detalle,puerta,b.minHeight?null:cota)
-      if(puerta)portal(m,puerta.x,cota(puerta.x),puerta.num,detalle)
       m.box(0,alero-.128,.073,w,.227,.294,marfil,M.marble)
       if(detalle)m.box(0,alero-.319,.042,w,.083,.169,piedra,M.marble)
     },alero,0xc58b71)
