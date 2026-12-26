@@ -37,6 +37,27 @@ const game=()=>{
 function tick(s,t,input={}){
   for(let i=0;i<30*t;i++)s.update(1/30,input)
 }
+verify('Las casetas sin altura no se convierten en torres y no crecen árboles bajo techo',()=>{
+  for(const [x,z] of [[2044,609],[2130,-1602],[2358,503],[655,572]]){
+    const near=city.buildings.filter(b=>Math.hypot(b.cx-x,b.cz-z)<6)
+    assert.ok(near.length,`${x},${z}`)
+    for(const b of near)assert.ok(b.height<4,`${x},${z}: ${b.height}`)
+  }
+  const indoors=city.streetProps.filter(o=>o.y==null && /^(tree|palm)$/.test(o.type) && city.hallAt(o.x,o.z))
+  assert.deepEqual(indoors.map(o=>[o.x,o.z]),[])
+})
+verify('El suelo cercano aparece en el acto y completa su detalle por partes',()=>{
+  const renderer={quality:1,width:1280,height:720,profile:{near:146,far:545},upload:m=>({count:m.data().indices.length,bytes:1}),free(){}}
+  const streets=Object.assign(Object.create(World.prototype),world,{renderer,cache:new Map(),job:null,local:null,bytes:0,pending:0}),sim=game()
+  sim.visit(places[8],false)
+  const eye=sim.viewpoint(.5)
+  streets.visible(eye,0)
+  assert.ok(streets.cache.size>0 && streets.pending>0)
+  let n=0
+  while(streets.pending && n++<20000)streets.visible(eye,6)
+  assert.equal(streets.pending,0)
+  assert.ok([...streets.cache.values()].some(b=>b.lod===2))
+})
 verify('Las aceras en desmonte comparten la rasante de la calzada',()=>{
   // Autovía bajo la sierra: la acera subía más de 40 grados por el talud.
   for(const [x,z] of [[-2550.94,802.48],[-2527.52,787.13],[-2537.22,832.2]]){

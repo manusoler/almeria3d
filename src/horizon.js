@@ -70,7 +70,8 @@ export class Horizon {
       const n=unit([a-b+d-c,2*step,a-d+b-c])
       const mapped=this.images && x>=west && x+step<=east && z>=north && z+step<=south
       const uv=mapped?[(x-west)/(east-west),(z-north)/(south-north),(x+step-west)/(east-west),(z+step-north)/(south-north)]:undefined
-      const color=mapped?0xffffff:hill?0xa8815e:ground[t]??ground[0]
+      // La foto ya trae la luz del sol: sin rebajarla, los cerros salen blancos.
+      const color=mapped?0xc4a07c:hill?0xa8815e:ground[t]??ground[0]
       m.quad([x,d,z+step],[x+step,c,z+step],[x+step,b,z],[x,a,z],color,mapped?M.ortho:M.farLand,uv,n)
     }
     for(const b of s.buildings) {

@@ -101,6 +101,10 @@ function touches(p,q) {
   for (let i=0;i<p.length;i++) if (lineHits(p[i],p[(i+1)%p.length],q)) return true
   return false
 }
+function adjoins(p,q){
+  return touches(p,q) || p.some(pt=>q.some((a,i)=>nearest(...pt,a,q[(i+1)%q.length]).d<1.2)) ||
+    q.some(pt=>p.some((a,i)=>nearest(...pt,a,p[(i+1)%p.length]).d<1.2))
+}
 function recreation(x,z){
   return (x-1399)**2/66**2+(z-1064)**2/106**2<1 || (x-1587)**2+(z-918)**2<20**2 ||
     (x-1656)**2+(z-1436)**2<20.5**2 || (x-1699)**2+(z-1853)**2<19.82**2 || (x-1476)**2+(z-46)**2<14.5**2 || (x-1494)**2+(z-324)**2<20.96**2 ||
@@ -130,7 +134,8 @@ export function inPassage(b,x,z,r=0) {
 function estimateHeight(x,z,r,b) {
   if (b.height) return b.height
   if (b.type==='greenhouse') return 3.442+r()*1.037
-  if (/garage|shed|hut|kiosk/.test(b.type)) return 3.4
+  if (/garage|shed|hut|kiosk|service/.test(b.type)) return 3.4
+  if (b.type==='transformer_tower') return 6.2
   if (/warehouse|industrial|retail|commercial/.test(b.type)) return 6+r()*5
   if (/church|cathedral/.test(b.type)) return 16+r()*6
   let min=3,max=7
@@ -228,6 +233,7 @@ export class City {
     const minHeight=b.minHeight||0
     const height=Math.max(minHeight+(b.part && b.height>minHeight?.5:2.35),estimateHeight(box.cx,box.cz,r,b))
     const obj={...box,points:b.points,height,minHeight,seed:seedAt(box.cx,box.cz),type:b.type || 'yes',name:b.name || ''}
+    if(!b.height && !b.levels)obj.guessed=true
     if(this.survey && !b.roof)obj.roofPaint=roofPaint(box.cx,box.cz)
     if(b.levels!=null){
       obj.era=b.era
@@ -366,15 +372,29 @@ export class City {
       if(!occupied)this.addBuilding(b,box)
     }
     this.reserved.length=0
+    this.bajarCasetas()
     finishBlocks(this)
     this.despejarEdificios()
+  }
+  // Una huella mínima y suelta, sin altura en el mapa, es una caseta. Las
+  // piezas adosadas a un bloque conservan la suya.
+  bajarCasetas(){
+    for(const b of this.buildings){
+      if(!b.guessed || b.height<7.5 || Math.abs(area(b.points))>=60)continue
+      // Tampoco sobresale más de una planta de lo que tiene al lado.
+      let next=0
+      for(const other of this.blocks.scan(b.x0-1.5,b.z0-1.5,b.x1+1.5,b.z1+1.5))if(other!==b && adjoins(b.points,other.points))next=Math.max(next,other.height)
+      b.height=Math.min(b.height,(next?next+3.2:3.4)+b.minHeight)
+    }
   }
   // Los edificios recuperados pueden caer sobre objetos ya colocados.
   despejarEdificios(){
     this.streetProps=this.streetProps.filter(o=>{
       if(o.y!=null || !/^(tree|palm|lamp|sign|bench)$/.test(o.type))return true
+      // Los árboles del mapa tampoco crecen dentro de un recinto cubierto.
+      const roofed=/^(tree|palm)$/.test(o.type) && this.hallAt(o.x,o.z)
       const b=this.buildingAt(o.x,o.z)
-      if(!b || b.monument)return true
+      if(!roofed && (!b || b.monument))return true
       const box={x0:o.x,z0:o.z,x1:o.x,z1:o.z}
       this.features.remove(o,box)
       if(o.radius)this.obstacles.remove(o,box,o.radius+4)

@@ -1175,6 +1175,9 @@ void main() {
     // detailed ground, including when looking at it from high above.
     if(distance(vPos.xz,uEye.xz)<uNearTiles.z || distance(vPos.xz,uNearTiles.xy)<uNearTiles.w)discard;
     fog=mix(fog,1.,smoothstep(uFar*.72,uFar,dist));
+    // La neblina pierde fuerza con la altura. Sin esto, un cerro próximo
+    // queda más blanco que la sierra que tiene detrás.
+    if(kind!=45)fog*=1.-.42*smoothstep(12.,90.,vPos.y);
   } else fog=mix(fog,.61,smoothstep(uFar*.86,uFar*1.11,dist)*.21);
   fog*=1.-uTime.w*(1.-smoothstep(.72,.99,fog));
   color=mix(color,haze,clamp(fog,0.,1.));

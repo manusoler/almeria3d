@@ -618,6 +618,13 @@ export class Renderer {
     g.drawArrays(g.TRIANGLES,0,3)
     this.scene.use()
     this.draw(transparent,this.scene,planes)
+    if(camera.room?.polished){
+      // El suelo translúcido no deja profundidad. Sin ella, el sombreado de
+      // contacto dibuja el relieve de la sala reflejada debajo.
+      g.colorMask(false,false,false,false)
+      this.draw(transparent.filter(o=>o.floor).map(o=>({...o,blend:false})),this.scene,planes)
+      g.colorMask(true,true,true,true)
+    }
     g.disable(g.DEPTH_TEST)
 
     g.bindFramebuffer(g.FRAMEBUFFER,null)

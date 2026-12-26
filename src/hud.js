@@ -477,13 +477,14 @@ export class Hud {
         const route=sim.route,turn=nextTurn(route)
         const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
         const rotation=turn?turn.angle:angle(heading(at(sim.player),point)-sim.camera.yaw)
-        if(!nav.firstChild)nav.innerHTML=icon('up',26)+'<div><div><b></b> <span></span></div><small></small></div>'
+        if(!nav.firstChild)nav.innerHTML=icon('up',26)+'<div><div><b></b> <span></span></div><small></small><i></i></div>'
         const recover=!!sim.streetRecovery
         nav.classList.toggle('noExit',recover)
         if(recover){
           write(nav.querySelector('b'),'Calle sin salida')
           write(nav.querySelector('span'),'')
           write(nav.querySelector('small'),(this.pad?'X · ':this.touch?.matches?'Pausa → ':'R · ')+'Recuperar coche')
+          write(nav.querySelector('i'),'')
           return
         }
         const tail=sim.lastMetres && (rider || sim.drive)
@@ -493,13 +494,15 @@ export class Hud {
           write(nav.querySelector('b'),asDistance(foot.total))
           write(nav.querySelector('span'),'a pie')
           write(nav.querySelector('small'),sim.goal.description)
+          write(nav.querySelector('i'),'')
           return
         }
         write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
         write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')
         const stop=inBus && car.work.signal?'Semáforo · ':inBus && sim.goal.busStop && car.requested?'Parada solicitada · ':sim.tour?(sim.tour.index+1)+'/'+sim.stopCount+' · ':sim.drive && car.work?.kind==='taxi' && car.work.customer?'Taxi · ':''
         const name=sim.goal.parkWalk && !sim.goal.activity?sim.goal.description:sim.goal.name
-        write(nav.querySelector('small'),tail?'Sigue a pie · '+name:stop+(turn?.name||name)+(turn?' · '+asDistance(sim.remaining):''))
+        write(nav.querySelector('small'),tail?'Sigue a pie · '+name:stop+(turn?.name||name))
+        write(nav.querySelector('i'),turn && !tail?' · '+asDistance(sim.remaining):'')
       }
     }
   }

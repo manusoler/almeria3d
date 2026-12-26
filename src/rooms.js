@@ -118,7 +118,7 @@ class Interior {
       }
       if(this.mobiles)for(const {mesh,motion,copies} of this.mobiles)
         this.handle.push({mesh:renderer.upload(mesh),cast:true,motion,copies})
-      if(this.tiles?.count)this.handle.push({mesh:renderer.upload(this.tiles),blend:!!renderer.gl})
+      if(this.tiles?.count)this.handle.push({mesh:renderer.upload(this.tiles),blend:!!renderer.gl,floor:true})
       if(this.glazing?.count)this.handle.push({mesh:renderer.upload(this.glazing),blend:true})
       this.mesh=this.roof=this.tiles=this.glazing=null
       this.mobiles=null

@@ -105,7 +105,7 @@ export function drawCoach(view,items,c,inside,hide){
   items.push({mesh:inside?view.steering:view.outline,model:mul(base,wheel)})
   if(inside){
     driverArms(view,items,base,wheel,-.705,1.314,start+1.054)
-    const screen=mul(base,pose(-.313,1.534,start+.321,0,.07))
+    const screen=mul(base,pose(-.313,1.572,start+.321,0,.07))
     items.push({mesh:driverDisplay(view.renderer,c,view.coachScreen??={}),model:screen})
     cluster(items,c,screen,view.characters,-.091,.02,.021,1.65)
     for(const s of [-1,1]){

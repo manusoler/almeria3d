@@ -505,7 +505,7 @@ export class World {
       this.renderer.hall=camera.room
       return camera.room.upload(this.renderer,camera.time,camera.roomState,camera.hour)
     }
-    const list=this.background.slice(), {eye,target,fov}=camera
+    const list=[], {eye,target,fov}=camera
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
     const {far,near}=this.renderer.profile
     const dx=target[0]-eye[0], dz=target[2]-eye[2], d=len2(dx,dz)||1
@@ -571,7 +571,11 @@ export class World {
         // y conservan mientras tanto el detalle que tenían.
         if(!old && dist<72){
           if(this.job?.k===k)this.job=null
-          block=this.build(x,z,lod)
+          // Con tiempo limitado aparece sin el detalle fino, que se completa
+          // por partes enseguida.
+          const first=Number.isFinite(ms)?Math.min(lod,1):lod
+          block=this.build(x,z,first)
+          if(first!==lod)this.pending++
         }else if((!this.job || this.job.k===k) && (!steps++ || !late()))block=this.advance(x,z,lod,late)||old
         if(!block || block===old)this.pending++
       }
@@ -638,6 +642,8 @@ export class World {
       const theta=handAngle(camera.hour,h.minute)
       list.push({mesh:h.mesh,model:pose(h.x,h.y,h.z,h.yaw,0,theta),far:250})
     }
+    // El relieve y el mar, al final: lo que tapan las calles no se sombrea.
+    for(const item of this.background)list.push(item)
     const limit=this.renderer.quality===0?62:154
     for (const [k,v] of this.cache) if (this.frame-v.used>240 || (this.bytes>limit*1048576 && v.used!==this.frame)) this.evict(k)
     return list

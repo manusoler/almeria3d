@@ -38,14 +38,14 @@ function plano(m,s){
     panel(m,0,.754,.092,2.315,1.417,blanco,M.plaster)
     panel(m,0,2.297,.093,2.311,.308,azul,M.metal)
     letters(m,'INTERMODAL',[0,2.465,.105],[1,0],2.116,.389)
-    panel(m,-.944,1.499,.103,.219,.989,azul)
+    panel(m,-.944,1.499,.103,.219,.45,azul)
     panel(m,-.381,.911,.103,1.341,.251,azul)
     for(const k of [-1,1]){
-      panel(m,k*.498,1.661,.109,.116,.909,ambar)
+      panel(m,k*.498,1.661,.109,.116,.29,ambar)
       m.box(k*1.126,2.684,.187,.18,.043,.182,0xffddb4,M.lamp)
     }
     panel(m,0,1.248,.108,.976,.083,ambar)
-    panel(m,.866,1.395,.102,.136,1.121,0x66796f)
+    panel(m,.866,1.395,.102,.136,.66,0x66796f)
     letters(m,'BUS',[0,1.723,.123],[1,0],.743,.29,tinta)
     letters(m,'TAXI',[-.686,2.061,.124],[1,0],.453,.168,tinta)
     for(let i=0;i<4;i++)panel(m,0,.861+i*.173,-.091,1.886,.086,azul,M.metal)

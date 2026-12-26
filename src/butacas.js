@@ -34,7 +34,7 @@ export function chair(m,x,y,z,a,c) {
     m.box(0,.29,-.032,.389,.24,.231,ebony,M.plaster,false)
     m.box(.264,.323,-.071,.063,.601,.203,ebony,M.iroko,false)
     m.box(.264,.619,-.065,.079,.077,.482,wood,M.iroko,false)
-    m.box(0,.428,-.109,.474,.144,.461,c,M.cloth,false)
+    m.box(0,.428,-.132,.474,.144,.415,c,M.cloth,false)
   })
 }
 

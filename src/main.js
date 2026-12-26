@@ -51,6 +51,7 @@ const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.g
 // A link to a place or an address starts there and leaves the
 // saved game alone. «?inicio» starts again at Carrefour.
 const visiting=!!entry || ['plan','buscar','garaje','vuelo'].some(key=>options.has(key))
+let missing=options.has('lugar') && !entry?'Lugar no disponible':''
 let notFound=options.get('barrio')?.trim() && !entry?options.get('barrio').trim():''
 let resumed='',resumedAt=-1e9,savedGame='',firstGame=false
 // The system setting «reduce motion» steadies the camera.
@@ -141,6 +142,10 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
     big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
     big.zoom(Math.exp(zoom*1.7*dt))
   }})
+function showHour(){
+  write(byId('hourText'),formatTime(sim.hour))
+  byId('hour').setAttribute('aria-valuetext',formatTime(sim.hour))
+}
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 let opener=null
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
@@ -169,6 +174,7 @@ function loading(percent,message){
   if(broken)return
   byId('loading').hidden=false
   byId('progress').style.width=percent+'%'
+  byId('progress').parentElement.classList.remove('waiting')
   byId('progress').parentElement.setAttribute('aria-valuenow',Math.round(percent))
   write(byId('loadingNote'),message)
 }
@@ -294,7 +300,7 @@ async function chooseCity(data) {
   else if(options.has('plan')){
     const item=activityEntry(game,options.get('plan'))
     if(item)beginActivity(game,item)
-    else game.announce('Plan no disponible en este mapa')
+    else missing='Plan no disponible en este mapa'
   }
   else if(options.has('buscar')){
     const query=options.get('buscar')
@@ -307,7 +313,7 @@ async function chooseCity(data) {
     let saved=null
     try{saved=restorable(savedGames[0],data,prefs.color)||restorable(savedGames[1],data,prefs.color)}
     catch(err){console.warn(err)}
-    firstGame=!saved && !prefs.tutorial && !notFound
+    firstGame=!saved && !prefs.tutorial && !notFound && !missing
     if(saved){
       if(saved.deck){
         // Back on the Cable Inglés deck only if the point is still on it.
@@ -399,7 +405,7 @@ function show(name,place=null) {
     if(from==='credits')byId('creditsButton').focus()
     if(from==='tutorial')byId('tutorialButton').focus()
     byId('hour').value=sim.hour
-    write(byId('hourText'),formatTime(sim.hour))
+    showHour()
     // Each row opens the map on the list that shows what is left to do.
     const rows=[['Lugares',sim.found.size,places.length,'places','pending'],['Vías con nombre',sim.visited.size,sim.city.net.streets.length,'new'],
       ['Rutas completadas',sim.toursDone.size,tours.length,'tours']].filter(row=>row[2]>0)
@@ -661,7 +667,7 @@ function settings(){
   }
   byId('hour').oninput=e=>{
     prefs.hour=sim.hour=Number(e.target.value)
-    write(byId('hourText'),formatTime(sim.hour))
+    showHour()
     save();dirty=true
   }
   byId('quality').value=prefs.quality
@@ -836,7 +842,9 @@ async function requestHeights(file){
     if(ctl.signal.aborted || ctl!==controller)return
     if(await activate({...sim.city.map,heights:terrain}))hud.note('Relieve de Mapzen activado')
   }catch(e){
-    if(ctl===controller)mapNotice='Se mantiene el relieve aproximado. También se puede importar N36W003.hgt.gz.'
+    if(ctl===controller)mapNotice=file
+      ?'No se ha podido importar el relieve. '+(/N36W003/.test(e?.message)?e.message:'El archivo está dañado o incompleto.')+' Se mantiene el actual.'
+      :'No se ha podido descargar el relieve. Se mantiene el actual. También se puede importar N36W003.hgt.gz.'
   }finally{
     clearTimeout(timer)
     if(ctl===controller){controller=null;dataPanel()}
@@ -1252,6 +1260,7 @@ async function start(){
   byId('loading').hidden=true;busy=false;playable=true
   requestAnimationFrame(frame)
   if(notFound)resumed='No se ha encontrado «'+(notFound.length>60?notFound.slice(0,59)+'…':notFound)+'»'+(resumed?' · '+resumed:'')
+  else if(missing)resumed=missing+(resumed?' · '+resumed:'')
   if(resumed){resumedAt=performance.now();hud.note(resumed,3600)}
   keepAwake()
   if(options.has('garaje')){

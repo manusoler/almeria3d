@@ -140,6 +140,7 @@ function exercise(site){
   return {key:'Dominadas',description:'Barra de dominadas',seat,access:p(u,v+1.253),face:p(1,8.574),pitch:.049}
 }
 
+// El de la calle Bizet acaba en la acera. El cruce lo completa el paso.
 function paths(site,full){
   const pt=site.p
   const routes=full?[
@@ -151,7 +152,7 @@ function paths(site,full){
     [pt(0,17.3),[2054.45,710.79],[2073.31,761.86]],
     [pt(6.88,-9.6),[2115.47,656.59],[2129.07,647.98]],
     [pt(6.74,-4.36),[2121.96,742.9],[2133.54,741.94]],
-    [pt(-6.721,-15.86),[2039.29,642.7],[2034.44,635.84]],
+    [pt(-6.721,-15.86),[2039.29,642.7],[2036.29,638.45]],
     [pt(0,-17.1),[2086.31,632.04],[2106.71,582.72],[2106.38,564.04]],
     [[2086.31,632.04],[2063.91,609.43]],
     [[2006,693.4],[2010.16,686.86]],

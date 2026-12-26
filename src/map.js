@@ -388,7 +388,14 @@ export class Atlas {
     g.fillRect(0,104,256,24)
     g.font='bold 14px sans-serif';g.textAlign='left';g.textBaseline='middle'
     g.fillStyle='#fff'
-    g.fillText(sim.goal?.name||sim.location.name,7,116,169)
+    let label=sim.goal?.name||sim.location.name
+    if(g.measureText(label).width>169)g.font='bold 12px sans-serif'
+    if(g.measureText(label).width>169){
+      while(label.length>4 && g.measureText(label+'…').width>169)label=label.slice(0,-1).trimEnd()
+      label+='…'
+    }
+    g.fillText(label,7,116,169)
+    g.font='bold 14px sans-serif'
     g.textAlign='right';g.fillStyle=accent
     g.fillText(sim.goal?asDistance(sim.remaining):Math.round(speed*3.6)+' km/h',249,116)
     return this.display
@@ -572,6 +579,7 @@ export class BigMap {
     this.held.clear()
     this.results()
     if(showPlans && !booking){
+      if(activity)this.reveal(this.filtered.findIndex(item=>item.activity===activity))
       const row=activity && [...this.list.querySelectorAll('.planRow')].find(el=>el.dataset.activity===activity)
       if(row){
         row.scrollIntoView({block:'nearest'})
@@ -664,7 +672,7 @@ export class BigMap {
       empty.textContent='No hay planes con ese filtro. Prueba otra categoría o busca por barrio.'
       this.list.append(empty)
     }
-    for(const item of this.filtered){
+    const add=item=>{
       const row=document.createElement('button'),go=document.createElement('button')
       row.className='place tourRow planRow'
       row.dataset.padColumn='plan'
@@ -680,6 +688,21 @@ export class BigMap {
       go.setAttribute('aria-label','Ir · '+item.name+' · '+item.description)
       go.onclick=()=>this.launch(item)
       this.list.append(row,go)
+    }
+    this.fill(this.filtered,add,40)
+  }
+  // Cargar la lista por tramos al desplazarla. `reveal` la completa hasta
+  // la fila pedida.
+  fill(items,add,size){
+    let offset=0
+    const more=()=>{
+      const end=Math.min(items.length,offset+size)
+      for(;offset<end;offset++)add(items[offset])
+    }
+    more()
+    this.reveal=index=>{while(offset<=index && offset<items.length)more()}
+    this.list.onscroll=()=>{
+      if(offset<items.length && this.list.scrollTop+this.list.clientHeight>this.list.scrollHeight-214)more()
     }
     this.list.scrollTop=0
   }
@@ -803,16 +826,7 @@ export class BigMap {
       button.onclick=()=>this.choose(button,item)
       this.list.append(button)
     }
-    let offset=0
-    const more=()=>{
-      const end=Math.min(candidates.length,offset+80)
-      for(;offset<end;offset++)add(candidates[offset])
-    }
-    more()
-    this.list.onscroll=()=>{
-      if(offset<candidates.length && this.list.scrollTop+this.list.clientHeight>this.list.scrollHeight-214)more()
-    }
-    this.list.scrollTop=0
+    this.fill(candidates,add,80)
   }
   pick(u,v){
     let p=this.toWorld(u,v)
