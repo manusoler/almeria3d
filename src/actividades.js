@@ -250,6 +250,13 @@ export function activityMatches(list,term,filter,here){
   return results
 }
 
+// Ofrecer los mismos destacados que encabezan «Qué hacer», siempre que
+// existan en este plano. En una ciudad importada puede haber muy pocos.
+export function starterPlans(sim){
+  const all=activities(sim),plans=all.filter(item=>highlights.includes(item.activity))
+  return plans.length>1?plans:all
+}
+
 // Agrupar por acceso físico. Al alejar la cámara dos estrellas de calles
 // distintas pueden coincidir en pantalla, pero siguen siendo dos visitas.
 export function atEntrance(list,item){

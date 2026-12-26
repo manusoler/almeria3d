@@ -540,7 +540,7 @@ export class BigMap {
     const {goal,route,taxiRank}=this.sim
     return !taxiRank && goal===this.selected && (route?.cycleTrip || route?.guidedWalk)
   }
-  open(showPlans=false){
+  open(showPlans=false,activity){
     this.plans=null
     const booking=!!this.sim.taxiRank
     const trip=ridingLine(this.sim.passenger)
@@ -567,8 +567,14 @@ export class BigMap {
     this.held.clear()
     this.results()
     if(showPlans && !booking){
-      this.select(null)
-      if(document.body.classList.contains('padNav'))this.list.querySelector('button')?.focus({preventScroll:true})
+      const row=activity && [...this.list.querySelectorAll('.planRow')].find(el=>el.dataset.activity===activity)
+      if(row){
+        row.scrollIntoView({block:'nearest'})
+        this.choose(row,this.plans.find(item=>item.activity===activity))
+      }else{
+        this.select(null)
+        if(document.body.classList.contains('padNav'))this.list.querySelector('button')?.focus({preventScroll:true})
+      }
     }else if(booking)this.select(this.sim.goal||places[30],true)
     else if(trip){this.select(null);this.overview(lineTrace(trip))}
     else if(this.sim.tour)this.selectTour(this.sim.tour)

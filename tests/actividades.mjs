@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { activities,activityEntry,activityMarkers,activityMatches,atEntrance,beginActivity,categories } from '../src/actividades.js'
+import { activities,activityEntry,activityMarkers,activityMatches,atEntrance,beginActivity,categories,starterPlans } from '../src/actividades.js'
 import { accessWalk } from '../src/acceso-pie.js'
 import { bikeStations } from '../src/bicicleta.js'
 import { stopChoices } from '../src/choices.js'
@@ -11,6 +11,7 @@ import { parkingPoints } from '../src/patinetes.js'
 import { terms } from '../src/search.js'
 import { at,Simulation } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
+import { suggest } from '../src/tutorial.js'
 
 function active(sim,item){
   const {activity:key,start:p,action,goal,seat}=item
@@ -42,6 +43,29 @@ function active(sim,item){
 
 export function checkActivities(check,city,plan){
   const title=plan+' · Qué hacer · '
+  check(title+'El tutorial propone planes del mapa sin mover al jugador hasta que elija Empezar',()=>{
+    const sim=new Simulation(city,{traffic:new Traffic(city)})
+    sim.traffic.enabled=false
+    const original=snapshot(sim),plans=starterPlans(sim)
+    const available=new Map(activities(sim).map(a=>[a.activity,a]))
+    assert.ok(plans.length>1)
+    assert.equal(new Set(plans.map(a=>a.activity)).size,plans.length)
+    for(let i=0;i<plans.length;i++){
+      const item=suggest(plans,null,()=>(i+.5)/plans.length)
+      assert.equal(item,plans[i])
+      assert.notEqual(suggest(plans,item,()=>0),item)
+      assert.notEqual(suggest(plans,item,()=>.99999),item)
+      const match=available.get(item.activity)
+      assert.equal(match.name,item.name)
+      assert.deepEqual(match.p,item.p)
+      assert.ok(item.description && item.hint && sim.routeTo(item))
+    }
+    assert.deepEqual(snapshot(sim),original)
+    for(const item of plans){
+      assert.ok(beginActivity(sim,item),item.name)
+      assert.ok(active(sim,item),item.name)
+    }
+  })
   check(title+'Las salas, los paseos y los planes especiales se pueden buscar y empezar',()=>{
     const s=new Simulation(city,{traffic:new Traffic(city)})
     const list=activities(s),here=at(s.player)

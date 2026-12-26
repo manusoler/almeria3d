@@ -63,6 +63,16 @@ test('A abre la lista, la cruceta cruza su borde y A confirma solo una acción v
   assert.deepEqual(calls,['ver primero','ver último','ver primero','pulsar ir'])
 })
 
+test('A en la propuesta del tutorial entrega el foco a la ficha aunque la cruceta siga quieta',()=>{
+  const classes=new Set()
+  const doc={body:{classList:classes}}
+  let pressed=false
+  doc.activeElement={tabIndex:0,dataset:{},getClientRects:()=>[box(0,0)],closest:()=>null,
+    click(){pressed=true;assert.ok(classes.has('padNav'))}}
+  new PadMenu().press({ownerDocument:doc,contains:()=>true})
+  assert.ok(pressed)
+})
+
 test('cada ayuda de teclado tiene su botón de mando', async () => {
   const { padGlyphs, labelKeys }=await import('../src/pad-menu.js')
   const key=text=>({textContent:text,dataset:{}})

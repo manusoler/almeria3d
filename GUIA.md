@@ -8,6 +8,8 @@
 
 La primera vez empiezas **a pie junto al coche en el aparcamiento de Carrefour**, en la avenida del Mediterráneo. Después el juego **continúa donde lo dejaste**, a pie o al volante de tu coche, y conserva las distancias recorridas, el destino o la ruta guiada del GPS y, con el ciclo de día y noche activado, la hora a la que lo dejaste. Para volver a empezar en Carrefour abre [una partida desde el inicio](https://almeria3d.es/?inicio) o elige **M → Carrefour Almería → Ir a pie**. Para ver una versión recién actualizada, cierra la pestaña anterior y vuelve a abrir el archivo. Si lo tenías servido desde una dirección local, pulsa Ctrl + Mayús + R o Cmd + Mayús + R.
 
+**Tutorial.** En tu primera partida, tres pasos te enseñan a moverte, mirar alrededor, usar el coche y encontrar actividades. Las indicaciones cambian según uses el teclado, el mando o la pantalla táctil. Pulsa **Saltar tutorial** para jugar directamente. Para repetirlo, abre **Pausa → Tutorial**. Puedes salir con **Esc** o **B** en el mando.
+
 Los enlaces a paseos abren el juego en `almeria3d.es`. Si juegas desde tu equipo, también puedes añadir los mismos parámetros a `Almeria.html` o a `http://127.0.0.1:4173/`. Abre `docs/galeria.html` en el navegador para usar la galería interactiva tras compilar el juego. Algunas fotos muestran versiones anteriores.
 
 [Vehículos](docs/movilidad.jpg) · [Transporte](docs/transporte.jpg) · [Elegir un lugar en la galería](docs/galeria.html) · [Vista previa del Estadio](docs/cambios.jpg) · [Regiones y Los Molinos](docs/regiones-molinos.jpg)
@@ -27,6 +29,8 @@ La primera vez, el juego elige al azar el aspecto de la protagonista y lo guarda
 En la [entrada del IES Bahía de Almería](https://almeria3d.es/?real&lugar=42), avanza hacia el arco. El autor te saluda al acercarte. Pulsa **B** o toca el bocadillo si quieres volver a oírlo.
 
 ## Qué hacer
+
+En el último paso del tutorial aparece un plan al azar. **Otra idea** cambia la propuesta. **Ver en el mapa** abre su ficha y **Empezar** te lleva allí. Para seguir desde donde estás, elige **Explorar a mi aire** o pide una **Ruta GPS** desde la ficha.
 
 Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo) y [los churros](https://almeria3d.es/?real&offline&plan=Churros). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
 

@@ -1,5 +1,6 @@
 import { addressEntry } from './map-fronts.js'
-import { activityEntry,beginActivity } from './actividades.js'
+import { activityEntry,beginActivity,starterPlans } from './actividades.js'
+import { Tutorial } from './tutorial.js'
 import { takeBike } from './bicicleta.js'
 import { galleryEntry } from './arrivals.js'
 import { districtEntry } from './rincones.js'
@@ -51,14 +52,14 @@ const entry=galleryEntry(options)||districtEntry(options.get('barrio'),options.g
 // saved game alone. «?inicio» starts again at Carrefour.
 const visiting=!!entry || ['plan','buscar','garaje','vuelo'].some(key=>options.has(key))
 let notFound=options.get('barrio')?.trim() && !entry?options.get('barrio').trim():''
-let resumed='',resumedAt=-1e9,savedGame=''
+let resumed='',resumedAt=-1e9,savedGame='',firstGame=false
 // The system setting «reduce motion» steadies the camera.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
 // The pause option overrides it once the player has chosen.
 const steady=()=>typeof prefs.calm==='boolean'?prefs.calm:calmMotion.matches
 calmMotion.addEventListener?.('change',()=>{if(sim)sim.calm=steady()})
 function keepGame(){
-  if(!sim || busy || visiting)return
+  if(!sim || busy || visiting || panel==='tutorial' && !tutorial.replay)return
   // With the day and night cycle on, the clock goes on from where it stopped.
   if(prefs.cycle && Number.isFinite(sim.hour) && Math.abs(sim.hour-prefs.hour)>1/60){prefs.hour=sim.hour;save()}
   const state=snapshot(sim)
@@ -97,6 +98,14 @@ if(prefs.appearance!==appearance || Object.hasOwn(prefs,'met')){
 }
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
+const tutorial=new Tutorial(byId('tutorial'),{
+  plans:()=>starterPlans(sim),
+  openMap:item=>show('map',item),
+  play:item=>{
+    if(beginActivity(sim,item))closeMap()
+    else show('map',item)
+  }
+})
 const pace=new FramePacer()
 // Registered before the game keys, so the press that opens the list of
 // choices is not also read as its first answer.
@@ -120,7 +129,7 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
-    if(panel==='credits' || panel==='pause' || panel==='dataPage')byId(panel).querySelector('.panel').scrollTop+=y*580*dt
+    if(['credits','pause','dataPage','tutorial'].includes(panel))byId(panel).querySelector('.panel').scrollTop+=y*580*dt
     if(panel!=='map' || !big)return
     big.focus=[big.focus[0]+x*820*dt/big.scale,big.focus[1]+y*820*dt/big.scale]
     big.zoom(Math.exp(zoom*1.7*dt))
@@ -286,6 +295,7 @@ async function chooseCity(data) {
     let saved=null
     try{saved=restorable(savedGames[0],data,prefs.color)||restorable(savedGames[1],data,prefs.color)}
     catch(err){console.warn(err)}
+    firstGame=!saved && !prefs.tutorial && !notFound
     if(saved){
       if(saved.deck){
         // Back on the Cable Inglés deck only if the point is still on it.
@@ -350,7 +360,11 @@ function show(name,place=null) {
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  for(const key of ['pause','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
+  if(from==='tutorial' && name!==from){
+    tutorial.close()
+    if(!prefs.tutorial){prefs.tutorial=true;save()}
+  }
+  for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
   if(name)silencePiano(sim)
   panel=name
   document.body.classList.toggle('panelOpen',!!panel)
@@ -367,9 +381,11 @@ function show(name,place=null) {
       credits.querySelector('.close').focus({preventScroll:true})
     }
   }
+  if(name==='tutorial')tutorial.open(from==='pause')
   if(name==='pause') {
     hud.pauseHelp()
     if(from==='credits')byId('creditsButton').focus()
+    if(from==='tutorial')byId('tutorialButton').focus()
     byId('hour').value=sim.hour
     write(byId('hourText'),formatTime(sim.hour))
     // Each row opens the map on the list that shows what is left to do.
@@ -403,7 +419,7 @@ function show(name,place=null) {
     garage.open(sim)
     renderer.setNavigation(atlas.dashboard(sim))
   }
-  if(name==='map')big.open(place==='activities')
+  if(name==='map')big.open(place==='activities' || !!place?.activity,place?.activity)
   else if(name!=='dataPage')sim.taxiRank=null
   if(name==='dataPage')dataPanel()
   if(!name){
@@ -512,8 +528,10 @@ function action(name,direct=false){
     case 'back':show(previousPanel);break
     case 'pause':
       if(panel==='dataPage')show(previousPanel)
+      else if(panel==='tutorial')show(tutorial.replay?'pause':'')
       else show(!panel || panel==='credits'?'pause':'')
       break
+    case 'tutorial':show('tutorial');break
     case 'map':show(panel==='map'?'':'map');break
     case 'activities':show('map','activities');break
     case 'info':show('pause');break
@@ -1052,7 +1070,7 @@ function frame(now) {
       } else if(panel==='garage'){
         garage.draw(Math.min(dt,.1),dirty)
         dirty=false
-      } else if (takingPhoto || (panel==='pause' && (dirty || world.pending))) draw(.016,10)
+      } else if (takingPhoto || ((panel==='pause' || panel==='tutorial') && (dirty || world.pending))) draw(.016,10)
     }
     requestAnimationFrame(frame)
   }catch(err){fail(err)}
@@ -1230,6 +1248,7 @@ async function start(){
     if(style && catalogue.some(v=>v.id===+style))garage.select(+style)
     else garage.update()
   }else if(options.has('vuelo'))show('air',entry)
+  else if(firstGame)show('tutorial')
   if(!offline && !local && !data && navigator.onLine!==false)requestCity(true)
 }
 

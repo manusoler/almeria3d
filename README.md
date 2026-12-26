@@ -131,7 +131,7 @@ En el [paseo de los pájaros](GUIA.md#el-paseo-de-los-pájaros), prueba **Jugar 
 | **Descargarlo y jugar sin conexión** | Consigue `Almeria.html` y ábrelo con doble clic. Mira en las [versiones publicadas](../../releases/latest) del repositorio o [genéralo tú](#jugar-en-local) con `npm run build`. |
 | **Ponerlo en mi web** | Es una página estática. Sigue la [instalación y actualización](SUBIR.md). |
 
-La primera vez empiezas a pie junto al coche, en el aparcamiento de Carrefour. Después el juego continúa donde lo dejaste. Para volver al principio abre [una partida desde el inicio](https://almeria3d.es/?inicio).
+La primera vez empiezas a pie junto al coche, en el aparcamiento de Carrefour. El **tutorial** te enseña los controles y propone un plan al azar. Puedes saltarlo o volver a abrirlo en **Pausa → Tutorial**. Después el juego continúa donde lo dejaste. Para volver al principio abre [una partida desde el inicio](https://almeria3d.es/?inicio).
 
 ## Cómo moverte
 

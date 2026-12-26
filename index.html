@@ -71,6 +71,7 @@
     <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m19 16-4-12h3M5 16l4-8h7l-4 8H5m7 0L8 5H6m2 0h2"/></symbol>
     <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8"/><path d="M12 2v8m-7-4 14 8M5 14 19 6M7 22l5-12 5 12M5 22h14"/><circle cx="12" cy="10" r="1"/></symbol>
     <symbol id="i-plans" viewBox="0 0 24 24"><path d="M12 22c3-3.1 8-8.3 8-13a8 8 0 0 0-16 0c0 4.7 5 9.9 8 13Z"/><path d="m12 4.2 1.4 3.1 3.3.4-2.5 2.4.7 3.4-2.9-1.6-2.9 1.6.7-3.4-2.5-2.4 3.3-.4Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-3.5m4-5c1.5-2 3-3.5 5-3.5h2m-4-4 4 4-4 4"/></symbol>
     <symbol id="i-skate" viewBox="0 0 24 24"><path d="m2 9 2.3 2.5a3 3 0 0 0 2.1.9h11.2a3 3 0 0 0 2.1-.9L22 9"/><circle cx="7" cy="16.5" r="1.6"/><circle cx="17" cy="16.5" r="1.6"/></symbol>
     <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 10 16-6-6 16-2-8z"/></symbol>
     <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18m-5 0h10M3 7l18-2M5 7l-4 9a5 5 0 0 0 8 0L5 7M1 16h8M19 5l-4 9a5 5 0 0 0 8 0l-4-9m-4 9h8"/></symbol>
@@ -496,6 +497,101 @@
       </div>
       <div id="garageInfo" aria-live="polite"></div>
     </section>
+    <section id="tutorial" class="overlay" role="dialog" aria-modal="true" aria-labelledby="introHeading" hidden>
+      <div class="glass introCard">
+        <header>
+          <svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg>
+          <h1 id="introHeading">Tutorial</h1>
+          <span id="introCount"></span>
+          <button id="introSkip" data-action="pause">Saltar tutorial</button>
+        </header>
+        <div class="introProgress" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="panel" id="introBody">
+          <div class="lesson" id="introWalk">
+            <svg id="introSky" viewBox="0 0 480 125" aria-hidden="true">
+              <defs>
+                <linearGradient id="atardecer" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="#4893ad"/><stop offset=".76" stop-color="#ffd59b"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#atardecer)" d="M0 0h480v125H0z"/>
+              <circle cx="340" cy="58" r="32" fill="#ffefb6"/>
+              <path fill="#7492a2" d="M0 53 53 45 100 59 171 43 230 52 297 78 324 75 366 80 436 54 480 49V100H0"/>
+              <path fill="#955951" d="m0 73 60-27 90 2 72 22 17 10 54 14H0"/>
+              <path fill="#ffd18a" d="M45 61V36h7v4h7v-4h7v4h7v-4h7v6h31V30h6v4h6v-4h6v4h6v-4h6v13l22 4V36h6v4h6v-4h6v16l34 10V53h15v22l-69-15-41-6-44 1z"/>
+              <path fill="#bd714b" d="M67 40h13v15H67zm62-6h12v23h-12zm44 6h8v24h-8zm50 13h7v22h-7z"/>
+              <path fill="#fff1ce" d="M0 84h31V68h25v12h17V66h33v9h17v-6h22v11h34V69h20v7h16v6h25V72h17v15h10V76h18v6h25v10H0"/>
+              <path fill="#db8970" d="M0 79h18v-6h7v6h11v13H0zm44 2h41v11H44zm62-6h17v17h-17zm54 7h30v10h-30zm48 3h16v7h-16zm37-7h12v14h-12z"/>
+              <path fill="#356578" d="M0 90h480v35H0z"/>
+              <path fill="#4297a4" d="M0 95h480v30H0z"/>
+              <path fill="none" stroke="#ffe0a6" stroke-width="2" d="M288 98h77m-56 5h76m-93 5h60m-35 6h58m-51 6h18"/>
+              <path fill="#fff5df" d="m224 104 8-16v16zm10 0V83l11 21zm-14 2h29l-4 4h-20z"/>
+              <path fill="#183c48" d="m0 125 36-9 60 2 48 7zm316 0 77-11 38 1 32-9 17-1v20zM95 83q-5-25-3-31 6 6 3 31zm-7 0q-8-17-5-24 6 6 5 24zM400 116q-3-45 16-75l4 2q-15 33-11 73z"/>
+              <path fill="#183c48" d="M418 43q-21-9-33 10 7-25 29-16-12-14-29-12 22-10 33 8-4-18 17-24-11 8-11 22 19-16 40-2-26-3-35 8 23-5 29 18-12-14-28-12 16 6 8 26-1-15-13-20l-5 13-3-14q-12 5-15 15-1-12 16-20"/>
+              <path fill="none" stroke="#365569" stroke-linecap="round" stroke-width="2" d="M226 26q6 0 10 5 3-6 10-7m8 16q5 1 7 4 4-4 9-4m6-24q4 0 6 3 2-4 7-4"/>
+            </svg>
+            <h2>Almería, a tu aire</h2>
+            <p>Explora la ciudad, entra en edificios o prueba un juego.<span id="firstParking"> Empiezas a pie, junto a tu coche en Carrefour.</span></p>
+            <div class="introTip">
+              <span data-icon="walk"></span>
+              <p class="forKeys">Mantén <b>↑</b> para avanzar y gira con <b>←</b> y <b>→</b>. También puedes usar <b>W A S D</b>.</p>
+              <p class="forTouch">Arrastra la <b>palanca de la izquierda</b> para andar. Suéltala para parar.</p>
+              <p class="forPad">Mueve la <b>palanca izquierda</b> para andar. Suéltala para parar.</p>
+            </div>
+            <div class="introTip">
+              <span data-icon="camera"></span>
+              <p class="forKeys"><b>Arrastra el ratón</b> para mirar alrededor. Pulsa <b>V</b> para cambiar de cámara.</p>
+              <p class="forTouch"><b>Desliza un dedo</b> sobre la ciudad para mirar. Toca la cámara para cambiar de vista.</p>
+              <p class="forPad">Mira alrededor con la <b>palanca derecha</b>. Cambia de cámara con <b>Y</b>.</p>
+            </div>
+          </div>
+          <div class="lesson" id="introUse" hidden>
+            <h2>Acércate y prueba</h2>
+            <p>Acércate a un banco para sentarte o a una puerta para entrar. Fíjate en la acción que aparece.</p>
+            <div class="introDemo" aria-hidden="true">
+              <span data-icon="car"></span><span class="forKeys">F</span><span class="forPad">A</span> Subir
+            </div>
+            <p class="forKeys">Usa <b>F</b> para entrar o sentarte. Junto a tu coche, pulsa <b>F</b> para subir. Frena y vuelve a pulsar <b>F</b> para bajar.</p>
+            <p class="forTouch">Toca la acción o su icono. Pulsa el <b>coche</b> <span data-icon="car"></span> para subir. Frena y toca <b>caminar</b> <span data-icon="walk"></span> para bajar.</p>
+            <p class="forPad">Usa <b>A</b>, el botón inferior, para entrar o sentarte. Junto a tu coche, pulsa <b>A</b> para subir. Frena y pulsa <b>A</b> para bajar.</p>
+            <div class="introTip">
+              <span data-icon="road"></span>
+              <p class="forKeys">Acelera con <b>↑</b>, frena con <b>↓</b> y gira con <b>←</b> y <b>→</b>.</p>
+              <p class="forTouch">Gira con la <b>palanca</b>. Acelera con <b>↑</b> y frena con <b>↓</b>.</p>
+              <p class="forPad">Gira con la <b>palanca izquierda</b>. El gatillo derecho acelera y el izquierdo frena.</p>
+            </div>
+            <div class="introTip">
+              <span data-icon="pause"></span>
+              <p class="forKeys">Pulsa <b>Esc</b> para abrir <b>Pausa</b>. Allí puedes volver a ver el tutorial.</p>
+              <p class="forTouch">Toca <b>Pausa</b> arriba a la derecha para descansar o volver a ver el tutorial.</p>
+              <p class="forPad">Abre <b>Pausa</b> con el botón de menú. Muévete con la cruceta, elige con <b>A</b> y cierra con <b>B</b>.</p>
+            </div>
+          </div>
+          <div class="lesson" id="introPlans" hidden>
+            <h2>Encuentra un plan</h2>
+            <p class="forKeys">Abre <b>Pausa</b> con <b>Esc</b> o el <b>Mapa</b> con <b>M</b> y elige <b>Qué hacer</b>.</p>
+            <p class="forTouch">Toca <b>Pausa</b> o abre el <b>Mapa</b> tocando el radar. Después elige <b>Qué hacer</b>.</p>
+            <p class="forPad">Abre <b>Pausa</b> con el botón de menú y elige <b>Qué hacer</b>. También está en el <b>Mapa</b>.</p>
+            <button id="introAll" data-action="activities"><span data-icon="plans"></span>Qué hacer<span>Ver todas las actividades</span><span data-icon="right"></span></button>
+            <div id="introExample">
+              <div class="row"><strong>Un plan al azar</strong><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></div>
+              <div role="status" aria-atomic="true">
+                <div class="row"><span id="introIcon" aria-hidden="true"></span><div><h3 id="introName"></h3><span id="introVenue"></span></div></div>
+                <p id="introHint"></p>
+              </div>
+            </div>
+            <p id="introTravel"><b>Empezar</b> te lleva al instante. Para seguir las flechas desde aquí, abre la ficha en el mapa y elige <b>Ruta GPS</b>.</p>
+          </div>
+        </div>
+        <footer>
+          <button id="introPrev" aria-label="Paso anterior" hidden><span data-icon="left"></span>Atrás</button>
+          <button id="introMap" hidden><span data-icon="map"></span>Ver en el mapa</button>
+          <button id="introNext" class="primary">Siguiente<span data-icon="right"></span></button>
+          <button id="introPlay" class="primary" hidden><span data-icon="play"></span>Empezar</button>
+        </footer>
+      </div>
+    </section>
+
     <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
       <div class="panel glass">
         <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading" tabindex="-1">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
@@ -505,6 +601,7 @@
             <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
             <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
+            <button id="tutorialButton" data-action="tutorial" aria-controls="tutorial"><span data-icon="walk"></span>Tutorial</button>
             <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
             <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>
             <button data-action="reset"><span data-icon="car"></span>Recuperar coche<kbd>R</kbd></button>

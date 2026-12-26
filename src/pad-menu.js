@@ -124,6 +124,11 @@ export class PadMenu {
     const target=padFocus || padConfirm?root.querySelector(padFocus || padConfirm):el
     if(!target || !visible(target))return
     if(padFocus)focusControl(target)
-    else target.click()
+    else {
+      // En el tutorial se puede llegar a la ficha con A sin haber movido
+      // la cruceta. El siguiente panel debe saber que ya se usa el mando.
+      root.ownerDocument.body.classList.add('padNav')
+      target.click()
+    }
   }
 }
