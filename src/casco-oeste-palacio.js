@@ -5,6 +5,7 @@ import { masonry } from './architecture.js'
 import { paving, surface } from './suelo.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { connectStreet } from './paseos.js'
+import { pasoVela } from './fortress-plan.js'
 import { esparto } from './levante-cite.js'
 
 const tapial=0xf5c49e,piedra=0xffdbad,arena=0xefd9bb,cal=0xf6e6c6,roca=0xe7be96
@@ -146,7 +147,7 @@ export function palacio(world){
   const {p}=forecourt(world,[...offset([x,z],u,v,a),a],pabellon,39,511)
   const vista={key:'Odalisca',description:'Alcazaba · Torre de la Odalisca',access:p(2.315,23.46),face:p(0,0),pitch:-.091,hour:15.523}
   const camino=[p(2.315,-v)]
-  if(real)camino.unshift([-680.53,-109.98],[x,z])
+  if(real)camino.unshift(...pasoVela)
   connectStreet(city,vista,...camino)
   vistaBarrio(city,'Casco histórico',vista)
 }

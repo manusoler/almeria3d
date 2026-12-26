@@ -5,6 +5,7 @@ import { forecourt } from './forecourt.js'
 import { paving, ribbon, surface } from './suelo.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { connectStreet } from './paseos.js'
+import { pasoVela } from './fortress-plan.js'
 
 const caliza=0xffeed4, roca=0xf5dfbd, sombra=0x9a714c, reja=0x392d23
 const torre=city=>city.survey?[-816.883,-164.382,.233]:[-784,-134,.131]
@@ -195,7 +196,7 @@ export function patioDeArmas(world){
   const {p}=forecourt(world,origen,s=>{zaguán(s);plaza(s)},65,427)
   const vista={key:'Homenaje',description:'Alcazaba · Torre del Homenaje',
     access:city.survey?p(-11.821,23.818):p(-13.938,23.117),face:p(-2.01,5.113),pitch:city.survey?-.293:-.283,hour:11.441}
-  if(city.survey)connectStreet(city,vista,[-680.53,-109.98],[-685.47,-112.38],[-748,-136],
+  if(city.survey)connectStreet(city,vista,...pasoVela,[-748,-136],
     [-773,-140],[-809,-135.724],[-816.611,-135.569],[-824.21,-138.467])
   vistaBarrio(city,'Casco histórico',vista)
 }

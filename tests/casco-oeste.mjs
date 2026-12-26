@@ -6,6 +6,7 @@ import { accessWalk } from '../src/acceso-pie.js'
 import { footAccess } from '../src/enlaces-pie.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { contorno, frente } from '../src/levante-arquitectura.js'
+import { checkAlcazaba } from './alcazaba.mjs'
 
 function paseo(city,a,b,max=.218){
   const n=Math.ceil(distance(a,b)/.073)
@@ -19,6 +20,7 @@ function paseo(city,a,b,max=.218){
 }
 
 export function checkCascoOeste(check,city,world,plan){
+  checkAlcazaba(check,city,plan,paseo)
   const real=city.survey
   const zona=plan+' · Casco occidental · '
   check(zona+'las nuevas fachadas del Parque y de la Almedina se visitan desde la acera',()=>{

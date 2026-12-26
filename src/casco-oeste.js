@@ -10,6 +10,7 @@ import { parqueSalmeron } from './casco-oeste-parque.js'
 import { hospitalProvincial } from './casco-oeste-hospital.js'
 import { casaJardinero } from './casco-oeste-reina.js'
 import { subdelegacion } from './casco-oeste-defensa.js'
+import { vistasAlcazaba } from './vistas-alcazaba.js'
 
 // Accesos de la Alcazaba, la Almedina y La Hoya.
 export function* cascoOeste(world){
@@ -18,6 +19,7 @@ export function* cascoOeste(world){
   yield
   yield* murallaJayran(world)
   yield
+  vistasAlcazaba(world.city)
   patioDeArmas(world)
   yield
   patioAlberca(world)

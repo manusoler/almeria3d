@@ -76,7 +76,7 @@ function merlons(m,x,y,z,len,w,d,c,step=1.49) {
 function shadowSide(m,x,y,z,w,h,depth) {
   m.box(x,y+h*.5,z,w,h,depth,0x382d24,M.rubber)
 }
-function alcazaba(world) {
+function* alcazaba(world) {
   const {city}=world, land=city.land, m=new LandmarkMesh()
   const belt=city.survey?fortBelt:[[-844,-110],[-826,-170],[-774,-194],[-696,-169],[-640,-135],[-569,-122],[-539,-63],[-545,-24],[-592,-10],[-641,-31],[-724,-40],[-782,-79]]
   const material=0xfcebd6
@@ -149,9 +149,10 @@ function alcazaba(world) {
     }
   }
   for(let i=0;i<belt.length;i++) {
+    if(land.ascent && i>=6 && i<18)continue
     const a=belt[i],b=belt[(i+1)%belt.length]
     wall(a,b,i<3?11:8.6)
-    tower(...a,i<3?14:9,i<3?17:12,i===0 || i===2 || i===11)
+    if(!land.ascent || i!==18)tower(...a,i<3?14:9,i<3?17:12,i===0 || i===2 || i===11)
   }
   if(city.survey){
     wall([-811.94,-184.53],[-807.61,-164.07],11.13)
@@ -160,19 +161,23 @@ function alcazaba(world) {
     torreHomenaje(city,m)
   }else{
     wall([-770,-193],[-756,-60],11)
-    wall([-642,-135],[-641,-31],10)
+    if(city.map.source!=='local')wall([-642,-135],[-641,-31],10)
     if(city.map.source==='local')torreHomenaje(city,m)
     else tower(-784,-134,19,20)
     tower(-640,-93,9,16)
   }
-  fortress(world)
+  yield
+  yield* fortress(world)
   const rng=random(247)
   for(const [x,z,count,yaw] of [[-628,-48,11,.34],[-581,-83,9,.12],[-664,-63,8,.35],[-695,-119,12,.43],
     [-533,-144,7,-.64],[-591,26,6,-.04],[-519,-167,9,-.35],[-373,-259,5,-.51]]){
+    // Los bancales del primer recinto ya contienen su arbolado.
+    if((land.ascent || city.map.source==='local') && (x===-628 || x===-581))continue
     for(let i=0;i<count;i++){
-      // Despejar el eje de la ermita entre los dos surtidores del patio.
-      const retiro=city.survey && x===-695 && i===6?-2.79:0
+      // Despejar el eje de la ermita y el paso bajo la campana.
+      const retiro=city.survey && x===-695 && i===6?-4.94:0
       const [u,v]=offset([x,z],(i-count*.5)*5.64+retiro,rng()*2.2,yaw)
+      if(land.ascent && city.stepAt(u,v)!=null)continue
       if(city.net.surface(u,v,.52) || city.objectAt(u,v,1.58) || city.buildingAt(u,v,1.45)) continue
       city.prop(i%5===3?'palm':'cypress',u,v,yaw,.26,6.83+rng()*4.23)
     }
