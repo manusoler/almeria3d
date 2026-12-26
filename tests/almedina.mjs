@@ -72,7 +72,7 @@ export function checkAlmedina(check,city,plan,paseo){
         assert.ok(m.count>48)
         for(let i=0;i<m.n;i++){
           const k=i*7
-          if(!Number.isFinite(m.floats[k]+m.floats[k+1]+m.floats[k+2]))assert.fail('Vértice sin posición en '+b.datum)
+          if(!Number.isFinite(m.floats[k]+m.floats[k+1]+m.floats[k+2]))assert.fail('Vértice sin posición en '+[b.cx,b.cz])
         }
       }
     }

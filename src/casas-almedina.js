@@ -156,15 +156,16 @@ function asignaCasa(city,[x,z,color,marco,m=madera,nombre]){
     return
   }
   const frentes=new Map()
-  // El borde en cuesta puede quedar varios peldaños por encima de la
-  // cota del centro de la parcela. Se referencia al frente principal.
-  b.datum=[solar.x,solar.z]
+  // En cuesta se mide la altura desde la fachada. Se expresa respecto
+  // al centro de la parcela, también en las vistas de larga distancia.
+  const cota=city.land.base(b.cx,b.cz)
+  b.height+=city.land.base(solar.x,solar.z)-cota
   for(let i=0;i<p.length;i++){
     const {x,z,w,yaw}=frente(p,i),principal=i===solar.i,portal=b.facades?.get(i)?.[0]
     const pt=(u,d)=>offset([x,z],u,d,yaw)
     if(w<1.799 || (!principal && !portal && (w<2.356 || city.buildingAt(...pt(0,.728),.26))))continue
     const k=(Math.abs(b.seed)+i*13)%157
-    const y=city.land.base(x,z),techo=city.land.base(...b.datum)+b.height-y
+    const y=city.land.base(x,z),techo=cota+b.height-y
     const plantas=clamp(b.levels||Math.round(b.height/3.3),1,Math.max(1,Math.floor((techo-.315)/2.69)))
     const paso=w/Math.max(1,Math.floor((w+.2)/1.873))
     const ancho=clamp(paso*.544,.82,1.232),huecos=[]
@@ -175,7 +176,7 @@ function asignaCasa(city,[x,z,color,marco,m=madera,nombre]){
       Math.abs(walkLevel(city,...pt(u,.573))-walkLevel(city,...pt(u,.25)))<.244
     const entrada=portal?(portal.l+portal.r-w)/2:principal?[lado,-lado].find(disponible):null
     const agrega=(u,puerta)=>{
-      const nivel=walkLevel(city,...pt(u,.252))-city.land.base(...b.datum)+.035
+      const nivel=walkLevel(city,...pt(u,.252))-cota+.035
       huecos.push({x:u,puerta,ancho,nivel,numero:puerta?portal?.number:null})
     }
     if(entrada!=null)agrega(entrada,true)

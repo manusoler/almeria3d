@@ -193,8 +193,13 @@ export function teteriasAlmedina(city){
     const local=f?.b.facades?.get(f.i)?.find(t=>t.title===nombre)
     if(!local)continue
     const {b,i,yaw}=f,p=(u,v)=>offset([x,z],u,v,yaw)
-    Object.assign(b,{modelo,teteria:i,datum:[x,z],height:altura})
     const h=city.land.base(x,z)
+    b.teteria=i
+    b.height=altura+h-city.land.base(b.cx,b.cz)
+    // Solo el alzado usa el origen de la puerta. La ficha de parcela
+    // conserva el centro original y su relación con el callejero.
+    const fachada={...b,datum:[x,z],height:altura}
+    b.modelo=(m,edificio,city,detalle)=>modelo(m,fachada,city,detalle)
     if(modelo===baraka){
       local.aliases='Tetería Almedina Baraka Joaquín Santiesteban'
       local.arrival={access:p(-.857,1.981),face:p(-.812,.141),pitch:-.234,carAccess:[-527,5.11]}
