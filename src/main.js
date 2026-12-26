@@ -382,6 +382,7 @@ function show(name,place=null) {
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
+  if(from==='map' && !name)atlas.tiles.clear()
   if(from==='tutorial' && name!==from){
     tutorial.close()
     if(!prefs.tutorial){prefs.tutorial=true;save()}

@@ -12,6 +12,7 @@ import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
+import { MapTiles } from './map-base.js'
 import { cornerMatches, terms, landmarksFor, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
 import { asDistance, at } from './simulation.js'
@@ -142,21 +143,35 @@ export class Atlas {
       const path=(this.areas.river??=new Path2D())
       line(path,points);path.closePath()
     }
-    line(this.paths.foot,cablePath)
-    for(const trail of city.litoral?.trails||[])line(this.paths.foot,trail.points)
+    this.trails=new Path2D()
+    line(this.trails,cablePath)
+    for(const trail of city.litoral?.trails||[])line(this.trails,trail.points)
+    this.paths.foot.addPath(this.trails)
+    this.tiles=new MapTiles((g,side,x,z,scale)=>this.tile(g,side,x,z,scale),()=>this.refresh?.())
     for (const e of city.net.edges) {
       const path=this.paths[e.road.foot?'foot':e.road.major?'main':'normal']
       path.moveTo(...e.a);path.lineTo(...e.b)
     }
     this.names=city.net.streets
   }
-  paint(g,w,h,center,scale,yaw,sim,mini=false,selected=null,preview=null,visited=false,busLayer=false,localLayer=null) {
-    const [x,z]=center, css=Math.cos(yaw), sn=Math.sin(yaw)
-    const xy=p=>[(p[0]-x)*scale*css+(p[1]-z)*scale*sn+w*.5,(p[1]-z)*scale*css-(p[0]-x)*scale*sn+h*.5]
-    const range=Math.hypot(w,h)/scale*.5
-    g.fillStyle=mini?'#293440':'#242e36';g.fillRect(0,0,w,h)
-    g.save()
-    g.translate(w*.5,h*.5);g.scale(scale,scale);g.rotate(-yaw);g.translate(-x,-z)
+  // Solo las vías de alrededor: trazar la red entera cuesta lo mismo en cada tesela.
+  roads(x,z,half){
+    const paths={main:new Path2D(),normal:new Path2D(),foot:new Path2D(this.trails)}
+    for(const e of this.city.net.grid.near(x,z,half)){
+      const path=paths[e.road.foot?'foot':e.road.major?'main':'normal']
+      path.moveTo(...e.a);path.lineTo(...e.b)
+    }
+    return paths
+  }
+  tile(g,side,x,z,scale){
+    const half=side*.5/scale
+    g.fillStyle='#242e36';g.fillRect(0,0,side,side)
+    g.translate(side*.5,side*.5);g.scale(scale,scale);g.translate(-x,-z)
+    const {variant}=this.tiles
+    this.ground(g,x,z,half*Math.SQRT2,half,scale,false,variant.includes('a'),variant.includes('d'))
+  }
+  // Mar, zonas, edificios y vías, en metros. `half` es medio lado visible.
+  ground(g,x,z,range,half,scale,mini,ortho,detail){
     g.fillStyle=sea;g.fill(this.shore)
     if(this.city.land.coast.coarse)for(const p of quays)polygon(g,p,'#47535b')
     for(const [kind,path] of Object.entries(this.areas)) {g.fillStyle=palette[kind]||'#585553';g.fill(path)}
@@ -175,18 +190,19 @@ export class Atlas {
       for(let zz=Math.floor((z-range)/step)*step;zz<z+range;zz+=step){g.moveTo(x-range,zz);g.lineTo(x+range,zz)}
       g.stroke()
     }
-    const ortho=!mini && this.showAerial && this.aerial
     if(ortho)drawAerial(g,this.aerial,x,z,range)
-    if (!ortho && (mini || scale>.38) && range<2500) {
+    if (!ortho && detail) {
       g.fillStyle=mini?'#53606c':'#42515c'
-      g.beginPath()
       // fill() closes every subpath, including reversed courtyards. On a
       // large current path, explicitly calling closePath for each plot made
-      // Chromium rescan all preceding polygons on every call.
-      const rx=mini?range:w*.5/scale,rz=mini?range:h*.5/scale
-      for(const b of this.city.blocks.rect(x-rx,z-rz,x+rx,z+rz)){
+      // Chromium rescan all preceding polygons on every call. Short batches
+      // are also much cheaper to rasterise than one path for the whole view.
+      let batch=0
+      g.beginPath()
+      for(const b of this.city.blocks.rect(x-half,z-half,x+half,z+half)){
         line(g,b.points)
         if(b.holes)for(const ring of b.holes)line(g,ring)
+        if(++batch%24===0){g.fill();g.beginPath()}
       }
       g.fill()
     }
@@ -203,14 +219,29 @@ export class Atlas {
       }
     } else if(!ortho || this.city.map.source!=='local') {
       if(ortho)g.globalAlpha=.31
+      const roads=half<1300?this.roads(x,z,half+12):null
       for(const k of ['foot','normal','main']) {
         if (k==='foot' && scale<.22)continue
         g.lineWidth=k==='main'?Math.max(1.38/scale,8):k==='normal'?Math.max(.69/scale,4.15):Math.max(.55/scale,1.56)
         g.strokeStyle=k==='main'?main:k==='foot'?'#667480':scale>.19?'#aab5bc':'#708189'
-        g.stroke(this.paths[k])
+        g.stroke(roads?roads[k]:this.paths[k])
       }
       g.globalAlpha=1
     }
+  }
+  paint(g,w,h,center,scale,yaw,sim,mini=false,selected=null,preview=null,visited=false,busLayer=false,localLayer=null) {
+    const [x,z]=center, css=Math.cos(yaw), sn=Math.sin(yaw)
+    const xy=p=>[(p[0]-x)*scale*css+(p[1]-z)*scale*sn+w*.5,(p[1]-z)*scale*css-(p[0]-x)*scale*sn+h*.5]
+    const range=Math.hypot(w,h)/scale*.5
+    if(mini){g.fillStyle='#293440';g.fillRect(0,0,w,h)}
+    else{
+      g.fillStyle='#242e36';g.fillRect(0,0,w,h)
+      const ortho=!!(this.showAerial && this.aerial),detail=scale>.38 && range<2500
+      this.tiles.draw(g,w,h,center,scale,(ortho?'a':'')+(detail?'d':''))
+    }
+    g.save()
+    g.translate(w*.5,h*.5);g.scale(scale,scale);g.rotate(-yaw);g.translate(-x,-z)
+    if(mini)this.ground(g,x,z,range,range,scale,true,false,range<2500)
     const paintStreet=(entries,color,width)=>{
       g.beginPath()
       for (const name of entries){
@@ -490,7 +521,7 @@ export class BigMap {
         this.zoom(distance(other,b)/Math.max(1,distance(other,a)),(other[0]+b[0])/2,(other[1]+b[1])/2)
       } else {
         this.focus=[this.focus[0]+(a[0]-b[0])/this.scale,this.focus[1]+(a[1]-b[1])/this.scale]
-        this.redraw()
+        this.redrawSoon()
       }
     })
     canvas.addEventListener('pointerup',e=>{
@@ -630,8 +661,14 @@ export class BigMap {
     }
     return this.tab==='places' && ['districts','corners','shops','doors','scooters','bikes'].includes(mode)?mode:null
   }
+  // El ratón y los dedos envían varios avisos por fotograma.
+  redrawSoon(){
+    this.drawing||=requestAnimationFrame(()=>this.redraw())
+  }
   redraw(){
     clearTimeout(this.mapTimer)
+    cancelAnimationFrame(this.drawing);this.drawing=0
+    this.atlas.refresh=()=>this.redraw()
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
     if(!w||!h) return
     for(let i=0;i<2;i++)this.focus[i]=clamp(this.focus[i],EXTENT[i],EXTENT[i+2])
@@ -649,7 +686,7 @@ export class BigMap {
     this.scale=clamp(this.scale*f,.072,3.8)
     const q=this.toWorld(x,y)
     this.focus=[this.focus[0]+p[0]-q[0],this.focus[1]+p[1]-q[1]]
-    this.redraw()
+    this.redrawSoon()
   }
   // Una sola lectura al dejar de escribir, no una por letra.
   announceResults(){
