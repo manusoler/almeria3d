@@ -1,3 +1,4 @@
+import { escenario, escenarioFerial } from './escenario-ferial.js'
 import { M, Mesh } from './mesh.js'
 import { TAU, pose, offset, random, seedAt, inside, outOfView } from './math.js'
 import { plant } from './landscape.js'
@@ -188,23 +189,6 @@ function carousel(m){
   }
 }
 
-function stage(m) {
-  m.box(0,.668,0,30,2.477,16.04,ink,M.metal)
-  m.box(0,7.71,-7.172,30,12.17,.58,0x141b29,M.metal)
-  m.box(0,13.889,0,31,.714,17.521,ink,M.metal)
-  for(const s of [-1,1]){
-    m.box(s*14.432,6.74,0,1.631,14.265,16.973,ink,M.metal)
-    for(let i=0;i<8;i++){
-      m.box(s*13.611,4.016+i*.842,8.737,2.042,.819,1.209,0x232225,M.metal)
-      m.ellipsoid(s*(i+.54)*1.611,13.512,8.36,.316,.269,.35,i%2?cream:0x68f9ff,M.lamp,5,4)
-    }
-    for(let i=0;i<4;i++)bulbs(m,s*(10+i*1.1),7.622,-6.84,.591,10.911,shades[i],.161)
-  }
-  letters(m,'ALMERÍA',[0,8.027,-6.724],[1,0],16.2,3.721)
-  bulbs(m,0,5.44,-6.66,18,.371,cream,.168)
-  bulbs(m,0,10.338,-6.66,18,.371,cream,.168)
-}
-
 // Reuse each stall / tent / attraction geometry throughout the site.
 // Long rows are submitted only for the current view, with a shorter range
 // for the costlier strings of paper lanterns.
@@ -301,10 +285,11 @@ export class Fairground {
     }
     if(solid(2984,185,53,55,0,10.451))add(circus,2984,185,0,0,825)
     const feria=city.solarFerial?[2958.54,720.47,0]:[2992,728.75,Math.PI]
-    const [u,v]=offset(feria,0,-42.25,feria[2])
-    if(solid(u,v,31.7,18.43,feria[2],14.227)){
-      const y=city.land.platform(u,v,15.863,9.233,feria[2],3.481)
-      add(stage,u,v,feria[2],0,721,0,y)
+    const {ancho,fondo,alto}=escenario
+    const [u,v]=offset(feria,0,escenario.v,feria[2])
+    if(solid(u,v,ancho,fondo,feria[2],alto)){
+      const y=city.land.platform(u,v,ancho/2+.013,fondo/2+.018,feria[2],3.481)
+      add(escenarioFerial,u,v,feria[2],0,721,0,y)
       if(city.solarFerial || city.map.source==='local')city.pistaFerial=feria
     }
     ride(3059,264,chairs)

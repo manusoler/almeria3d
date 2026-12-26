@@ -15,7 +15,7 @@ export const M = Object.freeze({
   services:96,grocers:97,workshops:98,showcase:99,shutter:100,
   exposed:101,veranda:102,lime:103,rail:104,rooftop:105,photovoltaic:106,ortho:107,diamond:108,stadiumLED:109,siding:110,portrait:111,neighbor:112,portraitB:113,skin:114,hair:115,
   jersey:116,denim:117,leather:118,scarf:119,portraitC:120,print:121,pennant:122,linen:123,soundboard:124,postal:125,
-  wetTile:126,gente:127,efigie:128
+  wetTile:126,gente:127,efigie:128,rejilla:129
 })
 export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','retratos','vestuario','estampas','postales','gente']
 export const STRIDE=28

@@ -123,6 +123,7 @@ void main(){
   else if(kind>=96 && kind<=99)c*=texture(uTexture,vec3(vUV,kind==99?23.:float(kind-72))).rgb;
   else if(kind>=116 && kind<=119)c*=texture(uTexture,vec3(vUV,33.)).rgb;
   else if(kind==120 || kind==121)c*=texture(uTexture,vec3(vUV,34.)).rgb;
+  else if(kind==129)c*=.73;
   else if(kind==128)c*=texture(uTexture,vec3(vUV,36.)).rgb;
   else if(kind==125 || kind==127){c*=texture(uTexture,vec3(vUV,kind==125?35.:36.)).rgb;light=.38+.61*uTime.z;}
   else if(kind>=111 && kind<=113)c*=texture(uTexture,vec3(vUV,float(kind-81))).rgb;
@@ -132,7 +133,10 @@ void main(){
   else if(kind==76)c*=dot(texture(uTexture,vec3(vUV,16.)).rgb,vec3(.61,.71,.13));
   else if(kind==65)c*=texture(uTexture,vec3(vUV,20.)).rgb;
   else if(kind==57)c*=texture(uTexture,vec3(vUV,19.)).rgb;
-  else if(kind==23 || kind==84)c*=texture(uDecal,vUV).rgb;
+  else if(kind==23 || kind==83 || kind==84){
+    c*=texture(uDecal,vUV).rgb;
+    if(kind!=23)light=.25+uTime.z;
+  }
   else if(kind==11)c=vec3(.21,.32,.4);
   else if(kind==13 || kind==14 || kind==25 || kind==69)light=.25+uTime.z;
   else if(kind==24)light=.22+uTint.a;
@@ -743,6 +747,15 @@ void main() {
       emissive=.42+night*1.1;
       alb+=max(max(alb.r,alb.b),alb.g)*vec3(.076,.124,.14)*night;
     }else emissive=.11;
+  } else if(kind==129){
+    // Chapa perforada. Al alejarse, promediar el hueco oscuro y el metal
+    // antes de que el paso de la rejilla sea menor que un píxel.
+    vec2 span=fwidth(vUV);
+    float px=max(span.x,span.y);
+    float r=length(fract(vUV)-.5);
+    float metal=smoothstep(.31-.38*px,.31+.38*px+.001,r);
+    alb*=mix(.27+.66*metal,.73,smoothstep(.22,.85,px));
+    gloss=.33;power=52.;reflectivity=.038;
   } else if(kind==110){
     // Thin folded sheet. Integrate the narrow seam at a distance to
     // avoid a crawling pattern on long, obliquely viewed walls.

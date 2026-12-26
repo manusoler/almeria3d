@@ -125,6 +125,21 @@ export function checkGente(check,city,plan){
     assert.ok(!sim.nearbyEncounter)
   })
 
+  check(titulo+'los tres pasos de primera fila llegan a los pies del escenario y permiten volver',()=>{
+    const sim=new Simulation(city)
+    const pista=city.pistaFerial
+    const p=(u,v)=>offset(pista,u,v,pista[2])
+    assert.ok(sim.visit(city.vistasBarrio.get('La Goleta').get('Conciertos'),false))
+    for(const x of [-15.44,0,15.44]){
+      const inicio=p(x,-23.53),final=p(x,-31.25)
+      sim.placeWalker(...inicio,pista[2])
+      follow(sim,[final,inicio])
+      cerca(at(sim.walker),inicio)
+      assert.ok(city.collision(...p(x,-35),.33))
+    }
+    for(const x of [-12,-4,4,12])assert.ok(city.collision(...p(x,-27.244),.33))
+  })
+
   check(titulo+'la figura fija conserva el rostro, la mano y el micrófono al reconstruir la malla',()=>{
     const base=Object.create(city)
     base.solid=()=>{}

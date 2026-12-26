@@ -33,7 +33,11 @@ function lamina(m,persona){
   texto('Gente de Almería',1.923,.103,claro)
   paño(m,0,1.346,.068,.953,.953,claro)
   paño(m,0,1.346,.071,.925,.925,0xffffff,M.gente,retrato(persona.tile))
-  texto(persona.name,.749,.136,claro)
+  if(persona.key==='Cantante'){
+    const [primera,segunda]=persona.name.split(' ')
+    texto(primera,.805,.142,claro)
+    texto(segunda,.693,.133,claro)
+  }else texto(persona.name,.749,.136,claro)
   m.at(pose(0,0,0,Math.PI),()=>{
     paño(m,0,1.346,.069,.936,.936,0xffffff,M.gente,retrato(7))
     texto('Gente de Almería',.753,.133,claro)
@@ -83,7 +87,7 @@ export function* encuentros(world){
   if(pista){
     const p=(u,v)=>offset(pista,u,v,pista[2])
     const spot=encuentro(world,'Cantante',p(-3.448,-23.69),pista[2],-2.612,-3.381,
-      {pitch:-.262,hour:20.845,face:p(-2.844,-34.116)})
+      {pitch:-.091,hour:20.845,face:p(-2.695,-34.116)})
     // La calle más cercana queda fuera de la valla. Entrar por el
     // arco de Conciertos y seguir la senda central hasta la pista.
     if(spot){

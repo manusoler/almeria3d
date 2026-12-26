@@ -90,6 +90,7 @@ export class SoftwareRenderer {
     this.maps[M.print]=this.maps[M.portraitC]
     this.maps[M.showcase]=this.maps[M.retail]
     this.maps[M.scarf]=this.maps[M.leather]=this.maps[M.denim]=this.maps[M.jersey]
+    this.maps[M.rejilla]=greyMap(64,(x,y)=>Math.hypot(x-31.5,y-31.5)<20?69:238)
     this.maps[M.siding]=greyMap(128,(_,v)=>{
       const s=v/128
       return 251+13*Math.cos(s*6.283)-(Math.abs(s-.19)<.053?101:0)

@@ -1,3 +1,7 @@
+import { equipoFerial } from './equipo-ferial.js'
+import { escenario, focosFerial } from './escenario-ferial.js'
+import { LandmarkMesh } from './landmark-mesh.js'
+import { paño } from './levante-arquitectura.js'
 import { M } from './mesh.js'
 import { along, distance, pose } from './math.js'
 import { letters } from './lettering.js'
@@ -53,6 +57,28 @@ function entrada(site){
   soffit(0,54.2,10.91,1.188,h(0,54.2)+3.567)
 }
 
+// Seis módulos por tramo. Los pies y las riostras miran hacia la
+// tarima para que la lámina y la peana no se apoyen en los herrajes.
+function valla(m){
+  const plata=0x9caeb2,paso=1.069
+  m.tube([-3.214,1.211,0],[3.214,1.211,0],.056,.056,plata,M.metal,9)
+  m.box(0,.122,0,6.42,.091,.119,acero,M.metal)
+  for(let i=0;i<6;i++){
+    const x=(i-2.5)*paso
+    paño(m,x,.661,0,paso,1.044,0x697f8a,M.rejilla,[0,0,38,37])
+    m.box(x,.042,-.018,paso-.017,.046,.319,plata,M.metal)
+  }
+  for(let j=-3;j<=3;j++){
+    const x=j*paso
+    m.box(x,.611,0,.057,1.151,.117,acero,M.metal)
+    for(const y of [.186,1.096])m.box(x,y,0,.071,.042,.128,plata,M.metal)
+    if(j%2){
+      m.box(x,.073,-.147,.123,.066,.619,plata,M.metal)
+      m.tube([x,.11,-.406],[x,.998,-.048],.028,.028,acero,M.metal,5,false)
+    }
+  }
+}
+
 function laterales({m,at,rect,tree},s){
   const x=s*17.705,z=17.613
   at(x,z,s*Math.PI/2,()=>{
@@ -76,53 +102,12 @@ function laterales({m,at,rect,tree},s){
   })
   rect(s*19.222,z,4.127,11.133,3.676)
   for(const v of [-27.246,-13.44,7.297,28.943,40.174])tree(s*19.072,v,'lamp',6.768)
-  // Vallas de primera fila con dos pasos en el centro y en los extremos.
+  // Quedan libres los pasos del centro y de ambos extremos.
   for(const u of [4.1,10.6]){
     const a=u*s,b=-27.244
-    at(a,b,0,()=>{
-      m.box(0,.636,0,6.422,1.169,.101,antracita,M.metal)
-      m.box(0,1.221,0,6.475,.081,.132,acero,M.metal)
-      for(let j=-2;j<=2;j+=2){
-        const k=j*1.516
-        m.box(k,.071,0,.177,.071,1.073,acero,M.metal)
-        m.tube([k,.134,.512],[k,1.179,.039],.036,.036,acero,M.metal,6)
-      }
-    })
+    at(a,b,0,()=>valla(m))
     rect(a,b,6.433,.378,1.267)
   }
-}
-
-function escenario({m,h,rect}){
-  const base=h(0,-42.25)
-  m.at(pose(0,base,-42.25),()=>{
-    for(const s of [-1,1]){
-      const x=15.982*s
-      for(const z of [8.44,9.23]){
-        for(const t of [-1,1])m.post(x+t*.383,-.262,z,14.982,.076,acero,M.metal,6)
-        for(let j=0;j<15;j++){
-          const d=j%2?.383:-.383
-          m.tube([x+d,j*.977,z],[x-d,(j+1)*.977,z],.05,.05,acero,M.metal,5,false)
-        }
-      }
-      for(let j=0;j<8;j++){
-        const u=s*13.611,t=4.016+j*.842
-        m.box(u,t,9.378,1.918,.691,.082,0x181a24,M.metal)
-        for(const v of [-1,1])m.tube([u+.503*v,t,9.431],[u+.503*v,t,9.482],.283,.266,0x292f36,M.rubber,10)
-      }
-      for(let j=0;j<4;j++){
-        const u=(j+.741)*2.582*s
-        m.box(u,2.177,6.488,1.504,.519,1.239,antracita,M.metal)
-        m.tube([u,2.572,5.681],[u,2.938,5.109],.263,.29,0x23252d,M.metal,8)
-        m.ellipsoid(u,2.939,5.076,.224,.16,.098,j%2?0x8cdfeb:0xffc857,M.lamp,7,4)
-      }
-      rect(x,-33.42,.952,1.035,14.73)
-    }
-    for(const t of [14.214,14.982])m.box(0,t,8.772,32.887,.116,.174,acero,M.metal)
-    for(let j=0;j<36;j++){
-      const u=(j-18)*.891,v=j%2
-      m.tube([u,14.214+v*.767,8.797],[u+.891,14.981-v*.767,8.797],.05,.05,acero,M.metal,5,false)
-    }
-  })
 }
 
 export function* recintoConciertos(world){
@@ -141,11 +126,19 @@ export function* recintoConciertos(world){
       [0,-43.127],-.149,20.845,['teatro al aire libre','feria','festival de verano'])
   },69,454)
   yield
-  forecourt(world,origen,site=>{
+  const site=forecourt(world,origen,site=>{
     laterales(site,-1)
     laterales(site,1)
-    escenario(site)
   },62,329)
+  yield
+  const tarima=[...site.p(0,escenario.v),site.a]
+  const luces=new LandmarkMesh()
+  forecourt(world,tarima,({m})=>focosFerial(m,luces),23,234)
+  world.attachLandmark(tarima[0],tarima[1],luces,22,195,0,false,true)
+  yield
+  forecourt(world,tarima,({m})=>{
+    m.at(pose(0,escenario.suelo,0),()=>equipoFerial(m))
+  },13,117)
   settleGarden(city,n)
   yield
 }

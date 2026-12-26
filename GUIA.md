@@ -49,7 +49,7 @@ También puedes descubrirlos paseando. Acércate a un panel verde y dorado y pul
 
 | A quién buscar | Dónde mirar |
 | --- | --- |
-| [Cantante Internacional](https://almeria3d.es/?real&offline&plan=Cantante) | Cruza el arco de Conciertos del ferial de La Goleta. En primera fila, acércate a la figura con el micrófono. |
+| [Cantante Internacional](https://almeria3d.es/?real&offline&plan=Cantante) | Cruza el arco de [Conciertos en La Goleta](https://almeria3d.es/?real&offline&barrio=La%20Goleta&vista=Conciertos). En primera fila, acércate a la figura con el micrófono. |
 | [Nicolás Salmerón](https://almeria3d.es/?real&offline&plan=Salmeron) | Junto a su estatua, al comienzo del Paseo en Puerta de Purchena. |
 | [Celia Viñas](https://almeria3d.es/?real&offline&plan=CeliaVinas) | A la derecha de la escalinata del instituto de Javier Sanz. |
 | [Guillermo Langle](https://almeria3d.es/?real&offline&plan=Langle) | En la entrada de los Refugios, cerca del Kiosco Amalia. |
