@@ -1,5 +1,6 @@
 import { AirCamera, panoramas, airStart } from './panoramas.js'
 import { places } from './almeria.js'
+import { districtCorners } from './rincones.js'
 import { Traffic } from './traffic.js'
 import { Sports } from './pistas.js'
 import { byId, dayIcon, formatTime, htmlIcon, write } from './hud.js'
@@ -167,10 +168,15 @@ export class AirPanel{
     this.remote=null
     this.spots=[{item:null,name:'Mi posición'}]
     if(place && (!panoramas.has(place.id) || !sim.city.survey)){
-      this.spots.push({item:place,name:place.name})
+      const label=place.district && place.corner && sim.resolve(place).description
+      this.spots.push({item:place,name:label || place.name})
     }
     if(sim.city.survey)for(const id of panoramas.keys())this.spots.push({name:places[id].name,item:places[id]})
     else for(const item of places)if(place?.id==null || item.id!==place.id)this.spots.push({name:item.name,item})
+    if(sim.city.survey)for(const item of districtCorners(sim.city)){
+      if(!item.panorama || item.name===place?.name && item.corner===place.corner)continue
+      this.spots.push({name:item.description,item})
+    }
     if(place?.id===undefined && !place?.name)place=null
     const index=place?Math.max(1,this.spots.findIndex(e=>e.item===place ||
       place.id!=null && e.item?.id===place.id)):0

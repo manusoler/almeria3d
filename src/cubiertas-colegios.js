@@ -50,22 +50,22 @@ function vertiente(m,borde,centro,interior,h,r,detalle){
   }
 }
 
-function dosAguas(m,x,frente,fondo,w,h,r,detalle){
+export function dosAguas(m,x,frente,fondo,w,h,r,detalle,color=teja,limas=remate){
   const a=[x-w/2,h,frente],b=[x+w/2,h,frente],c=[x,h+r,frente]
   const e=[a[0],h,fondo],f=[b[0],h,fondo],p=[x,h+r,fondo]
   const d=frente-fondo
   m.tri(a,b,c,piedra,M.marble)
   m.tri(f,e,p,piedra,M.marble)
-  m.quad(a,c,p,e,teja,M.tile,[0,0,w*.416,d*.67])
-  m.quad(c,b,f,p,teja,M.tile,[0,0,w*.416,d*.67])
-  m.tube(c,p,.114,.114,remate,M.plaster,6)
+  m.quad(a,c,p,e,color,M.tile,[0,0,w*.416,d*.67])
+  m.quad(c,b,f,p,color,M.tile,[0,0,w*.416,d*.67])
+  m.tube(c,p,.114,.114,limas,M.plaster,6)
   for(const [u,v] of [[a,e],[b,f]]){
-    m.tube(u,v,.085,.085,remate,M.plaster,5,false)
+    m.tube(u,v,.085,.085,limas,M.plaster,5,false)
     if(detalle){
       const n=Math.floor(d/.839)
       for(let j=1;j<n;j++){
         const z=frente-d*j/n
-        m.tube([u[0],h,z],[x,h+r,z],.043,.037,remate,M.plaster,4,false)
+        m.tube([u[0],h,z],[x,h+r,z],.043,.037,limas,M.plaster,4,false)
       }
     }
   }

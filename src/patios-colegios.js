@@ -25,6 +25,7 @@ export function pistaEscolar(site,u,v,largo,ancho,colores=cemento,giro=Math.PI/2
   // Las porterías pertenecen al patio privado. No añadir canastas a
   // la lista de pistas públicas que usa el planificador de paseos.
   schoolGoals(rect,u,v,largo,giro,colores.handball)
+  return true
 }
 
 // Zócalo escalonado y verja. Cada paño se apoya en los dos extremos

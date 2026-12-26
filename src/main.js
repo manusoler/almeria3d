@@ -1099,7 +1099,8 @@ function drawAir(dt,pad){
     canvas.height=Math.round(canvas.height*factor)
     renderer.resize(canvas.width,canvas.height)
   }
-  const name='Almería · '+(air.selected?.name||'Vista aérea').replace(/[/\\:*?"<>|]/g,'-')+' · '+formatTime(view.hour).replace(':','-')+'.jpg'
+  const titulo=air.selected?.panorama?air.selected.description:air.selected?.name
+  const name='Almería · '+(titulo||'Vista aérea').replace(/[/\\:*?"<>|]/g,'-')+' · '+formatTime(view.hour).replace(':','-')+'.jpg'
   try{
     draw(dt,Infinity,view)
     canvas.toBlob(blob=>{

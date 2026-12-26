@@ -1,3 +1,4 @@
+import { salidaAulas } from './aulas-stella.js'
 import { pisosSobre } from './fincas.js'
 import { forecourt } from './forecourt.js'
 import { paño, volumen } from './levante-arquitectura.js'
@@ -5,6 +6,7 @@ import { bounds, pose } from './math.js'
 import { M } from './mesh.js'
 import { cerramiento, pistaEscolar } from './patios-colegios.js'
 import { bars } from './precinct.js'
+import { patioInfantil, paseoVerde } from './recreo-stella.js'
 import { ventana } from './ventanas.js'
 
 const cal=0xeedbc9,cerco=0xb3a99b,hierro=0x304341,arena=0xdeb89c
@@ -80,16 +82,29 @@ function paseoInterior({m,h,on,rect,tree,rng}){
   for(const u of [-28.171,-4.726,12.443])tree(u,-22.511,'palm',10.925)
 }
 
-export function patioStella(world,{punto,f}){
+export function patioStella(world,{punto,f,b}){
   if(Math.abs(f.w-40.082)>.14)return
   anexo(world.city,punto)
   forecourt(world,[f.x,f.z,f.yaw],site=>{
-    const rojo={court:0xb26657,key:0x67906e,border:0xbf725b}
-    pistaEscolar(site,-22.792,-52.719,37.772,19.41,rojo)
-    pistaEscolar(site,8.885,-54.343,35.312,17.832,rojo)
-    site.patch(-6.481,-52.376,67.973,44.991,0xa99f8d,M.plaster,-.045)
-    site.patch(-10.498,-22.882,55.861,11.269,0xdac6af,M.tile,-.036)
+    const verde={court:0x96a483,border:0x899376,handball:true,line:0xfffdf2}
+    const rojo={court:0xa36153,key:0x67906e,border:0xaf705c,area:0x67906e}
+    pistaEscolar(site,-22.792,-52.719,37.772,19.41,verde)
+    if(pistaEscolar(site,8.885,-54.343,35.312,17.832,rojo)){
+      // Líneas amarillas de voleibol sobre la pista polideportiva.
+      site.at(8.885,-54.343,0,()=>{
+        for(const z of [-9,-3,0,3,9])site.m.floor(0,.067,z,9,.059,0xf2cc68,M.stripe)
+        for(const x of [-4.5,4.5])site.m.floor(x,.067,0,.059,18,0xf2cc68,M.stripe)
+      })
+    }
+    pistaEscolar(site,31.918,-47.513,25.818,11.458,verde)
+    site.patch(-.934,-52.376,79.064,44.991,0xa99f8d,M.plaster,-.045)
+    const nivel=-.036,x=-10.498,z=-22.882,ancho=55.861,fondo=11.269
+    site.patch(x,z,ancho,fondo,0xdac6af,M.tile,nivel)
+    site.city.addStep(...site.p(x,z),ancho,fondo,site.a,site.y+nivel,(u,v)=>site.h(u+x,v+z))
+    salidaAulas(site,b,nivel)
     paseoInterior(site)
+    paseoVerde(site)
+    patioInfantil(site)
     const reja={color:arena,altura:3.201,base:2.141,metal:hierro}
     cerramiento(site,[-40.798,-78.744],[3.837,-105.373],reja)
     cerramiento(site,[-40.798,-68.514],[-40.798,-78.744],reja)

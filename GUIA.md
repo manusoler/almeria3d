@@ -360,6 +360,8 @@ En **M → Lugares → Todos los lugares**, los filtros **Comercios y servicios*
 
 Pulsa **O** en tu posición o entra en **Pausa → Cámara aérea**. Para elegir una calle, selecciónala en el mapa y pulsa el botón **Ver desde el aire**. También puedes abrir [el Estadio y el Anexo](https://almeria3d.es/?lugar=9&vuelo), [Carrefour](https://almeria3d.es/?lugar=30&vuelo), [las Trivium](https://almeria3d.es/?lugar=40&vuelo) o [Manuel Azaña](https://almeria3d.es/?lugar=43&vuelo) desde aquí.
 
+En el mapa incluido puedes elegir los cuatro colegios desde el selector de la cámara. Busca los dos patios a ambos lados de la iglesia de la [Compañía de María](https://almeria3d.es/?real&offline&barrio=Centro&vista=CompaniaMaria&vuelo), las pistas de [La Salle](https://almeria3d.es/?real&offline&barrio=Altamira&vista=LaSalle&vuelo), la esquina triangular del [Celia Viñas](https://almeria3d.es/?real&offline&barrio=Oliveros&vista=CeliaVinas&vuelo) o los toldos verdes del [Stella Maris](https://almeria3d.es/?real&offline&barrio=Oliveros&vista=Jesuitinas&vuelo). Si mantienes la cruz en su sitio y eliges **Ir a pie**, aparecerás en la acera de la puerta principal.
+
 - Elige un lugar arriba a la izquierda. Arrastra para girar, usa la rueda o dos dedos para acercarte y las flechas de altura para subir y bajar. En móvil la palanca izquierda desplaza la vista.
 - Con teclado, **WASD** desplaza el punto central, **Mayús** acelera y **R / F** cambia la altura. Gira con las **flechas**, acerca o aleja con **+ / −** y usa **Inicio** para recuperar el encuadre. **V** alterna entre la vista vertical y la inclinada.
 - **Espacio** inicia o para el giro automático. **T** cambia la hora de la foto. **H** oculta los botones. **K** guarda una imagen JPG sin controles.

@@ -246,7 +246,9 @@ export function schoolHoop(m){
 
 // Mixed-use school court. A pair of backboards is supported behind the
 // handball goals, leaving the full centre strip navigable on foot.
-export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0xad5443,border=0xad5443,handball=false}={}){
+export function playground(m,width=40,depth=20,track=false,{
+  court=0x488072,key=0xad5443,border=0xad5443,handball=false,line=handball?0x8c4334:white,area
+}={}){
   const red=0xad5443
   const w=width*.5,d=depth*.5
   if(track){
@@ -265,13 +267,26 @@ export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0
   }
   m.floor(0,.033,0,width+2.32,depth+1.66,border)
   m.floor(0,schoolBasket.floor,0,width,depth,court)
-  const line=handball?0x8c4334:white
   boundary(m,w,d,line)
   m.floor(0,.053,0,.066,depth,line,M.stripe)
   arc(m,0,0,2.52,0,TAU,.052,height,line)
   for(const s of [-1,1]){
     m.at(pose(s*w,0,0,s===1?0:Math.PI),()=>{
-      if(!handball)m.floor(-2.885,.045,0,5.75,4.87,key)
+      // Reducir el área en las pistas infantiles para no pintar el
+      // arco por encima de las bandas. En las mixtas hay dos marcajes.
+      if(handball || area){
+        const radio=Math.min(6,d-1.566)
+        if(area)m.floor(-radio/2,.045,0,radio,3,area)
+        for(const z of [-1.5,1.5]){
+          const a=z>0?Math.PI*.5:Math.PI
+          if(area){
+            const pt=i=>[radio*Math.cos(a+i*Math.PI/32),.045,z+radio*Math.sin(a+i*Math.PI/32)]
+            for(let i=0;i<16;i++)m.tri([0,.045,z],pt(i+1),pt(i),area,M.plain,UP)
+          }
+          arc(m,0,z,radio,a,a+Math.PI*.5,.062,height,line)
+        }
+        m.floor(-radio,height,0,.063,3,line,M.stripe)
+      }else m.floor(-2.885,.045,0,5.75,4.87,key)
       for(const j of [-1,1]){
         if(!handball)m.floor(-2.875,.054,2.43*j,5.75,.066,white,M.stripe)
         for(let i=0;i<=10;i++)m.box(0,i*.19+.14,j*1.5,.085,.19,.085,i%2?white:0xb72d2e,M.metal)
@@ -293,11 +308,6 @@ export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0
           const y=.124*j
           m.box(schoolBack-y*.266,y,0,.012,.012,3.007,white,M.cloth)
         }
-        for(const z of [-1.5,1.5]){
-          const a=z>0?Math.PI*.5:Math.PI
-          arc(m,0,z,6,a,a+Math.PI*.5,.062,height,line)
-        }
-        m.floor(-6,height,0,.063,3,line,M.stripe)
         return
       }
       m.floor(-5.726,.054,0,.06,4.91,white,M.stripe)

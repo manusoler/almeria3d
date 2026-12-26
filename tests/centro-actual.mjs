@@ -12,6 +12,7 @@ import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, inside, offset } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
+import { AirCamera, airStart, roofLevel } from '../src/panoramas.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { isPaseo, nivelPaseo, sobrePlataforma } from '../src/paseo.js'
 import { parkingPoints } from '../src/patinetes.js'
@@ -96,6 +97,27 @@ export function checkCentroActual(check,city,world,plan){
         sim.resumeFrom(guardado)
         assert.ok(!sim.drive && distance(at(sim.player),vista.access)<.052,key)
       }
+    }
+  })
+
+  check(plan+' · Centro y Rambla encuadran los colegios desde el aire sin cambiar de acera al bajar',()=>{
+    const sim=new Simulation(city)
+    for(const [barrio,key,punto] of [
+      ['Centro','CompaniaMaria',[301.443,-16.065]],['Altamira','LaSalle',[462.995,90.345]],
+      ['Oliveros','CeliaVinas',[260.892,225.344]],['Oliveros','Jesuitinas',[311.437,362.939]]
+    ]){
+      const entrada=sim.resolve(districtEntry(barrio,key))
+      const antes=snapshot(sim)
+      const camara=new AirCamera(city,airStart(sim,entrada),sim.hour)
+      const {eye,target}=camara.viewpoint()
+      assert.equal(!!entrada.panorama,!!city.survey,key)
+      assert.ok(distance([target[0],target[2]],city.survey?punto:entrada.access)<.15,key)
+      assert.ok(eye[1]>roofLevel(city,eye[0],eye[2]))
+      camara.orbit=true
+      camara.step(.2,{})
+      assert.equal(camara.moved,false)
+      assert.deepEqual(snapshot(sim),antes)
+      assert.ok(sim.visit(entrada,false) && distance(entrada.access,at(sim.player))<.05,key)
     }
   })
 
@@ -198,13 +220,13 @@ export function checkCentroActual(check,city,world,plan){
   })
 
   if(!city.survey)return
-  check(plan+' · Centro y Rambla apoyan las siete pistas escolares y sus porterías sobre los patios',()=>{
+  check(plan+' · Centro y Rambla apoyan las ocho pistas escolares y sus porterías sobre los patios',()=>{
     // Centros, orientaciones y longitudes de las pistas en la ortofoto,
     // por el orden Compañía de María, La Salle, Celia Viñas y Stella Maris.
     for(const [x,z,giro,largo] of [
       [264.448,-35.338,.631,28],[364.84,-30.019,.685,30.196],[378.219,-20.24,.685,30.196],
       [445.987,103.218,2.067,37.628],[260.183,188.605,1.676,27.761],
-      [330.851,359.898,2.059,37.772],[317.427,388.636,2.059,35.312]
+      [330.851,359.898,2.059,37.772],[317.427,388.636,2.059,35.312],[300.592,405.775,2.059,25.818]
     ]){
       const p=v=>offset([x,z],0,v,giro),y=walkLevel(city,x,z)
       assert.ok(Math.abs(y-city.land.base(x,z)-.04)<.001)
@@ -214,6 +236,30 @@ export function checkCentroActual(check,city,world,plan){
         assert.ok(city.buildingAt(...p(s*(largo*.5+1.303)))?.monument)
       }
     }
+  })
+
+  check(plan+' · Centro y Rambla conectan las aulas del Stella Maris con el patio y conservan la calle del gimnasio',()=>{
+    const sim=new Simulation(city),aulas=contorno(city.buildingAt(281,359.3))
+    const f=frente(aulas,16),p=(u,v)=>offset([f.x,f.z],u,v,f.yaw)
+    const g=frente(aulas,10),salida=d=>offset([g.x,g.z],1.823,d,g.yaw)
+    const patio=salida(5.18),puerta=salida(.448)
+    assert.ok(Math.abs(walkLevel(city,...puerta)-city.land.base(f.x,f.z))<.01)
+    assert.ok(walkLevel(city,...puerta)>walkLevel(city,...patio)+1)
+    paso(city,patio,puerta,true)
+    paso(city,p(-20,-21),p(17,-21),true)
+    sim.placeWalker(...patio,heading(patio,puerta))
+    follow(sim,[puerta,patio])
+    for(const pos of [[-24.46,-18.439],[-6.183,-35.738],[28.793,-69.726],[34.481,-69.726]])
+      assert.ok(city.buildingAt(...p(...pos))?.monument,pos.join())
+    const gym=city.buildingAt(350.9,419.5)
+    const arriba=city.buildings.find(o=>o.datum?.[0]===gym.cx && o.datum[1]===gym.cz)
+    assert.ok(gym.plinth && arriba.modelo && arriba.minHeight===gym.height)
+    assert.ok(arriba.height>8 && arriba.height<9 && city.buildingAt(322,430.1).height<4)
+    const calle=frente(contorno(gym),2)
+    const acera=s=>offset([calle.x,calle.z],s*(calle.w/2-.01),1.176,calle.yaw)
+    paso(city,acera(-1),acera(1),true)
+    sim.placeWalker(...acera(-1),calle.yaw+Math.PI/2)
+    follow(sim,[acera(1),acera(-1)])
   })
 
   check(plan+' · Centro y Rambla unen las aceras de Eguilior y Javier Sanz por fuera de la verja',()=>{

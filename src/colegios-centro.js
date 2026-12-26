@@ -1,4 +1,4 @@
-import { distance, offset, pose } from './math.js'
+import { distance, heading, offset, pose } from './math.js'
 import { M } from './mesh.js'
 import { contorno, frente, paño, volumen } from './levante-arquitectura.js'
 import { vistaBarrio } from './vistas-barrio.js'
@@ -12,6 +12,9 @@ import { indaloCelia } from './indalo-celia.js'
 import { patiosSalle } from './infantil-salle.js'
 import { aulasPistas } from './pistas-salle.js'
 import { patioStella } from './anexo-jesuitinas.js'
+import { naveStella, patioAulas, patioTorre } from './aulas-stella.js'
+import { escaleraStella } from './escalera-stella.js'
+import { pabellonStella } from './pabellon-stella.js'
 import { anexosMaria } from './terriza-colegio.js'
 import { fincasCentro } from './locales-centro.js'
 
@@ -39,7 +42,10 @@ function sede(city,x,z,indices,alto,color,portada,lateral=colegioLateral){
   b.modelo=(m,b,city,detalle)=>{
     volumen(m,b,city,color,lienzo=>{
       lienzo.wall()
-      if(!indices.includes(lienzo.i))lateral(m,lienzo,alero,detalle,color)
+      if(!indices.includes(lienzo.i)){
+        lateral(m,lienzo,alero,detalle,color)
+        if(lienzo.i===1)sede.escalera?.(m,detalle)
+      }
     },alero,0xc3ac99)
     m.at(pose(f.x,y,f.z,f.yaw),()=>{
       portada(m,f.w,detalle,cota)
@@ -50,10 +56,18 @@ function sede(city,x,z,indices,alto,color,portada,lateral=colegioLateral){
   return sede
 }
 
-function visita(city,sede,barrio,key,description,aliases,toma,hour){
+function visita(city,sede,barrio,key,description,aliases,toma,hour,vuelo){
   if(!sede)return
   const [u,v,pitch,t=0,carAccess]=toma
-  vistaBarrio(city,barrio,{key,description,aliases,access:sede.punto(u,v),face:sede.punto(t,0),pitch,hour,carAccess})
+  const vista={key,description,aliases,access:sede.punto(u,v),face:sede.punto(t,0),pitch,hour,carAccess}
+  if(city.survey){
+    // Tanto la vista aérea como la de la acera se miden desde el portal.
+    // Al bajar del vuelo se mantiene la llegada a pie de la ficha.
+    const [x,z,r,s,alto]=vuelo
+    const centro=sede.punto(x,z),camara=sede.punto(r,s)
+    vista.panorama=[...centro,5,heading(camara,centro),distance(camara,centro),alto]
+  }
+  vistaBarrio(city,barrio,vista)
 }
 
 // En la acera de levante los árboles forman una sola hilera a seis
@@ -122,7 +136,8 @@ export function* colegiosCentro(world){
   const convento=real?[295.35,-9.72,[3]]:[272.15,-123.04,[3]]
   const maria=sede(city,...convento,16.23,0xaf907c,compania,lateralCompania)
   visita(city,maria,'Centro','CompaniaMaria','Compañía de María · Rambla Obispo Orberá',
-    ['Colegio de la Compañía de María','Iglesia conventual','Orberá 35'],real?[-11.241,19.37,-.294,0,[251.93,-3.02]]:[1,17,-.364],12.875)
+    ['Colegio de la Compañía de María','Iglesia conventual','Orberá 35'],real?[-11.241,19.37,-.294,0,[251.93,-3.02]]:[1,17,-.364],
+    12.875,[2,-30,-32,37,64])
   if(maria && real){
     patiosCompania(maria)
     tapiaCompania(world,maria)
@@ -134,7 +149,8 @@ export function* colegiosCentro(world){
   const colegio=real?[439.42,55.52,[6,0]]:[402.21,69.21,[3]]
   const salle=sede(city,...colegio,12.42,0xeee9cd,laSalle,real?lateralSalle:colegioLateral)
   visita(city,salle,'Altamira','LaSalle','La Salle Virgen del Mar · La Rambla',
-    ['Colegio La Salle','Federico García Lorca 60'],real?[6.38,18.55,-.202]:[-.6,18,-.226],16.83)
+    ['Colegio La Salle','Federico García Lorca 60'],real?[6.38,18.55,-.202]:[-.6,18,-.226],
+    16.83,[20,-42,42,58,70])
   if(salle && real){
     arbolado(city,salle)
     tejadosSalle(salle,aulas(city,salle,476.09,75.15,9.12,0xe9dfc6,aulasPistas))
@@ -144,7 +160,8 @@ export function* colegiosCentro(world){
   const instituto=real?[259.74,229.11,[1,2]]:[193.93,213.03,[3]]
   const ies=sede(city,...instituto,18.55,0xebd2ad,celia,celiaLateral)
   visita(city,ies,'Oliveros','CeliaVinas','IES Celia Viñas · Javier Sanz',
-    ['Instituto Celia Viñas','Escuela de Artes e Industrias','Javier Sanz 15'],real?[-1.88,12.55,-.436]:[7.82,11.5,-.415],16.42)
+    ['Instituto Celia Viñas','Escuela de Artes e Industrias','Javier Sanz 15'],real?[-1.88,12.55,-.436]:[7.82,11.5,-.415],
+    16.42,[-5,-22,-42,-91,49])
   if(ies){
     accesoCelia(world,ies)
     if(real){
@@ -157,18 +174,25 @@ export function* colegiosCentro(world){
   }
   yield
   const hijas=real?[281,359.3,[16]]:[253.32,330.18,[3]]
-  const stella=sede(city,...hijas,10.48,0xe4b69c,jesuitinas)
+  const stella=sede(city,...hijas,10.48,0xe4b69c,jesuitinas,real?patioAulas:colegioLateral)
   visita(city,stella,'Oliveros','Jesuitinas','Jesuitinas · Colegio Stella Maris',
-    ['Hijas de Jesús','Jesuitina','Jesutina','Federico García Lorca 22'],real?[1.713,18.34,-.156]:[.3,15.4,-.199],16.91)
+    ['Hijas de Jesús','Jesuitina','Jesutina','Federico García Lorca 22'],real?[1.713,18.34,-.156]:[.3,15.4,-.199],
+    16.91,[-11,-37,10,-116,52])
   if(stella && real){
     arbolado(city,stella)
     tejadoStella(stella)
     const color=0xe6cdbe
-    tejadoTorre(stella,sede(city,292.6,337.7,[3],13.43,color,torreStella),false)
-    tejadoTorre(stella,sede(city,269.7,380.6,[7],13.43,color,torreStella),true)
+    const torre=sede(city,292.6,337.7,[3],13.43,color,torreStella,patioTorre)
+    if(torre)torre.escalera=escaleraStella(city,torre.b,1,0,torre.b.height-13.43,3.514,2)
+    tejadoTorre(stella,torre,false)
+    tejadoTorre(stella,sede(city,269.7,380.6,[7],13.43,color,torreStella,patioTorre),true)
+    yield
     sede(city,302.7,312.5,[8],10.48,color,anexoStella)
-    for(const [x,z,h] of [[303.5,327.1,13.34],[327.7,324.1,15.98],[326.2,334.4,13.14],
+    for(const [x,z,h] of [[303.5,327.1,13.34],
       [317.6,283.5,13.46],[330.5,288.3,9.87],[351.4,338,6.74],[282,386,3.69]])aulas(city,stella,x,z,h,color)
+    naveStella(city,stella,parcela(city,327.7,324.1),parcela(city,326.2,334.4))
+    pabellonStella(city,parcela(city,350.9,419.5),parcela(city,322,430.1))
+    yield
     patioStella(world,stella)
   }
   yield
