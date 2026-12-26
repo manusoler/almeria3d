@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { carCollision } from '../src/driving.js'
-import { rambla } from '../src/ejes-centro.js'
+import { orbera, rambla } from '../src/ejes-centro.js'
 import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, offset } from '../src/math.js'
@@ -109,6 +109,31 @@ export function checkAcerasCentro(check,city,plan){
     assert.ok(city.belowCeiling(...p(0,1.346),b.umbralAlix+7,b.umbralAlix)<b.umbralAlix+2)
     for(const [nombre,lados] of [['La Villa',[2,3]],['Capri',[0]],['Navarro Rodrigo 23',[0]],
       ['Óptica Central',[0]],['Navarro Rodrigo 22',[3]],['García Alix 9',[0,1]]])bordear(city,sim,desde,nombre,lados)
+  })
+
+  check(plan+' · Centro y Rambla ensanchan la acera del Apolo hasta San Leonardo',()=>{
+    const sim=new Simulation(city),desde=orbera(191.93,-4.271)
+    const b=city.buildingAt(...orbera(186.61,-10.98),.04)
+    assert.equal(b.name,'Teatro Apolo')
+    const f=frente(contorno(b),4)
+    assert.ok(Math.abs(f.w-17.68)<.02)
+    const bajo=orbera(194.8,-10.14),y=walkLevel(city,...bajo)
+    const techo=city.belowCeiling(...bajo,y+7,y)
+    assert.ok(techo>y+3 && techo<y+4)
+    for(let i=180.11;i<240.26;i+=.219){
+      assert.ok(city.buildingAt(...orbera(i,-11),.037))
+      const p=orbera(i,-9.613)
+      assert.ok(walkLevel(city,...p)>city.land.base(...p)+.068)
+    }
+    idaYVuelta(city,sim,desde,orbera(191.93,-9.614))
+    idaYVuelta(city,sim,orbera(178.54,-9.527),orbera(240.26,-9.527))
+    idaYVuelta(city,sim,orbera(181.73,-8.664),orbera(208.66,-8.664))
+    destinos(city,sim,desde,[
+      ['Portal Obispo Orberá 29','29'],['TwentyTwo','29'],['Portal Obispo Orberá 31','31'],['Confitería 31','31'],
+      ['Portal Obispo Orberá 33','33'],['Confecciones Guillén','33']
+    ])
+    const puerta=addressEntry(city,'Portal Obispo Orberá 29',desde).premise
+    assert.ok(distance(puerta.wall,orbera(200.74,-10.73))<.08)
   })
 
   check(plan+' · Centro y Rambla alinean los escaparates del 22 al 30 de Navarro Rodrigo hasta Orberá',()=>{

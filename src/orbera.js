@@ -1,6 +1,6 @@
 import { accesoParking, rampaMercado, ventilacion } from './aparcamiento-orbera.js'
 import { giroOrbera as giro, orbera } from './ejes-centro.js'
-import { forecourt } from './forecourt.js'
+import { broadleaf, forecourt } from './forecourt.js'
 import { letters } from './lettering.js'
 import { M, UP } from './mesh.js'
 import { distance, offset, pose, TAU } from './math.js'
@@ -44,6 +44,22 @@ function banco({city,p,a},u,v){
   const b=city.prop('bench',...pos,a+(v<0?0:Math.PI),.461,.936)
   b.finish={family:'forja',paint:hierro}
   b.y=city.land.base(...pos)+.093
+}
+
+// La maceta de chapa del teatro queda a poniente del paso de cebra.
+function jardineraApolo({m,at,prop},u,v){
+  prop(u,v,.864,1.336)
+  at(u,v,0,()=>{
+    m.loft([[-.041,.583,.583],[.22,.759,.759],[.585,.869,.869],[.832,.856,.856],
+      [1.223,.754,.754],[1.274,.708,.708],[1.166,.661,.661]],0x914f37,M.metal,24)
+    m.post(0,1.145,0,.068,.676,0x594234,M.dirt,18)
+    m.at(pose(0,1.203,0),()=>broadleaf(m,4974,1.551,null))
+    for(let i=0;i<14;i++){
+      const x=Math.cos(i*TAU/14)*.534,z=Math.sin(i*TAU/14)*.534
+      m.ellipsoid(x,1.269,z,.178,.117,.157,0x405636,M.grass,6,3)
+      m.ellipsoid(x,1.388,z,.084,.047,.061,i%3?0xcb4559:0xec959a,M.plaster,5,3)
+    }
+  })
 }
 
 function panel({city,p,m,at,rect},u,v){
@@ -157,9 +173,8 @@ function* orberaLocal(world){
     aliases:['Obispo Orberá'],access:[39.91,-179.34],face:[80.91,-149.47],pitch:-.143,hour:13.33})
 }
 
-// Los ensanchamientos delante del Mercado y entre Navarro Rodrigo y la
-// Rambla admiten mobiliario en ambas aceras. El tramo del Apolo es más
-// angosto y mantiene el centro de las dos aceras libre para el paso.
+// Los ensanchamientos delante del Mercado y el Apolo admiten mobiliario
+// en ambas aceras. Dejar libres el paso de Juan Lirola y los cruces.
 export function* orberaCentro(world){
   const {city}=world
   farolas(city)
@@ -193,6 +208,9 @@ export function* orberaCentro(world){
     bolardos(site,-38,18,-1)
     bolardos(site,-37,-16,1)
     bolardos(site,31,37,1)
+    jardineraApolo(site,36.964,-5.631)
+    bolardos(site,31.332,38.094,-1)
+    bolardos(site,42.649,51.064,-1)
   },53,234)
   yield
   forecourt(world,[...orbera(279,0),giro],site=>{

@@ -1,10 +1,11 @@
 import { dulces, vitrina } from './comercios-norte-escaparates.js'
+import { orbera as puntoOrbera } from './ejes-centro.js'
 import { entradaModa } from './escaparate-moda.js'
 import { alturaZocalo, pisosSobre, replantear, sobreZocalo } from './fincas.js'
 import { pisosPaseo } from './galerias-paseo.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { alta, colocar } from './locales-centro.js'
-import { along, offset } from './math.js'
+import { offset } from './math.js'
 
 const orbera='Calle Rambla Obispo Orberá',leonardo='Calle San Leonardo'
 const p=(u,v)=>offset([230.35,-18.58],u,v,-.94751)
@@ -22,8 +23,12 @@ function apolo(city,b){
   if(ropa?.title!=='TwentyTwo' || entrada?.number!=='29')return
   const [alto]=sobreZocalo(city,b)
   if(!alto || contorno(alto).length!==8)return
-  colocar(entrada,b,3,.381,2.978)
-  colocar(ropa,b,3,3.126,frente(contorno(b),3).w-.047)
+  // La taquilla llega a la medianera. La fachada del 29 se alinea
+  // con las puertas laterales del teatro y la casa de la confitería.
+  const p=contorno(b)
+  replantear(city,b,[puntoOrbera(208.78,-10.65),p[1],p[2],puntoOrbera(197.41,-10.77)])
+  colocar(entrada,b,3,2.119,4.538)
+  colocar(ropa,b,3,4.624,frente(contorno(b),3).w-.047)
   Object.assign(ropa,{modelo:entradaModa,number:'29',colorRotulo:0x283641})
   b.facades.set(3,[entrada,ropa])
   b.frentesCentro=[]
@@ -33,11 +38,13 @@ function apolo(city,b){
   alto.frentesCentro=[,, 'balcones']
 }
 
-function edificioRambla(city,b,esquina,altura){
+function edificioRambla(city,b,esquina,altura,oeste,este){
   const [puerta,guillen]=b?.facades?.get(3)||[]
   if(guillen?.title!=='Guillén' || puerta?.number!=='33')return
   const [t]=sobreZocalo(city,b)
   if(!t || contorno(t).length!==6)return
+  const solar=contorno(b)
+  replantear(city,b,[este,solar[1],solar[2],oeste])
   alturaZocalo(city,b,altura-city.land.base(b.cx,b.cz))
   colocar(puerta,b,3,.492,3.372)
   colocar(guillen,b,3,3.518,frente(contorno(b),3).w-.063)
@@ -61,21 +68,24 @@ export function orberaSanLeonardo(city,finca){
   const b=finca(230.48,-61.64),chocolate=b?.facades?.get(6)?.[0]
   if(chocolate?.title!=='Abuela Ili' || b.plinth || contorno(b).length!==13)return
   apolo(city,finca(208.17,-58.34))
-  const a=contorno(b),c=p(10.5,-29.87),d=p(28.84,-29.86),e=p(31.47,-5.89),f=p(39.34,-5.75)
-  const esquina=p(6.983,-4.034)
+  const a=contorno(b).slice(),c=p(10.5,-29.87),d=p(28.84,-29.86),e=p(31.47,-5.89),f=p(39.34,-5.75)
+  a[6]=puntoOrbera(208.78,-10.65)
+  a[7]=puntoOrbera(219.31,-10.56)
+  a[10]=puntoOrbera(235.09,-10.73)
+  const esquina=p(10.49,-4.04)
   replantear(city,b,[...a.slice(0,11),esquina,e,f,a[12]])
   b.levels=1
   b.height=3.294
   const y=city.land.base(b.cx,b.cz)+b.height
-  edificioRambla(city,finca(225.69,-43.84),c,y)
+  edificioRambla(city,finca(225.69,-43.84),c,y,a[7],a[10])
   b.frentesCentro=[]
   for(const i of [6,10,11,12,13])b.frentesCentro[i]='bandas'
   colocar(chocolate,b,6,2.582,10.392)
   Object.assign(chocolate,{number:'31',title:'Confitería',modelo:confiteria,aliases:'Abuela Ili Pastelería Virgen del Mar'})
   alta(city,b,6,.086,2.431,'door','','31',undefined,orbera)
-  alta(city,b,11,19.212,21.78,'door','','1',undefined,leonardo)
+  alta(city,b,11,15.718,18.286,'door','','1',undefined,leonardo)
   alta(city,b,12,1.176,3.717,'door','','3',undefined,leonardo)
-  const antigua=pisosSobre(city,b,[along(a[6],a[5],.138),c,d,p(28.82,-36.88)],2,6.642)
+  const antigua=pisosSobre(city,b,[a[6],c,d,p(28.82,-36.88)],2,6.642)
   antigua.frentesCentro=['balcones']
   const g=p(31.45,-7.45),h=p(39.32,-7.25)
   const interior=pisosSobre(city,b,[...a.slice(0,6),p(28.82,-36.88),d,a[8],a[9],
@@ -85,7 +95,7 @@ export function orberaSanLeonardo(city,finca){
   interior.frentesCentro[14]='galerias'
   const tres=pisosSobre(city,b,[g,e,f,h],2,6.455)
   tres.frentesCentro=[,'balcones']
-  const muro=along(a[10],a[9],.167)
+  const muro=a[10]
   const lateral=pisosSobre(city,b,[muro,p(10.52,-4.1),p(30.83,-5.14),e,p(31.45,-10.685),a[9]],8,24.652)
   lateral.frentesCentro=['galerias',miradores]
   const decimo=pisosSobre(city,lateral,[muro,p(10.53,-5.13),p(16.22,-5.09),e,p(31.45,-10.685),a[9]],1,3.094)

@@ -136,7 +136,8 @@ export function aceraCentro(e,real){
     e.orbera=true
     if(real){
       const mercado=x<178
-      e.pavement=mercado?[8.06,8.925]:x<230?[7.933,4.18]:x<265?[7.933,6.434]:[7.935,6.42]
+      // Hasta la puerta del Apolo, retranqueada igual que la del 29.
+      e.pavement=mercado?[8.06,8.925]:x<230?[7.933,7.823]:x<265?[7.933,6.434]:[7.935,6.42]
     }
     return
   }

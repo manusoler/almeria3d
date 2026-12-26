@@ -20,7 +20,7 @@ import { tiendasJavierSanz } from './tiendas-javier-sanz.js'
 import { fincasCentro } from './locales-centro.js'
 import { orberaCentro } from './orbera.js'
 import { ulpianoDiaz } from './ulpiano-diaz.js'
-import { apolo } from './apolo.js'
+import { teatroApolo } from './apolo.js'
 import { casaPuche } from './casa-puche.js'
 import { plazaBendicho } from './bendicho.js'
 import { fotografia } from './fotografia.js'
@@ -33,9 +33,7 @@ import { sebastian, sanPedro, santiago } from './templos-centro.js'
 
 export function* centro(world){
   const {city}=world
-  edificio(city,{barrio:'Centro',key:'Apolo',nombre:'Teatro Apolo',
-    real:[199.31,-69.09,4,[5.02,16.57,-.292,0,0,[246.9,-41.59]]],local:[185.14,-70.03,1,[-4,16,-.295]],
-    ancho:16.78,alto:9.55,dibuja:apolo,hora:15.88})
+  teatroApolo(world)
   yield
   const reloj=edificio(city,{barrio:'Centro',key:'Sebastian',nombre:'Iglesia de San Sebastián',
     real:[141.65,-238.94,0,[-13.19,21.8,-.348]],local:[135.28,-241.4,0,[-3.23,14.2,-.311]],
