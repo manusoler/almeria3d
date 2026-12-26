@@ -65,9 +65,9 @@ function escalera(city,b,f,p,nivel){
 // Bolardos de granito y maceteros a lo largo del bordillo. El hueco
 // central queda abierto desde la misma calzada hasta los peldaños.
 function navarro({m,city,p,at,prop,rect}){
-  city.net.assignCrossings([[...p(-18.385,5.977),false]])
+  city.net.assignCrossings([[...p(-18.385,4.839),false]])
   for(const u of [-18.81,-15.954,-10.158,-7.275,-2.845,2.799,7.13,10.05,15.831,18.632]){
-    const v=3.312-u*.024
+    const v=2.339-u*.018
     if(city.collision(...p(u,v),.431))continue
     prop(u,v,.203,.497)
     at(u,v,0,()=>{
@@ -76,14 +76,14 @@ function navarro({m,city,p,at,prop,rect}){
     })
   }
   for(const u of [-13.016,-5.151,5.112,12.88]){
-    const v=3.129-u*.024
-    rect(u,v,1.336,.696,1.334)
+    const v=2.265-u*.018
+    rect(u,v,1.336,.563,1.334)
     at(u,v,0,()=>{
-      m.box(0,.385,0,1.22,.616,.64,0x535450,M.metal)
-      m.box(0,.662,0,1.296,.096,.691,0x70716e,M.metal)
+      m.box(0,.385,0,1.22,.616,.511,0x535450,M.metal)
+      m.box(0,.662,0,1.296,.096,.559,0x70716e,M.metal)
       for(let j=0;j<5;j++){
         const x=(j-2)*.233
-        m.ellipsoid(x,.873,Math.sin(j)*.122,.336,.428-.084*Math.abs(j-2),.347,j%2?0x4d6939:0x688446,M.grass,8,5)
+        m.ellipsoid(x,.873,Math.sin(j)*.074,.336,.428-.084*Math.abs(j-2),.286,j%2?0x4d6939:0x688446,M.grass,8,5)
         m.ellipsoid(x-.12,1.073+.102*Math.cos(j*2.351),.24,.088,.061,.085,0xfffcdd,M.plaster,5,3)
       }
     })
@@ -144,6 +144,6 @@ export function* diputacion(world){
     aliases:['Casa de Juan Lirola','Palacio Provincial','Diputación de Almería','Diputación Provincial de Almería'],
     access,face:real?p(-20.215,-.129):p(-f.w*.372,.448),hour:14.811,pitch:real?-.402:-.241})
   vistaBarrio(city,'Centro',{key:'NavarroRodrigo',description:'Portada de la Diputación · Navarro Rodrigo',
-    aliases:real?['Calle Navarro Rodrigo']:['Calle Navarro Rodrigo','Juan Leal'],access:real?p(.651,3.271):p(3.887,9.911),
-    face:p(-.138,.102),hour:13.217,pitch:real?-.478:-.321})
+    aliases:real?['Calle Navarro Rodrigo']:['Calle Navarro Rodrigo','Juan Leal'],access:real?p(1.194,2.284):p(3.887,9.911),
+    face:p(-.138,.102),hour:13.217,pitch:real?-.537:-.321})
 }

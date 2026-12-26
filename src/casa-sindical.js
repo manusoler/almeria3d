@@ -1,5 +1,5 @@
 import { balconera, vuelo } from './escaparates-centro.js'
-import { pisosSobre } from './fincas.js'
+import { alturaZocalo, pisosSobre, sobreZocalo } from './fincas.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño, volumen } from './levante-arquitectura.js'
 import { colocar } from './locales-centro.js'
@@ -125,23 +125,28 @@ function fachada(m,b,city,detalle){
 
 // Al girar por Méndez Núñez, las tres plantas bajas de la Casa Sindical
 // comparten parcela con otro inmueble en el plano simplificado.
-function ala({m,w,y,top,base,detalle}){
+function ala({m,b,w,y,top,base,cota,detalle}){
   const corte=10.635,d=w-corte
   paño(m,0,(top+y)/2,0,w,top-y,cal,M.plaster,[0,0,w/3,(top-y)/3])
-  m.at(pose(-d/2,base,0),()=>{
-    silleria(m,corte,y-base,top-base,[1])
+  const nivel=b.nivelSindical
+  m.at(pose(-d/2,nivel,0),()=>{
+    silleria(m,corte,y-nivel,top-nivel,[1])
     for(let j=-1;j<3;j++){
       const x=(j-.5)*corte/4
-      ventana(m,x,.849,.637,4,detalle,true)
-      for(let k=0;k<3;k++)ventana(m,x,3.117+3.156*k,1.968,4+k+j,detalle)
+      const suelo=cota(x-d/2)-nivel
+      if(suelo<.931)ventana(m,x,.822,.606,4,detalle,true)
+      ventana(m,x,3.257,2.213,j+1,detalle)
+      for(let k=0;k<2;k++)ventana(m,x,principal+1.773+k*3.342,1.928,4+k+j,detalle)
     }
   })
   for(let i=0;i<5;i++){
     const x=corte/2+(i-2)*d/5
-    for(let k=0;k<3;k++){
-      const h=base+.328+3.775*k
-      balconera(m,x,h,1.482,2.512,piedra,detalle,true)
-      if(k>0)vuelo(m,x,h,1.876,.427,piedra,detalle)
+    const primera=base+(top-base)/3
+    balconera(m,x,cota(x)+.082,1.759,primera-cota(x)-.694,piedra,detalle,false)
+    for(let k=0;k<2;k++){
+      const h=primera+.153+(top-primera)/2*k
+      balconera(m,x,h,1.482,2.316,piedra,detalle,true)
+      vuelo(m,x,h,1.876,.427,piedra,detalle)
     }
   }
 }
@@ -163,6 +168,13 @@ export function casaSindical(city,finca){
     city.addStep(...punto(acceso,d/2),4.522,d,yaw,y+peldaños[i])
   }
   if(alaBaja && contorno(alaBaja).length===8 && alaBaja.levels===3){
+    // La esquina de Javier Sanz está dos metros por debajo del centro
+    // de la parcela contigua. Continuar la sillería desde su misma cota.
+    alaBaja.nivelSindical=city.land.base(b.cx,b.cz)
+    const h=alaBaja.nivelSindical+12.409-city.land.base(alaBaja.cx,alaBaja.cz)
+    const ajuste=h-alaBaja.height
+    alturaZocalo(city,alaBaja,h)
+    for(const piso of sobreZocalo(city,alaBaja))piso.height+=ajuste
     alaBaja.frentesCentro=[]
     alaBaja.frentesCentro[7]=ala
   }

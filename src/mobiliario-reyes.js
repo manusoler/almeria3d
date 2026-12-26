@@ -196,11 +196,15 @@ function tramo(site,e){
     }
   }else{
     const zaragoza=site.city.survey && Math.abs(e.a[1]-78.84)<.1
+    const navarro=site.city.survey && e.inicio
     for(let i=0,v=-d+6.924;v<d-5;v+=11.046,i++){
       const s=i%2?-1:1
-      alcorque(site,s*2.206,zaragoza && s<0?v+5.661:v)
+      // El primer alcorque va pasado el 9. El tercero deja libre
+      // el paso recto hasta el portal de la ONCE.
+      const ajuste=navarro?[4.962,2.863,-1.898][i]??0:zaragoza && s<0?5.661:0
+      alcorque(site,s*2.206,v+ajuste)
       if(i%2)farol(site,-s*2.154,v+2.613)
-      if(i%3===0 && v<d-12)banco(site,-s*2.476,v+3.625)
+      if(i%3===0 && v<d-12)banco(site,-s*2.476,v+(navarro?6.992:3.625))
     }
     if(zaragoza)farol(site,-2.631,15.46-d)
   }

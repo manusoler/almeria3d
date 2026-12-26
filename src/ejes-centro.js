@@ -144,6 +144,7 @@ export function aceraCentro(e,real){
     name==='Calle García Alix' || name==='Calle Reyes Católicos')){
     e.entornoDiputacion=true
     e.pavement=name==='Calle Navarro Rodrigo'?[3.025,4.274]:[3.417,3.686]
+    if(name==='Calle Navarro Rodrigo')e.margenSenal=.317
     return
   }
   if(name==='Avenida Federico García Lorca'){

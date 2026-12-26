@@ -37,6 +37,48 @@ function destinos(city,sim,desde,locales){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla permiten doblar las dos esquinas de Reyes Católicos junto a los escaparates',()=>{
+    const sim=new Simulation(city),desde=[133,50]
+    destinos(city,sim,desde,[
+      ['Bolsos Carlos','12'],['DEA','8'],['Gocco','8'],['Bottega Verde','8'],
+      ['Beths 9','9'],['Beths 40','40'],['Nieves Pérez','16']
+    ])
+    for(const [nombre,lados] of [['Bolsos Carlos',[5,0,1]],['Beths 9',[0,1,2]],['Nieves Pérez',[0]]]){
+      const local=addressEntry(city,nombre,desde).premise
+      const b=city.buildingAt(...local.wall,.08)
+      const ruta=lados.flatMap(i=>{
+        const {x,z,w,yaw}=frente(contorno(b),i)
+        return [-1,1].map(s=>offset([x,z],s*(w*.5-.053),.836,yaw))
+      })
+      for(let j=1;j<ruta.length;j++)paso(city,ruta[j-1],ruta[j],true)
+      sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
+      follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+    }
+    const puerta=addressEntry(city,'DEA',desde).premise
+    assert.ok(distance(puerta.wall,[128.02,51.49])<.514)
+    const tiendas=city.buildingAt(...puerta.wall,.08).facades.get(5)
+    assert.equal(tiendas[1],puerta)
+    assert.ok(tiendas.every(t=>typeof t.modelo==='function' && city.frontage[t.id]===t))
+  })
+
+  check(plan+' · Centro y Rambla dejan entrar desde Reyes Católicos hasta el portal de la ONCE',()=>{
+    const sim=new Simulation(city),desde=[133,50]
+    destinos(city,sim,desde,[['ONCE','11'],['Reyes Católicos 11','11']])
+    const sede=addressEntry(city,'ONCE',desde).premise
+    assert.equal(sede.title,'ONCE')
+    const b=city.buildingAt(...sede.wall,.083)
+    const puerta=b.facades.get(3)[0]
+    assert.equal(puerta.number,'11')
+    const f=frente(contorno(b),3),p=(u,v)=>offset(puerta.wall,u,v,f.yaw)
+    for(const u of [-.745,0,.745])idaYVuelta(city,sim,p(u,6.03),p(u,.518))
+    assert.ok(city.buildingAt(...p(0,-.153)))
+    assert.equal(city.stepAt(...p(0,1.346)),b.umbralOnce)
+    assert.ok(city.belowCeiling(...p(0,1.346),b.umbralOnce+7,b.umbralOnce)<b.umbralOnce+3)
+    const altos=city.buildings.find(o=>o.datum?.[0]===b.cx && o.datum[1]===b.cz)
+    assert.equal(altos.levels,4)
+    assert.equal(altos.holes.length,2)
+  })
+
   check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{
     const sim=new Simulation(city)
     destinos(city,sim,rambla(31,177),[

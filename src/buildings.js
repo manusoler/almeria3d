@@ -2,7 +2,7 @@ import { flatRoof } from './azoteas.js'
 import { centroPublico, fachadaPublica } from './edificios-publicos.js'
 import { fachadaComercial } from './edificios-comerciales-fachadas.js'
 import { cubiertaComercial } from './edificios-comerciales-cubiertas.js'
-import { area, clamp, distance, len2, pick, random } from './math.js'
+import { area, distance, pick, random } from './math.js'
 import { M, tint, UP } from './mesh.js'
 import { molinosLow } from './molinos-plan.js'
 import { isRegiones } from './regiones-plan.js'
@@ -101,7 +101,10 @@ export function drawBuilding(mesh,b,city,detail) {
     const hasWindows=length>2.65 && top-Math.max(ya,yb)>1.65 && !industrial
     const floorH=(top-base-.22)/floors
     const rows=p===outer && b.facades?.get(i)
-    const frente=p===outer && !centro && !industrial && b.frentesCentro?.[i]
+    // Una fachada medida se respeta también en oficinas y edificios
+    // públicos. El resto de sus paños conserva el modelo institucional.
+    const alzado=p===outer && !industrial && b.frentesCentro?.[i]
+    const frente=alzado && (!centro || typeof alzado==='function')
     let level=Math.min(top,raised?base:base+floorH+.21)
     if(frente && b.dintelesCentro?.[i]>level)level=b.dintelesCentro[i]
     if(rows)drawFronts(mesh,rows,city,top,level,detail)

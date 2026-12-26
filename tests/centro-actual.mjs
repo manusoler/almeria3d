@@ -107,7 +107,19 @@ export function checkCentroActual(check,city,world,plan){
       if(!b.frentesCentro && !(b.modelo && b.cx> -35 && b.cx<585 && b.cz> -452 && b.cz<515))continue
       for(const detalle of [false,true]){
         m.clear()
-        drawBuilding(m,b,city,detalle)
+        // Verificar que en cada nivel se dibuja el alzado asignado.
+        // Una oficina puede tener, además, un modelo público por defecto.
+        const pendientes=new Set()
+        const frentesCentro=b.frentesCentro?.map((dibuja,k)=>{
+          if(typeof dibuja!=='function')return dibuja
+          pendientes.add(k)
+          return datos=>{
+            pendientes.delete(datos.i)
+            dibuja(datos)
+          }
+        })
+        drawBuilding(m,frentesCentro?{...b,frentesCentro}:b,city,detalle)
+        assert.equal(pendientes.size,0,'Fachadas omitidas en '+[b.cx,b.cz]+', lados '+[...pendientes])
         assert.ok(m.n && m.count && m.data().indices.every(i=>i<m.n))
         // Dejar margen para aleros y cuerpos volados. Detectar también
         // piezas con dimensiones erróneas aunque sus vértices sean finitos.

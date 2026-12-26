@@ -1,6 +1,7 @@
+import { beths } from './beths.js'
 import { joyeria } from './casa-pedro-plaza.js'
 import { entradaModa } from './escaparate-moda.js'
-import { colocar, fincasCentro } from './locales-centro.js'
+import { alta, colocar, fincasCentro } from './locales-centro.js'
 import { zapateria } from './zapaterias.js'
 
 // Las fichas conservan el identificador original del plano y los nombres
@@ -24,4 +25,9 @@ export function comerciosPaseo(city){
   if(druni)Object.assign(druni,{kind:'store',number:'22',modelo:entradaModa,aliases:'Perfumería'})
   const banco=finca(17.78,50.45)?.facades?.get(2)?.find(t=>t.title==='CajaSur')
   if(banco)banco.aliases='Kutxabank'
+  const cuarenta=finca(33.49,192.1)
+  if(cuarenta && !cuarenta.facades?.has(5)){
+    const t=alta(city,cuarenta,5,.163,8.756,'store','BETH·S','40',beths,'Paseo de Almería')
+    if(t)t.aliases='Beths Hair cosmética'
+  }
 }

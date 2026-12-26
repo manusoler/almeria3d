@@ -38,7 +38,9 @@ export function alturaZocalo(city,b,h){
 // pueden quedar a distinta cota. Tras el primer cuerpo, convertir la
 // altura de la cubierta a la vertical del nuevo centro de parcela.
 export function pisosSobre(city,b,points,levels,alto,type=b.type){
-  b.plinth=true
+  // Sólo el volumen a pie de calle da cota a los demás. Dos plantas
+  // con igual huella comparten centro y no pueden ser dos zócalos.
+  if(!b.minHeight)b.plinth=true
   const box=bounds(points)
   let minHeight=b.height,datum=[b.cx,b.cz]
   if(b.minHeight){

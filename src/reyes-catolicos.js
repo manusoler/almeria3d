@@ -1,12 +1,15 @@
 import { bancoRueda } from './banco-rueda.js'
 import { cafeSantaella } from './cafe-santaella.js'
+import { imparesNavarro } from './impares-navarro.js'
 import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
 import { fincasCentro } from './locales-centro.js'
 import { mendezNunez } from './mendez-nunez.js'
 import { padreSantaella } from './reyes-28.js'
+import { reyesOcho } from './reyes-8.js'
 import { reyes25 } from './reyes-25.js'
 import { mobiliarioReyes } from './mobiliario-reyes.js'
+import { sedeOnce } from './once-almeria.js'
 import { sanNicolas } from './san-nicolas.js'
 import { tamayoReyes } from './tamayo-reyes.js'
 import { ceremoniaRueda } from './rueda-lopez.js'
@@ -19,6 +22,9 @@ function comercios(world){
   // los alzados de las fincas que realmente bordean su eje peatonal.
   const finca=fincasCentro(city)
   juanLeal(city,finca)
+  reyesOcho(city,finca)
+  sedeOnce(city,finca)
+  imparesNavarro(city,finca)
   mendezNunez(finca)
   padreSantaella(city,finca)
   reyes25(city,finca)

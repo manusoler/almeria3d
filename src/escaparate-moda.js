@@ -41,17 +41,18 @@ function perchero(m,x,w,k){
   }
 }
 
-function exhibidor(m,x){
+export function exhibidor(m,x,w=1.492){
   const frascos=[0xc9a680,0xf5cfc4,0xb1414b,0xd18c7b,0xb8abbd]
+  const n=Math.floor(w/.177)
   for(let j=0;j<3;j++){
     const y=.645+.433*j
-    m.box(x,y,.173,1.492,.071,.293,negro,M.metal)
-    for(let i=0;i<8;i++){
-      const u=x+(i-3.5)*.177,h=.112+.042*((j+3*i)%4)
+    m.box(x,y,.173,w,.071,.293,negro,M.metal)
+    for(let i=0;i<n;i++){
+      const u=x+(i-(n-1)/2)*.177,h=.112+.042*((j+3*i)%4)
       m.box(u,y+.032+h/2,.143,.122,h,.109,frascos[(i+2*j)%5],M.glass)
       m.box(u,y+.07+h,.143,.074,.071,.067,marfil,M.metal)
     }
-    paño(m,x,y-.027,.321,1.461,.023,marfil,M.lamp)
+    paño(m,x,y-.027,.321,w-.031,.023,marfil,M.lamp)
   }
 }
 
@@ -93,7 +94,7 @@ export function entradaModa(m,t,w,h,detalle){
     const d=(w-ancho)/2-s*puerta,x=s*(w-d)/2
     if(perfume){
       paño(m,x,alto/2,.04,d,alto,0xe4cdc5,M.services,[.08,.503,.921,.746])
-      if(detalle)exhibidor(m,x)
+      if(detalle)exhibidor(m,x,Math.min(1.492,d-.105))
     }else exposicion(m,x,d,alto,serie+s+1,detalle)
     vitrina(m,x,0,d,alto,detalle)
   }

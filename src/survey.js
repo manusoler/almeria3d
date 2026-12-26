@@ -234,6 +234,15 @@ function salidaDiputacion(roads){
   roads[roads.indexOf(salida)]={...salida,...servicio,points}
   roads.splice(roads.indexOf(lirola),1,{...lirola,...servicio,points:lirola.points.slice(0,2)},
     {...lirola,points:lirola.points.slice(1)})
+  // El eje del extracto deja apenas medio metro en la acera de los
+  // pares. Desplazar juntos los cruces y sus ramales, conservando el
+  // tramo peatonal ya separado junto al Paseo y la salida de servicio.
+  const calles=new Set(['Calle Navarro Rodrigo','Calle Juan Leal','Calle Reyes Católicos','Calle García Alix'])
+  for(const [i,r] of roads.entries())if(calles.has(r.name)){
+    const points=r.points.map(p=>distance(p,[130.56,39.82])<.08?[130.41,38.68]:
+      distance(p,[183.42,32.29])<.08?[183.219,31.196]:p)
+    if(points.some((p,j)=>p!==r.points[j]))roads[i]={...r,points}
+  }
 }
 
 // Preserve the original point IDs at both ends of each section. The two
