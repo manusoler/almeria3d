@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, lstatSync } from 'node:fs'
+import { readFileSync, lstatSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
@@ -52,4 +52,25 @@ export function publish(root=fileURLToPath(new URL('../',import.meta.url))){
   console.log('Código '+source.slice(0,10)+' · Web '+sha.slice(0,10)+(same?' ya disponible':' publicada en Git'))
   return sha
 }
-if(process.argv[1]===fileURLToPath(import.meta.url))publish()
+// La compilación y las pruebas tardan. Si entretanto se hace otro commit,
+// dist/ ya no le corresponde. La marca queda en la carpeta privada de Git.
+const marca=git=>git(['rev-parse','--path-format=absolute','--git-path','almeria-publicar'])
+export function begin(root=fileURLToPath(new URL('../',import.meta.url))){
+  const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim()
+  if(git(['status','--porcelain']))throw new Error('Publica desde master con los cambios guardados en un commit.')
+  writeFileSync(marca(git),git(['rev-parse','HEAD']))
+}
+export function finish(root=fileURLToPath(new URL('../',import.meta.url))){
+  const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim()
+  let started=''
+  try{started=readFileSync(marca(git),'utf8')}catch{}
+  if(started!==git(['rev-parse','HEAD']))
+    throw new Error('El código ha cambiado desde que empezó la compilación. Vuelve a ejecutar npm run publicar.')
+  const sha=publish(root)
+  rmSync(marca(git))
+  return sha
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  if(process.argv[2]==='--inicio')begin()
+  else finish()
+}

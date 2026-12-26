@@ -4,7 +4,7 @@ import { existsSync,readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { restorable,gameKeyFor } from '../src/partida.js'
 import { readXML } from '../src/osm-xml.js'
-import { readData } from '../src/data.js'
+import { readData,readingError,saveSetting } from '../src/data.js'
 import { City } from '../src/city.js'
 import { World } from '../src/world.js'
 
@@ -42,4 +42,21 @@ test('un mapa sin camino por el zaguán del MUREC también se monta',{skip:!exis
   const patio=city.buildings.find(b=>b.passages && b.holes && Math.hypot(b.cx+400,b.cz-319)<60)
   assert.ok(patio,'sigue teniendo patio')
   assert.ok(patio.clearance>2)
+})
+
+test('un JSON vacío o con elementos nulos se rechaza con un mensaje en español',async()=>{
+  for(const text of ['null','{}','{"elements":[null,3,{"type":"node"}]}','{"elements":[{"type":"way","nodes":null}]}'])
+    await assert.rejects(readData(new TextEncoder().encode(text)),error=>
+      /[Cc]omprueba el formato|plano compatible/.test(readingError(error)),text)
+  assert.match(readingError(new Error('El archivo supera los 165 MB.')),/165 MB/)
+})
+
+test('se sabe si un ajuste se ha podido guardar',t=>{
+  const previo=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  t.after(()=>previo?Object.defineProperty(globalThis,'localStorage',previo):delete globalThis.localStorage)
+  const almacen=setItem=>Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{setItem}})
+  almacen(()=>{})
+  assert.equal(saveSetting('a',1),true)
+  almacen(()=>{throw new Error('QuotaExceededError')})
+  assert.equal(saveSetting('a',1),false)
 })

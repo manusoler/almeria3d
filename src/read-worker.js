@@ -1,4 +1,4 @@
-import { readData } from './data.js'
+import { readData, readingError } from './data.js'
 
 // Read the provincial extract away from the render loop. The main thread
 // owns fetch and terminates the worker immediately on cancellation.
@@ -11,6 +11,6 @@ self.onmessage=async({data:file})=>{
     }})
     self.postMessage({map})
   }catch(error){
-    self.postMessage({error:error instanceof SyntaxError?'Comprueba el formato del archivo.':error.message || 'Archivo no compatible.'})
+    self.postMessage({error:readingError(error)})
   }
 }

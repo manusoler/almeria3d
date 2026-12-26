@@ -12,9 +12,13 @@ export const cityKey='callejero-'+version
 export const readSetting=(k,defaultValue)=>{
   try {return JSON.parse(localStorage.getItem(k))??defaultValue}catch{return defaultValue}
 }
+// Devuelve si se ha podido guardar.
 export const saveSetting=(k,v)=>{
-  try {localStorage.setItem(k,JSON.stringify(v))}catch{}
+  try {localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}
 }
+// Los fallos internos al leer un archivo dañado no dicen nada al jugador.
+export const readingError=error=>error instanceof SyntaxError?'Comprueba el formato del archivo.':
+  error instanceof TypeError || error instanceof RangeError || !error?.message?'El archivo no contiene un plano compatible de Almería ciudad.':error.message
 const union=(a,b)=>[...new Set([...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])]
 // Otra pestaña puede haber guardado mientras tanto. Escribir sólo lo que
 // ha cambiado en ésta y sumar los lugares y las rutas de las dos.
@@ -143,7 +147,7 @@ export async function readData(bytes,options={}) {
         await pause()
         await expandWeb(data,options.grid)
       }
-      map=data.elements?readOSM(data):data
+      map=data?.elements?readOSM(data):data
     }
   }
   // Validate in stages. A whole city takes long enough to stall the loader.

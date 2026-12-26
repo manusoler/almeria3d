@@ -37,7 +37,7 @@ import { focusNav } from './pad-menu.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
-import { settingsKey, prefKey, readSetting, saveSetting, mergeSettings, addSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
+import { settingsKey, prefKey, readSetting, saveSetting, readingError, mergeSettings, addSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
 import { parseCity } from './parse.js'
 import { savedTerrain,storeTerrain } from './data.js'
 import { DownloadError } from './red.js'
@@ -58,13 +58,20 @@ const calmMotion=matchMedia('(prefers-reduced-motion: reduce)')
 // The pause option overrides it once the player has chosen.
 const steady=()=>typeof prefs.calm==='boolean'?prefs.calm:calmMotion.matches
 calmMotion.addEventListener?.('change',()=>{if(sim)sim.calm=steady()})
+let unsaved=false
 function keepGame(){
   if(!sim || busy || visiting || panel==='tutorial' && !tutorial.replay)return
   // With the day and night cycle on, the clock goes on from where it stopped.
   if(prefs.cycle && Number.isFinite(sim.hour) && Math.abs(sim.hour-prefs.hour)>1/60){prefs.hour=sim.hour;save()}
   const state=snapshot(sim)
   const text=state && JSON.stringify(state)
-  if(text && text!==savedGame){savedGame=text;saveSetting(gameKeyFor(sim.city.map),state)}
+  if(text && text!==savedGame){
+    if(saveSetting(gameKeyFor(sim.city.map),state))savedGame=text
+    else if(!unsaved){
+      unsaved=true
+      hud.note('Este navegador no permite guardar la partida. Al cerrar se perderán la posición y los ajustes.',7000)
+    }
+  }
 }
 let renderer,canvas,car,people,trafficView,sim,world,big,atlas,garage,air
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
@@ -147,7 +154,11 @@ function rememberMap(map){
   storeCity(map).then(ok=>{
     if(sim.city.map!==map)return
     if(ok)saveSetting(key,'custom')
-    else mapNotice='Mapa activo en esta sesión. Usa «Guardar mapa» si quieres conservarlo.'
+    else{
+      mapNotice='Mapa activo en esta sesión. Usa «Guardar mapa» si quieres conservarlo.'
+      hud.note('No hay espacio para conservar este mapa. Usa «Guardar mapa» en Cartografía.',7000)
+      if(panel==='dataPage')dataPanel()
+    }
   })
 }
 let heights=null
@@ -948,7 +959,7 @@ function setupData(){
       }
     } catch(err){
       if(!ctl || ctl===controller)
-        mapNotice=ctl?.signal.aborted?'Lectura cancelada.':'No se ha podido importar. '+(err instanceof SyntaxError?'Comprueba el formato del archivo.':err.message)
+        mapNotice=ctl?.signal.aborted?'Lectura cancelada.':'No se ha podido importar. '+readingError(err)
     } finally {
       if(ctl===controller)controller=null
       if(!controller)dataPanel()

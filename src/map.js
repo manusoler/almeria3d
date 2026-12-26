@@ -458,7 +458,10 @@ export class BigMap {
     })
     this.input.addEventListener('focus',()=>{if(this.selected && canvas.clientWidth<=750)this.select(null)})
     this.input.addEventListener('keydown',e=>{
-      if(e.key==='Enter') this.list.querySelector('button')?.click()
+      if(e.key!=='Enter' || e.isComposing)return
+      // El foco pasa a la ficha: la misma pulsación no debe activar su botón.
+      e.preventDefault()
+      if(!e.repeat)this.list.querySelector('button')?.click()
     })
     canvas.addEventListener('wheel',e=>{
       e.preventDefault();this.zoom(Math.exp(-e.deltaY*.0019),e.offsetX,e.offsetY)

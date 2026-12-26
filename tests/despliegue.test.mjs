@@ -7,7 +7,7 @@ import { mkdtemp, mkdir, writeFile, rm, readdir, readFile, symlink, rename } fro
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { webFiles } from '../tools/servidor.mjs'
 import { writeWeb } from '../tools/web.mjs'
-import { publish } from '../tools/publicar.mjs'
+import { begin,finish,publish } from '../tools/publicar.mjs'
 
 const deploy=fileURLToPath(new URL('../actualizar-almeria.sh',import.meta.url))
 const linux=process.platform==='linux' && ['git','flock','bash','tar'].every(cmd=>spawnSync(cmd,['--version']).status===0)
@@ -43,6 +43,13 @@ test('Publicación en Git, pull incremental en un subdirectorio, fallo y vuelta 
   }
   const first=await version(1)
   assert.equal(publish(src),first.sha)
+  // Un commit hecho mientras se compila no se publica con la web anterior.
+  assert.throws(()=>finish(src),/ha cambiado/)
+  begin(src)
+  assert.equal(finish(src),first.sha)
+  begin(src)
+  git('commit','--quiet','--allow-empty','-m','A destiempo')
+  assert.throws(()=>finish(src),/ha cambiado/)
   assert.equal(git('branch','--show-current'),'master')
   assert.equal(git('status','--porcelain'),'')
   assert.deepEqual(git('ls-tree','--name-only',first.sha).split('\n'),['SHA256SUMS','index.html','recursos'])

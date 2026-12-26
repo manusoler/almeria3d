@@ -217,9 +217,10 @@ export function importRelations(map,ways,relations){
 export function readOSM(data) {
   if (!Array.isArray(data?.elements) || data.remark) throw new Error('La consulta de calles quedó incompleta.')
   const out = emptyMap('osm'), nodes=new Map(), ways=new Map(),relations=[]
+  const elements=data.elements.filter(el=>el && typeof el==='object')
   out.date=cleanName(data.osm3s?.timestamp_osm_base).slice(0,10)
   const coord=p=>p && Number.isFinite(p.lat) && Math.abs(p.lat)<=90 && Number.isFinite(p.lon) && Math.abs(p.lon)<=180 ? project(p.lat,p.lon) : null
-  for (const el of data.elements) {
+  for (const el of elements) {
     if (el.type!=='node') continue
     const p=coord(el)
     if (!p) continue
@@ -234,7 +235,7 @@ export function readOSM(data) {
     if (el.tags?.highway==='traffic_signals' || el.tags?.highway==='crossing')
       out.crossings.push([...p,el.tags.highway==='traffic_signals'?1:0])
   }
-  for (const el of data.elements) {
+  for (const el of elements) {
     if (el.type==='relation' && (el.tags?.building || el.tags?.['building:part']) && Array.isArray(el.members)){
       relations.push({tags:el.tags,members:el.members.map(m=>({
         type:m.type,ref:m.ref,role:m.role,points:m.geometry?.map(coord)
