@@ -1,4 +1,5 @@
 import { confiteria } from './cafes-paseo.js'
+import { chaflanEstacion } from './chaflan-estacion.js'
 import { giroRambla, rambla } from './ejes-centro.js'
 import { pisosSobre } from './fincas.js'
 import { forecourt } from './forecourt.js'
@@ -67,6 +68,8 @@ export function* acerasEstacion(world){
   esquinaMarañon(city,cafe)
   localesEstacion(city,clinica,cafe)
   estacion(city,finca(375.33,202.07))
+  yield
+  chaflanEstacion(world,finca(374.24,264.48))
   yield
   valeroRivera(city,finca)
   yield

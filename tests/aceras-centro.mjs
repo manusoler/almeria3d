@@ -983,6 +983,57 @@ export function checkAcerasCentro(check,city,plan){
     }
   })
 
+  check(plan+' · El chaflán de la Estación comunica el portal del 2 con la clínica y el 42 de la Rambla',()=>{
+    const sim=new Simulation(city),desde=rambla(31,233)
+    const busca=nombre=>addressEntry(city,nombre,desde)
+    const dos='Portal Avenida de la Estación 2',cuatro='Portal Avenida de la Estación 4'
+    const cafe='Cafetería Portocarrero',rambla42='Portal Federico García Lorca 42'
+    destinos(city,sim,desde,[[dos,'2'],[cuatro,'4'],[rambla42,'42'],[cafe,'42'],['Phonika','2'],
+      ['Vitaldent Estación','2'],['La Alacena de los Sánchez','2'],['Farmacia Estación 4','4']])
+    const clinica=busca('Vitaldent')
+    assert.equal(busca('Chester Café').premise,clinica.premise)
+    assert.notEqual(busca('Vitaldent Mediterráneo').premise,clinica.premise)
+    assert.equal(busca('Centro Interdisciplinar Háblame').premise,busca(dos).premise)
+    assert.equal(busca('Automóvil Club').premise,busca(cafe).premise)
+    assert.ok(distance(busca('Adesso').premise.wall,rambla(30.79,271.32))<.035)
+    for(const [nombre,x,z] of [[dos,359.29,226.02],[cuatro,375.44,234.56],[rambla42,336.23,239.29]]){
+      const entrada=busca(nombre),t=entrada.premise
+      assert.equal(t.kind,'door')
+      assert.ok(distance(t.wall,[x,z])<.37,nombre)
+      const ruta=accessWalk(city,entrada)
+      assert.ok(ruta && distance(ruta.points.at(-1),entrada.access)<.01)
+      sim.placeWalker(...ruta.points[0],heading(...ruta.points.slice(0,2)))
+      follow(sim,ruta.points.slice(1))
+    }
+    const b=bordear(city,sim,desde,'Vitaldent Estación',[9,10],1.191)
+    const altos=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz && t.frentesCentro)
+    assert.ok(altos.some(t=>t.levels===9 && t.minHeight===b.height))
+    assert.ok(altos.some(t=>t.levels===11 && t.minHeight===b.height && t.holes.length===4))
+    idaYVuelta(city,sim,rambla(32.344,229.688),rambla(71.728,229.688))
+    const fin=rambla(32.344,264.67),quiebro=rambla(29.33,264.67)
+    idaYVuelta(city,sim,rambla(32.344,229.688),fin)
+    idaYVuelta(city,sim,fin,quiebro)
+    idaYVuelta(city,sim,quiebro,rambla(29.33,270.18))
+    const sillas=city.cafeSeats.filter(t=>distance(at(t),rambla(29.834,246.595))<1.96)
+    assert.equal(sillas.length,2)
+    for(const silla of sillas){
+      const {stand}=silla.cafe
+      assert.ok(!city.collision(...stand,.346))
+      sim.placeWalker(...stand,silla.yaw)
+      assert.equal(sim.nearbyBench?.seat,silla)
+      assert.ok(sim.interact())
+      advance(sim,1.5)
+      assert.equal(sim.walker.bench?.seat,silla)
+      sim.resumeFrom(restorable(snapshot(sim),city.map))
+      assert.ok(!sim.walker.bench && distance(stand,at(sim.player))<.023)
+    }
+    assert.ok(sim.visit(clinica,false))
+    const partida=restorable(snapshot(sim),city.map)
+    sim.visit(busca(cuatro),true)
+    sim.resumeFrom(partida)
+    assert.ok(!sim.drive && distance(at(sim.player),clinica.access)<.05)
+  })
+
   check(plan+' · Centro y Rambla mantienen los portales del Goiânia, las dos esquinas de Valero Rivera y la parada del 47',()=>{
     const sim=new Simulation(city),desde=rambla(-26,139)
     destinos(city,sim,desde,[
