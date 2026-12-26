@@ -5,6 +5,7 @@ import { orbera, rambla } from '../src/ejes-centro.js'
 import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, offset } from '../src/math.js'
+import { restorable, snapshot } from '../src/partida.js'
 import { at, Simulation } from '../src/simulation.js'
 import { walkLevel } from '../src/suelo.js'
 import { follow } from './a-pie.mjs'
@@ -51,6 +52,45 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla cruzan Gran Avenida en los dos sentidos y retoman la ruta desde el interior',()=>{
+    const sim=new Simulation(city),desde=[124,231]
+    const a=addressEntry(city,'Galerías Gran Avenida',desde)
+    const b=addressEntry(city,'Portal Reyes Católicos 26',desde)
+    const tienda=addressEntry(city,'Entrepitas',desde)
+    assert.equal(tienda.key,'GranAvenida')
+    assert.equal(a.premise.number,'43')
+    assert.equal(b.premise.number,'26')
+    const ancho=t=>t.premise.huecoGaleria.r-t.premise.huecoGaleria.l
+    assert.ok(ancho(a)>2.8 && ancho(b)>ancho(a)+.21)
+    const p=a.premise.wall,q=b.premise.wall,giro=heading(p,q)
+    for(const d of [-.854,0,.854]){
+      const inicio=offset(p,d,1.428,giro),fin=offset(q,d,-1.428,giro)
+      idaYVuelta(city,sim,inicio,fin)
+    }
+    for(const [origen,destino] of [[a,b],[b,a],[tienda,a],[tienda,b]]){
+      assert.ok(sim.visit(origen,false))
+      const r=sim.routeTo(destino)
+      assert.ok(r.guidedWalk && r.total<73 && r.total>27)
+      assert.ok(r.edges.some(e=>e.road.name==='Galerías Gran Avenida'))
+      follow(sim,r.points.slice(1))
+      assert.ok(distance(at(sim.player),destino.access)<.2)
+    }
+    for(const t of [.22,.74]){
+      const punto=along(p,q,t)
+      sim.placeWalker(...punto,giro)
+      const partida=restorable(snapshot(sim),city.map)
+      assert.ok(partida)
+      sim.visit(a,false)
+      sim.resumeFrom(partida)
+      assert.ok(distance(at(sim.player),punto)<.05)
+      assert.equal(sim.location.name,'Galerías Gran Avenida')
+      const destino=t<.5?b:a,r=sim.routeTo(destino)
+      assert.ok(r.guidedWalk && r.total<58)
+      follow(sim,r.points.slice(1))
+      assert.ok(distance(at(sim.player),destino.access)<.2)
+    }
+  })
+
   check(plan+' · Centro y Rambla unen los impares del Paseo con las dos bocacalles junto a Gran Avenida',()=>{
     const sim=new Simulation(city),desde=[42,-82]
     destinos(city,sim,desde,[['Unidad de Carreteras','41'],['Galerías Gran Avenida','43'],

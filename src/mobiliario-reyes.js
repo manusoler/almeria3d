@@ -245,7 +245,8 @@ function tramo(site,e){
       alcorque(site,u,z-d)
     }
     farol(site,2.556,6.249-d)
-    farol(site,-2.358,29.418-d)
+    // Dejar libre la entrada del 26, frente al pasillo de Gran Avenida.
+    farol(site,-2.358,(e.mendez===1?32.694:29.418)-d)
     if(sur){
       // Dejar una abertura en la fila frente a la puerta de la bodega.
       // Las sillas se abordan desde la franja central del paseo.

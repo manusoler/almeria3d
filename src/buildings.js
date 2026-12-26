@@ -48,6 +48,12 @@ function pitchedRoof(mesh,pts,b,y,trim){
 
 export function drawBuilding(mesh,b,city,detail) {
   if(b.modelled || b.modelo?.(mesh,b,city,detail))return
+  // En un pasaje con techo y escaparates propios los alzados recortan
+  // sus dos portadas. Mantener el nivel de los demás locales de la finca.
+  if(b.interiorPasaje){
+    b.interiorPasaje(mesh,detail)
+    b={...b,passages:null,clearance:0}
+  }
   if(b.type==='greenhouse' && !b.minHeight && !b.facades?.size)return greenhouse(mesh,b,city,detail)
   const rand=random(b.seed),{cx:x,cz:z}=b,height=b.height-(b.rise||0)
   const outer=b.outer||(area(b.points)>0?b.points.slice().reverse():b.points)

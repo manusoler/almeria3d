@@ -18,17 +18,34 @@ export function brao(m,t,w,h,detalle){
   return true
 }
 
+// El hueco se calcula en la dirección de cada muro. En Reyes Católicos
+// la fachada es oblicua y el dintel queda más ancho que el pasillo.
+export function fondoConPuerta({m,w,y,top,filas},color,mat=M.plaster){
+  const paso=filas?.find(t=>t.huecoGaleria)?.huecoGaleria
+  const pared=(l,r,bajo)=>paño(m,(l+r-w)/2,(bajo+top)/2,0,r-l,top-bajo,color,mat,
+    [l/3,0,r/3,(top-bajo)/3])
+  if(!paso)return pared(0,w,y)
+  pared(0,paso.l,y)
+  pared(paso.r,w,y)
+  pared(paso.l,paso.r,paso.techo)
+}
+
 export function portadaGalerias(m,t,w,h,detalle){
-  paño(m,0,h*.5,.041,w,h,negro,M.metal)
-  cristalera(m,0,0,w-.176,h-1.024,gris,0x364146,detalle)
-  m.box(0,h-.546,.196,w,1.083,.419,0x5c4d43,M.iroko)
-  if(detalle)for(let i=-12;i<=12;i++)m.box(i*(w/27),h-.471,.427,.033,.737,.055,oro,M.metal)
-  m.box(0,h-.979,.472,w-.404,.046,.128,cal,M.lamp)
-  letters(m,'43',[0,h-.881,.418],[1,0],.356,.221,cal)
-  if(detalle)for(const s of [-1,1]){
-    const x=s*(w/2-.063)
-    m.box(x,h*.5,.21,.128,h,.319,oro,M.metal)
-    for(let i=0;i<5;i++)paño(m,x-s*.287,1.191+i*.172,.224,.338,.15,i%3?cal:oro)
+  const hueco=t.huecoGaleria
+  if(!hueco)return false
+  const dintel=hueco.alto-.066,pie=h-dintel,este=t.number==='26'
+  m.box(0,h-pie/2,.196,w,pie+.082,.419,0x5c4d43,M.iroko)
+  if(detalle)for(let i=-12;i<=12;i++)m.box(i*(w/27),h-pie*.5,.427,.033,pie-.071,.055,oro,M.metal)
+  m.box(0,dintel+.028,.266,w-.37,.046,.331,cal,M.lamp)
+  const ancho=este?w-.105:2.712
+  m.box(0,dintel+pie*.53,.467,ancho,.421,.115,negro,M.metal)
+  letters(m,este?'GRAN AVENIDA':'A REYES CATÓLICOS',[0,dintel+pie*.53,.538],[1,0],ancho-.215,.33,cal,null,M.backlit)
+  for(const s of [-1,1]){
+    const lado=(w-hueco.r+hueco.l)/2,x=s*(w-lado)/2
+    m.box(x,dintel/2-.184,.113,lado,dintel+.411,.231,gris,M.metal)
+    m.box(x+s*lado*.437,dintel/2,.16,.073,dintel,.238,oro,M.metal)
+    if(s<0)letters(m,t.number,[x,2.214,.239],[1,0],lado-.079,.289,cal)
+    if(detalle)for(let i=0;i<5;i++)paño(m,x,1.192+i*.17,.241,lado*.73,.15,i%3?cal:oro)
   }
   return true
 }

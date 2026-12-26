@@ -1,4 +1,5 @@
 import { balconera, escaparates, vuelo } from './escaparates-centro.js'
+import { fondoConPuerta } from './gran-avenida.js'
 import { letters } from './lettering.js'
 import { contorno, paño, reja } from './levante-arquitectura.js'
 import { alta } from './locales-centro.js'
@@ -177,7 +178,7 @@ function balcones(m,u,v,n,nivel,top,detalle){
 function bajos(datos){
   const {m,w,y,nivel,top,filas,cota,detalle,semilla}=datos
   const l=-w/2,a=l+7.631,b=l+38.731,esquina=l+52.786
-  paño(m,0,(y+top)/2,0,w,top-y,0xe7d0ac)
+  fondoConPuerta(datos,0xe7d0ac)
   // La persiana del estudio permanece cerrada. Se conserva en el
   // alzado sin ofrecer una ficha comercial que no se ha podido confirmar.
   const hueco={l:29.442,r:38.573}

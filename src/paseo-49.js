@@ -1,6 +1,6 @@
 import { lateralEstado, oficinas, portico, unidad } from './carreteras-paseo.js'
 import { pisosSobre, replantear } from './fincas.js'
-import { bankinter, brao, dewe, perfumeria, portadaGalerias } from './gran-avenida.js'
+import { bankinter, brao, dewe, fondoConPuerta, perfumeria, portadaGalerias } from './gran-avenida.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta } from './locales-centro.js'
@@ -29,7 +29,7 @@ function hilera({m,w,y,top,detalle},baja,pie){
 function bajos(datos){
   const {m,w,y,top,detalle,b}=datos,l=-w*.5
   const pie=a=>b.cotasPaseo.get(a)
-  paño(m,0,(y+top)/2,0,w,top-y,cal,M.marble,[0,0,w/3,(top-y)/3])
+  fondoConPuerta(datos,cal,M.marble)
   oficinas(m,l+galeria/2,galeria,pie(0),top,2,detalle)
   hilera(datos,true,pie)
   const x=l+(galeria+cristal)/2,alto=pie(galeria)

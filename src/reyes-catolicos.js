@@ -19,6 +19,7 @@ import { tamayoOcho } from './tamayo-8.js'
 import { tamayoReyes } from './tamayo-reyes.js'
 import { ceremoniaRueda } from './rueda-lopez.js'
 import { paresRueda } from './pares-rueda.js'
+import { pasajeAvenida } from './pasaje-avenida.js'
 import { paseo49 } from './paseo-49.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { zaragoza } from './reyes-12.js'
@@ -44,6 +45,7 @@ function* comercios(world){
   const esquina=imparesRueda(city,finca)
   yield
   paseo49(city,esquina,finca)
+  yield* pasajeAvenida(city,esquina)
   ceremoniaRueda(city,finca)
   heladeriaRueda(world,finca)
   yield
