@@ -318,6 +318,72 @@ export function checkAcerasCentro(check,city,plan){
     follow(sim,[inicio])
   })
 
+  check(plan+' · Centro y Rambla sitúan las vitrinas de Samfer entre dos portales de Murcia',()=>{
+    const sim=new Simulation(city),desde=[495,-446],portal='Portal Calle Murcia '
+    destinos(city,sim,desde,[[portal+'76','76'],[portal+'78','78'],[portal+'84','84'],
+      ['Cajamar Murcia','86'],['Frutería Murcia','84'],['Farmacia Robles','84'],['Joyería Murcia','78']])
+    for(const [numero,x,z] of [['76',455.78,-424.74],['78',469.83,-433.18],['84',492.84,-446.24]]){
+      const item=addressEntry(city,portal+numero,desde),t=item.premise
+      assert.equal(t.kind,'door')
+      assert.ok(t.dx<-.81 && t.dz>.413 && city.frontage[t.id]===t)
+      const yaw=Math.atan2(t.dz,t.dx)
+      assert.ok(distance(t.wall,[x,z])<1.891)
+      paso(city,offset(t.wall,0,.427,yaw),item.access,true)
+      const e=city.net.nearest(...item.carAccess,{drive:true,radius:.1}).e
+      assert.ok(e.ciclocalle && e.road.oneway)
+    }
+    const farmacia=addressEntry(city,'Farmacia Robles',desde).premise
+    const joyas=addressEntry(city,'Joyería Murcia',desde).premise
+    const a=city.buildingAt(...farmacia.wall,.08),b=city.buildingAt(...joyas.wall,.08)
+    assert.notEqual(a,b)
+    assert.deepEqual(a.datum,b.datum)
+    for(const bajo of [a,b]){
+      const pisos=city.blocks.cell(bajo.cx,bajo.cz).find(t=>t.minHeight && t.cx===bajo.cx && t.cz===bajo.cz)
+      assert.equal(pisos.minHeight,bajo.height)
+      assert.deepEqual(pisos.datum,bajo.datum)
+      assert.ok(bajo.levels===2 && pisos.levels===8)
+    }
+  })
+
+  check(plan+' · Centro y Rambla dejan girar por Salitre a pie y en coche sin tocar Samfer ni San Miguel',()=>{
+    const sim=new Simulation(city)
+    const b=city.buildingAt(499.55,-437.99),p=contorno(b),a=frente(p,2).yaw
+    const sitio=(u,v)=>offset(p[2],u,v,a)
+    for(const lado of [
+      [[.296,1.05],[43,1.05],[46.617,.549],[46.646,.029],[47.367,-8.746],[47.413,-9.538],[46.764,-9.812],[26.063,-16.112]],
+      [[54.862,1.011],[50.077,.535],[50.064,-.018],[50.628,-8.178],[51.781,-12.075]]
+    ]){
+      const puntos=lado.map(t=>sitio(...t))
+      for(let i=1;i<puntos.length;i++)paso(city,puntos[i-1],puntos[i],true)
+      sim.placeWalker(...puntos[0],heading(puntos[0],puntos[1]))
+      follow(sim,puntos.slice(1).concat(puntos.slice(0,-1).reverse()))
+    }
+    const calzada=city.net.names.get('Calle Salitre').edges.filter(e=>!e.road.foot)
+    assert.ok(calzada.length>2 && calzada.every(e=>!e.road.oneway && e.road.lanes===1))
+    // Acercarse por el eje y redondear las esquinas en ambos sentidos.
+    const nodos=[calzada[0].a,...calzada.map(e=>e.b)]
+    const libre=(p,giro)=>{
+      for(const ang of [giro,giro+Math.PI])assert.ok(!carCollision(city,...p,ang),p.join())
+    }
+    let ultimo=nodos[0]
+    const recta=q=>{
+      const n=Math.ceil(distance(ultimo,q)/.24)
+      for(let i=0;i<n;i++)libre(along(ultimo,q,i/n),heading(ultimo,q))
+      ultimo=q
+    }
+    for(let i=1;i<nodos.length-1;i++){
+      const b=nodos[i],cerca=q=>along(b,q,Math.min(.5,3.463/distance(b,q)))
+      const u=cerca(nodos[i-1]),v=cerca(nodos[i+1])
+      recta(u)
+      for(let j=0;j<=21;j++){
+        const t=j/21,l=along(u,b,t),r=along(b,v,t)
+        libre(along(l,r,t),heading(l,r))
+      }
+      ultimo=v
+    }
+    recta(nodos.at(-1))
+  })
+
   check(plan+' · Centro y Rambla distinguen los dos Escorpio y dejan el coche junto al portal correcto',()=>{
     const sim=new Simulation(city),desde=[523,-383]
     const puerta='Portal Federico García Lorca '

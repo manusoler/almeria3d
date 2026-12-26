@@ -270,7 +270,7 @@ export function roadMesh(city,parts,detail,mesh) {
     const track=e.vado || road.hw==='track' || road.hw==='path' || (foot && road.name==='Jardines de la Hoya')
     const walkway=foot && !track, width=sidewalk(road)+w
     const lanes=major?laneCount(road):road.oneway?1:2
-    const hasCycle=s=>road.cycle?.[s<0?0:1]
+    const hasCycle=s=>!e.ciclocalle && road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
     // El abanico de una curva sobresale del extremo de su tramo. El recorte
     // debe alcanzar también las calzadas que quedan más allá.
@@ -452,7 +452,8 @@ export function roadMesh(city,parts,detail,mesh) {
         }
       }
     }
-    if(!foot)for(const s of [-1,1])if(hasCycle(s))
+    if(e.ciclocalle)cyclePaint(mesh,e,p,plane,start,end,0,w,h,detail)
+    else if(!foot)for(const s of [-1,1])if(hasCycle(s))
       cyclePaint(mesh,e,p,plane,start,end,s*(w+1.414),1.074,.108,detail)
     // Rounded caps fill the exterior wedges at bends, T-junctions and roundabouts.
     for (const [node,d] of [[from,0],[to,len]]) {

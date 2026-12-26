@@ -17,17 +17,21 @@ export function cyclePaint(mesh,e,p,plane,start,end,lateral,half,height,detail){
     const a=Math.max(d,l),b=Math.min(r,h)
     if(b>a+.002)plane(lateral+u,lateral+u+w,a,b,height+(mat===M.stripe?.014:0),col,mat,3.8)
   }
-  for(let d=l;d<h;d+=4.2){
+  if(!e.ciclocalle)for(let d=l;d<h;d+=4.2){
     strip(-half,d,2*half,d+4.208,red,M.plaster)
     for(const s of [-1,1])strip(s*(half-.065)-.032,d,.064,d+4.208)
   }
   if(!detail)return
-  for(let d=first+.45;d<last;d+=3.18)strip(-.027,d,.055,d+1.23)
-  if(last-first<5.012)return
+  if(!e.ciclocalle)for(let d=first+.45;d<last;d+=3.18)strip(-.027,d,.055,d+1.23)
+  if(last-first<(e.ciclocalle?10.127:5.012))return
   for(let d=first+4.153;d<last-1.6;d+=32.73){
     if(d<start || d>=end)continue
-    for(const s of [-1,1]){
-      const pos=(u,v)=>p(d+v*s,lateral+s*(half*.475+u),height+.02)
+    if(e.ciclocalle && e.crossings?.some(z=>Math.abs(d-z)<4.31))continue
+    for(const s of e.ciclocalle?[1]:[-1,1]){
+      // Un único pictograma en el sentido de marcha. El mismo
+      // trazado de los dos carriles se amplía en el centro del asfalto.
+      const pos=e.ciclocalle?(u,v)=>p(d+v*1.73,u*2.351,height+.021):
+        (u,v)=>p(d+v*s,lateral+s*(half*.475+u),height+.02)
       const line=(u,v,x,z,w=.058)=>{
         const k=w/(2*Math.hypot(u-x,v-z))
         const b=(v-z)*k,a=(x-u)*k

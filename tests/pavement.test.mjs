@@ -4,6 +4,7 @@ import { Grid,bounds } from '../src/math.js'
 import { M, Mesh, UP } from '../src/mesh.js'
 import { clipKerbs } from '../src/kerb.js'
 import { bisel, outerKerb, sidewalk } from '../src/aceras.js'
+import { cyclePaint } from '../src/pavement.js'
 import { pathLevel } from '../src/cycleways.js'
 import { ribbon } from '../src/suelo.js'
 import { tapiz } from '../src/comercios-norte-juegos.js'
@@ -80,6 +81,19 @@ test('El talón de la acera baja hasta el parque y respeta el ancho de cada lado
   assert.equal(y(7.1),.102)
   assert.equal(y(7.1+bisel),-.058)
   assert.equal(y(0),.013)
+})
+
+test('La ciclocalle lleva una sola bicicleta en la calzada y omite la marca sobre un paso de cebra',()=>{
+  const m=new Mesh(),e={road:{hw:'secondary'},len:16,ciclocalle:true,from:{},to:{}}
+  const p=(d,u,h)=>[u,h,-d]
+  const dibuja=()=>cyclePaint(m,e,p,()=>assert.fail('Pintura de carril separado'),0,e.len,0,2,0,true)
+  dibuja()
+  assert.ok(m.n>0)
+  for(let i=0;i<m.n;i++)assert.ok(Math.abs(m.floats[i*7])<.6)
+  e.crossings=[5]
+  m.clear()
+  dibuja()
+  assert.equal(m.n,0)
 })
 
 test('La orilla de un carril bici elevado enlaza con la tierra sin perder altura en los cruces',()=>{

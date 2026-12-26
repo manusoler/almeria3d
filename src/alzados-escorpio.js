@@ -5,7 +5,7 @@ import { ventana } from './ventanas.js'
 const antracita=0x494f59,arena=0xecdcc3,miel=0xc19d6b,cal=0xf9f4e9
 const vidrio=0x506273,hierro=0x363636,gres=0x714b40
 
-function maquina(m,x,y){
+export function maquina(m,x,y){
   m.box(x,y,.213,.793,.518,.396,0xf2eee3,M.metal)
   paño(m,x+.284,y,.421,.098,.342,0x899391,M.metal)
   m.tube([x-.073,y,.412],[x-.073,y,.437],.217,.217,0x626568,M.metal,10)

@@ -137,6 +137,16 @@ export function aceraCentro(e,real){
     e.margenSenal=.318
     return
   }
+  if(real && name==='Calle Murcia' && e.road.oneway && e.road.cycle?.[1]){
+    // Las bicicletas comparten la calzada en sentido a la Rambla.
+    // El bajo de la farmacia queda a 7,7 m del eje junto al chaflán.
+    e.ciclocalle=true
+    if(e.a[0]>446){
+      e.pavement=[4.236,6.042]
+      e.terrazo=0xc4c6c6
+    }
+    return
+  }
   if(real && name==='Calle San Leonardo' && e.road.oneway){
     // Plataforma única hasta Santos Zárate. Al otro lado de la
     // intersección se recuperan los bordillos hacia Alcalde Muñoz.
@@ -177,7 +187,8 @@ export function aceraCentro(e,real){
   }
   if(name==='Avenida Federico García Lorca'){
     const z=(e.a[1]+e.b[1])/2
-    if(z<(real?-452:-196) || z>553)return
+    const inicio=real?(e.dz>0?-462:-452):-196
+    if(z<inicio || z>553)return
     const este=e.dz<0
     e.rambla=true
     if(real){
@@ -185,7 +196,7 @@ export function aceraCentro(e,real){
       const fondo=z>501?16.964:v>109 && v<223?13.813:11.31
       e.pavement=[4.1,z< -192?5.83:este?fondo:6.514]
       if(!este && Math.hypot(e.a[0]-252.62,e.a[1]-278.9)<.1)e.pavement[1]=18.433
-      if(!este && z> -445 && z< -342)e.pavement[1]=7.638
+      if(!este && z< -342)e.pavement[1]=z< -426?8.923:7.638
       if(este && v>0 && v<104)e.losaSalle=true
     }
   }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){

@@ -357,6 +357,14 @@ export function surveyRoads(map){
     // Un único carril entre los escaparates y los bolardos de la
     // Diputación. En García Alix la salida es de servicio sobre losas.
     if(road.width===6 && !road.foot){
+      // Entre Samfer y San Miguel hay sólo 4,25 m de fachada a
+      // fachada. El acceso a los garajes comparte un único carril
+      // hasta el fondo de saco anterior al tramo peatonal.
+      if(road.name==='Calle Salitre' && road.points[2] && distance(road.points[2],[466.84,-417.49])<.1){
+        const points=road.points.slice()
+        points[2]=[467.275,-417.588]
+        return {...road,points,lanes:1,width:2.484,kerbs:[-1,-1]}
+      }
       // El eje de Javier Sanz pasa a siete metros de la puerta del
       // instituto. Dejar acera entre las plazas de bici y el carril.
       if(road.name==='Calle Javier Sanz' && road.oneway && road.points[0][1]>220)
