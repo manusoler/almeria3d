@@ -2,7 +2,7 @@
 
 ## Tutorial de la primera partida · 26 de diciembre de 2026
 
-**Pausa → Tutorial** abre la guía de tres pasos en cualquier momento. Aparece al empezar por primera vez sin partida recuperable. Las visitas directas y `?inicio` mantienen su entrada habitual. Al salir del tutorial, la preferencia `tutorial` de `almeria.ajustes.v2` vale para ambos planos. Si se cierra la ventana durante la presentación inicial todavía se puede volver a verla.
+Desde `cf4948d`, **Pausa → Tutorial** abre la guía de tres pasos en cualquier momento. Aparece al empezar por primera vez sin partida recuperable. Las visitas directas y `?inicio` mantienen su entrada habitual. Al salir del tutorial, la preferencia `tutorial` de `almeria.ajustes.v2` vale para ambos planos. Si se cierra la ventana durante la presentación inicial todavía se puede volver a verla.
 
 La última pantalla abre **Qué hacer**, propone un plan destacado del mapa cargado y permite cambiarlo, abrir su ficha o empezar. `src/tutorial.js` controla los pasos y el foco. La selección sale de `starterPlans` en `src/actividades.js`. Las fichas de `src/map.js` permiten pedir una ruta desde la posición actual. En `tests/actividades.mjs` se comprueban las propuestas en ambos planos. En navegador se han probado el salto, la repetición desde Pausa, la partida anterior, el mando, el teclado y el uso táctil en vertical y en horizontal.
 
@@ -34,7 +34,9 @@ Desde `0ca4ebf`, al cruzar Canga Argüelles por el paso de cebra se llega a [Via
 
 Desde `e8ba3b3`, en el [Teatro Apolo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Apolo), la portada de piedra y la entrada de público con marquesina se pueden ver en los dos planos. En el real, la acera llega hasta el 35 de Orberá y enlaza con San Leonardo. `src/apolo.js` y `src/portada-apolo.js` dibujan el teatro. `src/orbera-san-leonardo.js` alinea las casas desde el 29. Las pruebas recorren la acera en ambos sentidos, comprueban la altura bajo la marquesina y las llegadas a los locales y portales.
 
-Para retomar las fachadas, revisar la EMMA desde la acera del Mercado en Orberá. En la Rambla, el siguiente frente al norte del Trébol es la esquina del 100 con Poeta Paco Aquino.
+En la [EMMA](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EMMA) se puede entrar desde Obispo Orberá por la escalera, pasar junto al rótulo bajo el teclado y salir a Juan Lirola por la rampa. `src/escuela-musica.js` dibuja el teclado, las aulas y la terraza. `src/portico-emma.js` adapta el suelo y los techos en los dos planos. `src/vestibulo-emma.js` añade el mosaico, las puertas y la pantalla. Las pruebas recorren el acceso en los dos sentidos.
+
+Para retomar, añadir a la galería vistas del Apolo, la EMMA, Navarro Rodrigo y La Salle. En la Rambla, el siguiente frente al norte del Trébol es la esquina del 100 con Poeta Paco Aquino.
 
 `src/centro.js` coordina la construcción por etapas. `src/ejes-centro.js` fija aceras y cruces antes de colocar objetos. Los alzados de `src/frentes-centro.js` respetan los locales de cada finca. Para cambiar una parcela, revisar el zócalo, la base de los cuerpos superiores y las posiciones de los comercios. El plano aproximado conserva su trazado y adapta los hitos para los que tiene sitio. Las pruebas de los dos planos se reúnen en `tests/centro-actual.mjs` y `tests/aceras-centro.mjs`.
 
@@ -128,7 +130,7 @@ Mantener intactos los modelos y texturas de los personajes y los textos imperson
 
 ## Verificación y entrega
 
-- En la publicación del Apolo (`e8ba3b3`) se superaron las 905 pruebas con el mapa incluido, sin fallos ni omisiones. Para revisar la rayuela por separado, usa `node --test tests/rayuela.test.mjs`. Las pruebas de `tests/padre-mendez.mjs`, `tests/nueva-andalucia.mjs` y `tests/accesos-coche.mjs` se ejecutan desde `tests/extract.test.mjs` y `tests/simulation.test.mjs`.
+- En la publicación del tutorial (`cf4948d`) se superaron las 910 pruebas con el mapa incluido, sin fallos ni omisiones. Para revisar la rayuela por separado, usa `node --test tests/rayuela.test.mjs`. Las pruebas de `tests/padre-mendez.mjs`, `tests/nueva-andalucia.mjs` y `tests/accesos-coche.mjs` se ejecutan desde `tests/extract.test.mjs` y `tests/simulation.test.mjs`.
 - En Chromium se comprobaron WebGL 2 y el dibujo por software. En el centro se probaron las fachadas de día y de noche, las escaleras, los pasos entre terrazas y el acceso a pie y en coche. Se completaron 582 tramos de conducción, 87 con tráfico y 660 viajes de pasajero.
 - En la revisión anterior se comprobó la rayuela en 484 tamaños, con teclado, mando simulado y pantalla táctil emulada, en las dos cámaras. Se cargaron las 295 imágenes de la galería y se comprobaron las 118 vistas de barrio con sus 236 enlaces a pie y en coche.
 - En los seis paseos de Nueva Andalucía se probaron 19.010 reanudaciones en ambos sentidos. También se revisaron 432 bajadas con los doce coches y 1.701 posiciones guardadas tras alejarse de la puerta. Se recuperaron 682 partidas anteriores del mapa incluido y 538 del aproximado, sin perder destinos. En la avenida se completaron 360 recorridos a pie con tráfico entre ambos planos, con tres frecuencias de simulación, tres densidades y dos momentos de salida.

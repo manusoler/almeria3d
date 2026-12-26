@@ -156,6 +156,24 @@ export function checkCentroActual(check,city,world,plan){
     }
   })
 
+  check(plan+' · Centro y Rambla conectan la escalera de la EMMA con la rampa bajo el teclado',()=>{
+    const b=city.buildings.find(o=>o.escuela)
+    assert.ok(b?.modelo)
+    const {p,s,y}=b.escuela,sim=new Simulation(city)
+    const suelo=(x,d)=>walkLevel(city,...p(x,d))
+    for(let i=0;i<6;i++)assert.ok(Math.abs(suelo(.15,.193+i*.393)-y-(i+1)*.153*s)<.012)
+    const techo=city.belowCeiling(...p(6.43,2.638),y+9,suelo(6.43,2.638))
+    assert.ok(techo>suelo(6.43,2.638)+1.721 && techo<y+4.22)
+    assert.ok(city.collision(...p(5.049,1.127),.2))
+    assert.ok(city.collision(...p(9.328,.137),.2))
+    assert.ok(suelo(11.856,8.05)<suelo(11.856,4.114)-.39)
+    const ruta=[p(-.648,-2.564),p(-.648,5.451),p(-.648,2.646),p(11.856,2.646),
+      p(11.856,9.554),p(14.891,9.554),p(14.891,-1.824)]
+    for(let i=1;i<ruta.length;i++)paso(city,ruta[i-1],ruta[i],true)
+    sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
+    follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+  })
+
   check(plan+' · El jardín del Museo Doña Pakyta tiene acceso por la rampa, la escalera y el portón posterior',()=>{
     const sim=new Simulation(city)
     const f=city.buildings.find(o=>o.montoya && !o.minHeight).montoya
