@@ -25,3 +25,18 @@ En el [plano aproximado](http://127.0.0.1:4173/?local&offline&lugar=0) hay menos
 - La planta y los caminos se han contrastado con la ortofoto PNOA de máxima actualidad © [Instituto Geográfico Nacional](https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities) y con las huellas de © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright) incluidas en el juego. La oficina del Saliente utiliza el contorno de la parcela. Las fuentes y la escalera están orientadas hacia la muralla norte.
 
 El relieve de la ladera, las alturas, los huecos de paso, los detalles de las fachadas y la vegetación son aproximaciones para el juego. Los peldaños y los apoyos del personaje se calculan con las mismas secciones. El recodo, los accesos de las torres y los rellanos están adaptados al espacio de giro de la cámara. Las referencias gráficas se consultan durante el modelado. El juego funciona sin descargarlas.
+
+## Calles de la Almedina
+
+En el plano real, **Rincones de barrio → Casco histórico** permite empezar también a los pies de la fortaleza.
+
+| Vista | Recorrido |
+|---|---|
+| [Jazmines](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Jazmines) | Sube por Descanso, entre las casas de colores, y pasa bajo el emparrado hasta Espejo. |
+| [Descanso](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Descanso) | Al coronar la primera escalera, gira a la izquierda hacia las sillas libres del Mirador. El tramo entre jardineras sale a la calle Joaquín Santiesteban. |
+| [Baraka](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Baraka) | Desde la acera de la Alcazaba se ven las banderolas de la tetería, el balcón de forja y el remate de la azotea. |
+| [Clarin](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Clarin) | Cuatro tramos con descansillos enlazan las casas de Clarín con Cruces Bajas. |
+
+El buscador también encuentra **Mirador de La Alcazaba**, **Almedina Baraka**, **Tetería Almedina** en Paz, 2 y los portales numerados de Molino Cepero. Las tres fachadas comerciales se visitan desde la calle. Las dos sillas de la mesa libre usan la interacción habitual de las terrazas.
+
+Para las casas de puerta y ventana se ha consultado la [ruta monumental del Ayuntamiento](https://www.turismodealmeria.org/wp-content/uploads/2025/02/Ruta-monumental-alcazaba-catedral.pdf#page=7). La [descripción de la calle Descanso y su mirador](https://www.diariodealmeria.es/opinion/articulos/pie-alcazaba_0_2005379210.html), la [historia de la plaza](https://www.lavozdealmeria.com/almeria/191070/problema-plazas-rebeldes.html), la [ruta de la Almedina de Guía Repsol](https://www.guiarepsol.com/es/viajar/vamos-de-excursion/ruta-por-el-barrio-almeriense-de-la-almedina/) y la [ficha de Baraka](https://www.turismodealmeria.org/restauracion/teteria-almedina-baraka/) orientan el mobiliario y las fachadas. Las plantas y los accesos proceden de la cartografía incluida. Los tonos de cada finca, los huecos sin número, los desniveles y el reparto de peldaños y jardineras son interpretaciones.
