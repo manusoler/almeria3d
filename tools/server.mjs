@@ -23,7 +23,7 @@ export function serve(req,res){
   const path=(req.url||'/').split('?')[0]
   const relative=path==='/'?'index.html':path.slice(1)
   if(!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return}
-  if(!/^(?:index\.html|Almeria\.html|(?:README|GUIA)\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas)\.md)|assets\/(?:avisos\.bin|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
+  if(!/^(?:index\.html|Almeria\.html|(?:README|GUIA)\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas|deporte)\.md)|assets\/(?:avisos\.bin|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
     res.writeHead(404);res.end();return
   }
   const file=root+relative

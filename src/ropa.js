@@ -177,6 +177,7 @@ export function torso(m,look){
     }
     m.box(.003,.394,-.161,.012,.031,.007,gunmetal,M.metal)
   }
+  return rings
 }
 
 const drop=(rows,d)=>rows.map(([y,...r])=>[y-d,...r])
@@ -244,6 +245,13 @@ function hem(m,look){
 // Football socks with a turned band under a bare knee.
 function bareLeg(m,look,d,top){
   const {cap,skin,trousers}=look
+  if(look.shorts){
+    m.loft(drop([[-.433,.042,.049],[-.389,.044,.052],[-.336,.047,.056],[-.315,.051,.058]],d),kitWhite,M.cloth,cap)
+    m.loft(drop([[-.336,.048,.057],[-.332,.049,.058],[-.328,.049,.058]],d),trousers,M.cloth,cap)
+    m.loft([...drop([[-.321,.046,.054],[-.272,.057,.063,0,.005],[-.192,.063,.071,0,.012],
+      [-.131,.061,.071,0,.013],[-.069,.059,.067,0,.006],[-.012,.061,.066,0,-.003]],d),...top],skin,M.skin,cap)
+    return
+  }
   m.loft(drop([[-.432,.04,.046],[-.4,.041,.047],[-.35,.045,.052],[-.297,.053,.06,0,.004],
     [-.231,.06,.067,0,.008],[-.168,.063,.07,0,.013],[-.122,.063,.069,0,.014]],d),kitWhite,M.cloth,cap)
   m.loft(drop([[-.152,.064,.071,0,.014],[-.122,.065,.071,0,.014],[-.116,.063,.069,0,.014]],d),trousers,M.cloth,cap)
@@ -253,7 +261,7 @@ function bareLeg(m,look,d,top){
 
 export function thigh(m,look,joined=false){
   const {seg,cloth,detail,denim}=look
-  if(look.kit){
+  if(look.kit || look.shorts){
     const upper=[[-.393,.066,.073],[-.33,.068,.076],[-.29,.073,.082],[-.236,.077,.09,0,.004]]
     if(joined)bareLeg(m,look,.451,[[-.43,.064,.069,0,-.002],...upper])
     else m.loft([[-.49,.04,.045],[-.468,.056,.063],[-.45,.06,.07],[-.426,.066,.07],...upper],look.skin,M.skin,look.cap)
@@ -261,7 +269,8 @@ export function thigh(m,look,joined=false){
     m.loft([[-.266,.074,.087,0,.004],[-.27,.087,.101,0,.004]],tint(look.trousers,.62),M.cloth,look.cap)
     fabric(m,[[-.27,.087,.101,0,.004],[-.262,.089,.103,0,.004],[-.176,.09,.105,0,.005],[-.125,.095,.109,0,.009],
       [-.089,.096,.112,0,.01],[-.061,.094,.107,0,.012],[-.029,.089,.101,0,.012],[.035,.068,.081],[.066,.045,.042]],seg,cloth,cloth,.0026)
-    m.loft([[-.266,.088,.102,0,.004],[-.26,.09,.104,0,.004]],kitWhite,M.cloth,look.cap)
+    if(look.shorts)m.loft([[-.267,.092,.106,0,.004],[-.255,.093,.107,0,.004]],tint(look.trousers,1.81),M.cloth,look.cap)
+    else m.loft([[-.266,.088,.102,0,.004],[-.26,.09,.104,0,.004]],kitWhite,M.cloth,look.cap)
     return
   }
   const knee=joined?[...drop(calf,.451),[-.462,.066,.076,0,-.005],[-.445,.065,.078,0,-.004],
@@ -278,7 +287,7 @@ export function thigh(m,look,joined=false){
   if(joined)m.at(pose(0,-.451,0),()=>hem(m,look))
 }
 export function shin(m,look){
-  if(look.kit)return bareLeg(m,look,0,[[.011,.06,.063],[.032,.055,.054],[.055,.042,.034]])
+  if(look.kit || look.shorts)return bareLeg(m,look,0,[[.011,.06,.063],[.032,.055,.054],[.055,.042,.034]])
   fabric(m,[...calf,[.011,.068,.07],[.032,.061,.06],[.055,.046,.037]],look.seg,look.cloth,look.cloth,.0016)
   hem(m,look)
 }

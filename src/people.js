@@ -1,3 +1,4 @@
+import { deportista } from './ropa-deporte.js'
 import { coachPeople } from './coach-people.js'
 import { taxiClient } from './taxista.js'
 import { CycleView } from './ciclistas.js'
@@ -143,6 +144,8 @@ export class People {
     }
   }
   rigAt(p,style){
+    if(p.kick)return deportista(this,style,'penaltis')
+    if(p.atleta)return deportista(this,style,'pista')
     if(style===0 || style>=10 && !p.sport || !this.eye)return this.rigs[style]
     const range=this.renderer.gl?18+4*this.renderer.quality:12+3*this.renderer.quality
     if((p.x-this.eye[0])**2+(p.y-this.eye[1])**2+(p.z-this.eye[2])**2<range**2)return this.rigs[style]
@@ -169,6 +172,7 @@ export class People {
   }
   drawPlayer(items,sim,camera){
     this.eye=camera.eye
+    if(camera.room?.juego?.actores(items,this,camera))return
     if(camera.voyage)return drawHelm(items,this.rigs[0],camera)
     if(camera.roomState?.conductor){
       drawQuartet(items,this.rigs,this.strings??=stringMeshes(this.renderer),camera)
@@ -216,14 +220,16 @@ export class People {
     else if((sim.transfer||sim.drive) && !camera.inside && !camera.hideActor)drawTransfer(items,sim,this.rigs[0],this.shadow)
     else if(!sim.drive){
       const hands=camera.inside && !!(activity?.seat.exercise || activity?.seat.cafe || activity?.seat.bars)
-      this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground,hands)
+      const deporte=sim.training?'pista':camera.room?.juego?.modo
+      this.draw(items,benchActor(sim.walker),0,sim.time,camera.inside||camera.hideActor,false,sim.walker.onDeck?null:ground,hands,
+        deporte && deportista(this,0,deporte))
     }
   }
   drawScooter(items,p,s,style,time,inside=false,hidden=false){
     this.scooters.draw(items,this.rigAt(p,style),this.shadow,p,s,style,time,inside,hidden)
   }
-  draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null,showArms=false) {
-    const rig=this.rigAt(p,style)
+  draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null,showArms=false,uniform=null) {
+    const rig=uniform||this.rigAt(p,style)
     const root=scaled(pose(p.x,p.y,p.z,p.yaw),p.size)
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
     const body=posture(p,time,ground,Number(seated))

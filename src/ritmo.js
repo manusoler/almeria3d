@@ -32,6 +32,7 @@ export function inMotion(sim,keys){
   return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||
     keys.brake || keys.back || Math.abs(sim.player.speed)>.05 || sim.transfer ||
     seat?.exercise || seat?.swing || seat?.cafe || seat?.bars ||
+    sim.roomState?.practica && !sim.roomState.practica.fin ||
     sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play' ||
     sim.passenger || sim.ride || sim.voyage && !sim.voyage.finish ||
     hop==='aim' && !sim.calm || hop==='throw' || hop==='hop' || hop==='reach' ||

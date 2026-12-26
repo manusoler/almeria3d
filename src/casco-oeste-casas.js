@@ -7,6 +7,7 @@ import { letters } from './lettering.js'
 import { maceta } from './levante-arquitectura.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { connectStreet } from './paseos.js'
+import { pasoVela } from './fortress-plan.js'
 
 const cal=0xfff3da,almagra=0xb44a2b,madera=0x5d3522,tierra=0xca7844,ocre=0xc99758
 
@@ -159,7 +160,7 @@ export function casasArabes(world){
   const c=w*.5,patio=c-.811,puerta=c+1.284,v=real?7.865:6.948
   const vista={key:'CasasArabes',description:'Alcazaba · Casas árabes',access:p(patio,1.451),face:p(c,-2.772),pitch:-.033,hour:14.42}
   const camino=[p(fondo,v),p(puerta,v),p(puerta,3.524),p(patio,3.524)]
-  if(real)camino.unshift([-680.53,-109.98],[x,z])
+  if(real)camino.unshift(...pasoVela)
   connectStreet(city,vista,...camino)
   vistaBarrio(city,'Casco histórico',vista)
 }

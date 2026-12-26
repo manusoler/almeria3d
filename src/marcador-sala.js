@@ -1,0 +1,63 @@
+import { pulso } from './entrenamiento.js'
+import { siguiente } from './escalada.js'
+import { clamp } from './math.js'
+
+const tiempo=t=>t.toFixed(1).replace('.',',')+' s'
+const sentido=['Izquierda','Arriba','Derecha','Bajar']
+const texto=(el,s)=>{if(el.textContent!==s)el.textContent=s}
+
+export function entrenamientoHelp(p,pad,touch){
+  const salir=pad?'Y cambia la vista, X reinicia y B sale.':touch?
+    'Usa los botones de cámara, reinicio y salida.':'V cambia la vista, R reinicia y F sale.'
+  if(p.sitio.apoyos)return 'Sigue el aro de la siguiente presa. '+(pad?
+    'Usa la palanca izquierda o la cruceta.':touch?'Pulsa la flecha que se ilumina.':
+      'Usa las flechas o A, W y D. Con S destrepas un paso.')+' Cada fallo suma dos segundos. '+salir
+  return 'Haz una repetición con '+(pad?'A':touch?'el botón inferior':'Espacio')+
+    '. Repite cuando la aguja entre en el verde. Si pierdes el ritmo puedes retomar la serie. '+salir
+}
+
+export class MarcadorSala {
+  constructor(el){
+    this.el=el
+    for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Flechas','Accion','Verbo'])
+      this[id]=el.querySelector('#sala'+id)
+    this.botones=Array.from(this.Flechas.querySelectorAll('button'))
+  }
+  update(p,pad,touch){
+    if(this.el.hidden===!!p)this.el.hidden=!p
+    if(!p)return
+    const {sitio:s,fin}=p,via=!!s.apoyos
+    const n=via?p.paso:p.reps,total=via?s.pasos:s.meta
+    texto(this.Lugar,via?'Climbbox':'CrossFit O3')
+    texto(this.Titulo,s.nombre)
+    texto(this.Cuenta,n+' / '+total)
+    texto(this.Dato,via?(s.apoyos[n+1].mano[1].toFixed(2).replace('.',',')+' m de altura'):
+      n===1?'1 repetición':n+' repeticiones')
+    texto(this.Reloj,tiempo(p.tiempo+(via?p.fallos*2:0)))
+    this.el.style.setProperty('--tono','#'+s.color.toString(16).padStart(6,'0'))
+    this.Flechas.hidden=!via || !!fin
+    this.Pulso.hidden=via || !!fin || !p.iniciado
+    this.Accion.hidden=via && !fin
+    if(via || fin)this.Accion.classList.remove('lista')
+    texto(this.Verbo,fin?'Repetir':p.iniciado?'Repetición':'Empezar')
+    if(fin){
+      texto(this.Aviso,via?'¡Vía completada!':'¡Serie completada!')
+      texto(this.Pista,(via?p.fallos?'Penalización +'+p.fallos*2+' s':'Sin fallos':
+        p.perfectas+' a tiempo')+' · Mejor marca '+tiempo(p.mejor))
+    }else if(via){
+      const dir=p.mov<0?2:siguiente(p).direccion
+      this.botones.forEach((b,i)=>b.classList.toggle('activa',i===dir+1))
+      texto(this.Aviso,p.error?'Busca la presa marcada':p.mov?'En movimiento':sentido[dir+1])
+      texto(this.Pista,p.error?'Fallo · +2 s':pad?'Palanca izquierda o cruceta':touch?'Toca la flecha amarilla':'Flechas o A W D · S para bajar')
+    }else{
+      const {listo,periodo,margen}=pulso(p)
+      const accion=pad?'Pulsa A':touch?'Toca Empezar':'Pulsa Espacio'
+      this.Accion.classList.toggle('lista',listo)
+      const zona=margen/(periodo+margen)*2
+      this.Pulso.firstElementChild.style.width=(100*zona).toFixed(2)+'%'
+      this.Pulso.lastElementChild.style.left=(100*clamp(p.t/(periodo+margen),0,1)).toFixed(2)+'%'
+      texto(this.Aviso,!p.iniciado?'Primera repetición':p.aviso?p.texto:listo?'¡Ahora!':p.activo?'En movimiento':'Prepara la siguiente')
+      texto(this.Pista,!p.iniciado?touch?'Sigue el ritmo de la barra':accion+' para empezar':touch?'Toca Repetición en verde':(pad?'A':'Espacio')+' al entrar en verde')
+    }
+  }
+}

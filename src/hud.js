@@ -16,6 +16,7 @@ import { ScalePanel } from './pedidos.js'
 import { Helm } from './timon.js'
 import { HopPanel } from './marcador-rayuela.js'
 import { PenaltyPanel } from './marcador-penaltis.js'
+import { MarcadorSala, entrenamientoHelp } from './marcador-sala.js'
 import { SkatePanel } from './marcador-ocho.js'
 import { DogPanel } from './marcador-canino.js'
 
@@ -143,6 +144,7 @@ export class Hud {
     this.percussion=new PercussionPanel(byId('percussion'),act)
     this.hops=new HopPanel(byId('rayuela'))
     this.penalties=new PenaltyPanel(byId('penaltis'),act)
+    this.deporte=new MarcadorSala(byId('salaDeporte'))
     this.skate=new SkatePanel(byId('skate'))
     this.dogs=new DogPanel(byId('dogPanel'))
     this.scale=new ScalePanel(byId('balanza'))
@@ -180,6 +182,8 @@ export class Hud {
       text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
         touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
         'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
+    }else if(roomState?.practica){
+      text=entrenamientoHelp(roomState.practica,this.pad,touch)
     }else if(this.sim.penalties){
       text='Lanza cinco penaltis. El primero es a puerta vacía. Luego fíjate en el portero y apunta al otro lado. Si te pasas de fuerza, el balón sube más. '+(this.pad?
         'Apunta con la palanca izquierda o la cruceta. Mantén A y suelta en verde. Y cambia la vista y guarda la foto al final. X reinicia y B sale.':
@@ -286,9 +290,10 @@ export class Hud {
     this.dogs.update(sim.agility,this.pad,this.touch?.matches)
     this.hops.update(sim.rayuela)
     this.penalties.update(sim.penalties,this.pad,this.touch?.matches)
+    this.deporte.update(sim.roomState?.practica,this.pad,this.touch?.matches)
     this.scale.update(sim.weighing)
     this.helm.update(sim.voyage,this.pad,this.touch?.matches)
-    document.body.classList.toggle('playing',!!(sim.penalties||sim.rayuela||sim.weighing||sim.music||sim.roomState?.playing))
+    document.body.classList.toggle('playing',!!(sim.penalties||sim.rayuela||sim.weighing||sim.music||sim.roomState?.playing||sim.roomState?.practica))
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
     if(optic.hidden===looking)optic.hidden=!looking

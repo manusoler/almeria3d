@@ -1083,7 +1083,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 }
 
 /* Los instrumentos ocupan el centro entre las dos bandas de controles. */
-body.playing #hud>:not(#penaltis,#rayuela,#balanza,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
+body.playing #hud>:not(#salaDeporte,#penaltis,#rayuela,#balanza,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
 body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
 #instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
 #instrument .glass {border-radius:13px}
@@ -1793,6 +1793,55 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
   #penaltis .penaltyScore {grid-template-columns:1fr;padding:5px 8px}
   .penaltyScore strong,#penaltyBest {display:none}
   .penaltyScore b {text-align:left}
+}
+
+/* Vías de Climbbox y series de O3. Se deja libre el centro para ver los apoyos. */
+#salaDeporte {position:absolute;inset:0;--margen:clamp(10px,2.4vw,36px);font-size:14px;font-weight:650}
+#salaDeporte .glass {border-radius:15px;background:#10212ef0;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
+#salaDeporte button {min-width:44px;min-height:44px;touch-action:manipulation}
+#salaDeporte button:active {transform:translateY(2px)}
+.salaResumen,.salaJuego {position:absolute}
+.salaResumen {top:calc(var(--edge)*.83);left:var(--margen)}
+.salaEstado {padding:11px 15px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 14px}
+.salaEstado span,.salaEstado time,.salaJuego small {font-size:13px;color:#cadce4}
+.salaEstado time,.salaEstado b {text-align:right;font-variant-numeric:tabular-nums}
+.salaEstado strong,.salaJuego strong {font-size:18px;line-height:1.28}
+.salaEstado strong {grid-column:span 2}
+#salaLugar {display:flex;align-items:center;gap:7px;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+#salaLugar:before {content:"";width:11px;height:11px;border-radius:4px;background:var(--tono);box-shadow:inset 0 0 0 1px #fff5}
+#salaCuenta {color:var(--accent);font-size:16px}
+.salaMandos,#salaFlechas {display:flex;gap:6px;margin-top:8px}
+.salaMandos button {padding:0 11px;flex:auto}
+.salaJuego {right:var(--margen);bottom:max(34px,var(--bottom));width:276px;padding:12px 14px}
+.salaJuego strong,.salaJuego small {display:block}
+.salaJuego small {margin-top:4px}
+/* El color indica cuándo pulsar. El fundido de los menús retrasaría la señal. */
+#salaFlechas button,#salaAccion {flex:1;background:#ffffff25;font-weight:750;border-radius:10px;font-size:22px;transition:none}
+#salaFlechas button.activa,#salaAccion.lista {background:var(--accent);color:#15212c}
+#salaFlechas button:last-child {margin-left:7px}
+#salaAccion {width:100%;margin-top:9px;font-size:16px}
+#salaAccion.lista :is(.keyCap,.padCap) {border-color:#10283763}
+#salaPulso {height:13px;background:#465665;border-radius:6px;position:relative;margin:12px 1px 3px}
+#salaPulso i {position:absolute;right:0;height:100%;border-radius:4px;background:#32d699}
+#salaPulso b {position:absolute;top:-4px;bottom:-4px;width:5px;margin-left:-2px;border-radius:3px;background:white;box-shadow:0 0 0 2px #0e2230aa}
+@media (pointer:coarse),(max-width:760px),(max-height:490px) {
+  #salaDeporte .keyCap {display:none}
+  .salaEstado {gap:3px 8px;padding:9px 11px}
+  .salaEstado strong,.salaJuego strong {font-size:16px}
+  .salaJuego {padding:10px 12px;width:248px}
+  .salaJuego small {font-size:12px}
+}
+@media (max-width:580px) {
+  .salaResumen {top:8px}
+  .salaMandos {margin-top:6px}
+  .salaJuego {right:50%;transform:translateX(50%);width:min(310px,94%);text-align:center}
+}
+@media (max-height:450px) {
+  .salaResumen {top:8px}
+  .salaJuego {bottom:28px;width:231px;right:var(--margen);transform:none}
+  .salaEstado {max-width:203px}
+  .salaEstado strong {font-size:15px}
+  .salaEstado span,.salaEstado time {font-size:11px}
 }
 
 #rayuela {position:absolute;inset:0;font-size:14px;font-weight:650;--hop-edge:clamp(10px,2.4vw,36px)}

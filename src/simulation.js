@@ -1,3 +1,4 @@
+import { repetir } from './deporte-sala.js'
 import { penaltyStep, startPenalties } from './penaltis.js'
 import { penaltyView } from './camara-penaltis.js'
 import { hop, rayuelaStep, rayuelaView, startRayuela } from './rayuela.js'
@@ -359,7 +360,7 @@ export class Simulation {
   }
   visitRoom(room,insideAt){
     if(!this.enterRoom(room,room.arrivals?.[insideAt]))return false
-    if(insideAt && (room.playAt===insideAt || room.watchAt===insideAt) && this.roomAction)this.interact()
+    if(insideAt && (room.playAt===insideAt || room.watchAt===insideAt || room.startAt===insideAt) && this.roomAction)this.interact()
     return true
   }
   startTrial(place){
@@ -799,6 +800,7 @@ export class Simulation {
       return previousParking(this.city,this.car,true)
   }
   recover() {
+    if(this.roomState?.practica)return repetir(this)
     leaveSkate(this)
     this.agility=this.weighing=this.rayuela=this.penalties=this.voyage=null
     putAway(this)
@@ -1039,6 +1041,7 @@ export class Simulation {
     return false
   }
   jump() {
+    if(this.roomState?.practica)return this.room.juego.pulsar(this.roomState.practica,this)
     if(this.penalties)return
     if(this.rayuela)return hop(this,1)
     if(this.skate)return skateJump(this.skate)
@@ -1052,6 +1055,7 @@ export class Simulation {
     if(!this.drive)takeOff(this.walker)
   }
   look(dx,dy){
+    if(this.roomState?.practica)return
     if(this.skate || this.rayuela || this.penalties)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
     if(this.weighing || this.roomState?.playing || this.music || this.agility)return
@@ -1067,7 +1071,7 @@ export class Simulation {
       if(this.penalties.phase!=='finished')this.penalties.close=!this.penalties.close
       return
     }
-    const game=this.weighing||this.rayuela
+    const game=this.weighing||this.rayuela||this.roomState?.practica
     if(game){
       game.side=!game.side
       return
@@ -1323,6 +1327,7 @@ export class Simulation {
     driveCar(this,dt,input)
   }
   updateWalk(dt,input){
+    if(this.roomState?.practica)return this.room.juego.paso(this.roomState.practica,dt,input,this)
     const p=this.walker
     if(this.roomState?.playing || this.music){
       p.vx=p.vz=0
@@ -1498,6 +1503,7 @@ export class Simulation {
     if(this.rayuela)return rayuelaView(this,aspect,height)
     if(this.weighing)return scaleView(this.city.quemadero.scale,this.weighing,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
+    if(this.roomState?.practica)return this.room.juego.camara(this.roomState.practica,this.room,this.hour,aspect)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)
     if(this.music)return musicView(this.walker.bench.seat,this.music.close,this.hour,aspect)
     if(this.camera.scope)return scopeView(this)

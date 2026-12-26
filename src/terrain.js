@@ -108,12 +108,20 @@ export class Terrain {
   }
   // Level the enclosed play area and feather the rise into the surrounding
   // pavement. Road meshes, the character and the camera use the same height.
-  platform(x,z,halfW,halfD,yaw,margin=9,level=null,grade=null){
+  platform(x,z,halfW,halfD,yaw,margin=9,level=null,grade=null,pads=this.pads){
     const y=level??this.base(x,z),c=Math.cos(yaw),s=Math.sin(yaw)
     const w=halfW*Math.abs(c)+halfD*Math.abs(s)+margin
     const d=halfD*Math.abs(c)+halfW*Math.abs(s)+margin
-    this.pads.insert({x,y,z,halfW,halfD,c,s,margin,grade},{x0:x-w,x1:x+w,z0:z-d,z1:z+d})
+    pads.insert({x,y,z,halfW,halfD,c,s,margin,grade},{x0:x-w,x1:x+w,z0:z-d,z1:z+d})
     return y
+  }
+  // En las cajas de escalera entre dos calles a distinta altura, el
+  // terraplén de la calzada superior no debe tapar las huellas. Se ajustan
+  // al final y solo en el hueco peatonal, sin renivelar los ejes de tráfico.
+  cajaEscalera(x,z,w,d,a,perfil){
+    this.rebajes??=new Grid(36)
+    this.platform(x,z,w/2,d/2,a,1.359,0,perfil,this.rebajes)
+    this.solado(x,z,w,d,a)
   }
   // Suelo de un recinto dibujado aparte. El terreno se hunde un poco más
   // debajo para no asomar entre los puntos de ambas mallas.
@@ -234,12 +242,16 @@ export class Terrain {
     if(x>2080 && x<5260)h=this.channel.lift(x,z,h)
     if(this.front && x>839 && x<941 && z>1151 && z<1256)h=villaGrade(x,z,h)
     if(this.ascent)h=rampGround(x,z,h)
-    if(this.grades?.ready)return this.grades.height(x,z,this.padAt(x,z,h))
-    if(this.grades && (this.heights || x<115))h=this.grades.height(x,z,h)
-    return this.padAt(x,z,h)
+    if(this.grades?.ready)h=this.grades.height(x,z,this.padAt(x,z,h))
+    else{
+      if(this.grades && (this.heights || x<115))h=this.grades.height(x,z,h)
+      h=this.padAt(x,z,h)
+    }
+    return this.rebajes?this.padAt(x,z,h,this.rebajes):h
   }
-  padAt(x,z,h){
-    if(this.pads.cells.size && this.pads.cells.has(this.pads.key(x,z)))for(const p of this.pads.cell(x,z)){
+  padAt(x,z,h,pads=this.pads){
+    const list=pads.cells.get(pads.key(x,z))
+    if(list)for(const p of list){
       const u=x-p.x,v=z-p.z
       const depth=v*p.c-u*p.s
       const d=Math.max(Math.abs(u*p.c+v*p.s)-p.halfW,Math.abs(depth)-p.halfD)

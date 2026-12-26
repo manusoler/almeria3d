@@ -15,10 +15,10 @@ export function performer(items,rig,time,base,{hip,yaw,torso,head,limbs,first=fa
     draw(rig.head.animated(time),face)
   }
   for(const s of [-1,1]){
-    const {ankle,foot,hand,wrist,grip,elbowPole}=limbs(s)
+    const {ankle,foot,hand,wrist,grip,elbowPole,kneePole}=limbs(s)
     if(!first){
       const start=hip.map((x,i)=>x+.094*s*right[i])
-      const [knee,end]=joint(start,ankle,forward.map((x,i)=>x+.133*s*right[i]),.451,.445)
+      const [knee,end]=joint(start,ankle,kneePole||forward.map((x,i)=>x+.133*s*right[i]),.451,.445)
       drawLeg(draw,rig,s,bone(start,knee,right),bone(knee,end,right))
       draw(rig.foot,pose(...end,...foot))
     }

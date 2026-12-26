@@ -8,6 +8,7 @@ import { reja } from './levante-arquitectura.js'
 import { esparto } from './levante-cite.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { connectStreet } from './paseos.js'
+import { pasoVela } from './fortress-plan.js'
 
 const marmol=0xfffaeb,piedra=0xf5dfbd,rocaClara=0xf3dec0,ladrillo=0xf4c7a6,nogal=0x493227,metal=0x352d23
 const patio=city=>city.survey?[-688.205,-133.684,.358]:[-657.476,-100.856,.35]
@@ -264,7 +265,7 @@ export function patioAlberca(world){
     ['Ermita','Ermita de San Juan Evangelista',-3.193,-1.857,21.301,-.043,15.36]
   ]){
     const vista={key,description:'Alcazaba · '+nombre,access:p(u,v),face:p(0,mirar),pitch,hour}
-    if(city.survey)connectStreet(city,vista,[-680.53,-109.98],[-685.47,-112.38],p(u,18.959))
+    if(city.survey)connectStreet(city,vista,...pasoVela,p(u,18.959))
     else connectStreet(city,vista,p(u,17.701))
     vistaBarrio(city,'Casco histórico',vista)
   }

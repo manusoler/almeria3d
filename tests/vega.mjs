@@ -38,7 +38,12 @@ export function checkVega(check,city,plan){
       for(const {place} of views){
         const {access}=sim.resolve(place)
         assert.ok(sim.visit(place,false))
-        assert.ok(distance(at(sim.player),access)<.01,place.corner)
+        if(place.indoor){
+          assert.ok(distance(at(sim.outside),access)<.01,place.corner)
+          const [u,v]=sim.room.arrivals[place.insideAt]
+          assert.ok(distance(at(sim.player),sim.room.point(u,v))<.01,place.insideAt)
+          assert.ok(sim.roomState.practica,place.insideAt)
+        }else assert.ok(distance(at(sim.player),access)<.01,place.corner)
         assert.ok(!city.collision(...access,.34),place.corner)
         assert.equal(!!sim.agility,place.corner==='Agility')
         assert.ok(sim.visit(place,true))
