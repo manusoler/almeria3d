@@ -1,4 +1,4 @@
-import { clipKerbs } from './kerb.js'
+import { clipBase, clipKerbs } from './kerb.js'
 import { isletas } from './isletas.js'
 import { cotaPista } from './channel.js'
 import { trackHeight } from './cycleways.js'
@@ -171,6 +171,18 @@ function edgePoint(e,d,lateral,land) {
   if(e.cutStart || e.cutEnd)d+=lateral*mix(e.cutStart||0,e.cutEnd||0,d/e.len)
   const x=e.a[0]+e.dx*d-e.dz*lateral,z=e.a[1]+e.dz*d+e.dx*lateral
   return [x,e.vado?cotaPista(land,x,z):land.base(x,z),z,bike]
+}
+
+// ¿Se aparta un punto del plano de la calzada en el centro del nudo?
+function fueraDelPlano(aro,[cx,cz],h){
+  const n=aro.length-1
+  let gx=0,gz=0,r=0
+  for(let i=0;i<n;i++){
+    const x=aro[i][0]-cx,z=aro[i][2]-cz
+    gx+=x*(aro[i][1]-h);gz+=z*(aro[i][1]-h);r+=x*x+z*z
+  }
+  gx*=2/r;gz*=2/r
+  return p=>Math.abs(p[1]-h-gx*(p[0]-cx)-gz*(p[2]-cz))>.03
 }
 
 // Join the outside of successive kerbs. At a bend in a narrow service
@@ -462,15 +474,40 @@ export function roadMesh(city,parts,detail,mesh) {
           for(const [x,z] of puntos)mesh.vertex([x,land.base(x,z)+h-.003,z],UP,color,surface,x/8.5,z/8.5)
           for(let i=2;i<puntos.length;i++)mesh.index(k,k+i,k+i-1)
         }
-        const n=16,k=mesh.n
-        for(let i=0;i<=n;i++)for(const [r,y] of [[width,pie],[width+bisel,Math.min(-.111,pie-.03)]]){
-          const a=TAU*i/n,x=node.p[0]+Math.cos(a)*r,z=node.p[1]+Math.sin(a)*r
-          mesh.vertex([x,land.base(x,z)+y,z],UP,0xb6ab99,M.plaster,i*r/n,r/2)
-          const j=k+2*i
-          if(i && r>width){mesh.index(j-2,j,j+1);mesh.index(j-2,j+1,j-1)}
+        // Anillos concéntricos de loseta y, por fuera, el bisel.
+        const n=16,rings=adapt?Math.max(1,Math.ceil(width/1.61)):1
+        const escala=base[1]===M.paving?3.2:3.8,tono=loseta?base[0]:0xf6ece2
+        const anillo=(r,y,bajo)=>Array.from({length:n+1},(_,i)=>{
+          const a=TAU*i/n,x=node.p[0]+Math.cos(a)*r,z=node.p[1]+Math.sin(a)*r,h=land.base(x,z)+y
+          return bajo?[x,h,z,i*r/n,r/2]:[x,h,z,x/escala,z/escala]
+        })
+        const aros=Array.from({length:rings+1},(_,l)=>anillo(width*l/rings,pie))
+        const alto=aros[rings].map((p,i)=>[p[0],p[1],p[2],i*width/n,width/2])
+        const bandas=aros.slice(1).map((q,l)=>[aros[l],q,tono,base[1]])
+        bandas.push([alto,anillo(width+bisel,Math.min(-.111,pie-.03),true),0xb6ab99,M.plaster])
+        const fuera=fueraDelPlano(aros[1],node.p,aros[0][0][1])
+        let recorta
+        for(const [p,q,col,mat] of bandas){
+          const k=mesh.n,ps=p.map(fuera),qs=q.map(fuera)
+          for(const l of [p,q])for(const v of l)mesh.vertex(v,UP,col,mat,v[3],v[4])
+          const cara=(corta,a,b,c)=>{
+            if(!corta){mesh.index(k+a,k+c,k+b);return}
+            recorta??=clipBase(city.net,node,width+bisel)
+            const v=i=>i>n?q[i-n-1]:p[i]
+            for(const poly of recorta([v(a),v(b),v(c)])||[]){
+              const k=mesh.n
+              for(const v of poly)mesh.vertex(v,UP,col,mat,v[3],v[4])
+              for(let j=2;j<poly.length;j++)mesh.index(k,k+j,k+j-1)
+            }
+          }
+          for(let i=1;i<=n;i++){
+            const j=n+1+i
+            cara(ps[i-1]||qs[i-1]||qs[i],i-1,j-1,j)
+            if(p!==aros[0])cara(ps[i-1]||qs[i]||ps[i],i-1,j,i)
+          }
         }
       }
-      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,pie,base[1],loseta?base[0]:0xf6ece2],[w+.03,h+.004,surface,color]]) {
+      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[...detail && !road.parking?[]:[[width,pie,base[1],loseta?base[0]:0xf6ece2]],[w+.03,h+.004,surface,color]]) {
         const [cx,cz]=node.p, count=detail?16:9
         const base=mesh.n
         const scale=mat===M.tile?3.8:mat===M.paving?3.2:8.5

@@ -172,3 +172,15 @@ test('El pavimento de un recinto espera a la cota definitiva de la calle',()=>{
     assert.ok(d>-.11 && d<.08,`${x}: ${d}`)
   }
 })
+
+test('La base de un nudo en ladera no asoma sobre la calzada',()=>{
+  // Plataforma llana bajo la calzada y talud fuerte a un lado.
+  const base=(x,z)=>1.6*Math.max(0,Math.abs(x)-4.4)
+  const e=via(0,[0,0],[0,-40],{width:7}),m=new Mesh()
+  roadMesh(ciudad([e],base),[{e,start:0,end:40}],true,m)
+  const losa=[...triangulos(m,k=>k===M.tile || k===M.paving || k===M.plaster)]
+  for(let x=-3.2;x<=3.2;x+=.4)for(const z of [.6,-.6,-1.7,-2.9])
+    assert.ok(!(cota(losa,x,z)>.004),`${x},${z}: ${cota(losa,x,z)}`)
+  // La acera del extremo sigue apoyada en la base.
+  assert.ok(cota(losa,0,4.3)>-.2)
+})

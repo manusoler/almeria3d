@@ -177,3 +177,27 @@ export function clipKerbs(mesh,net,e,start,end,reach,parking=null,restos=null){
     return true
   }
 }
+
+// La base redonda de un nudo queda justo debajo de la calzada. En una ladera
+// sus triángulos unen puntos a distinta cota y la cruzarían por arriba. Se
+// les quita la parte que tapa el asfalto, menos un solape de 10 cm.
+const SOLAPE=.1
+export function clipBase(net,node,reach){
+  const [x,z]=node.p,vias=[]
+  for(const q of net.grid.rect(x-reach,z-reach,x+reach,z+reach)){
+    const unida=q.from===node || q.to===node
+    if(q.road.foot || q.vado || q.road.parking || q.road.bridge && !unida)continue
+    vias.push(outline(q).map(([a,b,k])=>[a,b,k-SOLAPE]))
+  }
+  return vertices=>{
+    let pieces=[vertices]
+    for(const lines of vias){
+      if(lines.some(l=>vertices.every(p=>dist(l,p)>=0)))continue
+      const result=[]
+      for(const poly of pieces)subtract(poly,lines,result)
+      pieces=result
+      if(!pieces.length)return
+    }
+    return pieces
+  }
+}
