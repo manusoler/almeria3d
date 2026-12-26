@@ -52,6 +52,46 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Centro y Rambla suben por la rampa de Plaza García y bajan por los tres peldaños del 39',()=>{
+    const sim=new Simulation(city),desde=[51,156]
+    destinos(city,sim,desde,[['Popeyes','33'],['BBVA Paseo','37'],['Portal Paseo de Almería 37','37'],
+      ['Portal Paseo de Almería 39','39'],['Farmacia Plaza García','39'],
+      ['Portal Méndez Núñez 1','1'],['Óptica Médica','3']])
+    const farmacia=addressEntry(city,'Farmacia Plaza',desde).premise
+    const banco=addressEntry(city,'BBVA Paseo',desde).premise
+    const giro=Math.atan2(farmacia.dz,farmacia.dx)
+    const p=(u,v)=>offset(farmacia.wall,u,v,giro)
+    const b=city.buildingAt(...farmacia.wall,.08)
+    for(const t of [farmacia,banco]){
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(city.buildingAt(...t.wall,.08),b)
+      assert.equal(t.street,'Paseo de Almería')
+      assert.equal(typeof t.modelo,'function')
+      const frente=offset(t.wall,0,.469,giro)
+      assert.equal(city.collision(...frente,.339),null)
+      const suelo=city.stepAt(...frente)
+      assert.ok(suelo>city.land.base(...frente) && city.belowCeiling(...frente,100,suelo)-suelo>2.161)
+      assert.ok(city.belowCeiling(...frente,100,suelo)-suelo<3.05)
+    }
+    const ruta=[p(-1.177,3.8),p(-1.177,.412),p(.591,.412),p(.591,3.8)]
+    for(let i=1;i<ruta.length;i++)paso(city,ruta[i-1],ruta[i],true)
+    sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
+    follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+    const niveles=x=>Array.from({length:25},(_,i)=>walkLevel(city,...p(x,1.88-i*.053)))
+    assert.equal(new Set(niveles(.591)).size,3)
+    const alturas=niveles(-1.177)
+    assert.ok(new Set(alturas).size>=18 && alturas.at(-1)-alturas[0]>.309)
+    assert.equal(alturas.at(-1),niveles(.591).at(-1))
+    assert.ok(city.collision(...p(-.556,1.315),.098))
+    idaYVuelta(city,sim,offset(banco.wall,0,.49,giro),offset(banco.wall,0,4.674,giro))
+    const altos=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
+    assert.deepEqual(altos.map(t=>t.levels).sort((a,b)=>a-b),[8,9,11])
+    for(const t of altos)assert.equal(t.minHeight,b.height)
+    const [a,c]=[p(-36,3.283),p(10,3.283)]
+    idaYVuelta(city,sim,a,c)
+    idaYVuelta(city,sim,c,p(10,-34))
+  })
+
   check(plan+' · Centro y Rambla cruzan Gran Avenida en los dos sentidos y retoman la ruta desde el interior',()=>{
     const sim=new Simulation(city),desde=[124,231]
     const a=addressEntry(city,'Galerías Gran Avenida',desde)

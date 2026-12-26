@@ -299,9 +299,10 @@ export function* mobiliarioReyes(world){
     forecourt(world,[...centro,giro],site=>{
       const d=e.len*.5
       for(const z of [8.194,21.651,34.849])alcorque(site,-2.143,z-d,'naranjo')
-      for(const z of [11.373,26.813])alcorque(site,2.073,z-d,'naranjo')
+      // En la acera de los impares, dejar a la vista el portal del 1.
+      for(const z of [11.373,23.769])alcorque(site,1.462,z-d,'naranjo')
       farol(site,-2.203,14.612-d)
-      farol(site,2.227,37.863-d)
+      farol(site,1.461,42.027-d)
     },e.len*.5+7,274)
     yield
   }
