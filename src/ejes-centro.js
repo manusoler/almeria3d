@@ -84,6 +84,16 @@ export function aceraCentro(e,real){
     if(name==='Calle Padre Santaella')e.fin=4.147
     return
   }
+  if(real && name==='Calle Marqués de Comillas' && e.road.foot){
+    // Misma loseta y cuadrícula que Reyes Católicos. El extremo
+    // norte se encuentra en oblicuo con la calzada de Rueda López.
+    e.reyes=true
+    // El portal del 3 queda más retirado que las casas de los pares.
+    e.plataforma=7.684
+    if(e.a[1]>320)e.inicio=3.521
+    if(e.b[1]<250)e.fin=5.648
+    return
+  }
   if(name==='Calle Reyes Católicos' || name==='Calle de Reyes Católicos'){
     e.reyes=true
     if(e.road.foot){

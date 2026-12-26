@@ -1,4 +1,4 @@
-import { escaparates } from './escaparates-centro.js'
+import { casasSanNicolas } from './casas-san-nicolas.js'
 import { replantear } from './fincas.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
@@ -6,6 +6,7 @@ import { colocar } from './locales-centro.js'
 import { offset, pose } from './math.js'
 import { placaCalle } from './mendez-nunez.js'
 import { M } from './mesh.js'
+import { bajosImpares, portalesImpares } from './portales-reyes.js'
 import { terminal } from './tiendas.js'
 import { ventana } from './ventanas.js'
 
@@ -71,7 +72,8 @@ function cartel(m,x,y,w,detalle){
   paño(m,x-.275*d,y-.411,.163,d*.184,.064,azul)
 }
 
-function bajos({m,i,w,y,top,nivel,filas,cota,detalle,semilla,b}){
+function bajos(datos){
+  const {m,i,w,y,top,cota,detalle,b}=datos
   const l=-w/2,r=i===5?l+10.98:w/2,ancho=r-l
   paño(m,0,(y+top)/2,0,w,top-y,claro,M.marble,[0,0,w/2.63,(top-y)/2.63])
   const p=contorno(b),giro=j=>frente(p,j).yaw
@@ -95,7 +97,7 @@ function bajos({m,i,w,y,top,nivel,filas,cota,detalle,semilla,b}){
     m.box(u,top-1.487,.629,.231,.017,.114,0xffefd7,M.lamp)
   }
   if(i===5){
-    escaparates(m,w,cota,nivel,[{l:0,r:ancho},...(filas||[])],semilla,detalle)
+    bajosImpares(datos)
     m.box(r-.436,top-2.116,.526,.18,.93,.873,azul,M.metal)
     for(const s of lados)letters(m,'S',[r-.436+.096*s,top-2.126,.537],[0,-s],.571,.856,blanco)
     if(detalle)placaCalle(m,l+.825,top-1.966,'REYES CATÓLICOS')
@@ -156,8 +158,10 @@ export function bancoRueda(city,finca){
   t.levels=4
   b.frentesCentro=[]
   for(const i of [3,4,5])b.frentesCentro[i]=bajos
-  t.frentesCentro=[superiores]
+  t.frentesCentro=[]
   for(let i=62;i<72;i++)t.frentesCentro[i]=superiores
+  portalesImpares(city,b)
+  casasSanNicolas(city,b,t,via)
   const p=offset([f.x,f.z],0,.689,f.yaw)
   city.fixture(p,city.land.base(b.cx,b.cz)+b.height-1.5,.293)
   // La placa va en la pared junto al cajero. Conservar la señal

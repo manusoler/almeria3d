@@ -203,6 +203,16 @@ function cornerClearance(p){
 // línea de fachadas hasta el eje. Reutilizar el último tramo recto sin
 // alterar los cruces anteriores ni los puntos guardados en el extracto.
 function bocacallesPaseo(roads){
+  // El tramo peatonal de Marqués de Comillas empieza en General
+  // Tamayo. Se mantienen los nodos y el sentido de llegada desde
+  // General Segura, con salida por la calzada transversal de Tamayo.
+  const j=roads.findIndex(r=>r.name==='Calle Marqués de Comillas' && !r.foot && r.points.length===4 &&
+    distance(r.points[1],[167.06,329.74])<.1 && distance(r.points[3],[158.09,243.07])<.1)
+  if(j>=0){
+    const r=roads[j]
+    roads.splice(j,1,{...r,points:r.points.slice(0,2)},
+      {...r,points:r.points.slice(1),foot:true,major:false,oneway:false,hw:'pedestrian',width:5})
+  }
   for(const [name,eje] of [['Calle Ricardos',[41.2,64.27]],['Calle Navarro Rodrigo',[39.56,51.29]]]){
     const i=roads.findIndex(r=>r.name===name && !r.foot && distance(r.points.at(-1),eje)<.12)
     if(i<0)continue

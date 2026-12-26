@@ -1,6 +1,6 @@
 import { entoldado } from './entoldado.js'
 import { forecourt } from './forecourt.js'
-import { along } from './math.js'
+import { along, distance } from './math.js'
 import { M, UP } from './mesh.js'
 import { nivelPaseo } from './paseo.js'
 import { mesaCalle } from './terrazas-centro.js'
@@ -143,6 +143,30 @@ function ruedaLopez(site,e){
   farol(site,u,12.631-d)
 }
 
+function comillas(site,e){
+  const d=e.len*.5,sur=!!e.inicio
+  const v=sur?e.inicio+.892-d:d-e.fin-.486
+  // Dejar libre el paso de la acera en la esquina de Montepicaza.
+  for(const u of [-2.919,-1.099,1.099,2.285])pivote(site,u,v,true)
+  desague(site,v+(sur?.782:-.782),.079)
+  // Los bancos miran al centro de la calle. Las dos hileras se
+  // interrumpen en el paso lateral a la altura de Marqués, 6.
+  const huecos=sur?[[2.16,9.163],[-2.25,15.877],[2.37,23.762],[-2.33,30.194]]:
+    [[-2.27,5.29],[2.073,13.267],[-2.251,21.271],[-2.382,36.071]]
+  for(const [u,z] of huecos)alcorque(site,u,z-d)
+  if(sur){
+    banco(site,2.084,15.452-d)
+    banco(site,-2.163,24.132-d)
+    farol(site,-2.179,9.381-d)
+    farol(site,2.161,30.853-d)
+  }else{
+    banco(site,-2.394,13.136-d)
+    banco(site,-2.527,32.28-d)
+    farol(site,2.049,7.419-d)
+    farol(site,-2.407,26.482-d)
+  }
+}
+
 function tramo(site,e){
   const d=e.len*.5
   if(!e.road.foot){
@@ -157,7 +181,10 @@ function tramo(site,e){
         if(capilla)for(const t of [-1.777,1.61])pivote(site,u-.228,z+2.246+t,false)
       }
     }
-    for(let i=0,z=15.538;z<e.len-6;z+=25.191,i++)farol(site,i%2?u:-u,z-d)
+    for(let i=0,z=15.538;z<e.len-6;z+=25.191,i++){
+      // En la primera crujía, dejar a la vista el letrero del 45.
+      farol(site,i%2?u:-u,z-d+(site.city.survey && !i?2.846:0))
+    }
     desague(site,site.city.survey?d-6.531:-d+6.531,.025)
     return
   }
@@ -227,4 +254,18 @@ export function* mobiliarioReyes(world){
     forecourt(world,[...centro,giro],site=>ruedaLopez(site,e),e.len*.5+7,274)
     yield
   }
+  const marques=world.city.net.names.get('Calle Marqués de Comillas')
+  const pasos=marques?.edges.filter(e=>e.road.foot && e.plataforma)
+  if(pasos?.length!==2)return
+  for(const e of pasos){
+    const centro=along(e.a,e.b,.5),giro=Math.atan2(-e.dx,e.dz)
+    forecourt(world,[...centro,giro],site=>comillas(site,e),e.len*.5+7,274)
+    yield
+  }
+  // Desde el coche dejamos al jugador antes de la boca peatonal más
+  // cercana. No enviar a todo el mundo al cruce de General Tamayo.
+  const [sur,norte]=pasos
+  const tamayo=[173.13,328.916],rueda=[151.8,241.16]
+  for(const t of world.city.frontage)if(t.street===marques.name && t.wall[1]<sur.a[1])
+    t.carAccess=distance(t.wall,sur.a)<distance(t.wall,norte.b)?tamayo:rueda
 }

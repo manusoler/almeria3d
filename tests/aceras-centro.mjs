@@ -66,6 +66,87 @@ export function checkAcerasCentro(check,city,plan){
     assert.ok(tiendas.every(t=>typeof t.modelo==='function' && city.frontage[t.id]===t))
   })
 
+  check(plan+' · Centro y Rambla sitúan los impares de Reyes entre el banco y la copistería',()=>{
+    const sim=new Simulation(city),desde=[120,233]
+    const via=city.net.names.get('Calle Reyes Católicos').edges.find(e=>e.reyes && !e.road.foot)
+    const p=(u,v)=>offset(via.b,u,v,via.yaw)
+    const puertas=[['33',21.64],['35',39.65],['37',47.64],['39',55.88]]
+    const nombre=n=>'Portal Reyes Católicos '+n
+    destinos(city,sim,desde,puertas.map(([n])=>[nombre(n),n]))
+    const b=bordear(city,sim,desde,nombre('33'),[5])
+    for(const [n,v] of puertas){
+      const t=addressEntry(city,nombre(n),desde).premise
+      assert.equal(typeof t.modelo,'function')
+      assert.equal(b.facades.get(5).find(r=>r.number===n),t)
+      assert.ok(distance(t.wall,p(4.09,v))<.224)
+    }
+    const piso=(u,v,h)=>city.buildingAt(...p(u,v),0,h)?.levels
+    assert.deepEqual([26,42,49,56,66,73,79].map(v=>piso(5,v,7)),[4,1,3,1,4,3,4])
+    assert.deepEqual([42,49,56].map(v=>piso(5,v,12)),[undefined,3,undefined])
+    assert.equal(piso(5,47,16),1)
+    assert.equal(piso(5,66,21),1)
+    destinos(city,sim,desde,[[nombre('43'),'43'],['Portal Marqués de Comillas 8','8'],['Javier Cañizares 6','6']])
+    const estancia=addressEntry(city,nombre('43'),desde).premise
+    const regreso=addressEntry(city,'Portal Marqués de Comillas 8',desde).premise
+    assert.ok(estancia.modelo && estancia.modelo===regreso.modelo)
+    assert.ok(distance(estancia.wall,regreso.wall)>24)
+    assert.equal(b.facades.get(0)[0],regreso)
+    assert.equal(b.facades.get(0)[1].title,'Javier Cañizares · Suits & Sport')
+  })
+
+  check(plan+' · Centro y Rambla permiten rodear el 45 de Reyes por las tres fachadas hasta Marqués de Comillas',()=>{
+    const sim=new Simulation(city),desde=[134,320]
+    const calle=city.net.names.get('Calle Reyes Católicos')
+    const via=calle.edges.find(e=>e.reyes && !e.road.foot)
+    const p=(u,v)=>offset(via.b,u,v,via.yaw)
+    destinos(city,sim,desde,[['Copysur','45'],['Portal General Tamayo 8','8'],['Montepicaza','']])
+    const b=bordear(city,sim,desde,'Copysur',[1,2,3])
+    const t=addressEntry(city,'Reyes Católicos 45',desde).premise
+    assert.equal(t.title,'Copysur')
+    assert.equal(t,city.frontage[t.id])
+    assert.equal(typeof t.modelo,'function')
+    const ocho=addressEntry(city,'Foedus',desde).premise
+    assert.equal(ocho,b.facades.get(2)[0])
+    assert.ok(distance(ocho.wall,p(16.2,98.95))<.04)
+    assert.equal(city.buildingAt(...p(6,84),0,17).levels,8)
+    assert.equal(city.buildingAt(...p(6,96),0,17).levels,9)
+    assert.ok(!city.buildingAt(...p(12,92),0,17))
+    idaYVuelta(city,sim,p(3.48,76),p(3.34,99.708))
+    idaYVuelta(city,sim,p(3.34,99.708),p(29.663,99.708))
+  })
+
+  check(plan+' · Centro y Rambla dejan Marqués de Comillas peatonal sólo entre Tamayo y Rueda López',()=>{
+    const sim=new Simulation(city),nombre='Calle Marqués de Comillas'
+    const [sur,a,b]=city.net.names.get(nombre).edges
+    assert.ok(sur.road.oneway && !sur.road.foot && !sur.plataforma)
+    assert.ok(a.from===sur.to && b.from===a.to)
+    for(const e of [a,b])assert.ok(e.plataforma && e.road.foot && !e.road.oneway && !city.parking.has(e.id))
+    const inicio=offset(a.a,0,-a.inicio,a.yaw),fin=offset(b.b,0,b.fin,b.yaw)
+    for(const u of [-.559,0,.559]){
+      idaYVuelta(city,sim,offset(inicio,u,0,a.yaw),offset(a.b,u,0,a.yaw))
+      idaYVuelta(city,sim,offset(a.b,u,0,b.yaw),offset(fin,u,0,b.yaw))
+    }
+    const ruta=city.net.route(inicio,fin,true)
+    assert.ok(ruta && ruta.edges.every(e=>!e.road.foot))
+    // Los impares están más retirados del eje. Comprobar la cota
+    // junto a los escaparates además de recorrer la banda central.
+    for(const [local,i] of [['Portal Marqués de Comillas 3',0],['DROP',2]]){
+      const finca=bordear(city,sim,inicio,local,[i])
+      const {x,z,w,yaw}=frente(contorno(finca),i)
+      for(let d=.214;d<w;d+=.295){
+        const q=offset([x,z],d-w/2,.681,yaw)
+        assert.ok(walkLevel(city,...q)>city.land.base(...q),local)
+      }
+    }
+    for(const [numero,calle] of [['2','Calle Rueda López'],['6','Calle General Tamayo']]){
+      const t=addressEntry(city,'Portal Marqués de Comillas '+numero,inicio)
+      assert.equal(t.premise.number,numero)
+      assert.equal(city.net.nearest(...t.carAccess,{drive:true}).e.road.name,calle)
+      assert.ok(sim.visit(t,true) && !carCollision(city,sim.car.x,sim.car.z,sim.car.yaw))
+      assert.ok(sim.visit(t,false) && distance(at(sim.player),t.access)<.06)
+    }
+  })
+
   check(plan+' · Centro y Rambla dejan entrar desde Reyes Católicos hasta el portal de la ONCE',()=>{
     const sim=new Simulation(city),desde=[133,50]
     destinos(city,sim,desde,[['ONCE','11'],['Reyes Católicos 11','11']])

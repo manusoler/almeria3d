@@ -90,10 +90,13 @@ export function shopAccess(city,item){
     if(!p)return item
     best=[p.x,p.z]
   }
-  const car=city.net.nearest(...best,{drive:true,radius:120,filter:e=>e.road.name===t.street && !e.road.private}) ||
-    city.net.nearest(...best,{drive:true,radius:120,filter:e=>!e.road.private})
   item.access=best
-  if(car)item.carAccess=[car.x,car.z]
+  if(t.carAccess)item.carAccess=t.carAccess
+  else{
+    const car=city.net.nearest(...best,{drive:true,radius:120,filter:e=>e.road.name===t.street && !e.road.private}) ||
+      city.net.nearest(...best,{drive:true,radius:120,filter:e=>!e.road.private})
+    if(car)item.carAccess=[car.x,car.z]
+  }
   item.pitch=t.kind==='door'?.018:-.032
   registerDeparture(city,item)
   return item

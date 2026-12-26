@@ -31,14 +31,19 @@ function traje(m,x,tono,corbata){
   }
 }
 
-function ceremonia(m,t,w,h,detalle){
+function ceremonia(m,t,w,h,detalle,sport=false){
   const alto=h-.849
   paño(m,0,h*.5-.182,.039,w,h+.391,negro,M.metal)
   paño(m,0,alto*.5,.064,w-.417,alto-.188,0xddd8c4,M.showcase,[.326,.755,.696,.996])
   m.box(0,.162,.321,w-.367,.128,.71,0xebe4da,M.marble)
   m.box(0,h-.422,.326,w,.851,.697,negro,M.glass)
-  letters(m,'JAVIER CAÑIZARES',[0,h-.612,.684],[1,0],w-.74,.311,oro)
-  letters(m,'JC',[0,h-.26,.684],[1,0],.436,.372,oro)
+  if(sport){
+    letters(m,'JAVIER CAÑIZARES',[0,h-.304,.684],[1,0],w-.74,.362,blanco)
+    letters(m,'SUITS & SPORT',[0,h-.656,.684],[1,0],2.549,.213,blanco)
+  }else{
+    letters(m,'JAVIER CAÑIZARES',[0,h-.612,.684],[1,0],w-.74,.311,oro)
+    letters(m,'JC',[0,h-.26,.684],[1,0],.436,.372,oro)
+  }
   if(detalle){
     for(const s of lados){
       for(const d of [.708,w/2-.186])m.box(d*s,alto*.5,.64,.06,alto,.105,negro,M.metal)
@@ -48,11 +53,13 @@ function ceremonia(m,t,w,h,detalle){
       paño(m,u+s*.469,alto*.499,.661,.048,alto-.458,0x92a19b,M.glass)
     }
     for(let i=0;i<6;i++)m.box((i-2.5)*.49,alto-.081,.347,.146,.039,.127,manteca,M.lamp)
-    traje(m,1.312,0x303443,true)
-    if(t)traje(m,-1.34,0x665954,false)
+    traje(m,sport?1.993:1.312,sport?0x4e6769:0x303443,!sport)
+    if(t)traje(m,sport?-2.005:-1.34,sport?0x997047:0x665954,false)
   }
   return true
 }
+
+export const trajesComillas=(m,t,w,h,detalle)=>ceremonia(m,t,w,h,detalle,true)
 
 function comercios({m,w,y,top,cota,detalle}){
   paño(m,0,(y+top)*.5,0,w,top-y,manteca)

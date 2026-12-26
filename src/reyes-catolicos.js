@@ -12,6 +12,7 @@ import { reyes25 } from './reyes-25.js'
 import { mobiliarioReyes } from './mobiliario-reyes.js'
 import { sedeOnce } from './once-almeria.js'
 import { sanNicolas } from './san-nicolas.js'
+import { tamayoOcho } from './tamayo-8.js'
 import { tamayoReyes } from './tamayo-reyes.js'
 import { ceremoniaRueda } from './rueda-lopez.js'
 import { vistaBarrio } from './vistas-barrio.js'
@@ -33,9 +34,11 @@ function* comercios(world){
   zaragoza(city,finca)
   cafeSantaella(world,finca)
   bancoRueda(city,finca)
+  yield
   ceremoniaRueda(city,finca)
   sanNicolas(city,finca)
   tamayoReyes(city,finca)
+  tamayoOcho(city,finca)
   const libreros=finca(117.54,122.79)
   for(const t of libreros?.facades?.get(6)||[])if(t.title==='Librería Picasso' && t.r-t.l>5.85)t.modelo=picasso
 }
