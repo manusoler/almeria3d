@@ -319,6 +319,15 @@ export function surveyRoads(map){
     !r.name && (r.layer===-3 && r.points.some(([x,z])=>len2(x+5,z-346.84)<.1) ||
       r.points.some(([x,z])=>len2(x+7.2,z-332.11)<.1)))
   const roads=map.roads.filter(r=>!refugios(r)).map(road=>{
+    // La antigua vuelta de coches rodeaba la zona de aparcamiento
+    // en Oliveros. Conservar los dos extremos en Artés y hacer pasar
+    // el GPS entre la terraza, los árboles y las manos de mármol.
+    if(road.name==='Plaza Vicario Andrés Pérez Molina' && road.points.length===7 &&
+      distance(road.points[0],[445.26,455.62])<.12 && distance(road.points[6],[442.75,439.57])<.12){
+      return {...road,foot:true,oneway:false,hw:'pedestrian',width:3.214,
+        points:[road.points[0],[453.114,454.056],[468.316,450.643],[467.821,443.373],
+          [466.744,434.477],[454.052,435.521],road.points[6]]}
+    }
     // El contorno de Manuel Pérez García pisa los escaparates. Por el
     // callejón entre las terrazas y el pabellón sólo cabe el paseo.
     if(road.name==='plaza Manuel Pérez García' && road.foot && road.points.length===8){

@@ -116,8 +116,69 @@ export function checkAcerasCentro(check,city,plan){
     assert.ok(city.collision(...columna,.2))
   })
 
+  const vicario=(u,v)=>oliveros(72+u,-76+v)
+  check(plan+' · El Aplauso sustituye el aparcamiento del Vicario y se conserva la partida de quien iba en coche',()=>{
+    const sim=new Simulation(city),p=vicario
+    const plaza=addressEntry(city,'El Aplauso',p(0,0))
+    assert.equal(plaza.key,'Aplauso')
+    assert.equal(addressEntry(city,'Monumento a los sanitarios',p(0,0)).key,plaza.key)
+    const via=city.net.names.get('Plaza Vicario Andrés Pérez Molina').edges
+    assert.equal(via.length,6)
+    for(const e of via){
+      assert.ok(e.road.foot && !e.road.oneway)
+      paso(city,e.a,e.b)
+    }
+    assert.ok(sim.visit(plaza,true))
+    const partida=snapshot(sim)
+    const [x,z]=p(.733,-5.171)
+    Object.assign(partida.car,{x,z})
+    sim.resumeFrom(restorable(partida,city.map))
+    assert.ok(sim.drive && !carCollision(city,...at(sim.car),sim.car.yaw))
+    assert.equal(city.net.nearest(...at(sim.car),{drive:true,radius:3}).e.road.name,'Calle José Artés de Arcos')
+    assert.ok(sim.visit(plaza,false))
+    const ruta=[p(7.93,10.94),...via.slice(0,-1).map(e=>e.b),p(-8.978,10.94)]
+    sim.placeWalker(...ruta[0],heading(...ruta.slice(0,2)))
+    follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+    idaYVuelta(city,sim,p(-43.17,4.91),p(-12.56,4.91))
+    idaYVuelta(city,sim,p(-10.6,7.344),p(14.5,7.344))
+  })
+
+  check(plan+' · Las manos de mármol, el quiosco y los dos frentes del Vicario tienen llegada a pie',()=>{
+    const sim=new Simulation(city),p=vicario,desde=p(0,0)
+    const locales=[['ONCE Plaza del Vicario',''],['Edificio Isla de Córcega','2'],['El Homenaje','2']]
+    destinos(city,sim,desde,locales)
+    for(const nombre of ['El Aplauso','Frutería José Artés Arcos','María C Artés Arcos',...locales.map(q=>q[0])]){
+      const t=addressEntry(city,nombre,desde)
+      assert.ok(sim.visit(t,false),nombre)
+      const r=accessWalk(city,t)
+      assert.ok(r && distance(r.points.at(-1),t.access)<.01,nombre)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    for(const [u,nombre] of [[.5,'Edificio Isla de Córcega'],[10.89,'La Alacena Castellana'],[18,'El Homenaje']]){
+      assert.equal(addressEntry(city,'Plaza Vicario Andrés Pérez Molina 2',p(u,-11.67)).premise.title,nombre)
+    }
+  })
+
+  check(plan+' · Los dos bancos corridos del Vicario dejan mirar al jardín y volver a la acera',()=>{
+    const sim=new Simulation(city)
+    for(const u of [-5.478,-3.499,2.93,4.909]){
+      const banco=vicario(u,10.286),q=vicario(u,9.34)
+      sim.placeWalker(...q,heading(q,banco))
+      const seat=availableBench(sim)?.seat
+      assert.equal(seat?.finish.family,'oliveros')
+      assert.ok(distance(at(seat),banco)<.05)
+      sim.interact()
+      advance(sim,1.5)
+      assert.equal(sim.walker.bench?.seat,seat)
+      sim.interact()
+      advance(sim,1.5)
+      assert.ok(!sim.walker.bench && availableBench(sim)?.seat===seat)
+    }
+  })
+
   check(plan+' · La Alacena Castellana se encuentra en el bajo del 2 de la plaza del Vicario',()=>{
-    const sim=new Simulation(city),desde=oliveros(30,-45)
+    const sim=new Simulation(city),desde=oliveros(82,-85)
     const consultas=[['La Alacena Castellana','2'],['Plaza Vicario Andrés Pérez Molina 2','2']]
     destinos(city,sim,desde,consultas)
     const [tienda,numero]=consultas.map(([nombre])=>addressEntry(city,nombre,desde))

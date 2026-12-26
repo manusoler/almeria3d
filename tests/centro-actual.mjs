@@ -33,7 +33,7 @@ const incluidas=[
   ['Centro','MendezNunez SanNicolas TaxiOrbera TaxiTamayo RelojPaseo CasaSindical CasaNavarro28 Almericentro CasaLangle GranAvenida'],
   ['Altamira','FuenteSalle CentenarioSalle PlazaRambla Artero Concordia PabellonSalle'],
   ['Barrio Alto','CascadaLateral'],
-  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal HermanosMachado PlazaVillaespesa'],
+  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal HermanosMachado PlazaVillaespesa Aplauso'],
   ['Las Almadrabillas','CascadaVelas Pueblos']]
 
 export function checkCentroActual(check,city,world,plan){
@@ -967,7 +967,7 @@ export function checkCentroActual(check,city,world,plan){
     paso(city,[26.4,-138.11],[34.28,-145.127])
     paso(city,[34.28,-145.127],[45.66,-143.558])
     for(const [x,z,radio,n] of [[31,-143,18,6],[9,-126,6,2],[73,-139,18,6],[57,322,18,6],[129,189,25,10],[277,277,11,6],
-      [552,-376,15,8],[481,-177,13,6],[132,15,13,6],[192.3,278.2,6,4],[202.3,285.2,4,2],[230,275,7,4],[...rambla(30.56,138.3),7,4]]){
+      [552,-376,15,8],[481,-177,13,6],[132,15,13,6],[192.3,278.2,6,4],[202.3,285.2,4,2],[230,275,7,4],[...rambla(30.56,138.3),7,4],[462.8,456.3,8,6]]){
       const mesas=city.cafeSeats.filter(t=>Math.hypot(t.x-x,t.z-z)<radio)
       assert.equal(mesas.length,n)
       for(const asiento of mesas){

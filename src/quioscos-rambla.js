@@ -131,7 +131,7 @@ function prensa(m,detalle){
 }
 
 function once(m,b,city,detalle){
-  const verde=0x00744a,amarillo=0xffd534
+  const verde=b.tejadoOnce?0x644d43:0x00744a,amarillo=b.tejadoOnce?0xeadcc8:0xffd534
   volumen(m,b,city,verde,({wall,w,i})=>{
     wall()
     if(i%2)return
@@ -149,23 +149,30 @@ function once(m,b,city,detalle){
       }
     }
   },2.506,verde)
-  m.at(pose(b.cx,city.land.base(b.cx,b.cz),b.cz,2.053),()=>{
+  const {yaw}=frente(contorno(b),0)
+  m.at(pose(b.cx,city.land.base(b.cx,b.cz),b.cz,yaw),()=>{
     m.box(0,2.675,0,2.076,.125,1.921,verde,M.metal)
-    m.box(0,2.826,.018,1.32,.19,1.104,0xa6adaa,M.metal)
+    if(b.tejadoOnce){
+      m.at(pose(0,0,0,Math.PI/4),()=>m.post(0,2.734,0,.365,1.396,0x765540,M.metal,4,.264))
+      m.post(0,3.088,0,.119,.133,verde,M.metal)
+      m.ellipsoid(0,3.233,0,.128,.145,.128,0xc0a67e,M.metal)
+    }else m.box(0,2.826,.018,1.32,.19,1.104,0xa6adaa,M.metal)
   })
   return true
 }
 
-function esquinaSalle(city){
-  const p=[407.488,91.971]
+export function quioscoOnce(city,p,giro,via,nombre,tejado=false){
+  // La caseta de Oliveros conserva el remate de cuatro aguas.
   const points=[[-.709,.844],[.709,.844],[.965,.594],[.965,-.594],[.709,-.844],[-.709,-.844],
-    [-.965,-.594],[-.965,.594]].map(([u,v])=>offset(p,u,v,2.053+Math.PI))
+    [-.965,-.594],[-.965,.594]].map(([u,v])=>offset(p,u,v,giro))
   if(city.collision(...p,1.273) || points.some(q=>city.net.surface(...q,.547,true)))return
-  city.addBuilding({points,height:2.942,type:'kiosk',levels:1},bounds(points))
+  city.addBuilding({points,height:tejado?3.393:2.942,type:'kiosk',levels:1},bounds(points))
   const b=city.buildings.at(-1)
+  b.tejadoOnce=tejado
   b.modelo=once
-  const t=alta(city,b,0,.026,1.392,'store','ONCE · La Salle','',undefined,calle)
+  const t=alta(city,b,0,.026,1.392,'store',nombre,'',undefined,via)
   t.aliases='Quiosco Kiosco cupones'
+  return t
 }
 
 export function quioscosRambla(city){
@@ -176,7 +183,7 @@ export function quioscosRambla(city){
   nuevoQuiosco(city,[412.68,82.3],2.053+Math.PI,{
     calle,nombre:'Quiosco de Surbús',alias:'Recarga bonobús La Salle',modelo:cabinaSurbus
   })
-  esquinaSalle(city)
+  quioscoOnce(city,[407.488,91.971],2.053+Math.PI,calle,'ONCE · La Salle')
   nuevoQuiosco(city,rambla(54.52,111.55),giroRambla,{
     calle:'Calle Doctor Gregorio Marañón',nombre:'Quiosco Carmen Palenzuela',nombres:['Kiosco La Salle','Quiosco La Salle'],
     rotulo:'QUIOSCO',color:0x345057,exponer:prensa

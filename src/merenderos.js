@@ -64,13 +64,16 @@ function service(m,name,accent,w,rng,index){
   m.box(0,3.304,0,w+.981,.198,4.573,paint,M.iroko)
 }
 
-export function table(m,accent,id,style,armazon){
+export function table(m,accent,id,style,armazon,nogal){
   m.post(0,0,0,.066,.288,ink,M.metal,10)
   m.post(0,.057,0,.632,.047,ink,M.metal,7)
-  const woodwork=style%2===0
+  const woodwork=style%2===0 && !nogal
   const {surface,thickness,width,depth}=cafeTable
-  m.box(0,surface-thickness/2,0,width,thickness,depth,pale,M.plaster)
-  if(woodwork)for(let i=-2;i<=2;++i)m.box(i*.157,.772,0,.148,.019,.813,pine,M.iroko)
+  m.box(0,surface-thickness/2,0,width,thickness,depth,nogal||pale,nogal?M.iroko:M.plaster)
+  if(nogal){
+    // Manteles individuales y respaldo negro en la terraza del Vicario.
+    for(const s of [-1,1])m.box(0,surface+.004,s*.208,width-.057,.008,.342,accent,M.cloth)
+  }else if(woodwork)for(let i=-2;i<=2;++i)m.box(i*.157,.772,0,.148,.019,.813,pine,M.iroko)
   for(const s of [-1,1]){
     const z=s*cafeTable.chair
     m.at(pose(0,0,z,s<0?Math.PI:0),()=>{
@@ -83,7 +86,7 @@ export function table(m,accent,id,style,armazon){
       for(let k=0;k<3;k++)m.box(0,.654+k*.084,.188,.446,.076,.056,woodwork?pine:accent,M.plaster)
       if(id>0&&(s===1 || id%3))seated(m,0,.462,0,(id+(s<0?1:0))%7)
     })
-    m.post(s*cafeTable.x,woodwork?.782:cafeTable.surface,s*cafeTable.z,cafeTable.plate,.154,ivory,M.marble,11)
+    m.post(s*cafeTable.x,woodwork?.782:surface,s*cafeTable.z,cafeTable.plate,.154,nogal?0x34565d:ivory,M.marble,11)
     if(id){
       m.post(s*.153,.799,s*.192,.059,.093,s>0?0xc8804b:0x9cad34,M.plaster,7)
       m.post(-s*.225,.781,s*.179,.164,.063,0x88aaae,M.window,8)

@@ -95,7 +95,8 @@ function unoATres(city,finca,p,giro){
   llegada(city,tres,artes,-.761)
   bajo.facades=new Map([[8,[colocar(tienda,bajo,8,.183,8.396)]]])
   Object.assign(tienda,{number:'2',street:'Plaza Vicario Andrés Pérez Molina',modelo:alacena})
-  llegada(city,tienda,tienda.street,-1.896,3.682)
+  llegada(city,tienda,null,-1.896,3.682)
+  tienda.arrival.carAccess=p(84.72,-61.01)
 }
 
 function losas(site){

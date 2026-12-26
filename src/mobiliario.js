@@ -77,6 +77,20 @@ export function bench(m,finish,detail,name){
   const {family,paint}=finish,tiles=family==='azulejo',sea=family==='costa',old=family==='forja'
   const wood=old?0x95562e:sea?0xc19764:0xaf7246
   const h=seatHeight
+  if(family==='oliveros'){
+    // Un asiento de chapa plegada en el centro del banco corrido.
+    m.box(0,.134,0,1.917,.553,.52,0x292a2c,M.metal)
+    m.box(0,h-.23,0,1.978,.441,.567,0x333237,M.metal)
+    m.box(0,h-.015,-.014,.836,.034,.588,paint,M.metal)
+    m.box(0,h-.132,-.302,.836,.267,.026,paint,M.metal)
+    m.at(pose(0,h,.226,0,.19),()=>m.box(0,.192,0,.78,.418,.034,paint,M.metal))
+    if(detail)for(const s of [-1,1]){
+      const x=.375*s
+      m.box(x,h+.197,-.012,.025,.025,.532,0x874936,M.metal)
+      m.box(x,h+.104,-.256,.026,.207,.026,0x874936,M.metal)
+    }
+    return
+  }
   if(family==='prefabricado'){
     m.box(0,h-.084,0,1.976,.169,.579,cream,M.marble)
     m.box(0,h*.5-.174,0,1.82,h+.017,.483,paint,M.ashlar)
