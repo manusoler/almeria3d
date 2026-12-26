@@ -31,7 +31,7 @@ function plane(m,x,y,d,w,h,color,mat=M.plain,uv){
 function line(m,word,x,y,z,w,h,color=ivory,kind=M.decal){
   letters(m,word,[x,y,z],[1,0],w,h,color,null,kind)
 }
-function pharmacy(m,x,y){
+export function cruzFarmacia(m,x,y){
   m.box(x,y,.481,.062,.105,.817,iron,M.metal)
   for(const [w,h] of [[.263,.806],[.801,.261]]){
     m.box(x,y,1.015,.116,h+.063,w+.063,0x143531,M.metal)
@@ -119,7 +119,7 @@ export function shop(m,t,w,h,detail){
   plane(m,0,.066,.055,w-.02,high-.066,0xe6e1d6,style[0],uv)
   m.box(0,high+banner*.5,.135,w,banner,.231,color,M.metal)
   displayName(m,t,high+banner*.5,banner,w*.913,.258)
-  if(kind==='pharmacy')pharmacy(m,-s*(w*.5-.223),Math.max(2.847,h-.29))
+  if(kind==='pharmacy')cruzFarmacia(m,-s*(w*.5-.223),Math.max(2.847,h-.29))
   if(!detail)return
   const n=Math.max(1,Math.round((w-1.159)/1.708)),door=clamp(span*.46,.942,1.227)
   const left=-span*.5,right=span*.5

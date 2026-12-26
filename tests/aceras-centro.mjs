@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { accessWalk } from '../src/acceso-pie.js'
 import { carCollision } from '../src/driving.js'
 import { altoRambla } from '../src/ejes-rambla.js'
 import { orbera, rambla } from '../src/ejes-centro.js'
@@ -6,9 +7,10 @@ import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, offset } from '../src/math.js'
 import { restorable, snapshot } from '../src/partida.js'
+import { availableBench } from '../src/sentarse.js'
 import { at, Simulation } from '../src/simulation.js'
 import { walkLevel } from '../src/suelo.js'
-import { follow } from './a-pie.mjs'
+import { advance, follow } from './a-pie.mjs'
 
 export function paso(city,a,b,acera=false){
   const n=Math.ceil(distance(a,b)/.135)
@@ -52,6 +54,73 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  const oliveros=(u,v)=>offset([372.58,385.91],u,v,1.4141698)
+  check(plan+' · Los soportales de Oliveros dejan libre General Moscardó y los accesos del Liceo y Waisen',()=>{
+    const sim=new Simulation(city),p=oliveros,desde=p(31,-4)
+    const accesos=[['Café bar Liceo','6'],['Hermanos Machado 29','29'],['Portal Doctor Antonio Villaespesa 4','4'],
+      ['Portal Doctor Antonio Villaespesa 5','5']]
+    destinos(city,sim,desde,accesos)
+    for(const [nombre] of accesos){
+      const entrada=addressEntry(city,nombre,desde)
+      const t=entrada.premise,a=entrada.access,y=walkLevel(city,...a)
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(typeof t.modelo,'function')
+      const techo=city.belowCeiling(...a,100,y)-y
+      assert.ok(techo>2.8 && techo<4,nombre)
+      assert.ok(sim.visit(entrada,false))
+      const {eye,hideActor}=sim.viewpoint(.01)
+      assert.ok(!hideActor && distance(a,[eye[0],eye[2]])>3,nombre)
+      for(let j=1;j<24;j++)assert.ok(!city.buildingAt(...along(a,[eye[0],eye[2]],j/24),.176,1.33),nombre)
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),a)<.01)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    for(const nombre of ['Liceo','Farmacia Waisen']){
+      const b=bordear(city,sim,desde,nombre,[0,1,2,3,0],1.26)
+      assert.ok(!b.passages && !b.clearance && b.plinth && b.height>3.9)
+    }
+    for(let i=3;i<61;i+=.3)assert.ok(!city.buildingAt(...p(i,-2.899),.116,5.46))
+    idaYVuelta(city,sim,p(5.782,-5.151),p(55.565,-5.151))
+    idaYVuelta(city,sim,p(5.782,-22.022),p(55.565,-22.022))
+  })
+
+  check(plan+' · La cámara recorre los arcos de Oliveros sin saltar de columna en columna',()=>{
+    const sim=new Simulation(city),p=oliveros
+    for(const aspect of [1.777,.463])for(const s of [-1,1]){
+      const a=p(s<0?55.551:5.908,-5.27),b=p(s<0?5.908:55.551,-5.27),yaw=heading(a,b)
+      sim.placeWalker(...a,yaw)
+      for(let i=0;i<334 && distance(at(sim.player),b)>.385;i++){
+        sim.camera.yaw=yaw
+        sim.update(1/30,{forward:1,run:true})
+        const {eye,hideActor}=sim.viewpoint(1/30,aspect)
+        assert.ok(!hideActor && distance(at(sim.player),[eye[0],eye[2]])>2.2,i+' · '+aspect)
+      }
+      assert.ok(distance(at(sim.player),b)<.419)
+    }
+  })
+
+  check(plan+' · Oliveros permite descansar a ambos lados de la plaza Doctor Antonio Villaespesa',()=>{
+    const sim=new Simulation(city),p=oliveros
+    const plaza=addressEntry(city,'Plaza Doctor Antonio Villaespesa',p(45,-25))
+    assert.equal(plaza.key,'PlazaVillaespesa')
+    for(const s of [-1,1]){
+      idaYVuelta(city,sim,p(30.461+s*1.173,-5.24),p(30.461+s*1.173,-32.21))
+      for(const v of [-11.919,-16.981]){
+        const banco=p(30.461+s*2.561,v),q=p(30.461+s*1.521,v)
+        sim.placeWalker(...q,heading(q,banco))
+        const seat=availableBench(sim)?.seat
+        assert.ok(seat && distance(at(seat),banco)<.05)
+        sim.interact()
+        advance(sim,1.5)
+        assert.equal(sim.walker.bench?.seat,seat)
+        sim.interact()
+        advance(sim,1.5)
+        assert.ok(!sim.walker.bench && availableBench(sim)?.seat===seat)
+      }
+    }
+  })
+
   check(plan+' · Centro y Rambla suben por la rampa de Plaza García y bajan por los tres peldaños del 39',()=>{
     const sim=new Simulation(city),desde=[51,156]
     destinos(city,sim,desde,[['Popeyes','33'],['BBVA Paseo','37'],['Portal Paseo de Almería 37','37'],

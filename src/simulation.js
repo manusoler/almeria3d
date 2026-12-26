@@ -186,6 +186,23 @@ function slide(city,p,dx,dz,blocked) {
   if (!blocked(p.x,p.z+dz)) p.z+=dz
 }
 
+// A lo largo de un soportal, el encuadre sobre el hombro chocaría con
+// cada columna. Acercarlo al eje del peatón hasta que pase el último
+// pilar. Al mirar de frente a una tienda se conserva el encuadre normal.
+function margenSoportal(city,p,forward){
+  let margen=1
+  for(const t of city.ceilings.cell(p.x,p.z)){
+    if(!t.soportal || p.y>=t.y)continue
+    const u=p.x-t.x,v=p.z-t.z
+    const lateral=Math.abs(v*t.c-u*t.s)-t.d
+    const extremo=Math.abs(u*t.c+v*t.s)-t.w
+    const rumbo=Math.abs(forward[0]*t.c+forward[1]*t.s)
+    const peso=smooth(.761,.985,rumbo)*(1-smooth(.16,.947,lateral))*(1-smooth(3.564,6,extremo))
+    margen=Math.min(margen,1-.876*peso)
+  }
+  return margen
+}
+
 export class Simulation {
   constructor(city,{announce=()=>{},event=()=>{},traffic=null}={}) {
     this.city=city
@@ -1540,6 +1557,7 @@ export class Simulation {
     if(c.offset && !c.framed)c.offset=damp(c.offset,0,6.6,dt)
     let shoulder=drive?(c.offset||0)*clamp(aspect-1,0,.78):reach*clamp(aspect*.61,.4,1)
     if(!drive && !p.onDeck && !this.room) {
+      if(!this.rider && !p.bench)shoulder*=margenSoportal(this.city,p,forward)
       // The usual right shoulder can sit inside the rear quarter of a car
       // when stepping out on the left. Keep the camera on the free side.
       if(this.toCar<3.65 && Math.abs(Math.cos(yaw-this.car.yaw))>.518){

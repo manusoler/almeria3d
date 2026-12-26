@@ -33,7 +33,7 @@ const incluidas=[
   ['Centro','MendezNunez SanNicolas TaxiOrbera TaxiTamayo RelojPaseo CasaSindical CasaNavarro28 Almericentro CasaLangle GranAvenida'],
   ['Altamira','FuenteSalle CentenarioSalle PlazaRambla Artero Concordia PabellonSalle'],
   ['Barrio Alto','CascadaLateral'],
-  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal HermanosMachado'],
+  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal HermanosMachado PlazaVillaespesa'],
   ['Las Almadrabillas','CascadaVelas Pueblos']]
 
 export function checkCentroActual(check,city,world,plan){

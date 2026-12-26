@@ -452,10 +452,10 @@ export class City {
   }
   // A camera trailing a vehicle should stay under low canopies. Keep the
   // ceiling separate from steps so the same space remains open for walking.
-  addCeiling(x,z,width,depth,a,y){
+  addCeiling(x,z,width,depth,a,y,soportal=false){
     const c=Math.cos(a),s=Math.sin(a),w=width*.5,d=depth*.5
     const du=w*Math.abs(c)+d*Math.abs(s)+8,dv=w*Math.abs(s)+d*Math.abs(c)+8
-    this.ceilings.insert({x,z,c,s,w,d,y},{x0:x-du,z0:z-dv,x1:x+du,z1:z+dv})
+    this.ceilings.insert({x,z,c,s,w,d,y,soportal},{x0:x-du,z0:z-dv,x1:x+du,z1:z+dv})
   }
   belowCeiling(x,z,eye,base){
     for(const roof of this.ceilings.cell(x,z)){

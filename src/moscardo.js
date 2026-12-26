@@ -2,6 +2,7 @@ import { forecourt } from './forecourt.js'
 import { hermanosMachado } from './hermanos-machado.js'
 import { fincasCentro } from './locales-centro.js'
 import { M, UP } from './mesh.js'
+import { villaespesa } from './villaespesa.js'
 
 // El mismo retranqueo del bordillo sirve para la calzada, las ruedas y
 // los pies de quien pasa por detrás de los coches hacia Hermanos Machado.
@@ -51,4 +52,5 @@ export function* moscardo(world){
   yield
   hermanosMachado(world,finca)
   yield
+  yield* villaespesa(world,e,finca)
 }
