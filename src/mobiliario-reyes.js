@@ -46,6 +46,23 @@ function alcorque({city,p,m,a,at,rng},u,v,copa='hibisco'){
   })
 }
 
+// Junto al 5 y el 7 hay jardineras de acero con el seto recortado
+// por debajo de las banderolas. El paso libre queda junto a las puertas.
+function seto({city,p,m,at,rect},u,v){
+  if(city.collision(...p(u,v),.75))return
+  rect(u,v,.785,.858,1.533)
+  at(u,v,0,()=>{
+    m.box(0,.115,0,.828,.212,.926,oxido,M.metal)
+    m.floor(0,.227,0,.758,.857,0x75814a,M.grass)
+    m.loft([[.236,.25,.263],[.741,.345,.359],[1.401,.378,.405],[1.564,.332,.369],
+      [1.617,.153,.187]],0x325234,M.grass,10)
+    for(let i=0;i<24;i++){
+      const a=i*2.399,y=.489+i*.043,r=.294+i*.002
+      m.ellipsoid(Math.cos(a)*r,y,Math.sin(a)*r,.133,.161,.14,i%3?0x44643b:0x385d35,M.grass,5,3)
+    }
+  })
+}
+
 function farol({city,p,m,at,prop},u,v){
   if(city.collision(...p(u,v),.52) || city.net.surface(...p(u,v),.325,true))return
   prop(u,v,.114,4.918)
@@ -294,15 +311,22 @@ export function* mobiliarioReyes(world){
   // Dos metros libres delante de las cristaleras de Carreteras.
   // El alcorque automático de la esquina quedaba en medio del giro.
   for(const e of world.city.net.names.get('Calle Méndez Núñez')?.edges||[]){
-    if(!e.entradaMendez)continue
+    if(!e.bocacalleReyes)continue
     const centro=along(e.a,e.b,.5),giro=Math.atan2(-e.dx,e.dz)
     forecourt(world,[...centro,giro],site=>{
       const d=e.len*.5
+      // Dos tramos de lonas con el cruce de Reyes Católicos abierto.
+      entoldado(site,(e.entradaMendez?8.115:7.247)-d,d-(e.entradaMendez?6.217:7.793))
+      if(!e.entradaMendez)return
       for(const z of [8.194,21.651,34.849])alcorque(site,-2.143,z-d,'naranjo')
       // En la acera de los impares, dejar a la vista el portal del 1.
       for(const z of [11.373,23.769])alcorque(site,1.462,z-d,'naranjo')
       farol(site,-2.203,14.612-d)
       farol(site,1.461,42.027-d)
+      for(const z of [49.362,61.926,72.891])seto(site,2.053,z-d)
+      for(const z of [45.247,57.133,67.712,76.681])pivote(site,1.811,z-d,true)
+      for(const z of [50.955,60.361,72.975])alcorque(site,-2.143,z-d,'naranjo')
+      farol(site,1.952,64.715-d)
     },e.len*.5+7,274)
     yield
   }

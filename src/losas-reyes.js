@@ -9,10 +9,12 @@ export function losasReyes(e,start,end,detail,plane){
   const a=Math.max(start,e.inicio||0),b=Math.min(end,e.len-(e.fin||0))
   if(a>=b)return
   const w=e.plataforma||e.anden,nivel=e.bocacalleReyes?nivelBocacalle:nivelPaseo
-  const losa=(u,v,d,f,color)=>{
+  const losa=(u,v,d,f,color,adoquin=false)=>{
     d=Math.max(d,a)
     f=Math.min(f,b)
-    if(f-d>.0001)plane(u,v,d,f,nivel,color,M.tile,3.8,null,[u/3.6,f/2.54,v/3.6,d/2.54])
+    if(f-d<=.0001)return
+    if(adoquin)plane(u,v,d,f,nivel,color,M.buffBrick,1.61,null,[u/1.76,f/3.731,v/1.76,d/3.731])
+    else plane(u,v,d,f,nivel,color,M.tile,3.8,null,[u/3.6,f/2.54,v/3.6,d/2.54])
   }
   if(!detail){
     const n=Math.ceil((b-a)/9)
@@ -50,9 +52,14 @@ export function losasReyes(e,start,end,detail,plane){
   const n=Math.ceil((fin-inicio)/3.261)
   for(let i=0;i<n;i++){
     const d=inicio+(fin-inicio)*i/n,f=inicio+(fin-inicio)*(i+1)/n
-    const l=i?d+.108:d
-    if(i)losa(-1.342,1.342,d,l,0x98b5ce)
-    losa(-1.342,1.342,l,f,granito)
+    // En el tramo del Educador los adoquines grises alternan junta
+    // entre las dos bandas oscuras, sin travesaños de granito.
+    if(e.entradaMendez)losa(-1.342,1.342,d,f,0xb7b6b9,true)
+    else{
+      const l=i?d+.108:d
+      if(i)losa(-1.342,1.342,d,l,0x98b5ce)
+      losa(-1.342,1.342,l,f,granito)
+    }
     for(const s of [-1,1]){
       const lado=(x,y,c)=>s<0?losa(-y,-x,d,f,c):losa(x,y,d,f,c)
       lado(1.342,1.589,gris)

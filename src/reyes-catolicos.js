@@ -7,7 +7,7 @@ import { imparesRueda } from './impares-rueda.js'
 import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
 import { fincasCentro } from './locales-centro.js'
-import { mendezNunez } from './mendez-nunez.js'
+import { comerciosMendez, mendezNunez } from './mendez-nunez.js'
 import { calleMinero } from './minero.js'
 import { navarroRodrigo } from './navarro-rodrigo.js'
 import { padreSantaella } from './reyes-28.js'
@@ -58,6 +58,7 @@ function* comercios(world){
   tamayoOcho(city,finca)
   const libreros=finca(117.54,122.79)
   for(const t of libreros?.facades?.get(6)||[])if(t.title==='Librería Picasso' && t.r-t.l>5.85)t.modelo=picasso
+  yield* comerciosMendez(world,finca,esquina)
 }
 
 export function* reyesCatolicos(world){

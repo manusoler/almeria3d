@@ -758,6 +758,74 @@ export function checkAcerasCentro(check,city,plan){
     assert.equal(altos.holes.length,2)
   })
 
+  check(plan+' · Méndez Núñez comunica las dos aceras comerciales del Educador con Reyes Católicos',()=>{
+    const sim=new Simulation(city),desde=[144,151]
+    const locales=[['Don Regalón','5'],['Autoescuela San Miguel','6'],['Punt Roma','7'],['Williot','8'],['Misako','8'],
+      ['Viajes El Corte Inglés','9'],['Tuctuc','11'],['Gredecor','13'],
+      ...['5','7','8','9','13'].map(n=>['Portal Méndez Núñez '+n,n]),['Chamberí Café','25'],['Spagnolo','25']]
+    destinos(city,sim,desde,locales)
+    const busca=n=>addressEntry(city,n,desde).premise
+    for(const [nombre,numero] of locales){
+      const local=addressEntry(city,nombre,desde),t=local.premise
+      assert.equal(t,city.frontage[t.id])
+      assert.equal(typeof t.modelo,'function')
+      assert.equal(t.street,numero==='25'?'Calle Reyes Católicos':'Calle Méndez Núñez')
+      const a=Math.atan2(t.dz,t.dx)
+      assert.ok(city.buildingAt(...offset(t.wall,0,-.093,a)),nombre)
+      paso(city,local.access,offset(t.wall,0,.512,a),true)
+      const r=accessWalk(city,local)
+      assert.ok(r && distance(r.points.at(-1),local.access)<.01,nombre)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    const ocho=busca('Edificio Concordia 8')
+    assert.equal(ocho,busca('Portal Méndez Núñez 8'))
+    assert.equal(busca('Quadro'),busca('Portal Méndez Núñez 5'))
+    assert.equal(busca('Rizomas'),busca('Gredecor'))
+    assert.equal(busca('Williot'),addressEntry(city,'Méndez Núñez 8',[105,158]).premise)
+    const b=city.buildingAt(...ocho.wall,.091)
+    assert.equal(b.name,'Edificio Concordia 8')
+    assert.deepEqual(b.facades.get(3).map(t=>t.title),['Misako','','Williot'])
+    assert.equal(sobreZocalo(city,b).length,1)
+    for(const d of [-.658,.658]){
+      idaYVuelta(city,sim,[64,162.64+d],[144,151.6+d])
+      idaYVuelta(city,sim,[144,151.6+d],[167,149.11+d])
+    }
+  })
+
+  check(plan+' · Chamberí deja libres los dos accesos del 25 y seis sillas a ambos lados de la esquina',()=>{
+    const sim=new Simulation(city),cruce=[144,151]
+    const entrada=addressEntry(city,'Chamberí Café',cruce)
+    assert.equal(entrada.premise,addressEntry(city,'Cafetería Raíces',cruce).premise)
+    const finca=city.buildingAt(...entrada.premise.wall,.07)
+    assert.equal(finca,city.buildingAt(...addressEntry(city,'Spagnolo',cruce).premise.wall,.07))
+    assert.ok(!finca.datum)
+    const esquina=city.land.base(...contorno(finca)[0])
+    assert.ok(Math.abs(city.land.base(finca.cx,finca.cz)+finca.height-esquina-9.194)<.001)
+    const sillas=city.cafeSeats.filter(t=>distance(at(t),[151.64,155.48])<8.6)
+    assert.equal(sillas.filter(t=>t.x>150).length,4)
+    assert.equal(sillas.length,6)
+    for(const seat of sillas){
+      const {stand}=seat.cafe
+      const calle=seat.x<150?[143.8,160.994]:[stand[0],151.22-(stand[0]-145)*.109]
+      paso(city,calle,stand,true)
+      sim.placeWalker(...calle,heading(calle,stand))
+      follow(sim,[stand])
+      advance(sim,.56)
+      assert.equal(availableBench(sim)?.seat,seat)
+      sim.interact()
+      advance(sim,3.2)
+      assert.equal(sim.walker.bench?.seat,seat)
+      assert.ok(sim.walker.bench.cafe)
+      sim.interact()
+      advance(sim,4.52)
+      assert.ok(!sim.walker.bench)
+      sim.resumeFrom(restorable(snapshot(sim),city.map))
+      assert.ok(distance(at(sim.player),stand)<.16)
+      follow(sim,[calle])
+    }
+  })
+
   check(plan+' · Minero enlaza García Alix y Javier Sanz junto al café y las tiendas',()=>{
     const sim=new Simulation(city),desde=[199.155,111.763]
     const nombres=[['Cyrano Café','9'],['Picasso Comics','11'],['Discos Caverna','14'],['Fuentevictoria','8'],

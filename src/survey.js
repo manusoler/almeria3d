@@ -112,6 +112,8 @@ export function medianPools(x,z){
 }
 
 export function customGardens(x,z){
+  // La terraza de Chamberí ocupa el arranque de Méndez Núñez.
+  if(x>150.461 && x<159.585 && z>152.081 && z<155.489)return true
   if(Math.abs(x-1328)<4.39 && Math.abs(z+133.5)<3.57)return true
   if(x>4972 && x<4997 && z> -89 && z< -60)return true
   if(medianPools(x,z) || beachWalk(x,z) || northPavement(x,z))return true

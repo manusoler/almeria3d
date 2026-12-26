@@ -10,8 +10,7 @@ const marfil=0xffefce,cal=0xfff9ea,ocre=0xe5cc9d,metal=0x342f2b,castaño=0x79514
 const azul=0x1e2c47,oro=0xe4c074
 const galeria={x:9.655,w:4.768,d:1.123}
 
-function mirador(m,y,h,detalle){
-  const {x,w,d}=galeria
+function mirador(m,y,h,detalle,{x,w,d}=galeria){
   const alto=h-.417
   m.box(x,y+alto/2,d/2,w,alto,d,marfil,M.plaster)
   m.box(x,y+alto-.062,d/2,w+.137,.142,d+.132,ocre,M.marble)
@@ -72,7 +71,10 @@ function moda(m,t,w,h,detalle){
   return true
 }
 
-function alzado({m,w,y,top,nivel,detalle,cota}){
+const plantaAlta=4.497
+
+function alzado({m,w,y,top,detalle,cota}){
+  const nivel=top-plantaAlta
   paño(m,0,(y+top)/2,0,w,top-y,marfil,M.plaster)
   const h=top-nivel
   for(const c of [nivel-.127,top-.572,top-.384,top-.109])
@@ -96,20 +98,35 @@ function alzado({m,w,y,top,nivel,detalle,cota}){
     m.box(x+.621+s*.527,b+alto/2,.117,.063,alto,.142,cal,M.metal)
     paño(m,x+.564*s,nivel-.592,.048,.43,.478,0x696059,M.shutter)
   }
-  const l=-w/2+.18,r=-9.217,d=nivel-cota(l)-.638
-  paño(m,(l+r)/2,cota(l)+d/2,.054,r-l,d,0xdac6ad,M.shutter,[0,0,1.98,d])
+  // Entre los dos arcos del café y la tienda se conserva la portada.
+  acceso(m,9.108-w/2,cota(9.108-w/2)+.034,.029,.584,2.983,cal,detalle,0x2a2929)
   if(!detalle)return
   for(let i=0;i<4;i++)m.tube([7.391,nivel-.184-i*.047,.12],[w/2,nivel-.196-i*.047,.119],.021,.021,metal,M.metal,4)
   m.box(7.069,cota(7.069)+1.56,.116,.232,.439,.159,0x948a7a,M.metal)
+}
+
+export function vueltaChamberi({m,w,y,top,detalle}){
+  const nivel=top-plantaAlta
+  paño(m,0,(y+top)*.5,0,w,top-y,marfil)
+  for(const c of [nivel-.127,top-.572,top-.384,top-.109])
+    m.box(0,c,.113,w+.064,.115,.318,c===top-.384?ocre:marfil,M.marble)
+  for(const x of [-3.489,2.831]){
+    balconera(m,x,nivel+.098,1.359,(top-nivel)*.693,cal,detalle,true)
+    paño(m,x,nivel+(top-nivel)*.424,.237,1.329,(top-nivel)*.543,0xf4e8d1,M.shutter,[0,0,.924,2.952])
+  }
+  balcon(m,-w/2+.148,w/2-.276,nivel,detalle)
+  mirador(m,nivel,top-nivel,detalle,{x:-.732,w:3.781,d:1.074})
 }
 
 export function reyes25(city,finca){
   const b=finca(151.64,166.78)
   if(!b || b.facades?.size || contorno(b).length!==5)return
   const {x,z,w,yaw}=frente(contorno(b),0)
-  if(Math.abs(w-26.08)>.16 || !alta(city,b,0,4.127,17.355,'fashion','Spagnolo','25',moda))return
+  if(Math.abs(w-26.08)>.16 || !alta(city,b,0,9.964,17.355,'fashion','Spagnolo','25',moda))return
   b.frentesCentro=[alzado]
-  b.height=9.194
+  // Los dos frentes del café comparten cornisa. El centro de la
+  // parcela cae más de metro y medio por encima de esta esquina.
+  b.height=9.194+city.land.base(...contorno(b)[0])-city.land.base(b.cx,b.cz)
   b.levels=2
   // Un tirante de verano debe terminar en el mirador si lo atraviesa.
   const p=(s,d)=>offset([x,z],galeria.x+s*galeria.w/2,d,yaw)

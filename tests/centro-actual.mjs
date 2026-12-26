@@ -719,11 +719,16 @@ export function checkCentroActual(check,city,world,plan){
     assert.ok(Math.abs(tienda.premise.dx)>.45 && Math.abs(tienda.premise.dz)>.45)
     const libreria=busca('Librería Picasso')
     assert.equal(libreria.premise.number,'18')
-    const moda=busca('Spagnolo')
-    assert.equal(moda.premise.number,'25')
-    assert.equal(moda.premise,busca('Reyes Católicos 25').premise)
+    const moda=busca('Spagnolo'),cafe=busca('Chamberí')
+    // Dos comercios comparten el 25. Desde el cruce se llega primero
+    // al café, desde el escaparate de moda a Spagnolo.
+    assert.equal(cafe.premise,busca('Reyes Católicos 25').premise)
+    for(const entrada of [moda,cafe]){
+      assert.equal(entrada.premise.number,'25')
+      assert.equal(entrada.premise,addressEntry(city,'Reyes Católicos 25',entrada.premise.wall).premise)
+    }
     const entrada=city.frontage.find(t=>t.street==='Calle Reyes Católicos' && t.kind==='door' && t.number==='28')
-    for(const t of [tienda.premise,libreria.premise,moda.premise,bodega.premise,entrada,busca('Bingo Reyes Católicos').premise]){
+    for(const t of [tienda.premise,libreria.premise,moda.premise,cafe.premise,bodega.premise,entrada,busca('Bingo Reyes Católicos').premise]){
       assert.equal(typeof t.modelo,'function')
       assert.equal(city.frontage[t.id],t)
       const punto=v=>offset(t.wall,0,v,Math.atan2(t.dz,t.dx))

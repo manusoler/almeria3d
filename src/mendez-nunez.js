@@ -1,8 +1,12 @@
+import { chamberi } from './chamberi.js'
 import { balconera, escaparates, vuelo } from './escaparates-centro.js'
+import { gredecor, retornoGredecor } from './gredecor.js'
+import { imparesMendez } from './impares-mendez.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { along, distance, offset } from './math.js'
 import { M } from './mesh.js'
+import { paresMendez } from './pares-mendez.js'
 import { remateMendez } from './remate-mendez.js'
 
 const blanco=0xfffbef,negro=0x323234,bronce=0x655b49,piedra=0xe7bd87,azul=0x159dc2
@@ -15,9 +19,10 @@ export function placaCalle(m,x,h,nombre,tipo='CALLE'){
 
 // La casa del lado de Minero conserva la esquina cuadrada. El balcón
 // corrido dobla por Méndez Núñez y por encima se ven los huecos sueltos.
-function esquinaMinero({m,i,w,y,nivel,top,cota,filas,semilla,detalle}){
+function esquinaMinero(datos){
+  const {m,i,w,y,nivel,top,cota,semilla,detalle}=datos
   paño(m,0,(y+top)/2,0,w,top-y,piedra)
-  escaparates(m,w,cota,nivel,filas,semilla,detalle)
+  escaparates(m,w,cota,nivel,retornoGredecor(datos),semilla,detalle)
   const n=Math.max(2,Math.round(w/3.264)),d=w/n,h=(top-nivel-.72)/2
   for(let j=0;j<2;j++){
     const z=nivel+j*h+.211
@@ -109,7 +114,7 @@ function oficinas(datos){
   const alto=b.minHeight>0,chaflan=i===3 || i===8
   paño(m,0,(y+top)/2,0,w,top-y,0xe8dec9)
   if(!alto && !chaflan){
-    const l=i===2?w-8.964:0,r=i===2?w:8.617
+    const l=i===2?Math.max(0,w-8.964):0,r=i===2?w:8.617
     const hueco={l,r}
     escaparates(m,w,cota,nivel,i===2?[hueco]:[hueco,...filas],semilla,detalle)
     const x=(l+r-w)/2,h=nivel-cota(x)
@@ -169,4 +174,16 @@ export function mendezNunez(finca){
   casa.levels=3
   for(const i of [0,1,3])(casa.frentesCentro??=[])[i]=esquinaMinero
   for(const fila of casa.facades?.values()||[])for(const t of fila)t.colorRotulo=0x69513d
+}
+
+export function* comerciosMendez(world,finca,galerias){
+  const b=finca(119.39,140.85),alto=finca(124.14,141.26)
+  if(b?.frentesCentro?.[2]===oficinas && alto?.frentesCentro?.[7]===oficinas)
+    imparesMendez(world.city,finca,b,alto,oficinas)
+  yield
+  paresMendez(world.city,finca(122.19,166.95),galerias)
+  yield
+  gredecor(world.city,finca(155.7,131.48))
+  chamberi(world,finca(151.64,166.78))
+  yield
 }
