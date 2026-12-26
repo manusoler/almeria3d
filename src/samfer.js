@@ -70,9 +70,10 @@ export function* samfer(world){
 
   // Una misma losa para las dos fincas, incluido el ático retranqueado.
   // Los centros de los casetones y los del bajo tienen rasantes distintas.
-  const datum=[a.cx,a.cz],dintel=city.land.base(...datum)+3.972
+  const cota=city.land.base(a.cx,a.cz),dintel=cota+3.972
   for(const [bajo,caras] of [[a,[0,1,2]],[b,[4]]]){
-    Object.assign(bajo,{datum,plinth:true,height:6.799,levels:2,frentesCentro:[],dintelesCentro:[]})
+    const height=6.799+(cota-city.land.base(bajo.cx,bajo.cz))
+    Object.assign(bajo,{plinth:true,height,levels:2,frentesCentro:[],dintelesCentro:[]})
     for(const i of caras){
       bajo.frentesCentro[i]=lonjaSamfer
       bajo.dintelesCentro[i]=dintel
@@ -92,15 +93,20 @@ export function* samfer(world){
   const {x,z,yaw}=frente(contorno(a),2)
   forecourt(world,[x,z,yaw],bolardos,14,145)
   yield
-  for(const [x,z,caras,atico] of [
-    [499.55,-437.99,[0,1,2,10],false],[478.12,-430.09,[3,4],false],
-    [499.02,-436.59,[5,6,7],true],[482.37,-431.08,[0],true]
+  for(const [x,z,caras,bajo] of [
+    [a.cx,a.cz,[0,1,2,10],a],[b.cx,b.cz,[3,4],b],
+    [499.02,-436.59,[5,6,7]],[482.37,-431.08,[0]]
   ]){
     const t=city.blocks.cell(x,z).find(t=>t.minHeight && !t.modelo && !t.modelled && Math.hypot(t.cx-x,t.cz-z)<.1)
     if(!t)continue
-    Object.assign(t,{datum,minHeight:atico?31.599:6.799,height:atico?34.699:31.599,
-      levels:atico?1:8,frentesCentro:[]})
-    for(const i of caras)t.frentesCentro[i]=atico?aticoSamfer:pisosSamfer
+    // datum sólo enlaza las plantas que descansan directamente en su bajo.
+    // Para los áticos convertir la cota de cubierta a la rasante de cada pieza.
+    if(bajo)t.datum=[bajo.cx,bajo.cz]
+    else delete t.datum
+    const minHeight=bajo?bajo.height:31.599+(cota-city.land.base(t.cx,t.cz))
+    const levels=bajo?8:1
+    Object.assign(t,{minHeight,height:minHeight+3.1*levels,levels,frentesCentro:[]})
+    for(const i of caras)t.frentesCentro[i]=bajo?pisosSamfer:aticoSamfer
   }
   yield
 }

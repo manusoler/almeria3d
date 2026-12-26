@@ -336,12 +336,20 @@ export function checkAcerasCentro(check,city,plan){
     const joyas=addressEntry(city,'Joyería Murcia',desde).premise
     const a=city.buildingAt(...farmacia.wall,.08),b=city.buildingAt(...joyas.wall,.08)
     assert.notEqual(a,b)
-    assert.deepEqual(a.datum,b.datum)
+    const losa=city.land.base(a.cx,a.cz)+a.height
     for(const bajo of [a,b]){
       const pisos=city.blocks.cell(bajo.cx,bajo.cz).find(t=>t.minHeight && t.cx===bajo.cx && t.cz===bajo.cz)
+      assert.ok(Math.abs(city.land.base(bajo.cx,bajo.cz)+bajo.height-losa)<.001)
+      assert.ok(!bajo.datum)
       assert.equal(pisos.minHeight,bajo.height)
-      assert.deepEqual(pisos.datum,bajo.datum)
+      assert.deepEqual(pisos.datum,[bajo.cx,bajo.cz])
       assert.ok(bajo.levels===2 && pisos.levels===8)
+      assert.ok(Math.abs(city.land.base(...pisos.datum)+pisos.height-losa-24.8)<.001)
+    }
+    for(const [x,z] of [[499.02,-436.59],[482.37,-431.08]]){
+      const atico=city.blocks.cell(x,z).find(t=>Math.hypot(t.cx-x,t.cz-z)<.1)
+      assert.ok(!atico.datum && atico.levels===1)
+      assert.ok(Math.abs(city.land.base(atico.cx,atico.cz)+atico.minHeight-losa-24.8)<.001)
     }
   })
 
