@@ -243,6 +243,98 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .overlay,#loading {display:grid;place-items:center;background:rgba(9,15,21,.58);backdrop-filter:blur(6px);padding:16px}
 .panel {padding:30px;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
 .panel header {margin-bottom:24px}
+/* Álbum de retratos. Las acciones quedan a mano también en horizontal. */
+#album {
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:#06101669;backdrop-filter:blur(2px);grid-template:100% / minmax(0,1fr)
+}
+#albumProgress,#albumCount {margin-left:auto;font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}
+#matches .openAlbum {grid-column:1/-1;color:var(--accent);padding:11px 9px;border-radius:10px;background:#ffcb5515;justify-content:start;font-size:14px;font-weight:700}
+.openAlbum span {margin-left:auto}
+.albumBook {
+  --gutter:clamp(14px,3vw,26px);
+  display:flex;flex-direction:column;max-height:100%;width:min(780px,100%);background:#10222cf7;overflow:hidden
+}
+.albumBook header {flex:none;padding:10px var(--gutter);color:var(--accent)}
+.albumBook h1 {font-size:clamp(16px,2.4vw,20px);color:var(--paper)}
+#albumClose {margin:0 -3px 0 2px;color:var(--paper);width:40px;height:40px}
+#albumPages {width:100%;min-height:0;padding:var(--gutter);background:#fff3db;color:#172e37;scrollbar-color:#918572 #e2d4b8}
+#albumIntro {font-weight:550;font-size:15px;line-height:1.42;margin-bottom:17px}
+#albumGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,17px)}
+#albumGrid>* {padding:5px;background:#fffaf0;border:1px solid #d9cdb6;box-shadow:0 2px 4px #54341221;border-radius:5px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:start;color:#193642}
+#albumGrid button:hover,#albumGrid button:focus-visible,body.padNav #albumGrid button:focus {color:#052b38;outline:3px solid #11746c;outline-offset:1px}
+#albumGrid>*>span:last-child {font-size:14px;min-height:40px;padding:4px 0 0;font-weight:750;display:grid;align-content:center;text-align:center;line-height:1.17}
+.albumArt {width:100%;display:block;position:relative;aspect-ratio:1;background-color:#59736c;background-image:var(--album-image);background-repeat:no-repeat}
+.unknown .albumArt {background-color:#126269;background-blend-mode:luminosity}
+.unknown .albumArt::after {
+  content:"?";position:absolute;inset:0;display:grid;place-items:center;background:#0a4451b5;
+  color:#fff1cd;font:700 40px/1 Georgia,serif
+}
+#albumGrid .albumStamp {border:1px dashed #8b7055;box-shadow:none;background:none;color:#79553c}
+.albumStamp .albumArt {border-radius:50%}
+#albumCard {display:grid;align-items:center;grid-template-columns:42% 1fr;gap:var(--gutter);min-height:278px}
+#albumFrame {padding:8px 8px 0;color:#156763;background:#fffaf0;box-shadow:0 3px 9px #54341224,0 0 0 1px #54341222;transform:rotate(-1.6deg)}
+#albumPortrait {background-color:#e3cda9}
+#albumStatus {display:block;text-align:center;padding:12px 0;font-size:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:800}
+.albumText {min-width:0}
+#albumWhere {font-size:13px;color:#0d6565;font-weight:750;line-height:1.4}
+#albumName {font-size:clamp(23px,3vw,32px);line-height:1.03;letter-spacing:-.03em;margin-top:5px}
+#albumName:focus {outline:0}
+#albumQuote {font:italic 600 clamp(21px,2.8vw,27px)/1.14 Georgia,serif;color:#9e3f26;margin:17px 0 6px}
+#albumOrigin {display:block;font-size:12px;color:#735d4d}
+#albumReply {display:block;margin-top:9px;padding:9px;color:#fff4d8;background:#075e61;font-size:14px;font-weight:650;border-radius:9px}
+#albumReply:disabled {background:#fff9e9;color:#0b696a;cursor:default;opacity:1;transition:none}
+#albumAbout {margin-top:14px;font-size:15px;line-height:1.4}
+#albumClue {margin-top:15px;padding-top:12px;border-top:1px dashed #a99a7c;font-size:14px;line-height:1.4}
+#albumTip {display:block;color:#126465;font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px}
+#albumClue.complete #albumTip {color:#9e3f26}
+.albumBook footer {display:flex;flex:none;gap:10px;padding:13px var(--gutter);justify-content:flex-end}
+.albumBook footer button {padding:0 15px;min-height:45px;border-radius:10px;font-size:15px;font-weight:750}
+.albumBook footer button:not(.primary) {background:#ffffff10}
+#albumList {margin-right:auto}
+@media (max-width:620px) {
+  #albumGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #albumCard {display:block;text-align:center}
+  #albumFrame {width:clamp(130px,24vh,223px);max-width:80%;margin:1px auto 18px;padding:5px 5px 0}
+  #albumStatus {font-size:10px;padding:8px 0}
+  #albumQuote {margin-top:12px}
+  #albumAbout {margin-top:10px;font-size:14px}
+  #albumReply {margin-inline:auto}
+  #albumClue {margin-top:12px;padding-top:10px}
+  .albumBook footer {padding:10px;gap:6px}
+  .albumBook footer button {font-size:14px;gap:6px;padding:0 11px}
+}
+@media (max-width:379px) {
+  .albumBook header {gap:6px;padding-block:6px}
+  .albumBook header>span[data-icon],.albumBook footer span[data-icon] {display:none}
+  .albumBook footer button {padding:0 9px}
+  #albumGrid>*>span:last-child {font-size:13px}
+}
+@media (max-width:499px) and (max-height:645px) {
+  .albumBook {--gutter:10px}
+  .albumBook header,.albumBook footer {padding-block:5px}
+  #albumFrame {width:clamp(94px,calc(100vh - 457px),141px);margin-bottom:10px}
+  #albumStatus {padding:6px 0;letter-spacing:.055em}
+  #albumName {font-size:21px}
+  #albumQuote {font-size:20px;margin-top:8px}
+  #albumAbout,#albumClue {margin-top:7px;line-height:1.28}
+  #albumClue {padding-top:7px}
+}
+@media (min-width:621px) and (max-height:689px) {
+  #album .albumBook:has(#albumCard[hidden]) {--gutter:16px;width:min(714px,100%)}
+}
+@media (max-height:510px) and (min-width:500px) {
+  .albumBook {--gutter:12px}
+  .albumBook header,.albumBook footer {padding-block:5px}
+  #albumCard {display:grid;grid-template-columns:min(31%,max(128px,100vh - 181px)) 1fr;align-items:center;min-height:0;text-align:left}
+  #albumGrid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #albumFrame {width:auto;max-width:100%;margin:2px 0}
+  #albumStatus {padding:7px 0;font-size:10px}
+  #albumName {font-size:23px}
+  #albumQuote {margin-top:10px;font-size:21px}
+  #albumAbout,#albumClue {margin-top:8px;font-size:13px}
+  #albumClue {padding-top:7px}
+}
 /* Primeros pasos. Sólo se desplaza el texto, siempre se puede salir. */
 #tutorial {
   --inset:clamp(16px,4vw,27px);
@@ -2153,6 +2245,7 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
     <symbol id="i-sail" viewBox="0 0 24 24"><path d="M2 16h20l-4 5H6zM11 3v10H3zM14 5v8h6z"/></symbol>
     <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m19 16-4-12h3M5 16l4-8h7l-4 8H5m7 0L8 5H6m2 0h2"/></symbol>
     <symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="10" r="8"/><path d="M12 2v8m-7-4 14 8M5 14 19 6M7 22l5-12 5 12M5 22h14"/><circle cx="12" cy="10" r="1"/></symbol>
+    <symbol id="i-album" viewBox="0 0 24 24"><rect x="4" y="2.5" width="17" height="19" rx="2"/><path d="M2 7h4M2 12h4M2 17h4M9 17c0-4.1 8-4.1 8 0"/><circle cx="13" cy="9" r="2.6"/></symbol>
     <symbol id="i-plans" viewBox="0 0 24 24"><path d="M12 22c3-3.1 8-8.3 8-13a8 8 0 0 0-16 0c0 4.7 5 9.9 8 13Z"/><path d="m12 4.2 1.4 3.1 3.3.4-2.5 2.4.7 3.4-2.9-1.6-2.9 1.6.7-3.4-2.5-2.4 3.3-.4Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-3.5m4-5c1.5-2 3-3.5 5-3.5h2m-4-4 4 4-4 4"/></symbol>
     <symbol id="i-skate" viewBox="0 0 24 24"><path d="m2 9 2.3 2.5a3 3 0 0 0 2.1.9h11.2a3 3 0 0 0 2.1-.9L22 9"/><circle cx="7" cy="16.5" r="1.6"/><circle cx="17" cy="16.5" r="1.6"/></symbol>
@@ -2631,6 +2724,46 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
       </div>
       <div id="garageInfo" aria-live="polite"></div>
     </section>
+    <section id="album" class="overlay" role="dialog" aria-modal="true" aria-labelledby="albumHeading" hidden>
+      <div class="albumBook glass">
+        <header>
+          <span data-icon="album"></span>
+          <h1 id="albumHeading" tabindex="-1">Gente de Almería</h1>
+          <span id="albumCount" aria-live="polite"></span>
+          <button class="close" id="albumClose" data-icon="close" aria-label="Cerrar" title="Cerrar (Esc)"></button>
+        </header>
+        <div class="panel" id="albumPages">
+          <div id="albumIndex">
+            <p id="albumIntro"></p>
+            <div id="albumGrid"></div>
+          </div>
+          <article id="albumCard" hidden>
+            <div id="albumFrame">
+              <div id="albumPortrait" class="albumArt"></div>
+              <span id="albumStatus"></span>
+            </div>
+            <div class="albumText">
+              <p id="albumWhere"></p>
+              <h2 tabindex="-1" id="albumName"></h2>
+              <blockquote id="albumQuote"></blockquote>
+              <small id="albumOrigin"></small>
+              <button id="albumReply" aria-live="polite" hidden>Contestar «Regular, regular»</button>
+              <p id="albumAbout"></p>
+              <div id="albumClue">
+                <strong id="albumTip"></strong>
+                <span id="albumHint"></span>
+              </div>
+            </div>
+          </article>
+        </div>
+        <footer>
+          <button id="albumList"><span data-icon="album"></span>Álbum</button>
+          <button id="albumRoute"><span data-icon="nav"></span>Ruta GPS</button>
+          <button id="albumGo" class="primary">Ir</button>
+          <button id="albumReturn" class="primary">Seguir</button>
+        </footer>
+      </div>
+    </section>
     <section id="tutorial" class="overlay" role="dialog" aria-modal="true" aria-labelledby="introHeading" hidden>
       <div class="glass introCard">
         <header>
@@ -2735,6 +2868,7 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
             <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
             <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
+            <button id="albumButton" data-action="album" aria-controls="album"><span data-icon="album"></span>Gente de Almería<small id="albumProgress"></small></button>
             <button id="tutorialButton" data-action="tutorial" aria-controls="tutorial"><span data-icon="walk"></span>Tutorial</button>
             <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
             <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>
@@ -3086,7 +3220,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-abbb3efb936f55.js"></script>
-<script id="game-code" src="recursos/juego-975a427aff16df.js"></script>
+  <script src="recursos/datos-9b487aad5d6230.js"></script>
+<script id="game-code" src="recursos/juego-eb08c8e1d10adc.js"></script>
 </body>
 </html>
