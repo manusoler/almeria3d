@@ -6,7 +6,7 @@ En **M → Qué hacer → Juegos y deporte** figura [Cinco penaltis en el Medite
 
 El primer tiro es a puerta vacía. En los cuatro siguientes `src/portero.js` fija el lado al soltar y usa las articulaciones del dibujo para detectar la parada. `src/porteria.js` comparte las medidas con el campo. `src/balon.js` comprueba el cruce completo de la raya, postes, larguero, césped y red a 360 pasos por segundo. `src/videomarcador.js` actualiza las tres pantallas y las vallas. La mejor marca se guarda en `almeria.penaltis.marca`. Al recuperar la partida se vuelve a pie junto al balón.
 
-Verificado con `tests/penaltis.test.mjs`, `tests/actividades.mjs` en los dos mapas y Chromium con WebGL 2 y por software. El HTML portátil completó una tanda de cinco goles desde **Qué hacer**, descargó la foto y recuperó la marca al recargar sin peticiones de red. Para seguir con el centro queda la galería Almericentro entre Rueda López, Marqués de Comillas y General Tamayo.
+Verificado con `tests/penaltis.test.mjs`, `tests/actividades.mjs` en los dos mapas y Chromium con WebGL 2 y por software. El HTML portátil completó una tanda de cinco goles desde **Qué hacer**, descargó la foto y recuperó la marca al recargar sin peticiones de red. La tanda se publicó en `25bf931` con 948 pruebas superadas.
 
 ## Tutorial de la primera partida · 26 de diciembre de 2026
 
@@ -58,7 +58,9 @@ Frente a San Nicolás, `src/portales-reyes.js` y `src/casas-san-nicolas.js` resu
 
 Desde el cruce de Javier Sanz ya se sale directamente por Rueda López a la Rambla. El GPS vuelve por General Tamayo y Reyes Católicos. El cambio está en `salidaRueda` de `src/survey.js`. `tests/aceras-centro.mjs` comprueba ambos sentidos, los chaflanes y el paso por el [Indalo del Celia Viñas](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=IndaloCelia). `src/indalo-celia.js` modela la escultura y la placeta. `src/fantasia-italiana.js` resuelve el [16 de Rueda López](http://127.0.0.1:4173/?real&offline&buscar=Fantas%C3%ADa+Italiana), el mostrador y la terraza, además del escaparate de Flowers en la acera opuesta.
 
-Para retomar, contrastar los locales de Marqués de Comillas con sus fachadas actuales, especialmente la esquina de Tamayo y la salida lateral hacia Javier Sanz. En la Rambla queda por revisar el entorno de los edificios Escorpio junto al Celia Viñas.
+En el mapa incluido se puede [entrar a Almericentro](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Almericentro) por Marqués de Comillas, Rueda López y General Tamayo. Los rótulos del patio indican la calle de salida. `src/almericentro.js` usa las mismas aberturas para el dibujo y el paso. `src/almericentro-tiendas.js` adapta las vitrinas de Drop, Julieta y Oropel. En la terraza de [Casa Sevilla](http://127.0.0.1:4173/?real&offline&buscar=Casa%20Sevilla) se puede tomar café en seis sillas. Se han probado los tres pasajes de ida y vuelta, la llegada en coche por Rueda López, las búsquedas y el guardado al sentarse.
+
+Para retomar, en la Rambla queda el entorno de los edificios Escorpio junto al Celia Viñas. Revisar también el frente del colegio Stella Maris hacia la pista y el lateral de las viviendas de Oliveros.
 
 `src/centro.js` coordina la construcción por etapas. `src/ejes-centro.js` fija aceras y cruces antes de colocar objetos. Los alzados de `src/frentes-centro.js` respetan los locales de cada finca. Para cambiar una parcela, revisar el zócalo, la base de los cuerpos superiores y las posiciones de los comercios. El plano aproximado conserva su trazado y adapta los hitos para los que tiene sitio. Las pruebas de los dos planos se reúnen en `tests/centro-actual.mjs` y `tests/aceras-centro.mjs`.
 
@@ -77,7 +79,7 @@ Después de cada commit en `master`, publica las dos ramas juntas con `npm run p
 
 ## Qué ha quedado integrado
 
-- **M → Lugares → Rincones de barrio** ofrece 269 vistas en la cartografía incluida y 192 en el plano aproximado. Se ordenan desde la posición del jugador. La [guía de paseos](GUIA.md#paseos-por-los-34-barrios) incluye accesos directos a los Refugios, la Escuela de Arte, la ballena de La Goleta, Nube y el circuito de educación vial.
+- **M → Lugares → Rincones de barrio** ofrece 270 vistas en la cartografía incluida y 192 en el plano aproximado. Se ordenan desde la posición del jugador. La [guía de paseos](GUIA.md#paseos-por-los-34-barrios) incluye accesos directos a los Refugios, la Escuela de Arte, la ballena de La Goleta, Nube y el circuito de educación vial.
 - Los 34 barrios tienen llegada a pie o en coche y un banco disponible en ambos planos. Se mantienen los 79 lugares del recorrido, el guardado y los controles de teclado, mando y pantalla táctil.
 - Hay animaciones de descanso, lectura, conversación, café, pedaleo, columpios, bandadas, ropa al viento y navegación. Se revisaron las fachadas, las farolas, los bancos, los cruces con ciclistas y el menú en pantallas bajas.
 - El mapa incluido incorpora el Teatro Cervantes, los museos de Almería y de la Guitarra, los depósitos de Santa Isabel y el Molino de la Torre. Se puede tocar la guitarra, manejar la compuerta del molino y ver la función desde el palco.

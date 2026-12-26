@@ -83,6 +83,26 @@ export function checkAcerasCentro(check,city,plan){
       [[3.62,3.98],[6.94,13.93]],[[6.94,13.93],[18.88,41.49]]])idaYVuelta(city,sim,p(...a),p(...b))
   })
 
+  check(plan+' · Centro y Rambla permiten cruzar Almericentro por sus tres pasajes y entrar al patio de Casa Sevilla',()=>{
+    const sim=new Simulation(city),desde=[185.84,287.46]
+    destinos(city,sim,desde,[['Casa Sevilla','14'],['Julieta Novias','14'],['Oropel','2'],
+      ['DROP','1'],['Mi Tienda','3'],['Harper & Neyer','5'],['Dada Complementos','']])
+    const galeria=addressEntry(city,'Almericentro',desde)
+    assert.equal(galeria.key,'Almericentro')
+    const local=addressEntry(city,'Casa Sevilla',desde)
+    assert.equal(local.premise.street,'Calle Rueda López')
+    assert.equal(city.net.nearest(...local.carAccess,{drive:true}).e.road.name,local.premise.street)
+    idaYVuelta(city,sim,desde,local.access)
+    for(const puerta of [[195.53,257.24],[163.9,290.1],[190.21,324.34]]){
+      const giro=heading(desde,puerta)
+      for(const u of [-.863,0,.863]){
+        const a=offset(desde,u,0,giro),b=offset(puerta,u,0,giro)
+        idaYVuelta(city,sim,a,b)
+      }
+    }
+    idaYVuelta(city,sim,desde,[204.76,286.79])
+  })
+
   check(plan+' · Centro y Rambla permiten doblar las dos esquinas de Reyes Católicos junto a los escaparates',()=>{
     const sim=new Simulation(city),desde=[133,50]
     destinos(city,sim,desde,[

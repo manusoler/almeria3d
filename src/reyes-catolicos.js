@@ -1,3 +1,4 @@
+import { almericentro } from './almericentro.js'
 import { bancoRueda } from './banco-rueda.js'
 import { cafeSantaella } from './cafe-santaella.js'
 import { heladeriaRueda } from './fantasia-italiana.js'
@@ -38,6 +39,8 @@ function* comercios(world){
   yield
   ceremoniaRueda(city,finca)
   heladeriaRueda(world,finca)
+  yield
+  almericentro(world,finca)
   yield
   sanNicolas(city,finca)
   tamayoReyes(city,finca)

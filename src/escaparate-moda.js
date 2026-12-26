@@ -5,13 +5,13 @@ import { M } from './mesh.js'
 const marfil=0xfff3dd,acero=0x5b5753,negro=0x1e1d21,hueso=0xefe9dc
 const tonos=[0x955445,0xe7d2ab,0x414838,0xbb9255,0x4c5868,0x79485d]
 
-function maniqui(m,x,k){
-  const traje=tonos[k%tonos.length],falda=k%3!==0,z=.178
+export function maniqui(m,x,k,traje=tonos[k%tonos.length],pantalon=negro){
+  const falda=k%3!==0,z=.178
   m.box(x,.217,z,.704,.238,.297,0xc3b5a1,M.marble)
   for(const s of [-1,1]){
     const p=x+s*(s===1?.121:.168)
     m.box(p,.391,z+.046,.113,.108,.216,acero,M.leather)
-    m.tube([p,.417,z],[x+s*.094,1.237,z],falda?.05:.087,.094,falda?marfil:negro,M.cloth,6)
+    m.tube([p,.417,z],[x+s*.094,1.237,z],falda?.05:.087,.094,falda?marfil:pantalon,M.cloth,6)
     const a=x+s*.247,d=k%2===0 && s===1?-1:1
     m.tube([x+s*.183,1.732,z],[a,1.374,z+.02],.068,.053,traje,M.cloth,6)
     m.tube([a,1.384,z+.02],[x+s*(.185+.082*d),1.142,z+.057],.047,.031,marfil,M.plaster,5)

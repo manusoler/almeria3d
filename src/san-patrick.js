@@ -17,7 +17,7 @@ function acceso(m,x,w,h,cerco,detalle){
 
 // Maniquíes de los dos escaparates de la tienda de novias. Las faldas
 // se abren a distinta altura y el volumen queda detrás del perfil.
-function vestido(m,x,color,vuelo,cintura){
+export function vestido(m,x,color,vuelo,cintura){
   const z=.224,pie=.297
   m.loft([[pie,vuelo,.154,x,z],[.454,.879*vuelo,.151,x,z],[.962,.271,.128,x,z],
     [1.223,.188,.107,x,z],[1.317,.136,.092,x,z],[1.55,.186,.126,x,z],
