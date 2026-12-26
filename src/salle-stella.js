@@ -98,6 +98,27 @@ function azulejos(m,detalle){
   }
 }
 
+export function lateralSalle(m,l,h,detalle,color){
+  if(l.i!==1 || Math.abs(l.w-9.934)>.16)return colegioLateral(m,l,h,detalle,color)
+  // Testero junto al portón. El despiece de la esquina continúa el
+  // de las pilastras del colegio y los huecos se retiran hacia el patio.
+  const {w,low}=l
+  paño(m,0,(low+1.05)/2,.026,w,1.05-low,0x597847)
+  m.box(0,h-.291,.058,w,.266,.282,cal,M.marble)
+  for(let i=0;i<16;i++){
+    const ancho=i%2?.59:.398
+    m.box((ancho-w)*.5,.248+i*.735,.082,ancho,.726,.168,marco,M.marble)
+  }
+  for(const x of [1.046,3.719]){
+    for(const y of [2.4,6.83])ventana(m,x,y,.048,1.304,2.117,marco,vidrio,detalle,2,true)
+    if(detalle)verja(m,x,2.405,.206,1.168,1.919,true)
+  }
+  if(detalle){
+    m.post(-.414,low,.114,h-low-.354,.066,0x817d6a,M.metal,7)
+    for(let i=1;i<6;i++)m.post(-.414,i*1.94,.114,.048,.083,hierro,M.metal,7)
+  }
+}
+
 export function laSalle(m,w,detalle){
   const n=w>30?11:5,d=w/n
   paño(m,0,2.213,.031,w,5.441,ceramica,M.diamond,[0,0,w*3.12,17])

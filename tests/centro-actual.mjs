@@ -203,6 +203,46 @@ export function checkCentroActual(check,city,world,plan){
     }
   })
 
+  check(plan+' · Centro y Rambla rodean el chaflán de La Salle entre Surbús y la parada de Gregorio Marañón',()=>{
+    const p=(u,v)=>offset([435.05,53.155],u,v,2.052772)
+    const camino=[p(6,1.775),p(45.72,1.775),p(54.64,-6.837),p(54.64,-65.532)]
+    for(let i=1;i<camino.length;i++){
+      const a=camino[i-1],b=camino[i]
+      paso(city,a,b,true)
+      for(let j=0;j<=60;j++){
+        const q=along(a,b,j/60)
+        assert.ok(walkLevel(city,...q)-city.land.base(...q)>.037,q.join())
+      }
+    }
+    const sim=new Simulation(city)
+    sim.placeWalker(...camino[0],heading(camino[0],camino[1]))
+    follow(sim,[...camino.slice(1),...camino.slice(0,-1).reverse()])
+    for(const sitio of [p(24.79,-.245),p(49.117,-3.824),p(53.42,-36.8)]){
+      assert.ok(city.buildingAt(...sitio,.15)?.monument)
+    }
+    assert.ok(city.buildingAt(419.63,86.44)?.modelo)
+  })
+
+  check(plan+' · Centro y Rambla enlazan las aulas de La Salle con la pista y sitúan las canastas en las bandas',()=>{
+    const p=(u,v)=>offset([435.05,53.155],u,v,2.052772)
+    const pista=(u,v)=>p(...offset([39.29,-32.897],u,v,.014))
+    for(const s of [-1,1]){
+      for(const v of [-9.435,9.435]){
+        assert.ok(city.buildingAt(...pista(s*13.06,v),.116)?.monument)
+        paso(city,pista(0,v),pista(s*12.138,v))
+      }
+      const fondo=city.buildingAt(...pista(0,s*20.117),.032)
+      assert.ok(fondo?.monument && Math.abs(fondo.height-2.127)<.01)
+    }
+    const entrada=p(24.62,-1.12),arriba=p(24.62,-44.12),pie=p(24.62,-50.34)
+    paso(city,entrada,arriba)
+    paso(city,arriba,pie)
+    assert.ok(walkLevel(city,...arriba)-walkLevel(city,...pie)>1.57)
+    const sim=new Simulation(city)
+    sim.placeWalker(...entrada,heading(entrada,pie))
+    follow(sim,[pie,entrada])
+  })
+
   check(plan+' · Centro y Rambla dejan abiertos los patios escolares a ambas distancias',()=>{
     const m=new Mesh()
     // Proyectar también las tejas, galerías y aristas. La huella por sí

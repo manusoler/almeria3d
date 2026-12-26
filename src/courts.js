@@ -8,18 +8,19 @@ const cyan=0x187589, blue=0x1265a3, dark=0x253448, white=0xfffdf2, timber=0xe5b5
 const height=.051
 const basketX=12.425,basketY=3.097,floorY=.044
 export const schoolBasket={inset:1.475,y:3.082,floor:.04}
+export const schoolBack=1.303
 function boundary(m,sx,sz,color,y=height,thick=.056){
   for(const s of [-1,1]){
     m.floor(s*sx,y,0,thick,sz*2,color,M.stripe)
     m.floor(0,y,s*sz,2*sx,thick,color,M.stripe)
   }
 }
-function arc(m,x,z,r,start=0,end=TAU,w=.052,y=height){
+function arc(m,x,z,r,start=0,end=TAU,w=.052,y=height,color=white){
   const pt=(a,d)=>[x+Math.cos(a)*d,y,z+Math.sin(a)*d]
   const n=Math.ceil((end-start)*r*3.1)
   for(let i=0;i<n;i++){
     const a=mix(start,end,i/n),b=mix(start,end,(i+1)/n)
-    m.quad(pt(a,r-w*.5),pt(b,r-w*.5),pt(b,r+w*.5),pt(a,r+w*.5),white,M.stripe,nullUV,UP)
+    m.quad(pt(a,r-w*.5),pt(b,r-w*.5),pt(b,r+w*.5),pt(a,r+w*.5),color,M.stripe,nullUV,UP)
   }
 }
 const nullUV=[0,0,1,1]
@@ -221,17 +222,32 @@ export function roofStructure(m,w,d,eave,rise) {
 }
 
 // El mismo par de porterías y soportes en patios abiertos y cerrados.
-export function schoolGoals(block,x,z,width,angle){
+export function schoolGoals(block,x,z,width,angle,handball=false){
   for(const s of [-1,1]){
-    for(const j of [-1,1])block(...offset([x,z],s*(width*.5+.48),j*1.5,angle),1.12,.135,2.2,angle)
-    block(...offset([x,z],s*(width*.5+1.303),0,angle),.19,.19,3.55,angle)
+    const depth=handball?schoolBack:1.12
+    for(const j of [-1,1])block(...offset([x,z],s*(width*.5+depth*.5-.08),j*1.5,angle),depth,.135,2.2,angle)
+    const back=offset([x,z],s*(width*.5+schoolBack),0,angle)
+    if(handball)block(...back,.105,3,2.127,angle)
+    else block(...back,.19,.19,3.55,angle)
   }
+}
+
+export function schoolHoop(m){
+  m.post(schoolBack,.01,0,3.34,.097,0x336463,M.metal,6)
+  m.tube([schoolBack,3.32,0],[-1.056,3.32,0],.084,.084,0x336463,M.metal,6)
+  m.box(-1.06,3.46,0,.084,1.08,1.85,white,M.plaster)
+  for(const j of [-1,1]){
+    m.box(-1.109,3.347,j*.291,.019,.459,.048,0x363738)
+    m.box(-1.109,3.347+j*.219,0,.019,.053,.619,0x363738)
+  }
+  m.box(-1.188,3.056,0,.216,.04,.196,0xd5a557,M.metal)
+  net(m,-schoolBasket.inset,schoolBasket.y)
 }
 
 // Mixed-use school court. A pair of backboards is supported behind the
 // handball goals, leaving the full centre strip navigable on foot.
-export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0xad5443,border=0xad5443}={}){
-  const red=0xad5443,edge=0xd5a557
+export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0xad5443,border=0xad5443,handball=false}={}){
+  const red=0xad5443
   const w=width*.5,d=depth*.5
   if(track){
     const r=d+1.85
@@ -249,34 +265,45 @@ export function playground(m,width=40,depth=20,track=false,{court=0x488072,key=0
   }
   m.floor(0,.033,0,width+2.32,depth+1.66,border)
   m.floor(0,schoolBasket.floor,0,width,depth,court)
-  boundary(m,w,d,white)
-  m.floor(0,.053,0,.066,depth,white,M.stripe)
-  arc(m,0,0,2.52)
+  const line=handball?0x8c4334:white
+  boundary(m,w,d,line)
+  m.floor(0,.053,0,.066,depth,line,M.stripe)
+  arc(m,0,0,2.52,0,TAU,.052,height,line)
   for(const s of [-1,1]){
     m.at(pose(s*w,0,0,s===1?0:Math.PI),()=>{
-      m.floor(-2.885,.045,0,5.75,4.87,key)
+      if(!handball)m.floor(-2.885,.045,0,5.75,4.87,key)
       for(const j of [-1,1]){
-        m.floor(-2.875,.054,2.43*j,5.75,.066,white,M.stripe)
+        if(!handball)m.floor(-2.875,.054,2.43*j,5.75,.066,white,M.stripe)
         for(let i=0;i<=10;i++)m.box(0,i*.19+.14,j*1.5,.085,.19,.085,i%2?white:0xb72d2e,M.metal)
-        m.tube([0,2.08,j*1.5],[1.12,.06,j*1.5],.034,.034,white,M.metal,5)
+        const x=handball?schoolBack:1.12
+        m.tube([0,2.08,j*1.5],[x,.06,j*1.5],.034,.034,white,M.metal,5)
         for(let i=1;i<16;i++){
-          const y=.124*i
-          m.quad([0,y,j*1.502],[1.115-y*.5,y,j*1.502],[1.115-y*.5,y+.017,j*1.502],[0,y+.017,j*1.502],white)
+          const y=.124*i,d=handball?x-y*.266:1.115-y*.5
+          m.quad([0,y,j*1.502],[d,y,j*1.502],[d,y+.017,j*1.502],[0,y+.017,j*1.502],white)
         }
       }
       for(let i=-7;i<=7;i++)m.box(0,2.168,i*.204,.089,.092,.205,(i&1)?white:0xb72d2e,M.metal)
+      if(handball){
+        for(let j=0;j<20;j++){
+          const z=(j-9.5)*.15
+          m.tube([.751,2.123,z],[schoolBack,.072,z],.007,.007,white,M.cloth,3,false)
+          m.tube([0,2.123,z],[.751,2.123,z],.007,.007,white,M.cloth,3,false)
+        }
+        for(let j=1;j<=16;j++){
+          const y=.124*j
+          m.box(schoolBack-y*.266,y,0,.012,.012,3.007,white,M.cloth)
+        }
+        for(const z of [-1.5,1.5]){
+          const a=z>0?Math.PI*.5:Math.PI
+          arc(m,0,z,6,a,a+Math.PI*.5,.062,height,line)
+        }
+        m.floor(-6,height,0,.063,3,line,M.stripe)
+        return
+      }
       m.floor(-5.726,.054,0,.06,4.91,white,M.stripe)
       arc(m,-5.7,0,1.8)
       arc(m,-1.573,0,6.75,Math.PI*.56,Math.PI*1.44,.056)
-      m.post(1.303,.01,0,3.34,.097,0x336463,M.metal,6)
-      m.tube([1.303,3.32,0],[-1.056,3.32,0],.084,.084,0x336463,M.metal,6)
-      m.box(-1.06,3.46,0,.084,1.08,1.85,white,M.plaster)
-      for(const j of [-1,1]){
-        m.box(-1.109,3.347,j*.291,.019,.459,.048,0x363738)
-        m.box(-1.109,3.347+j*.219,0,.019,.053,.619,0x363738)
-      }
-      m.box(-1.188,3.056,0,.216,.04,.196,edge,M.metal)
-      net(m,-schoolBasket.inset,schoolBasket.y)
+      schoolHoop(m)
     })
   }
 }

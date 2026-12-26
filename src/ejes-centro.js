@@ -164,7 +164,11 @@ export function aceraCentro(e,real){
       const v=tramo(...e.a)
       const fondo=z>501?16.964:v>109 && v<223?13.813:11.31
       e.pavement=[4.1,z< -192?5.83:este?fondo:6.514]
+      if(este && v>0 && v<104)e.losaSalle=true
     }
+  }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){
+    // Desde la marquesina hasta la tapia del colegio.
+    e.pavement=[4.1,5.386]
   }else if(real && name==='Avenida Reina Regente' && e.dz<0 && e.road.width<7){
     // Los soportales de Oliveros quedan muy retirados de la calzada
     // de subida, hasta la esquina de Maestro Serrano.

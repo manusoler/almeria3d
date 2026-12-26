@@ -63,7 +63,7 @@ export function abrirQuiosco(city,b,indice,puesto){
   const t=alta(city,b,indice,.071,f.w-.071,'store',nombre,numero||'',undefined,calle)
   if(!t)return
   t.aliases='Quiosco Kiosco '+alias
-  b.modelo=(m,b,city,detalle)=>caseta(m,b,city,detalle,puesto,indice)
+  b.modelo=puesto.modelo || ((m,b,city,detalle)=>caseta(m,b,city,detalle,puesto,indice))
   return f
 }
 

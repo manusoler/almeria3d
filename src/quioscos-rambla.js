@@ -1,7 +1,8 @@
 import { abrirQuiosco, nuevoQuiosco } from './quioscos-centro.js'
+import { prism } from './facade.js'
 import { giroRambla, rambla } from './ejes-centro.js'
 import { letters } from './lettering.js'
-import { paño, parcela, volumen } from './levante-arquitectura.js'
+import { contorno, frente, paño, parcela, volumen } from './levante-arquitectura.js'
 import { alta } from './locales-centro.js'
 import { bounds, offset, pose } from './math.js'
 import { M } from './mesh.js'
@@ -33,7 +34,7 @@ function pipas(m,detalle){
   }
 }
 
-function surbus(m,detalle){
+function horarios(m,detalle){
   const azul=0x1b4371
   m.box(0,1.564,.111,3.126,1.419,.08,0x3e5967,M.window)
   for(const x of [-1.522,-.582,.588,1.522])m.box(x,1.549,.177,.056,1.409,.119,metal,M.metal)
@@ -56,6 +57,63 @@ function surbus(m,detalle){
   }
   m.box(0,1.648,.187,1.118,.043,.081,metal,M.metal)
   m.box(.214,.948,.487,.393,.104,.183,0xd1d2c7,M.chrome)
+}
+
+function toldo(m,w,detalle){
+  const u=w/2-.044,tela=0xe6dfc7
+  m.quad([-u,2.081,.541],[u,2.081,.541],[u,2.496,.104],[-u,2.496,.104],tela,M.cloth)
+  for(const s of [-1,1])m.tri([s*u,2.081,.541],[s*u,2.496,.104],[s*u,2.081,.104],tela,M.cloth)
+  m.box(0,2.032,.54,2*u,.137,.051,tela,M.cloth)
+  if(detalle)for(let i=0;i<4;i++)m.box(0,2.49-.137*i,.116+.145*i,2*u,.021,.027,0x99978c,M.metal)
+}
+
+// El lado largo da a la acera del colegio. La ventanilla corta y el
+// toldo se ven al volver desde el cruce de Gregorio Marañón.
+function cabinaSurbus(m,b,city,detalle){
+  const aluminio=0xbebdb1,grafito=0x5b6368
+  const p=contorno(b),y=city.land.base(b.cx,b.cz)
+  volumen(m,b,city,aluminio,({i,w,wall,low})=>{
+    wall(-w/2,w/2,low,2.896,aluminio,M.metal)
+    m.box(0,.122,.009,w,.147,.05,grafito,M.metal)
+    if(i%2)return
+    for(const s of [-1,1])m.box(s*(w/2-.048),1.498,.031,.083,2.71,.077,0xd4d3c7,M.metal)
+    m.box(0,2.688,.023,w-.093,.313,.068,grafito,M.metal)
+    m.box(0,.775,.022,w-.132,.059,.059,0x96948a,M.chrome)
+    if(i===2){
+      paño(m,0,1.321,.061,1.08,2.227,grafito,M.metal)
+      paño(m,0,.776,.077,.977,.992,aluminio,M.metal)
+      paño(m,0,1.842,.077,.964,1.045,0x42565c,M.glass)
+      m.box(-.34,1.078,.115,.127,.045,.089,metal,M.chrome)
+      return
+    }
+    letters(m,'SURBUS',[-w*.23,2.678,.073],[1,0],.785,.226,cal)
+    if(i===6){
+      paño(m,0,1.543,.033,w-.176,1.432,0x3c484e,M.window)
+      for(const s of [-1,1])m.box(s*.521,1.498,.066,.059,1.42,.065,aluminio,M.metal)
+      paño(m,0,1.761,.086,.438,.319,cal)
+      letters(m,'BONOBÚS',[0,1.785,.108],[1,0],.383,.085,0x1b4371)
+      m.box(0,1.012,.21,1.229,.09,.455,grafito,M.metal)
+      m.box(0,1.083,.277,.413,.055,.199,aluminio,M.chrome)
+      toldo(m,w,detalle)
+    }else if(!i){
+      horarios(m,detalle)
+      m.box(0,.844,.22,w-.166,.087,.501,grafito,M.metal)
+    }else{
+      for(const s of [-1,1]){
+        const x=s*.743
+        m.box(x,1.715,.045,1.116,.918,.107,grafito,M.metal)
+        paño(m,x,1.718,.108,1.032,.842,cal)
+        if(detalle)for(let j=0;j<7;j++)paño(m,x,1.978-.094*j,.124,.828,j?.021:.081,j?metal:0x1b4371)
+      }
+    }
+  },2.896,aluminio)
+  const tapa=p.map(([x,z])=>[x+(x-b.cx)*.047,z+(z-b.cz)*.093])
+  prism(m,tapa,y+2.842,y+2.971,0xd7d8d1,M.metal,aluminio,true)
+  m.at(pose(b.cx,y,b.cz,frente(p,0).yaw),()=>{
+    m.box(.883,3.027,0,.851,.159,.776,0xa2a298,M.metal)
+    m.box(.883,3.111,0,.788,.053,.656,grafito,M.shutter)
+  })
+  return true
 }
 
 function prensa(m,detalle){
@@ -116,7 +174,7 @@ export function quioscosRambla(city){
     calle,nombre:'Quiosco de las Pipas',alias:'Pipas calientes Palomitas',rotulo:'PIPAS CALIENTES',color:rojo,exponer:pipas
   })
   nuevoQuiosco(city,[412.68,82.3],2.053+Math.PI,{
-    calle,nombre:'Quiosco de Surbús',alias:'Recarga bonobús La Salle',rotulo:'SURBUS',color:0x1767a6,exponer:surbus
+    calle,nombre:'Quiosco de Surbús',alias:'Recarga bonobús La Salle',modelo:cabinaSurbus
   })
   esquinaSalle(city)
   nuevoQuiosco(city,rambla(54.52,111.55),giroRambla,{

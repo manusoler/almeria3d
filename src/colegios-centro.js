@@ -5,10 +5,11 @@ import { vistaBarrio } from './vistas-barrio.js'
 import { plant } from './landscape.js'
 import { compania, lateralCompania, tapiaCompania } from './compania-maria.js'
 import { celia, celiaLateral, accesoCelia } from './celia-vinas.js'
-import { anexoStella, laSalle, jesuitinas, colegioLateral, torreStella } from './salle-stella.js'
+import { anexoStella, laSalle, lateralSalle, jesuitinas, colegioLateral, torreStella } from './salle-stella.js'
 import { patiosCompania, tejadosSalle, tejadoStella, tejadoTorre } from './cubiertas-colegios.js'
 import { patioCelia, patiosMaria } from './patios-colegios.js'
 import { patiosSalle } from './infantil-salle.js'
+import { aulasPistas } from './pistas-salle.js'
 import { patioStella } from './anexo-jesuitinas.js'
 import { anexosMaria } from './terriza-colegio.js'
 import { fincasCentro } from './locales-centro.js'
@@ -97,7 +98,7 @@ function palmerasCelia(city,{b}){
   }
 }
 
-function aulas(city,sede,x,z,alto,color){
+function aulas(city,sede,x,z,alto,color,patio){
   const b=parcela(city,x,z)
   if(!b)return
   const {f}=sede,y=city.land.base(b.cx,b.cz),aula={b}
@@ -105,6 +106,7 @@ function aulas(city,sede,x,z,alto,color){
   b.modelo=(m,b,city,detalle)=>{
     volumen(m,b,city,color,l=>{
       l.wall()
+      if(patio && l.i===1 && l.w>70)return patio(m,l,alto,detalle)
       colegioLateral(m,l,alto,detalle,color)
       if(detalle && l.w>6)paño(m,0,alto-.58,.046,l.w,.12,0xfff0d7,M.marble)
     },alto)
@@ -129,12 +131,12 @@ export function* colegiosCentro(world){
   }
   yield
   const colegio=real?[439.42,55.52,[6,0]]:[402.21,69.21,[3]]
-  const salle=sede(city,...colegio,12.42,0xeee9cd,laSalle)
+  const salle=sede(city,...colegio,12.42,0xeee9cd,laSalle,real?lateralSalle:colegioLateral)
   visita(city,salle,'Altamira','LaSalle','La Salle Virgen del Mar · La Rambla',
     ['Colegio La Salle','Federico García Lorca 60'],real?[6.38,18.55,-.202]:[-.6,18,-.226],16.83)
   if(salle && real){
     arbolado(city,salle)
-    tejadosSalle(salle,aulas(city,salle,476.09,75.15,9.12,0xe9dfc6))
+    tejadosSalle(salle,aulas(city,salle,476.09,75.15,9.12,0xe9dfc6,aulasPistas))
     patiosSalle(world,salle)
   }
   yield

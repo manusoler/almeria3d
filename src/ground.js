@@ -381,7 +381,13 @@ export function roadMesh(city,parts,detail,mesh) {
             if(!clip?.(a,b,c,d,0x988f84,M.plaster,uv))mesh.quad(a,b,c,d,0x988f84,M.plaster,uv)
             plane(s*u,s*(u+.21),l,r,.104,0xd7cec0,M.tile,3)
             const fin=extent(s)
-            plane(s*(u+.2),s*fin,l,r,.091,stone,tiles?M.paving:M.tile,3.8)
+            if(e.losaSalle && s>0){
+              // La franja gris oscura recorre el pie de la fachada.
+              const banda=(x,y,c)=>plane(x,y,l,r,.091,c,M.paving,4.6,undefined,[x/4.6,r/4.6,y/4.6,l/4.6])
+              banda(u+.2,12.914,0xbcc4c4)
+              banda(12.914,13.835,0x829190)
+              banda(13.835,fin,0xbcc4c4)
+            }else plane(s*(u+.2),s*fin,l,r,.091,stone,tiles?M.paving:M.tile,3.8)
             const t=s>0?l:r,v=s>0?r:l
             const exterior=[p(t,s*fin,.091),p(t,s*(fin+bisel),-.111),
               p(v,s*(fin+bisel),-.111),p(v,s*fin,.091)]
