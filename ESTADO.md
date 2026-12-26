@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Lugares emblemáticos · 27 de diciembre de 2026
+
+El [plan de 21 puntos](docs/hitos.md) enlaza cada lugar con el juego. La última calle completada del centro es Méndez Núñez, entre el Educador y Reyes Católicos (`f7d5e50`). Al terminar los encuentros de Gente de Almería quedaron publicados el acceso al ferial y la acera de Bizet en `f0c0bff`, con 1.049 pruebas superadas y ninguna omitida.
+
+Para retomar, empieza en [Poeta Villaespesa](http://127.0.0.1:4173/?real&offline&barrio=Centro), delante del Cervantes. Primera ronda en curso con las estrellas del Paseo de la Fama, la plaza de Pablo Cazard, la portada de la Feria y las casetas. Después tocan los puestos y las atracciones de La Goleta. El itinerario de regreso al centro empieza en Purchena y continúa por las Tiendas hacia Plaza Vieja y la Catedral.
+
 ## Gente de Almería · 26 de diciembre de 2026
 
 Desde `a2e5ec9`, en ambos planos, **M → Qué hacer → Gente de Almería** reúne [siete encuentros](GUIA.md#gente-de-almería). **Pausa → Gente de Almería** abre el álbum. Las fichas se leen en pantalla. El [Cantante Internacional](http://127.0.0.1:4173/?real&offline&plan=Cantante) está en primera fila en La Goleta con el saludo «¿Cómo están los máquinas?». La figura policromada de `src/figura-ferial.js` es fija. El panel y la peana permiten abrir la misma ficha. Si la última tanda completada acabó con cero goles, se puede contestar «Regular, regular» durante esa partida.
