@@ -6,6 +6,7 @@ import { alta } from './locales-centro.js'
 import { bounds, offset } from './math.js'
 import { M } from './mesh.js'
 import { opticaAlmeria } from './optica-almeria.js'
+import { vistaBarrio } from './vistas-barrio.js'
 
 const cal=0xfffaeb,crema=0xe7d9c4,gris=0x9a9084,hierro=0x433e38
 const lados=[-1,1],calle='Calle Navarro Rodrigo'
@@ -100,4 +101,7 @@ export function navarroVeintiocho(city,p,oeste,esquina){
     [69.76,18.56],[69.73,21.46],[73.6,21.52],[73.63,16.19],[69.78,16.14],[69.84,8.44],
     [64.34,8.36],[64.33,16.06]].map(([u,v])=>p(u,v)),1,2.88)
   alto.frentesCentro=[,,,,,,,,,'balcones']
+  vistaBarrio(city,'Centro',{key:'CasaNavarro28',description:'Los cinco balcones de Navarro Rodrigo, 28',
+    aliases:['Casa de la óptica','Balcones de Navarro Rodrigo'],access:p(59.957,-2.108),face:p(69.218,4.661),
+    pitch:-.329,hour:16.769})
 }

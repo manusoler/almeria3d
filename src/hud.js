@@ -31,8 +31,16 @@ export const dayIcon=hour=>hour>=7 && hour<20?'sun':'moon'
 export const htmlIcon=(el,id)=>{
   if(el.dataset.icon!==id || !el.firstChild){el.innerHTML=icon(id);el.dataset.icon=id}
 }
-function navigationArrow(nav,turn,rotation){
+function navigationArrow(nav,turn,rotation,walking=false){
   const arrow=nav.firstElementChild
+  if(walking){
+    if(arrow.dataset.angle!=='walk'){
+      arrow.innerHTML='<use href="#i-walk"></use>'
+      arrow.dataset.angle='walk'
+      arrow.style.transform=''
+    }
+    return
+  }
   // The driving direction stays at six o'clock. Follow the circle
   // counterclockwise and point the arrow at the selected exit.
   if(turn?.exit){
@@ -476,12 +484,20 @@ export class Hud {
           write(nav.querySelector('small'),(this.pad?'X · ':this.touch?.matches?'Pausa → ':'R · ')+'Recuperar coche')
           return
         }
-        navigationArrow(nav,turn,rotation)
+        const tail=sim.lastMetres && (rider || sim.drive)
+        const foot=tail && sim.goal.continueOnFoot && sim.goal.parkWalk
+        navigationArrow(nav,turn,rotation,!!foot)
+        if(foot){
+          write(nav.querySelector('b'),asDistance(foot.total))
+          write(nav.querySelector('span'),'a pie')
+          write(nav.querySelector('small'),sim.goal.description)
+          return
+        }
         write(nav.querySelector('b'),asDistance(turn?turn.distance:sim.remaining))
         write(nav.querySelector('span'),turn?turn.action:route?'Hasta el destino':'En línea recta')
         const stop=inBus && car.work.signal?'Semáforo · ':inBus && sim.goal.busStop && car.requested?'Parada solicitada · ':sim.tour?(sim.tour.index+1)+'/'+sim.stopCount+' · ':sim.drive && car.work?.kind==='taxi' && car.work.customer?'Taxi · ':''
-        const tail=sim.lastMetres && (rider || sim.drive)
-        write(nav.querySelector('small'),tail?'Sigue a pie · '+sim.goal.name:stop+(turn?.name?turn.name+' · '+asDistance(sim.remaining):(sim.goal.parkWalk && !sim.goal.activity?sim.goal.description:sim.goal.name)+(turn?' · '+asDistance(sim.remaining):'')))
+        const name=sim.goal.parkWalk && !sim.goal.activity?sim.goal.description:sim.goal.name
+        write(nav.querySelector('small'),tail?'Sigue a pie · '+name:stop+(turn?.name||name)+(turn?' · '+asDistance(sim.remaining):''))
       }
     }
   }

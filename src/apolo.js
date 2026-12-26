@@ -104,7 +104,7 @@ export function teatroApolo(world){
     z=teatro.cz
   }
   const b=edificio(city,{barrio:'Centro',key:'Apolo',nombre,aliases:['Teatro Apolo de Almería','Obispo Orberá 27'],
-    real:[x,z,4,[5.782,19.594,-.217,-1.147,0,[246.9,-41.59]]],local:[185.14,-70.03,1,[-4,16,-.228]],
+    real:[x,z,4,[5.782,19.594,-.217,-1.147]],local:[185.14,-70.03,1,[-4,16,-.228]],
     ancho,alto,dibuja:apolo,hora:15.88})
   if(b){
     const f=frente(contorno(b),city.survey?4:1)

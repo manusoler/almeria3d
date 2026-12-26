@@ -83,7 +83,11 @@ function peldaños(m,detalle){
   }
   const inicio=escalones*huella
   m.box(x,rellano-.188,-(inicio+fondo)/2,w,.376,fondo-inicio,suelo,M.marble)
-  m.box((der+muro)/2,rellano-.51,-paso/2,muro-der,1.02,paso,suelo,M.marble)
+  // El canto del rellano queda detrás de las ranuras de la placa.
+  // Si llega al borde, el mármol y las letras se pisan al mover la cámara.
+  const retiro=.35
+  m.box((der+muro)/2,rellano-.51,-(paso+retiro)/2,muro-der,1.02,paso-retiro,suelo,M.marble)
+  paño(m,(der+muro)/2,.553,-retiro+.004,muro-der,.37,humo,M.metal)
   m.at(pose(der,0,0,Math.PI/2),()=>{
     for(let k=0;k<escalones-1;k++){
       const h=alzada*(k+1)

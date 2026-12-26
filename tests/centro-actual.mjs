@@ -27,8 +27,10 @@ const comunes=[
   ['Centro','CompaniaMaria Orbera Apolo EMMA FuentePurchena TenorIribarne Diputacion NavarroRodrigo ReyesCatolicos Educador Banesto Ficus Hacienda CasinoCultural FuenteCircular'],
   ['Altamira','LaSalle'],['Oliveros','CeliaVinas Jesuitinas Telamones Prevision Pakyta']
 ]
-const incluidas=[['Centro','Obelisco SantosZarate MercadoOrbera AguilarCampoo NaveMercado CirculoMercantil Canillo JuanLeal MendezNunez SanNicolas TaxiOrbera TaxiTamayo RelojPaseo CasaSindical'],
-  ['Altamira','FuenteSalle CentenarioSalle PlazaRambla Artero Concordia'],
+const incluidas=[
+  ['Centro','Obelisco SantosZarate MercadoOrbera AguilarCampoo NaveMercado CirculoMercantil Canillo JuanLeal'],
+  ['Centro','MendezNunez SanNicolas TaxiOrbera TaxiTamayo RelojPaseo CasaSindical CasaNavarro28'],
+  ['Altamira','FuenteSalle CentenarioSalle PlazaRambla Artero Concordia PabellonSalle'],
   ['Barrio Alto','CascadaLateral'],
   ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal'],
   ['Las Almadrabillas','CascadaVelas Pueblos']]

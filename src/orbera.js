@@ -4,6 +4,7 @@ import { broadleaf, forecourt } from './forecourt.js'
 import { letters } from './lettering.js'
 import { M, UP } from './mesh.js'
 import { distance, offset, pose, TAU } from './math.js'
+import { walkingPath } from './paseos.js'
 import { quioscosOrbera } from './quioscos-orbera.js'
 import { mesaCalle } from './terrazas-centro.js'
 import { vistaBarrio } from './vistas-barrio.js'
@@ -242,5 +243,26 @@ export function* orberaCentro(world){
     face:orbera(91.211,-4.47),carAccess:[3.76,-184.18],hour:13.33,pitch:-.112})
   vistaBarrio(city,'Centro',{key:'MercadoOrbera',description:'Orberá · Mercado Central y Apolo',
     aliases:['Mercado de abastos de Almería'],access:orbera(193.76,6.12),
-    face:orbera(129,1.18),carAccess:[246.9,-41.59],hour:13.84,pitch:-.089})
+    face:orbera(129,1.18),hour:13.84,pitch:-.089})
+  llegadaOrbera(city)
+}
+
+// San Leonardo es el último giro de salida antes del tramo restringido
+// de Juan Lirola. Al bajar, llevar al peatón por las taquillas y el paso
+// del Apolo. Quien llegue a pie desde Purchena puede unirse más adelante.
+function llegadaOrbera(city){
+  const vistas=city.vistasBarrio.get('Centro')
+  const carAccess=orbera(254.5,-.151)
+  for(const key of ['Apolo','EMMA','MercadoOrbera']){
+    const vista=vistas.get(key)
+    if(!vista)continue
+    const {leg,points,edges}=walkingPath(carAccess)
+    leg('San Leonardo',orbera(254.5,-7.315))
+    leg('Taquillas del Apolo',orbera(191.93,-7.315))
+    leg('Paso de peatones',orbera(191.93,6.392))
+    if(key==='EMMA')leg('Calle García Alix',orbera(171.51,6.392))
+    leg(vista.description,vista.access)
+    const total=points.slice(1).reduce((s,p,i)=>s+distance(points[i],p),0)
+    Object.assign(vista,{carAccess,continueOnFoot:true,parkWalk:{points,edges,total}})
+  }
 }

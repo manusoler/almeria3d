@@ -3,6 +3,7 @@ import { along, distance, pose } from './math.js'
 import { paño, volumen } from './levante-arquitectura.js'
 import { letters } from './lettering.js'
 import { paving, surface } from './suelo.js'
+import { vistaBarrio } from './vistas-barrio.js'
 
 const verde=0x5e793f,oscuro=0x294136,hierro=0x2e3332,crema=0xece9d5
 const lados=[-1,1]
@@ -105,6 +106,9 @@ export function tapiaSalle(site){
   valla(site,a,b,3,4.29,1.886)
   valla(site,b,[53.836,-69.059],15,4.438,2.315)
   pantalla(site,a,b)
+  vistaBarrio(site.city,'Altamira',{key:'PabellonSalle',description:'La Salle · Esquina de Gregorio Marañón',
+    aliases:['Pabellón de La Salle','Pantalla de La Salle'],access:site.p(50.193,1.445),face:site.p(44.19,-3.67),
+    pitch:-.175,hour:16.184})
 }
 
 // Los tres cuerpos escalonados comparten cubierta tras la reja. Las

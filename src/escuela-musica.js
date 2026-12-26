@@ -132,10 +132,10 @@ function escuela(m,b,city,detalle,puerta){
 
 export function escuelaMusica(city){
   const b=edificio(city,{barrio:'Centro',key:'EMMA',nombre:'Escuela Municipal de Música de Almería',
-    descripcion:'Escuela Municipal de Música y Artes · EMMA',
+    descripcion:'EMMA · Escuela Municipal de Música y Artes',
     aliases:['Escuela Municipal de Música y Artes de Almería','Obispo Orberá 23'],
-    real:[172.58,-86.9,1,[11.072,19.712,-.282,-2.131,0,[246.9,-41.59]]],local:[165.94,-140.2,3,[4.113,17.42,-.225,-1.838]],
-    ancho:borde*2,dibuja:escuela,hora:14.83})
+    real:[172.58,-86.9,1,[11.072,19.712,-.282,-2.131]],local:[165.94,-140.2,3,[4.113,17.42,-.225,-1.838]],
+    ancho:borde*2,dibuja:escuela,hora:21.21})
   if(!b)return
   const i=city.survey?1:3
   const datos=b.escuela=accesoEscuela(city,b,i)

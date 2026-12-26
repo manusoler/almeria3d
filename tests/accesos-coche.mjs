@@ -6,6 +6,7 @@ import { carCollision } from '../src/driving.js'
 import { mallOrigin } from '../src/mall-plan.js'
 import { along, angle, distance, heading, offset } from '../src/math.js'
 import { restorable, snapshot } from '../src/partida.js'
+import { districtEntry } from '../src/rincones.js'
 import { at, Simulation } from '../src/simulation.js'
 import { advance, follow } from './a-pie.mjs'
 
@@ -63,6 +64,39 @@ export function checkCarAccess(check,city,plan){
     }
   })
   if(!city?.survey)return
+
+  check(plan+' · En Orberá el coche tiene salida por San Leonardo y el GPS continúa por el paso del Apolo',()=>{
+    const sim=new Simulation(city),origen=places[47]
+    for(const key of ['Apolo','EMMA','MercadoOrbera']){
+      const entrada=districtEntry('Centro',key),vista=sim.resolve(entrada)
+      assert.ok(sim.visit(origen,true))
+      const ida=sim.routeTo(vista)
+      connected(ida)
+      assert.ok(distance(ida.points.at(-1),vista.carAccess)<.1,key)
+      const e=ida.edges.at(-1)
+      assert.ok(e.orbera && e.road.oneway)
+      assert.ok(e.to.edges.some(r=>r.from===e.to && r.road.name==='Calle San Leonardo' && !r.road.foot))
+      for(const {id:garage} of catalogue){
+        sim.car.garage=garage
+        assert.ok(sim.visit(entrada,true),key)
+        const p=at(sim.car),body=roadBody(sim.car)
+        assert.ok(distance(p,e.b)>8 && distance(p,vista.carAccess)<2,key)
+        assert.ok(!carCollision(city,...p,sim.car.yaw,null,body))
+      }
+      connected(sim.routeTo(sim.resolve(origen)))
+      assert.equal(sim.goal?.corner,key)
+      advance(sim,.3)
+      assert.ok(sim.lastMetres && sim.goal)
+      sim.interact()
+      advance(sim,1.5)
+      assert.ok(!sim.drive && sim.goal && sim.route?.guidedWalk,key)
+      assert.ok(Math.abs(sim.route.total-vista.parkWalk.total)<3,key)
+      assert.ok(sim.route.edges.some(t=>t.road.name==='Paso de peatones'))
+      follow(sim,sim.route.points.slice(1))
+      advance(sim,.3)
+      assert.ok(!sim.goal && distance(at(sim.player),vista.access)<1,key)
+    }
+  })
 
   check(plan+' · En el Paseo y el Mercado se conserva el destino al bajar y se rodea el coche',()=>{
     const sim=new Simulation(city)
