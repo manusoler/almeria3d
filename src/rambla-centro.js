@@ -9,6 +9,7 @@ import { balconesRambla } from './balcones-rambla.js'
 import { profesorNeyra } from './profesor-neyra.js'
 import { samfer } from './samfer.js'
 import { escorpio } from './escorpio.js'
+import { marmia } from './marmia.js'
 import { paresAltamira } from './pares-altamira.js'
 import { acerasEstacion } from './aceras-estacion.js'
 import { ramblaAlta } from './rambla-alta.js'
@@ -300,6 +301,7 @@ export function* ramblaCentro(world){
   yield
   yield* profesorNeyra(world)
   yield* paresAltamira(city)
+  yield* marmia(world)
   yield* escorpio(world)
   yield* samfer(world)
   yield* acerasEstacion(world)

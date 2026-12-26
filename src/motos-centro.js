@@ -71,6 +71,16 @@ function senal({m,at,prop},u,v){
   })
 }
 
+export function aparcarMoto(city,punto,yaw,rng){
+  const q=d=>offset(punto,0,d,yaw)
+  if([-eje,0,eje].some(d=>city.collision(...q(d),.417) || city.net.surface(...q(d),.348,true)))return
+  const obj=city.prop('moto',...punto,yaw,0,1.287,Math.floor(rng()*colores.length))
+  const a=city.land.base(...q(-eje)),b=city.land.base(...q(eje))
+  obj.y=(a+b)*.5+.019
+  obj.pendiente=Math.atan2(a-b,eje*2)
+  city.solid(...punto,ancho,largo,yaw,1.172)
+}
+
 // Baterías en la acera sur. El borde de la calzada, las ruedas y
 // la pintura comparten la rasante, también entre dos losas del terreno.
 function reserva(world,nombre,inicio,desde,n,huecos){
@@ -92,13 +102,7 @@ function reserva(world,nombre,inicio,desde,n,huecos){
       if(i===n || huecos.includes(i))continue
       const u=x+paso*.5+(rng()-.5)*.117,v=(rng()-.5)*.114
       const punto=p(u,v),yaw=site.a+(rng()-.5)*.258+(rng()<.24?Math.PI:0)
-      const q=d=>offset(punto,0,d,yaw)
-      if([-eje,0,eje].some(d=>city.collision(...q(d),.417) || city.net.surface(...q(d),.348,true)))continue
-      const obj=city.prop('moto',...punto,yaw,0,1.287,Math.floor(rng()*colores.length))
-      const a=city.land.base(...q(-eje)),b=city.land.base(...q(eje))
-      obj.y=(a+b)*.5+.019
-      obj.pendiente=Math.atan2(a-b,eje*2)
-      city.solid(...punto,ancho,largo,yaw,1.172)
+      aparcarMoto(city,punto,yaw,rng)
     }
     patch(0,-depth*.5+.059,medio*2,.089,blanco,M.stripe,.025)
     const x=medio-.616,z=depth*.5+.382

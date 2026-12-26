@@ -1005,6 +1005,106 @@ export function checkAcerasCentro(check,city,plan){
     recta(nodos.at(-1))
   })
 
+  check(plan+' · La Rambla distingue los dos accesos de Marmía, los estudios y los locales del 99 al 105',()=>{
+    const sim=new Simulation(city),desde=[526,-317],busca=q=>addressEntry(city,q,desde)
+    const nombres=[['Almerimóvil','99'],['Portal Federico García Lorca 101','101'],
+      ['María Isabel Antolín','103'],['Edificio Marmía','105'],['Onda Cero','105'],
+      ['Portal Alcalde Muñoz 59','59'],['Portal Alcalde Muñoz 57','57']]
+    destinos(city,sim,desde,nombres)
+    assert.equal(busca('Maybel').premise,busca('Mª Isabel Antolín').premise)
+    assert.equal(busca('Portal Federico García Lorca 105').premise,busca('Marmía').premise)
+    const t=busca('Onda Cero').premise,b=city.buildingAt(...t.wall,.08)
+    const fila=b.facades.get(2)
+    assert.equal(b.name,'Edificio Marmía')
+    assert.deepEqual(fila.map(q=>q.kind),['door','studio','door','office'])
+    assert.equal(fila[3],t)
+    const plantaAlta=city.land.base(b.cx,b.cz)+b.height+4*3.1
+    const atico=city.blocks.cell(b.cx,b.cz).find(q=>q.name===b.name && q.frentesCentro?.[12])
+    assert.ok(Math.abs(city.land.base(...atico.datum)+atico.minHeight-plantaAlta)<.001)
+    const p=contorno(atico)
+    assert.ok(distance(p[12],contorno(b)[2])<.01)
+    assert.ok(distance(p[12],p[13])>9 && distance(p[13],p[14])>2.7)
+    for(const [i,[nombre]] of nombres.entries()){
+      const entrada=busca(nombre),q=entrada.premise
+      assert.equal(city.frontage[q.id],q)
+      assert.equal(typeof q.modelo,'function')
+      if(i<5){
+        const vial=city.net.nearest(...entrada.carAccess,{drive:true,radius:.2})
+        assert.ok(vial?.e.rambla && vial.e.dz>0)
+        assert.ok(q.dz<-.99 && distance(entrada.carAccess,q.wall)<11.2)
+      }
+      const puerta=offset(q.wall,0,.62,Math.atan2(q.dz,q.dx))
+      paso(city,entrada.access,puerta,true)
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),entrada.access)<.02,nombre)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1).concat([puerta]))
+    }
+    assert.ok(sim.visit(busca('Maybel'),false))
+    const partida=restorable(snapshot(sim),city.map)
+    sim.visit(busca('Almerimóvil'),true)
+    sim.resumeFrom(partida)
+    assert.ok(!sim.drive && distance(at(sim.player),busca('María Isabel Antolín').access)<.05)
+  })
+
+  check(plan+' · Los pasos de Berenguel y Alcalde Muñoz enlazan Marmía con Escorpio y el anfiteatro',()=>{
+    const sim=new Simulation(city),p=(u,v)=>offset(altoRambla,u,v,altoRambla[2])
+    const a=p(-25.768,23.619),b=p(-25.768,71.69)
+    idaYVuelta(city,sim,a,b)
+    idaYVuelta(city,sim,a,p(-46.81,26.169))
+    idaYVuelta(city,sim,b,p(-42.896,71.036))
+    bordear(city,sim,a,'Onda Cero',[2,3,4])
+    bordear(city,sim,a,'Almerimóvil',[1,2])
+    for(const [u,v,inicio,fin] of [[-25.763,19.178,a,p(-25.72,13.42)],[-25.814,78.988,b,p(-25.835,84.306)],
+      [-18.539,71.912,b,p(-12.716,71.968)]]){
+      const {e,t}=city.net.nearest(...p(u,v),{drive:true,radius:.23})
+      assert.ok(e.crossings?.some(d=>Math.abs(d-t*e.len)<.174))
+      paso(city,inicio,fin)
+      sim.placeWalker(...inicio,heading(inicio,fin))
+      follow(sim,[fin,inicio])
+    }
+    for(const v of [29,39,47,55,62]){
+      const {e}=city.net.nearest(...p(-18,v),{drive:true,radius:1})
+      const plaza=city.parking.get(e.id)?.find(t=>t.s===1)
+      assert.ok(plaza?.depth>2 && e.reservas.includes(plaza))
+      assert.ok(e.walkEdge[1]>plaza.depth+1.2)
+    }
+  })
+
+  check(plan+' · Los miradores de Marmía y el balcón curvo de Alcalde Muñoz descansan sobre sus respectivos bajos',()=>{
+    const m=new Mesh()
+    for(const [nombre,n,cuerpos] of [
+      ['Marmía',4,[[515.24,-325.37],[524.39,-321.34],[522.73,-337.02]]],
+      ['Almerimóvil',3,[[519.44,-302.63],[521.95,-294.66]]],
+      ['Portal Alcalde Muñoz 57',1,[[511.63,-303.54],[509.37,-294.62]]]
+    ]){
+      const {premise}=addressEntry(city,nombre,[526,-317])
+      const bajo=city.buildingAt(...premise.wall,.08)
+      assert.ok(bajo.plinth && bajo.levels===1)
+      for(const [x,z] of cuerpos){
+        const t=city.blocks.cell(x,z).find(t=>t.minHeight && Math.hypot(t.cx-x,t.cz-z)<.1)
+        assert.deepEqual(t.datum,[bajo.cx,bajo.cz])
+        assert.equal(t.minHeight,bajo.height)
+        assert.equal(t.levels,n)
+        assert.ok(Math.abs(t.height-bajo.height-3.1*n)<.001)
+        for(const detalle of [false,true]){
+          m.clear()
+          drawBuilding(m,t,city,detalle)
+          assert.ok(m.count>120)
+          if(x!==521.95)continue
+          const base=city.land.base(...t.datum)+t.minHeight
+          const petos=new Set()
+          for(let k=0;k<m.n;k++)if(m.bytes[k*STRIDE+15]===M.buffBrick){
+            const y=m.floats[k*7+1]-base+.002
+            assert.ok(y%3.1<1.3)
+            petos.add(Math.floor(y/3.1))
+          }
+          assert.deepEqual([...petos],[0,1,2])
+        }
+      }
+    }
+  })
+
   check(plan+' · Centro y Rambla distinguen los dos Escorpio y dejan el coche junto al portal correcto',()=>{
     const sim=new Simulation(city),desde=[523,-383]
     const puerta='Portal Federico García Lorca '
