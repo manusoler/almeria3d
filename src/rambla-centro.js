@@ -6,6 +6,7 @@ import { fuentesRambla } from './fuentes-rambla.js'
 import { centenarioSalle } from './centenario-salle.js'
 import { quioscosRambla } from './quioscos-rambla.js'
 import { balconesRambla } from './balcones-rambla.js'
+import { profesorNeyra } from './profesor-neyra.js'
 import { acerasEstacion } from './aceras-estacion.js'
 import { ramblaAlta } from './rambla-alta.js'
 import { miradorRambla } from './mirador-rambla.js'
@@ -14,7 +15,6 @@ import { plazaVelas } from './plaza-velas.js'
 import { oliverosRambla } from './oliveros-rambla.js'
 import { plant } from './landscape.js'
 import { parcela, paño, volumen } from './levante-arquitectura.js'
-import { letters } from './lettering.js'
 import { M, UP } from './mesh.js'
 import { along } from './math.js'
 import { promenade } from './paseantes.js'
@@ -28,21 +28,23 @@ const alumbrado={family:'rambla',paint:0x787e7d}
 function quiosco(m,b,city,detalle){
   return volumen(m,b,city,hierro,({wall,w,base})=>{
     wall()
-    const frente=w>3
-    paño(m,0,1.58+base,.047,w-.218,1.637,frente?0xefe3ce:0xb1b5b1,
-      frente?M.showcase:M.shutter,frente?[.084,.005,.916,.248]:[0,0,1,1.6])
+    // Antigua caseta de prensa. Conservar el vuelo del mostrador y
+    // cerrar los dos huecos largos con persianas independientes.
+    const n=w>3?2:1,d=(w-.168)/n
+    for(let i=0;i<n;i++){
+      const x=d*(i+.5-n/2)
+      paño(m,x,1.58+base,.047,d-.058,1.637,0xb1b5b1,M.shutter,[0,0,d,1.6])
+      if(detalle){
+        m.box(x,base+.903,.091,d-.072,.107,.079,0x808689,M.metal)
+        m.box(x,base+.982,.125,.253,.063,.092,hierro,M.metal)
+        m.box(x,base+.878,.152,.076,.166,.074,0xb79254,M.chrome)
+      }
+    }
     m.box(0,base+.798,.097,w,.106,.284,0x73787b,M.metal)
     for(const s of [-1,1])m.box(s*(w/2-.046),1.324,.052,.109,2.994,.131,hierro,M.metal)
     m.box(0,2.711,.148,w+.429,.433,.404,0x234e48,M.metal)
     m.box(0,3.012,.184,w+.927,.152,.608,0x53615c,M.metal)
-    if(detalle && frente){
-      letters(m,'PRENSA',[0,2.739,.367],[1,0],2.103,.204,piedra)
-      m.box(0,1.516,.085,.043,1.592,.074,hierro,M.metal)
-      for(let j=0;j<7;j++){
-        m.box((j-3)*.51,1.064,.207,.421,.466,.054,[0xd6c197,0xaa4944,0xe9e9d8,0x507885][j%4],M.plaster)
-        m.box((j-3)*.51,1.226,.24,.354,.072,.022,piedra,M.plaster)
-      }
-    }
+    if(n===2)m.box(0,1.596+base,.086,.057,1.597,.074,hierro,M.metal)
   })
 }
 
@@ -56,6 +58,17 @@ function alamedas(city){
       city.net.nearest(x,z,{radius:6.16,filter:e=>e.rambla}))a.finish=alumbrado
     if(type!=='tree' && type!=='palm')continue
     const u=Math.abs(lado),v=tramo(x,z)
+    if(lado>26.41 && lado<28.542 && v> -68 && v< -26.874){
+      a.type='tree'
+      a.copa='ficus'
+      a.poda=true
+      a.alcorque=true
+      a.y=city.land.base(x,z)+.091
+      a.yaw=giroRambla
+      a.height=5.731+(a.seed&15)*.058
+      a.anchoCopa=2.573
+      continue
+    }
     // Ficus de la acera de los impares, frente a la fuente y el obelisco.
     if(lado< -22.45 && lado> -25.1 && v> -155 && v<59.76){
       a.type='tree'
@@ -282,6 +295,7 @@ export function* ramblaCentro(world){
   oliverosRambla(city)
   balconesRambla(city)
   yield
+  yield* profesorNeyra(world)
   yield* acerasEstacion(world)
   yield* plazaVelas(world)
   filas(city)

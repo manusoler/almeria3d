@@ -259,10 +259,10 @@ export function roadMesh(city,parts,detail,mesh) {
     const hasCycle=s=>road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
     const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1)),city.parking):null
-    const tiles=e.orbera || e.rambla || (e.a[0]>688&&e.a[1]<1664)
-    const stone=road.name==='Calle Navarro Rodrigo'?0xbed0df:e.rueda || e.reyes || road.enlosado?0xd4dfe8:
+    const tiles=e.orbera || e.rambla || e.terrazo || (e.a[0]>688&&e.a[1]<1664)
+    const stone=e.terrazo || (road.name==='Calle Navarro Rodrigo'?0xbed0df:e.rueda || e.reyes || road.enlosado?0xd4dfe8:
       !tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
-      /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
+      /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f)
     // La base que asoma en los cruces lleva la misma loseta que la acera.
     // Un solo tono y la trama en coordenadas del mundo evitan parpadeos
     // donde se superponen las bases de dos calles.

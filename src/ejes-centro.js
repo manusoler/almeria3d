@@ -169,6 +169,11 @@ export function aceraCentro(e,real){
   }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){
     // Desde la marquesina hasta la tapia del colegio.
     e.pavement=[4.1,5.386]
+  }else if(real && name==='Calle Doctor Giménez Canga-Argüelles' && lateral(...e.a)<98){
+    e.pavement=[6.429,5.077]
+    e.terrazo=0xd49d91
+  }else if(real && name==='Calle Profesor López Neyra' && lateral(...e.a)<50){
+    e.pavement=[2.876,2.638]
   }else if(real && name==='Avenida Reina Regente' && e.dz<0 && e.road.width<7){
     // Los soportales de Oliveros quedan muy retirados de la calzada
     // de subida, hasta la esquina de Maestro Serrano.

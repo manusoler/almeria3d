@@ -682,6 +682,51 @@ export function checkCentroActual(check,city,world,plan){
     paso(city,rambla(1.47,368),rambla(1.47,401))
   })
 
+  check(plan+' · Centro y Rambla conectan las aceras de López Neyra y del 80 con el paso de Canga Argüelles',()=>{
+    const sim=new Simulation(city)
+    const camino=[rambla(69.52,-25.72),rambla(30.61,-25.72),rambla(30.61,-69.52),rambla(69.52,-69.52)]
+    for(let i=1;i<camino.length;i++)paso(city,camino[i-1],camino[i],true)
+    sim.placeWalker(...camino[0],heading(camino[0],camino[1]))
+    follow(sim,[...camino.slice(1),...camino.slice(0,-1).reverse()])
+    const {e,t}=city.net.nearest(...rambla(30.61,-76.08),{drive:true,radius:1})
+    assert.equal(e.road.name,'Calle Doctor Giménez Canga-Argüelles')
+    assert.ok(e.crossings?.some(d=>Math.abs(d-t*e.len)<.1))
+    const otra=rambla(30.61,-84.97)
+    paso(city,camino[2],otra)
+    sim.placeWalker(...camino[2],heading(camino[2],otra))
+    follow(sim,[otra,camino[2]])
+    for(const [u,v] of [[37.56,-40.29],[41.73,-44.45]]){
+      paso(city,rambla(30.61,v),rambla(u,v),true)
+      const p=rambla(u,v)
+      assert.ok(walkLevel(city,...p)>city.land.base(...p)+.036)
+    }
+    for(const [nombre,numero,u,v] of [['Tristán Peluqueros','1',38.76,-26.81],
+      ['Centro Inmobiliaria','1',54.32,-26.97],['Flame','80',38.39,-39.8],
+      ['Calle Profesor López Neyra 1','1',49.27,-26.92],['Avenida Federico García Lorca 80','80',42.69,-43.98],
+      ['Calle Doctor Giménez Canga-Argüelles 2','2',51.54,-67.7]]){
+      const p=rambla(u,v),local=addressEntry(city,nombre,p)
+      assert.equal(local?.premise?.number,numero,nombre)
+      assert.ok(local.premise.modelo && distance(local.premise.wall,p)<.15,nombre)
+      assert.ok(sim.visit(local,false) && distance(at(sim.player),local.access)<.06,nombre)
+      assert.ok(sim.visit(local,true) && !carCollision(city,sim.car.x,sim.car.z,sim.car.yaw),nombre)
+    }
+  })
+
+  check(plan+' · Centro y Rambla apoyan los miradores de López Neyra y retranquean el ático de la antigua Sevillana',()=>{
+    const apoyo=(x,z)=>city.blocks.cell(x,z).find(b=>Math.hypot(b.cx-x,b.cz-z)<.15)
+    const b=apoyo(483,-4.76),alto=apoyo(499.7,-28.7)
+    for(const [x,z] of [[470.01,-13.03],[489.11,3.17],[476.98,-3.14],[468.95,-7.33],[482.55,-4.31]]){
+      const t=apoyo(x,z)
+      assert.deepEqual(t.datum,[b.cx,b.cz])
+      assert.ok(t.minHeight===b.height && t.levels===4 && t.frentesCentro.some(f=>typeof f==='function'))
+    }
+    const atico=city.buildings.find(t=>t.datum?.[0]===alto.cx && t.datum[1]===alto.cz)
+    assert.ok(alto.plinth && alto.levels===6 && atico.levels===2)
+    assert.equal(atico.minHeight,alto.height)
+    assert.ok(inside(...rambla(35,-62),alto.points) && !inside(...rambla(35,-62),atico.points))
+    assert.ok(inside(...rambla(38,-62),atico.points))
+  })
+
   checkAcerasCentro(check,city,plan)
 
   check(plan+' · Centro y Rambla dejan paso a ambos lados de los juegos y entre las pérgolas y la cascada',()=>{
