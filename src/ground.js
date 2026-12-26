@@ -254,7 +254,8 @@ export function roadMesh(city,parts,detail,mesh) {
     const extent=s=>outerKerb(e,s)
     const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1)),city.parking):null
     const tiles=e.orbera || e.rambla || (e.a[0]>688&&e.a[1]<1664)
-    const stone=e.rueda || e.reyes || road.enlosado?0xd4dfe8:!tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
+    const stone=road.name==='Calle Navarro Rodrigo'?0xbed0df:e.rueda || e.reyes || road.enlosado?0xd4dfe8:
+      !tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
       /Padre Méndez/.test(road.name)?0xce9b8b:road.major?0xc7b598:0xb5ab9f
     const h=e.vado?-.046:walkway?-.052:track?-.065:0
     const surface=track?M.dirt:walkway || road.enlosado?M.tile:road.parking?M.road:M.street

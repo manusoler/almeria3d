@@ -5,6 +5,7 @@ import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
 import { fincasCentro } from './locales-centro.js'
 import { mendezNunez } from './mendez-nunez.js'
+import { navarroRodrigo } from './navarro-rodrigo.js'
 import { padreSantaella } from './reyes-28.js'
 import { reyesOcho } from './reyes-8.js'
 import { reyes25 } from './reyes-25.js'
@@ -16,7 +17,7 @@ import { ceremoniaRueda } from './rueda-lopez.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { zaragoza } from './reyes-12.js'
 
-function comercios(world){
+function* comercios(world){
   const {city}=world
   // Sólo en las parcelas del levantamiento. El plano aproximado utiliza
   // los alzados de las fincas que realmente bordean su eje peatonal.
@@ -25,6 +26,7 @@ function comercios(world){
   reyesOcho(city,finca)
   sedeOnce(city,finca)
   imparesNavarro(city,finca)
+  yield* navarroRodrigo(world,finca)
   mendezNunez(finca)
   padreSantaella(city,finca)
   reyes25(city,finca)
@@ -40,7 +42,7 @@ function comercios(world){
 
 export function* reyesCatolicos(world){
   const {city}=world,real=city.survey
-  if(real)comercios(world)
+  if(real)yield* comercios(world)
   yield* mobiliarioReyes(world)
   yield
   const vista=(key,description,access,face,pitch,hour)=>vistaBarrio(city,'Centro',{

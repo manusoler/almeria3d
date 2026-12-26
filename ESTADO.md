@@ -12,9 +12,11 @@ La [guía del centro](GUIA.md#cinco-paseos-por-el-centro) propone cinco recorrid
 
 ### Punto de continuación
 
-Desde el primer bloque del centro (`ccb8b9a`) se han trabajado las dos esquinas frente al palacio, el portal del 8, Beth’s en el 9 y el Paseo 40, la sede de la ONCE y su acceso en el 11. Se han separado acera y carril delante de los escaparates de Navarro Rodrigo y corregido el ala de la Casa Sindical hacia Javier Sanz. Las pruebas recorren las dos esquinas y el zaguán a pie, comprueban los destinos y dibujan las fachadas en ambos niveles de detalle.
+El primer bloque del centro se publicó en `ccb8b9a`. En `6f71b6a` quedaron las dos esquinas frente al palacio, el portal del 8, Beth’s en el 9 y el Paseo 40, la sede de la ONCE y su acceso en el 11. Se separaron acera y carril delante de los escaparates de Navarro Rodrigo y se corrigió el ala de la Casa Sindical hacia Javier Sanz.
 
-Siguiente tramo en la cartografía incluida. Continuar desde el 16 de Navarro Rodrigo hacia García Alix, La Villa en el 18, Antonio Martín y Ay Lolita en el 19, Capri en el 21 y la acera de los pares. Revisar los aparcabicis de Puerta de Purchena y Reina Regente y las entradas junto a La Salle al norte de Orberá.
+Desde el 16 de Navarro Rodrigo se puede seguir por La Villa, cruzar García Alix y pasar frente a Antonio Martín, Ay Lolita, Capri y el portal de Torrefer II. La calle tiene faroles de brazo, jardineras y cubos de granito. En la otra acera, la casa de García Alix, 9 enlaza con las galerías de ladrillo del 22. En las pruebas se recorre el vado del 7 hasta la cancela y se comprueban las aceras y las llegadas a pie y en coche.
+
+Para retomar, revisar los aparcabicis de Puerta de Purchena y Reina Regente y la correspondencia de las paradas con las partidas previas. En las fachadas, seguir por las entradas junto a La Salle al norte de Orberá y la esquina de los números 25 a 28 de Navarro Rodrigo. La forma de las plantas altas se puede cotejar con los retranqueos ya hechos en `src/orbera-navarro.js`.
 
 `src/centro.js` coordina la construcción por etapas. `src/ejes-centro.js` fija aceras y cruces antes de colocar objetos. Los alzados de `src/frentes-centro.js` respetan los locales de cada finca. Para cambiar una parcela, revisar el zócalo, la base de los cuerpos superiores y las posiciones de los comercios. El plano aproximado conserva su trazado y adapta los hitos para los que tiene sitio. Las pruebas de los dos planos se reúnen en `tests/centro-actual.mjs` y `tests/aceras-centro.mjs`.
 
@@ -108,7 +110,7 @@ Mantener intactos los modelos y texturas de los personajes y los textos imperson
 
 ## Verificación y entrega
 
-- En la primera publicación del centro (`ccb8b9a`) se superaron las 880 pruebas con el mapa incluido, sin fallos ni omisiones. Para revisar la rayuela por separado, usa `node --test tests/rayuela.test.mjs`. Las pruebas de `tests/padre-mendez.mjs`, `tests/nueva-andalucia.mjs` y `tests/accesos-coche.mjs` se ejecutan desde `tests/extract.test.mjs` y `tests/simulation.test.mjs`.
+- En la publicación de las esquinas de Reyes Católicos (`6f71b6a`) se superaron las 886 pruebas con el mapa incluido, sin fallos ni omisiones. Para revisar la rayuela por separado, usa `node --test tests/rayuela.test.mjs`. Las pruebas de `tests/padre-mendez.mjs`, `tests/nueva-andalucia.mjs` y `tests/accesos-coche.mjs` se ejecutan desde `tests/extract.test.mjs` y `tests/simulation.test.mjs`.
 - En Chromium se comprobaron WebGL 2 y el dibujo por software. En el centro se probaron las fachadas de día y de noche, las escaleras, los pasos entre terrazas y el acceso a pie y en coche. Se completaron 582 tramos de conducción, 87 con tráfico y 660 viajes de pasajero.
 - En la revisión anterior se comprobó la rayuela en 484 tamaños, con teclado, mando simulado y pantalla táctil emulada, en las dos cámaras. Se cargaron las 295 imágenes de la galería y se comprobaron las 118 vistas de barrio con sus 236 enlaces a pie y en coche.
 - En los seis paseos de Nueva Andalucía se probaron 19.010 reanudaciones en ambos sentidos. También se revisaron 432 bajadas con los doce coches y 1.701 posiciones guardadas tras alejarse de la puerta. Se recuperaron 682 partidas anteriores del mapa incluido y 538 del aproximado, sin perder destinos. En la avenida se completaron 360 recorridos a pie con tráfico entre ambos planos, con tres frecuencias de simulación, tres densidades y dos momentos de salida.

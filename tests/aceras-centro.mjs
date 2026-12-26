@@ -36,6 +36,19 @@ function destinos(city,sim,desde,locales){
   }
 }
 
+function bordear(city,sim,desde,nombre,lados){
+  const local=addressEntry(city,nombre,desde).premise
+  const b=city.buildingAt(...local.wall,.08)
+  const ruta=lados.flatMap(i=>{
+    const {x,z,w,yaw}=frente(contorno(b),i)
+    return [-1,1].map(s=>offset([x,z],s*(w*.5-.053),.836,yaw))
+  })
+  for(let j=1;j<ruta.length;j++)paso(city,ruta[j-1],ruta[j],true)
+  sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
+  follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+  return b
+}
+
 export function checkAcerasCentro(check,city,plan){
   check(plan+' · Centro y Rambla permiten doblar las dos esquinas de Reyes Católicos junto a los escaparates',()=>{
     const sim=new Simulation(city),desde=[133,50]
@@ -44,15 +57,7 @@ export function checkAcerasCentro(check,city,plan){
       ['Beths 9','9'],['Beths 40','40'],['Nieves Pérez','16']
     ])
     for(const [nombre,lados] of [['Bolsos Carlos',[5,0,1]],['Beths 9',[0,1,2]],['Nieves Pérez',[0]]]){
-      const local=addressEntry(city,nombre,desde).premise
-      const b=city.buildingAt(...local.wall,.08)
-      const ruta=lados.flatMap(i=>{
-        const {x,z,w,yaw}=frente(contorno(b),i)
-        return [-1,1].map(s=>offset([x,z],s*(w*.5-.053),.836,yaw))
-      })
-      for(let j=1;j<ruta.length;j++)paso(city,ruta[j-1],ruta[j],true)
-      sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
-      follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
+      bordear(city,sim,desde,nombre,lados)
     }
     const puerta=addressEntry(city,'DEA',desde).premise
     assert.ok(distance(puerta.wall,[128.02,51.49])<.514)
@@ -77,6 +82,33 @@ export function checkAcerasCentro(check,city,plan){
     const altos=city.buildings.find(o=>o.datum?.[0]===b.cx && o.datum[1]===b.cz)
     assert.equal(altos.levels,4)
     assert.equal(altos.holes.length,2)
+  })
+
+  check(plan+' · Centro y Rambla enlazan las dos aceras de Navarro Rodrigo y el vado de García Alix',()=>{
+    const sim=new Simulation(city),desde=[194,28]
+    destinos(city,sim,desde,[
+      ['La Villa','18'],['Lucía 18','18'],['Antonio Martín','19'],['Valdivia','19'],
+      ['Ay Lolita','19'],['Dolores Promesas','19'],['Baru','21'],['Capri','21'],
+      ['Óptica Central','23'],['Torrefer II','23'],['García Alix 7','7'],['Navarro Rodrigo 23','23'],
+      ['García Alix 9','9'],['Airun Tocados','9'],['La Esfera','22'],['Sophie','22'],
+      ['Chevalier','22'],['Colour Point','22'],['Look and Find','22']
+    ])
+    const e=city.net.names.get('Calle Navarro Rodrigo').edges.find(e=>e.luzEnFachada)
+    const q=(u,v)=>offset(e.b,u,v,Math.atan2(-e.dz,-e.dx))
+    idaYVuelta(city,sim,q(4.1,3.15),q(84,3.15))
+    idaYVuelta(city,sim,q(4.1,-3.15),q(55,-3.15))
+    const optica=addressEntry(city,'Óptica Central',desde).premise
+    const base=city.buildingAt(...optica.wall,.08)
+    const altos=city.buildings.filter(t=>t.datum?.[0]===base.cx && t.datum[1]===base.cz)
+    assert.deepEqual(altos.map(t=>t.levels),[5,8])
+    const b=bordear(city,sim,desde,'García Alix 7',[4,5])
+    const f=frente(contorno(b),2),p=(u,v)=>offset([f.x,f.z],u,v,f.yaw)
+    for(const u of [-1.34,0,1.34])idaYVuelta(city,sim,p(u,5.45),p(u,.634))
+    assert.ok(city.buildingAt(...p(0,-.153)))
+    assert.equal(city.stepAt(...p(0,1.531)),b.umbralAlix)
+    assert.ok(city.belowCeiling(...p(0,1.346),b.umbralAlix+7,b.umbralAlix)<b.umbralAlix+2)
+    for(const [nombre,lados] of [['La Villa',[2,3]],['Capri',[0]],['Navarro Rodrigo 23',[0]],
+      ['Óptica Central',[0]],['Navarro Rodrigo 22',[3]],['García Alix 9',[0,1]]])bordear(city,sim,desde,nombre,lados)
   })
 
   check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{

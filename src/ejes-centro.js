@@ -140,11 +140,19 @@ export function aceraCentro(e,real){
     }
     return
   }
+  if(real && e.road.foot && name==='Calle García Alix' && e.a[1]<40){
+    e.alix=true
+    e.anden=5.051
+    return
+  }
   if(real && !e.road.foot && (name==='Calle Navarro Rodrigo' || name==='Calle Juan Leal' ||
     name==='Calle García Alix' || name==='Calle Reyes Católicos')){
     e.entornoDiputacion=true
     e.pavement=name==='Calle Navarro Rodrigo'?[3.025,4.274]:[3.417,3.686]
     if(name==='Calle Navarro Rodrigo')e.margenSenal=.317
+    // Los brazos de forja liberan el paso junto a las vitrinas.
+    if(name==='Calle Navarro Rodrigo' && e.b[0]>180 || name==='Calle García Alix' && e.a[0]>180)
+      e.luzEnFachada=true
     return
   }
   if(name==='Avenida Federico García Lorca'){
@@ -183,7 +191,8 @@ export function aceraCentro(e,real){
 // Las puertas y la parada de la Compañía de María comparten acera. Dejar
 // despejados los accesos también en la segunda pasada de estacionamientos.
 export function accesoCentro(e,x,z){
-  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
+  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.alix ||
+    e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
   if(e.rambla && e.pavement && andenRambla(x,z))return true
   if(e.rambla && e.dz<0){
     if(!e.pavement)return Math.abs(z-67)<6 || Math.abs(z-324)<8

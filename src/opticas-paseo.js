@@ -11,7 +11,7 @@ function montura(m,x,y,z,k){
   }
 }
 
-function estante(m,x){
+export function estante(m,x){
   for(let i=0;i<4;i++){
     const y=.637+.308*i
     m.box(x,y,.173,1.569,.059,.241,0xefe9d4,M.marble)

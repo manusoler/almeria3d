@@ -639,7 +639,7 @@ export class City {
           }
         }
         // En estas calles las farolas se alinean con los alcorques.
-        if(!otherSide && !e.rueda && !e.reyes && !e.sanLeonardo)for (let d=12;d<e.len-6;d+=road.major?30:37) {
+        if(!otherSide && !e.rueda && !e.reyes && !e.sanLeonardo && !e.luzEnFachada)for (let d=12;d<e.len-6;d+=road.major?30:37) {
           let p=base(d,e.north===s?4.669:-.38)
           if(onCrossing(...p))p=base(d-2.91,e.north===s?4.669:-.38)
           if (sidewalkFree(p) && !(this.survey && approachSpace(...p)) && !inTaxiQueue(...p) && !(this.survey && len2(p[0]-4097,p[1]-10)<4.1) && !(this.survey && ((Math.abs(p[0]-991)<5.4 || Math.abs(p[0]-1002)<5.3) && Math.abs(p[1]-39)<11))) this.prop('lamp',...p,e.yaw-s*Math.PI/2,.12,road.major?7.5:5.3)
