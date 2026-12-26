@@ -224,6 +224,53 @@ export function checkAcerasCentro(check,city,plan){
     }
   })
 
+  check(plan+' · Centro y Rambla dejan paso bajo el mirador del 100 y giran a Poeta Paco Aquino',()=>{
+    const sim=new Simulation(city),desde=rambla(31,-146)
+    destinos(city,sim,desde,[['Rambla 100','100'],['Portal Federico García Lorca 100','100']])
+    const b=bordear(city,sim,desde,'Rambla 100',[5,0])
+    const t=addressEntry(city,'Rambla 100',desde).premise
+    assert.ok(t.kind==='door' && distance(t.wall,rambla(33.69,-151.71))<.1)
+    assert.ok(b.plinth && b.levels===1)
+    const punto=rambla(32.62,-154)
+    assert.ok(!city.buildingAt(...punto,.34))
+    const sala=city.buildingAt(...punto,0,6)
+    assert.equal(sala.levels,7)
+    assert.equal(sala.minHeight,b.height)
+    assert.ok(!city.buildingAt(...rambla(51.44,-141.93),0,8))
+    for(const [u,n] of [[45,7],[56,6],[59,5]]){
+      const planta=city.buildingAt(...rambla(u,-157.61),0,9)
+      assert.equal(planta.levels,n)
+      assert.deepEqual(planta.datum,[b.cx,b.cz])
+      assert.ok(planta.frentesCentro.every(f=>typeof f==='function'))
+    }
+    const giro=rambla(32.62,-159.24)
+    idaYVuelta(city,sim,desde,rambla(32.62,-149.21))
+    idaYVuelta(city,sim,rambla(32.62,-149.21),giro)
+    idaYVuelta(city,sim,giro,rambla(64,-159.24))
+    idaYVuelta(city,sim,rambla(31,-171.91),rambla(64,-171.91))
+  })
+
+  check(plan+' · Centro y Rambla conservan los dos vuelos del 102 frente al 100',()=>{
+    const sim=new Simulation(city),desde=rambla(31,-177)
+    const portal='Portal Federico García Lorca 102',tres='Portal Poeta Paco Aquino 3'
+    destinos(city,sim,desde,[[portal,'102'],[tres,'3']])
+    const b=bordear(city,sim,desde,portal,[1,2])
+    assert.ok(b.plinth && b.levels===1)
+    for(const [u,v] of [[33.18,-178.32],[38,-173.55]]){
+      const p=rambla(u,v)
+      const t=city.buildingAt(...p,0,9)
+      assert.equal(t.levels,7)
+      assert.equal(t.minHeight,b.height)
+      assert.deepEqual(t.datum,[b.cx,b.cz])
+      assert.ok(!city.collision(...p,.322))
+    }
+    const c=bordear(city,sim,desde,tres,[4])
+    assert.ok(c.plinth && c.facades.get(4)[0].modelo)
+    const t=city.buildingAt(...rambla(53,-173.6),0,11)
+    assert.deepEqual(t.datum,[c.cx,c.cz])
+    assert.equal(t.levels,5)
+  })
+
   check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{
     const sim=new Simulation(city)
     destinos(city,sim,rambla(31,177),[

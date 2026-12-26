@@ -6,6 +6,8 @@ import { alta, colocar, fincasCentro } from './locales-centro.js'
 import { portalRambla } from './locales-neyra.js'
 import { M } from './mesh.js'
 import { cristal, galeriaClara, galeriaOscura, hueco, ladrillo, piedra, salmón } from './miradores-rambla.js'
+import { bajo102, caja102, galeriaAquino } from './paco-aquino.js'
+import { ramblaCien } from './rambla-cien.js'
 import { ultramarinos } from './ultramarinos.js'
 
 const avenida='Avenida Federico García Lorca',cal=0xf5eddf
@@ -132,6 +134,29 @@ function edificioTrebol(city,finca){
   piso(530.62,-110.1,[3])
 }
 
+function pacoAquino(city,finca){
+  const b=finca(544.68,-141.49),portal=b?.facades?.get(1)?.[0]
+  if(portal?.number==='102' && !b.plinth && contorno(b).length===4){
+    const piso=apoyar(city,b,3.519)
+    b.frentesCentro=[,bajo102,bajo102]
+    portal.modelo=portalRambla
+    piso(543.81,-141.96,[5,6,7,8,9,10,11,12,13,14],caja102)
+    piso(545.78,-135.49,[3],galeriaAquino)
+    piso(547.83,-145.09)
+  }
+  // El bajo del 3 y el cuerpo que vuela sobre la acera comparten centro.
+  const c=city.buildingAt(557.97,-139.03),tres=c?.facades?.get(4)?.[0]
+  if(tres?.number==='3' && !c.plinth && contorno(c).length===6){
+    const piso=apoyar(city,c,3.233)
+    c.frentesCentro[4]=bajos
+    tres.modelo=portalRambla
+    piso(557.97,-139.03,[17,18,19,20,21],galeriaAquino)
+    piso(551.13,-139.02)
+    piso(556.48,-136.92)
+    piso(561.24,-133.68)
+  }
+}
+
 export function* paresAltamira(city){
   const finca=fincasCentro(city)
   canga(city,finca)
@@ -139,5 +164,8 @@ export function* paresAltamira(city){
   yield
   portalDoble(city,finca)
   edificioTrebol(city,finca)
+  yield
+  ramblaCien(city,finca(538.8,-109.8))
+  pacoAquino(city,finca)
   yield
 }

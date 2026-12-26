@@ -175,6 +175,10 @@ export function aceraCentro(e,real){
     e.terrazo=0xd49d91
   }else if(real && name==='Calle Profesor López Neyra' && lateral(...e.a)<50){
     e.pavement=[2.876,2.638]
+  }else if(real && name==='Calle Poeta Paco Aquino' && lateral(...e.a)<31){
+    // Dos frentes de distinta profundidad entre la Rambla y el 10.
+    e.pavement=[5.489,4.734]
+    e.terrazo=0xd0b7a3
   }else if(real && name==='Avenida Reina Regente' && e.dz<0 && e.road.width<7){
     // Los soportales de Oliveros quedan muy retirados de la calzada
     // de subida, hasta la esquina de Maestro Serrano.
