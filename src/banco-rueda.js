@@ -1,4 +1,5 @@
 import { escaparates } from './escaparates-centro.js'
+import { replantear } from './fincas.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { colocar } from './locales-centro.js'
@@ -48,7 +49,7 @@ function acceso(m,t,w,h,detalle){
   paño(m,-.181,alto*.5,.099,1.104,alto-.277,0x1e2d31,M.glass)
   for(const s of lados){
     m.box(s*.833,alto*.5,.122,.153,alto,.173,plata,M.chrome)
-    m.box(s*1.319,1.752,.088,.455,3.456,.197,plata,M.metal)
+    m.box(s*(w/4+.48),1.752,.088,w/2-.988,3.456,.197,plata,M.metal)
     if(detalle)m.box(s*.604,1.169,.211,.031,.615,.081,plata,M.chrome)
   }
   m.box(0,.084,.144,1.872,.068,.296,0x8b857b,M.marble)
@@ -71,7 +72,7 @@ function cartel(m,x,y,w,detalle){
 }
 
 function bajos({m,i,w,y,top,nivel,filas,cota,detalle,semilla,b}){
-  const l=-w/2,r=i===5?l+13.579:w/2,ancho=r-l
+  const l=-w/2,r=i===5?l+10.98:w/2,ancho=r-l
   paño(m,0,(y+top)/2,0,w,top-y,claro,M.marble,[0,0,w/2.63,(top-y)/2.63])
   const p=contorno(b),giro=j=>frente(p,j).yaw
   const codo=j=>Math.tan((giro(j)-giro(j+1))/2)
@@ -84,7 +85,7 @@ function bajos({m,i,w,y,top,nivel,filas,cota,detalle,semilla,b}){
     const u=l+(k+.5)*d,z=cota(u)
     m.box(u,z+.085,.045,d,.447,.177,plomo,M.marble)
     if(i===5 && k===0){
-      m.at(pose(u,z,0),()=>terminal(m,0))
+      m.at(pose(u,z,-.247),()=>terminal(m,0))
     }else{
       cartel(m,u,z+1.689,Math.min(2.161,d-.217),detalle)
     }
@@ -137,6 +138,14 @@ export function bancoRueda(city,finca){
   const lista=b?.facades?.get(3)
   if(lista?.length!==1 || lista[0].title!=='Banco Sabadell' || !t || contorno(t).length!==72 ||
     contorno(b).length!==7 || b.facades.has(4) || b.facades.has(5) || t.datum?.[0]!==b.cx)return
+  // El zócalo de la manzana seguía la proyección del vuelo. Recuperar
+  // la alineación de la planta baja para pasar entre cajero y bolardo.
+  const via=city.net.names.get('Calle Reyes Católicos')?.edges.find(e=>e.reyes && !e.road.foot)
+  if(!via || Math.hypot(via.b[0]-119.99,via.b[1]-231.51)>.1)return
+  const perfil=contorno(b).slice()
+  perfil[4]=offset(via.b,5.82,6.87,via.yaw)
+  perfil[5]=offset(via.b,3.77,7.95,via.yaw)
+  replantear(city,b,perfil)
   const f=frente(contorno(b),4),cajero=colocar(lista[0],b,4,.034,f.w-.034)
   Object.assign(cajero,{number:'8',modelo:acceso})
   b.facades.delete(3)
@@ -154,6 +163,6 @@ export function bancoRueda(city,finca){
   // La placa va en la pared junto al cajero. Conservar la señal
   // de prioridad, sin duplicar la placa encima de la marquesina.
   const cartel=city.streetProps.find(o=>o.type==='sign' && o.label==='Calle Reyes Católicos' &&
-    o.sign!=='name' && Math.hypot(o.x-f.x,o.z-f.z)<2.732)
+    o.sign!=='name' && Math.hypot(o.x-f.x,o.z-f.z)<2.84)
   if(cartel)cartel.label=''
 }

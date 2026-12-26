@@ -9,6 +9,7 @@ import { motosCentro } from './motos-centro.js'
 import { ramblaCentro } from './rambla-centro.js'
 import { mobiliarioPaseo } from './mobiliario-paseo.js'
 import { plazasPaseo } from './plazas-paseo.js'
+import { paseosCentro } from './paseos-centro.js'
 import { frentesCentro } from './frentes-centro.js'
 import { edificiosPaseo } from './edificios-paseo.js'
 import { edificiosOrbera } from './edificios-orbera.js'
@@ -98,4 +99,5 @@ export function* centro(world){
   motosCentro(world)
   yield
   yield* frentesCentro(city)
+  paseosCentro(city)
 }

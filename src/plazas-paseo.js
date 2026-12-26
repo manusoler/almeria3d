@@ -47,6 +47,10 @@ const plazas=[
   [[98.23,520.44,-.126,4.07],[77.178,518,-.14,3.535]]
 ]
 
+export function fuentesPaseo(city){
+  return plazas.map(par=>par[city.survey?0:1].slice(0,2))
+}
+
 function plaza(site,perfil){
   paving(site,perfil,piedraPaseo,M.tile,rasante,2.737,[],1.34)
   surface(site,perfil,rasante)
