@@ -17,6 +17,7 @@ import { edificiosPaseo } from './edificios-paseo.js'
 import { edificiosOrbera } from './edificios-orbera.js'
 import { orberaNavarro } from './orbera-navarro.js'
 import { orberaSanLeonardo } from './orbera-san-leonardo.js'
+import { lucesGarbin } from './gonzalez-garbin.js'
 import { sanLeonardo } from './san-leonardo.js'
 import { casaSindical } from './casa-sindical.js'
 import { tiendasJavierSanz } from './tiendas-javier-sanz.js'
@@ -82,7 +83,8 @@ export function* centro(world){
   if(city.survey){
     orberaNavarro(city)
     const finca=fincasCentro(city)
-    orberaSanLeonardo(city,finca)
+    const garbin=orberaSanLeonardo(city,finca)
+    if(garbin)lucesGarbin(world,garbin)
     casaSindical(city,finca)
     tiendasJavierSanz(city,finca)
     yield

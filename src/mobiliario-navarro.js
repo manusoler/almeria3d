@@ -7,7 +7,7 @@ const hierro=0x323837,plata=0xb3ada3,hojas=0x4b6939
 
 // La lámpara cuelga de un brazo de forja en espiral. El punto de luz
 // se calcula con el mismo vuelo que la pantalla, incluso en la esquina.
-function aplique({m,x,z,city,at,a},b,i,l,h){
+export function aplique({m,x,z,city,at,a},b,i,l,h){
   if(!b)return
   const f=frente(contorno(b),i)
   const p=offset([f.x,f.z],l-f.w/2,0,f.yaw)

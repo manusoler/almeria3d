@@ -167,6 +167,12 @@ export function aceraCentro(e,real){
     }
     return
   }
+  if(real && e.road.garbin){
+    e.pavement=[3.753,3.073]
+    e.margenSenal=.318
+    e.luzEnFachada=true
+    return
+  }
   if(real && name==='Calle San Leonardo' && e.road.oneway){
     // Plataforma única hasta Santos Zárate. Al otro lado de la
     // intersección se recuperan los bordillos hacia Alcalde Muñoz.

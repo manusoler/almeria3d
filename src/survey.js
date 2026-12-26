@@ -292,6 +292,15 @@ function plataformaLeonardo(roads){
     const points=r.points.map(p=>cruces.find(([q])=>distance(p,q)<.08)?.[1]||p)
     if(points.some((p,j)=>p!==r.points[j]))roads[i]={...r,points}
   }
+  // El último tramo de González Garbín se estrecha entre las dos
+  // manzanas. Conservar el ancho de la calzada que llega al Mercado.
+  const i=roads.findIndex(r=>r.name==='Calle González Garbín' && r.oneway && r.points.length===3 &&
+    r.points[2]===cruces[1][1] && distance(r.points[1],[211.48,-104.12])<.08)
+  if(i>=0){
+    const r=roads[i]
+    roads.splice(i,1,{...r,points:r.points.slice(0,2)},
+      {...r,points:r.points.slice(1),width:3.376,kerbs:[-1,-1],garbin:true})
+  }
 }
 
 // Preserve the original point IDs at both ends of each section. The two

@@ -1130,6 +1130,48 @@ export function checkAcerasCentro(check,city,plan){
     }
   })
 
+  check(plan+' · Los impares de San Leonardo llevan de Guillén a la esquina del Centro Láser en Terriza',()=>{
+    const sim=new Simulation(city),desde=[235,-32]
+    const p=(u,v)=>offset([230.35,-18.58],u,v,-.947409)
+    const locales=[['Confecciones Guillén','33',10.51,-20.19],['San Leonardo 1','1',27.43,-5.54],
+      ['San Leonardo 3','3',33.92,-5.85],['Abakan','5',50.22,-5.66],['San Leonardo 11','11',95.62,-5.22],
+      ['Portal San Leonardo 13','13',111.94,-5.04],['Centro Láser Almería','13',117.49,-4.98]]
+    destinos(city,sim,desde,locales)
+    for(const [nombre,n,u,v] of locales){
+      const entrada=addressEntry(city,nombre,desde),t=entrada.premise
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(typeof t.modelo,'function')
+      assert.equal(t.street,n==='33'?'Calle Rambla Obispo Orberá':'Calle San Leonardo')
+      assert.ok(distance(t.wall,p(u,v))<.055,nombre)
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),entrada.access)<.02,nombre)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    const b=bordear(city,sim,desde,'Portal San Leonardo 13',[0,1],.92)
+    assert.equal(b.facades.get(0)[1],addressEntry(city,'Centro Láser Almería',desde).premise)
+  })
+
+  check(plan+' · Las dos aceras de González Garbín dejan paso entre San Leonardo y Juan Lirola',()=>{
+    const sim=new Simulation(city),desde=[235,-32]
+    const puertas=[['Portal González Garbín 32','32'],['Portal González Garbín 28','28']]
+    destinos(city,sim,desde,puertas)
+    const t=addressEntry(city,'Abakan',desde).premise,b=city.buildingAt(...t.wall,.08)
+    const l=contorno(b),f=frente(l,14),q=(u,v)=>offset(l[14],u,v,f.yaw)
+    assert.deepEqual(b.facades.get(14),puertas.map(([nombre])=>addressEntry(city,nombre,desde).premise))
+    for(const d of [.736,1.26])idaYVuelta(city,sim,q(.172,d),q(f.w-.185,d))
+    const [ancha,e]=city.net.names.get('Calle González Garbín').edges.slice(-2)
+    assert.equal(ancha.to,e.from)
+    assert.equal(ancha.road.width,6)
+    assert.ok(e.road.oneway && e.road.width<3.5 && e.to.edges.some(r=>r.sanLeonardo))
+    const p=(u,v)=>offset(e.a,u,v,e.yaw-Math.PI/2)
+    for(const v of [-2.445,-2.881,2.4,2.731])idaYVuelta(city,sim,p(5.781,v),p(e.len-4.611,v))
+    for(const u of [10.757,27.719,44.681]){
+      const pos=q(u,1.362)
+      assert.ok(city.fixtures.cell(...pos).some(([x,y,z])=>distance([x,z],pos)<.02 && y>walkLevel(city,x,z)+4))
+    }
+  })
+
   check(plan+' · El ambulatorio de San Leonardo y el portal del 7 se alcanzan por dos zaguanes distintos',()=>{
     const sim=new Simulation(city),desde=[266,-83]
     const nombres=['Centro de Salud Almería Centro','Portal San Leonardo 7']

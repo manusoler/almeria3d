@@ -1,3 +1,4 @@
+import { esquinaTerriza } from './esquina-terriza.js'
 import { centroSalud } from './centro-salud.js'
 import { casasTerriza } from './casas-terriza.js'
 import { forecourt } from './forecourt.js'
@@ -78,6 +79,7 @@ export function* sanLeonardo(world){
   casasTerriza(world.city,finca)
   yield
   centroSalud(world.city,finca)
+  esquinaTerriza(world.city,finca)
   yield
   for(const e of world.city.net.names.get('Calle San Leonardo')?.edges||[]){
     if(!e.sanLeonardo || e.len<32)continue
