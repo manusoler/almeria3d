@@ -3,6 +3,7 @@ import { bancoRueda } from './banco-rueda.js'
 import { cafeSantaella } from './cafe-santaella.js'
 import { heladeriaRueda } from './fantasia-italiana.js'
 import { imparesNavarro } from './impares-navarro.js'
+import { imparesRueda } from './impares-rueda.js'
 import { juanLeal } from './juan-leal.js'
 import { picasso } from './librerias.js'
 import { fincasCentro } from './locales-centro.js'
@@ -39,6 +40,7 @@ function* comercios(world){
   bancoRueda(city,finca)
   yield
   yield* paresRueda(city,finca)
+  imparesRueda(city,finca)
   ceremoniaRueda(city,finca)
   heladeriaRueda(world,finca)
   yield

@@ -17,11 +17,11 @@ function acceso(m,x,w,h,cerco,detalle){
 
 // Maniquíes de los dos escaparates de la tienda de novias. Las faldas
 // se abren a distinta altura y el volumen queda detrás del perfil.
-export function vestido(m,x,color,vuelo,cintura){
+export function vestido(m,x,color,vuelo,cintura,tela=M.cloth){
   const z=.224,pie=.297
   m.loft([[pie,vuelo,.154,x,z],[.454,.879*vuelo,.151,x,z],[.962,.271,.128,x,z],
     [1.223,.188,.107,x,z],[1.317,.136,.092,x,z],[1.55,.186,.126,x,z],
-    [1.632,.192,.089,x,z],[1.671,.106,.066,x,z]],color,M.cloth,12)
+    [1.632,.192,.089,x,z],[1.671,.106,.066,x,z]],color,tela,12)
   m.loft([[1.622,.171,.071,x,z],[1.723,.21,.076,x,z],[1.786,.067,.06,x,z],
     [1.902,.064,.057,x,z]],crema,M.plaster,9)
   m.ellipsoid(x,1.941,z,.112,.147,.097,crema,M.plaster,9,5)

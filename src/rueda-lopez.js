@@ -11,7 +11,7 @@ const marco=0x51483e,beige=0xe6c6a9,cristal=0x38424a
 const lados=[-1,1]
 
 // Maniquí de sastrería en el rincón acristalado.
-function traje(m,x,tono,corbata){
+export function traje(m,x,tono,corbata){
   const cuello=0xd8bd96
   m.post(x,.206,.36,.065,.204,negro,M.metal,10)
   m.post(x,1.518,.356,.169,.069,cuello,M.iroko,7)

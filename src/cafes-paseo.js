@@ -95,16 +95,35 @@ function pasaje(m,t,w,h,detalle){
   for(const s of [-1,1])m.at(pose(s*(ancho+dx)/2,0,.588,-s*Math.atan2(.982,dx)),
     ()=>rotulo(Math.hypot(dx,.982),false))
   if(!detalle)return true
-  for(const x of [1.73,2.822,4.089]){
+  for(const x of [w*.166,w*.282,w*.398]){
     m.box(x,alto/2,.129,.068,alto,.116,laton,M.metal)
-    m.box(x-.565,1.146,.146,1.101,.102,.127,laton,M.metal)
+    m.box(x-w*.056,1.146,.146,w*.111,.102,.127,laton,M.metal)
   }
   m.box(.048,1.164,.266,.639,.811,.134,roble,M.iroko)
   paño(m,.048,1.164,.342,.567,.747,0x292a23)
   letters(m,'MENÚ',[.048,1.391,.353],[1,0],.49,.195,blanco)
   for(let j=0;j<6;j++)paño(m,.01,.931+j*.06,.358,.417-.048*(j%3),.011,blanco)
-  barril(m,3.994,.456,roble,laton)
+  barril(m,w*.393,.456,roble,laton)
+  for(const u of [-.333,-.162]){
+    const x=w*u
+    m.box(x,1.037,.513,.882,.072,.732,blanco,M.marble)
+    for(const s of [-1,1])for(const v of [.263,.761])
+      m.box(x+s*.364,.532,v,.046,1.002,.048,blanco,M.metal)
+    for(const s of [-1,1]){
+      m.box(x+s*.296,.679,.836,.313,.068,.297,roble,M.iroko)
+      m.box(x+s*.296,.329,.836,.048,.654,.044,laton,M.metal)
+    }
+  }
   return true
+}
+
+// Registrar el barril y los veladores sólo cuando la marquesina
+// esté alineada con los portales del lado impar de Rueda López.
+export function parrillaPasaje(city,t){
+  const giro=Math.atan2(t.dz,t.dx),w=t.r-t.l
+  t.modelo=pasaje
+  city.prop('wall',...offset(t.wall,w*.393,.456,giro),0,.347,1.081)
+  for(const u of [-.333,-.162])city.solid(...offset(t.wall,u*w,.572,giro),.887,.829,giro,1.075)
 }
 
 const colores=new Map([
@@ -125,9 +144,6 @@ export function localesPaseo(world){
         mesaCalle(site,-2.945,5.803,Math.PI/2,0,true,rosa)
         mesaCalle(site,2.472,5.903,Math.PI/2,1,true,rosa)
       },11)
-    }else if(t.title==='Parrilla Pasaje' && Math.hypot(x-86.16,z-216.46)<1 && t.r-t.l>9){
-      t.modelo=pasaje
-      world.city.prop('wall',...offset(t.wall,3.994,.456,Math.atan2(t.dz,t.dx)),0,.347,1.081)
     }else if(t.title==='Cajamar' && t.street==='Puerta de Purchena')t.modelo=oficinaMariposas
     else if(colores.has(t.title))t.colorRotulo=colores.get(t.title)
   }

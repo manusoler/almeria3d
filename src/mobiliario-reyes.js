@@ -123,8 +123,12 @@ function ruedaLopez(site,e){
     // del chaflán. Dejar despejados los huecos entre los naranjos.
     for(const z of [8.637,17.628,26.101,36.926,42.38])pivote(site,-u,z-d,false)
     for(const z of [13.32,22.017,39.045])alcorque(site,-u,z-d,'naranjo')
-    for(const z of [10.686,24.535,33.459,43.46])alcorque(site,u,z-d,'naranjo')
+    // Marcar los huecos de la acera de Langle sin tapar la
+    // marquesina del Parrilla ni los escaparates a los lados del arco.
+    for(const z of [7.409,22.657,31.54,42.187])alcorque(site,u,z-d,'naranjo')
+    for(const z of [4.163,11.876,19.259,34.711,39.336,44.666])pivote(site,u,z-d,false)
     farol(site,u,15.624-d)
+    farol(site,u,27.714-d)
     farol(site,-u,28.287-d)
     desague(site,12.433-d,.025)
     return

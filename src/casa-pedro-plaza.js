@@ -222,6 +222,6 @@ export function casaPedroPlaza(city){
   colocar(local,b,1,.122,7.535)
   local.modelo=(m,t,w,h,detalle)=>joyeria(m,w,h,detalle)
   const puerta=alta(city,b,1,w*.5-1.289,w*.5+1.289,'door','','1',portal,'Calle Aguilar de Campoo')
-  if(puerta)puerta.aliases='Casa de Pedro Plaza Guillermo Langle'
+  if(puerta)puerta.aliases='Casa de Pedro Plaza'
   b.frentesCentro=[casa,casa]
 }

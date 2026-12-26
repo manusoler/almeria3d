@@ -95,6 +95,33 @@ export function checkAcerasCentro(check,city,plan){
     }
   })
 
+  check(plan+' · Centro y Rambla distinguen la vivienda de Langle y los comercios del número 7',()=>{
+    const sim=new Simulation(city),desde=[56,-39]
+    const casa=addressEntry(city,'Casa de Guillermo Langle',desde)
+    assert.equal(casa.key,'CasaLangle')
+    assert.equal(addressEntry(city,'Casa Langle',desde).key,casa.key)
+    assert.equal(addressEntry(city,'Casa de Pedro Plaza',casa.access).premise.street,'Calle Aguilar de Campoo')
+    destinos(city,sim,desde,[['Parrilla Pasaje','1'],['Portal Rueda López 3','3'],['Sastrería Marín','5'],
+      ['Portal Rueda López 5','5'],['Estanco 21','7'],['Rosa Clará','7'],
+      ['Portal Rueda López 7','7'],['DROP Ceremonia','7']])
+    const b=bordear(city,sim,desde,'Rosa Clará',[1,2,3],1.661)
+    const fila=b.facades.get(1),drop=b.facades.get(2)[0]
+    assert.deepEqual(fila.map(t=>t.title),['','Parrilla Pasaje','Marín','','Estanco 21','','Rosa Clará'])
+    assert.equal(drop.title,'DROP ceremonia')
+    assert.equal(city.frontage.filter(t=>t.title===drop.title).length,1)
+    for(const t of fila.concat(drop)){
+      assert.equal(t,city.frontage[t.id])
+      assert.equal(t.street,'Calle Rueda López')
+      assert.equal(typeof t.modelo,'function')
+      const e=city.net.nearest(...t.arrival.carAccess,{drive:true,radius:.1}).e
+      assert.equal(e.road.name,t.street)
+      assert.ok(city.buildingAt(...offset(t.wall,0,-.061,Math.atan2(t.dz,t.dx))))
+    }
+    const planta=city.buildings.filter(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
+    assert.deepEqual(planta.map(t=>t.levels).sort(),[1,2,3,9,9,9])
+    for(const t of planta)assert.equal(t.minHeight,b.height)
+  })
+
   check(plan+' · Centro y Rambla permiten salir por Rueda López y volver por Tamayo sin circular en sentido contrario',()=>{
     const rueda='Calle Rueda López',rambla='Avenida Federico García Lorca'
     const cruce=(a,b)=>{
