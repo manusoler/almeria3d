@@ -158,6 +158,47 @@ export function checkAcerasCentro(check,city,plan){
     follow(sim,[inicio])
   })
 
+  check(plan+' · Centro y Rambla enlazan Canga Argüelles con el edificio Trébol por la acera de los pares',()=>{
+    const sim=new Simulation(city),desde=rambla(31,-107)
+    const esquina=rambla(30.612,-81.58)
+    idaYVuelta(city,sim,esquina,rambla(56,-81.58))
+    idaYVuelta(city,sim,esquina,rambla(30.612,-151.976))
+    const puerta='Portal Doctor Giménez Canga Argüelles '
+    destinos(city,sim,desde,[
+      [puerta+'1','1'],[puerta+'3','3'],['Viajes Frahemar','84'],['Ultramarinos La Rambla 86','86'],
+      ['Portal Federico García Lorca 92','92'],['Portal Federico García Lorca 94','94'],
+      ['Edificio Trébol','98'],['Priority Regalos','98']
+    ])
+    for(const [nombre,v] of [['Viajes Frahemar',-88.73],['Ultramarinos La Rambla 86',-105.26],
+      ['Portal Federico García Lorca 92',-111.59],['Edificio Trébol',-143.1]]){
+      const t=addressEntry(city,nombre,desde).premise
+      assert.equal(t.street,'Avenida Federico García Lorca')
+      assert.ok(t.modelo && city.frontage[t.id]===t)
+      assert.ok(distance(t.wall,rambla(33.69,v))<.32,nombre)
+    }
+    bordear(city,sim,desde,'Viajes Frahemar',[1,2])
+    for(const nombre of ['Oficinas del 94','Edificio Trébol'])bordear(city,sim,desde,nombre,[1])
+  })
+
+  check(plan+' · Centro y Rambla apoyan los cuerpos acristalados en las lonjas del 84 al 98',()=>{
+    for(const [x,z,n,voladizos] of [
+      [500.71,-61.21,7,[[500.25,-61.21]]],
+      [518.56,-76.79,7,[[515.36,-77.63],[506.93,-83.61]]],
+      [527.21,-93.99,6,[[518.55,-98.21]]],
+      [526.89,-108.85,6,[[526.89,-108.85],[522.76,-113.85],[520.4,-109.34]]]
+    ]){
+      const b=city.blocks.cell(x,z).find(t=>t.plinth && Math.hypot(t.cx-x,t.cz-z)<.1)
+      assert.ok(b?.levels===1)
+      for(const [u,v] of voladizos){
+        const t=city.blocks.cell(u,v).find(t=>t.minHeight && Math.hypot(t.cx-u,t.cz-v)<.1)
+        assert.deepEqual(t.datum,[b.cx,b.cz])
+        assert.equal(t.minHeight,b.height)
+        assert.equal(t.levels,n)
+        assert.ok(t.frentesCentro.some(f=>typeof f==='function'))
+      }
+    }
+  })
+
   check(plan+' · Centro y Rambla conectan los bajos de la Estación y Gregorio Marañón sin bajar a la calzada',()=>{
     const sim=new Simulation(city)
     destinos(city,sim,rambla(31,177),[

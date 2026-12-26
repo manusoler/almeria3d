@@ -7,6 +7,7 @@ import { centenarioSalle } from './centenario-salle.js'
 import { quioscosRambla } from './quioscos-rambla.js'
 import { balconesRambla } from './balcones-rambla.js'
 import { profesorNeyra } from './profesor-neyra.js'
+import { paresAltamira } from './pares-altamira.js'
 import { acerasEstacion } from './aceras-estacion.js'
 import { ramblaAlta } from './rambla-alta.js'
 import { miradorRambla } from './mirador-rambla.js'
@@ -51,22 +52,22 @@ function quiosco(m,b,city,detalle){
 // En el plano real ya hay árboles a ambos lados de los quioscos. La
 // alineación interior es más alta y deja ver los escaparates por debajo.
 function alamedas(city){
-  for(const a of city.features.scan(115,-153,519,547)){
+  for(const a of city.features.scan(115,-153,535,547)){
     const {x,z,type}=a
     const lado=lateral(x,z)
     if(type==='lamp' && Math.abs(lado)<29.84 &&
       city.net.nearest(x,z,{radius:6.16,filter:e=>e.rambla}))a.finish=alumbrado
     if(type!=='tree' && type!=='palm')continue
     const u=Math.abs(lado),v=tramo(x,z)
-    if(lado>26.41 && lado<28.542 && v> -68 && v< -26.874){
+    if(lado>26.41 && lado<28.79 && (v> -68 && v< -26.874 || v> -153 && v< -83)){
       a.type='tree'
       a.copa='ficus'
       a.poda=true
       a.alcorque=true
       a.y=city.land.base(x,z)+.091
       a.yaw=giroRambla
-      a.height=5.731+(a.seed&15)*.058
-      a.anchoCopa=2.573
+      a.height=(v< -83?6.772:5.731)+(a.seed&15)*.058
+      a.anchoCopa=v< -83?2.846:2.573
       continue
     }
     // Ficus de la acera de los impares, frente a la fuente y el obelisco.
@@ -296,6 +297,7 @@ export function* ramblaCentro(world){
   balconesRambla(city)
   yield
   yield* profesorNeyra(world)
+  yield* paresAltamira(city)
   yield* acerasEstacion(world)
   yield* plazaVelas(world)
   filas(city)

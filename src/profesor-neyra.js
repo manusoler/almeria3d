@@ -6,39 +6,13 @@ import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta, fincasCentro } from './locales-centro.js'
 import { flame, inmobiliaria, portalRambla, tristan } from './locales-neyra.js'
 import { M } from './mesh.js'
+import { galeriaClara, galeriaRambla } from './miradores-rambla.js'
 import { paving, surface } from './suelo.js'
 import { ventana } from './ventanas.js'
 
 const cal=0xfff7e6,rojo=0xba5642,miel=0xd3ad84,bronce=0x5b463b,vidrio=0x445661
 
-// Los miradores que destaca el plano son cuerpos con su propia huella.
-// Acristalar también los cantos, sin añadir un segundo vuelo a la fachada.
-function galeria({m,w,nivel,top,plantas,detalle,semilla},cerco,faja){
-  const n=Math.max(1,Math.round(w/1.211)),d=w/n,h=(top-nivel)/plantas
-  paño(m,0,(nivel+top)/2,0,w,top-nivel,cerco,M.metal)
-  for(let i=0;i<plantas;i++){
-    const y=nivel+h*i
-    m.box(0,y+.397,.035,w,.794,.143,faja,M.plaster)
-    m.box(0,y+h-.139,.052,w,.278,.171,faja,M.plaster)
-    if(!detalle){
-      paño(m,0,y+h*.581,.02,w,h-1.159,vidrio,M.window)
-      continue
-    }
-    for(let j=0;j<n;j++){
-      const x=d*(j+.5-n*.5),cerrada=(semilla+i*7+j)%9
-      paño(m,x,y+.256+h/2,.032,d-.072,h-1.182,vidrio,M.window)
-      if(cerrada<3){
-        const alto=(h-1.198)*[.319,.68,.982][cerrada]
-        paño(m,x,y+h-.334-alto*.5,.051,d-.081,alto,0xcbc4b5,M.shutter)
-      }
-    }
-    m.box(0,y+1.27,.064,w,.047,.067,cerco,M.metal)
-    for(const s of [-1,1])m.box(s*(w-.094)/2,y+h*.5,.056,.103,h,.182,cerco,M.metal)
-  }
-}
-
-const blanco=d=>galeria(d,cal,0xe6e1d6)
-const marron=d=>galeria(d,bronce,miel)
+const marron=d=>galeriaRambla(d,bronce,miel)
 
 function ladrillo({m,nivel,top,w,plantas,detalle,i}){
   const h=(top-nivel)/plantas
@@ -88,7 +62,7 @@ function esquinas(city,finca){
     if(t?.minHeight!==b.height)continue
     t.datum=alto.datum
     t.levels=alto.levels
-    t.frentesCentro=contorno(t).map(()=>blanco)
+    t.frentesCentro=contorno(t).map(()=>galeriaClara)
   }
 }
 
