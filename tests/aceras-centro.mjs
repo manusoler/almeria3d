@@ -85,6 +85,51 @@ export function checkAcerasCentro(check,city,plan){
     idaYVuelta(city,sim,p(5.782,-22.022),p(55.565,-22.022))
   })
 
+  check(plan+' · Los portales de Artés de Arcos se comunican con la plaza por ambos lados de los pilares',()=>{
+    const sim=new Simulation(city),p=oliveros,desde=p(30.461,-7.535)
+    const accesos=['1','2','3'].map(n=>['Portal Doctor Antonio Villaespesa '+n,n])
+    accesos.push(['Banco Santander Artés Arcos 8','8'])
+    destinos(city,sim,desde,accesos)
+    const b=bordear(city,sim,desde,accesos[0][0],[0,1,2,3,0],1.26)
+    assert.ok(b.plinth && !b.passages && !b.clearance)
+    const viviendas=city.blocks.cell(b.cx,b.cz).find(t=>t.datum?.[0]===b.cx && t.datum[1]===b.cz)
+    assert.equal(viviendas.holes.length,3)
+    for(const [nombre,n] of accesos){
+      const t=addressEntry(city,nombre,desde)
+      assert.equal(city.buildingAt(...t.premise.wall,.08),b)
+      assert.ok(sim.visit(t,false))
+      const {eye,hideActor}=sim.viewpoint(.01)
+      assert.ok(!hideActor && distance(t.access,[eye[0],eye[2]])>3,nombre)
+      paso(city,t.access,t.face.map((v,i)=>v+(t.access[i]-v)*.36),true)
+      const r=accessWalk(city,t)
+      assert.ok(r && distance(r.points.at(-1),t.access)<.01)
+      if(n==='2'){
+        assert.ok(distance(r.points[0],p(30.461,0))<.2 && distance(r.points[0],t.carAccess)>4)
+        assert.ok(r.points.some(a=>distance(a,p(30.461,-27.229))<2.5))
+      }
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    for(const v of [-31.51,-35.62,-52.013,-54.977])idaYVuelta(city,sim,p(7.405,v),p(55.587,v))
+    const {x,z,w,yaw}=frente(contorno(b),2)
+    const columna=offset([x,z],(w+4.876)/30,3.064,yaw)
+    assert.ok(city.collision(...columna,.2))
+  })
+
+  check(plan+' · La Alacena Castellana se encuentra en el bajo del 2 de la plaza del Vicario',()=>{
+    const sim=new Simulation(city),desde=oliveros(30,-45)
+    const consultas=[['La Alacena Castellana','2'],['Plaza Vicario Andrés Pérez Molina 2','2']]
+    destinos(city,sim,desde,consultas)
+    const [tienda,numero]=consultas.map(([nombre])=>addressEntry(city,nombre,desde))
+    assert.equal(tienda.premise,numero.premise)
+    assert.equal(city.frontage.filter(t=>t.title==='La Alacena Castellana').length,1)
+    assert.ok(distance(tienda.premise.wall,oliveros(82.89,-89.32))<.1)
+    const r=accessWalk(city,tienda)
+    assert.ok(r && distance(r.points.at(-1),tienda.access)<.01)
+    sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+    follow(sim,r.points.slice(1))
+  })
+
   check(plan+' · La cámara recorre los arcos de Oliveros sin saltar de columna en columna',()=>{
     const sim=new Simulation(city),p=oliveros
     for(const aspect of [1.777,.463])for(const s of [-1,1]){

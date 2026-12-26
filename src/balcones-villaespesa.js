@@ -27,13 +27,13 @@ function celosia(m,x,y,z,w,detalle){
   }
 }
 
-function hoja(m,x,y,z,w,h,detalle,orden){
+export function hoja(m,x,y,z,w,h,detalle,orden){
   ventana(m,x,y,z,w,h,aluminio,vidrio,detalle,w<2?2:3)
   const alto=(h-.137)*[0,.994,.42,.761,0,.285,0,.93][orden%8]
   if(alto>.1)paño(m,x,y+(h-alto)/2-.056,z+.106,w-.122,alto,cal,M.shutter,[0,0,w,h*.593])
 }
 
-function balcon(m,x,y,w,h,vuelo,detalle,orden){
+export function balconTerracota(m,x,y,w,h,vuelo,detalle,orden){
   const z=vuelo+.114
   m.box(x,y+.094,vuelo/2,w,.214,vuelo+.183,cal,M.marble)
   m.box(x,y+h-.062,vuelo/2,w,.152,vuelo+.137,cal,M.plaster)
@@ -54,14 +54,14 @@ function viviendas(m,w,y,h,i,j,detalle){
   if(w>16){
     for(const s of [-1,1]){
       const x=s*(w/2-1.863)
-      balcon(m,x,y,3.713,h,1.097,detalle,orden+2+s)
-      balcon(m,1.734*s,y,3.435,h,.511,detalle,orden+4-s)
+      balconTerracota(m,x,y,3.713,h,1.097,detalle,orden+2+s)
+      balconTerracota(m,1.734*s,y,3.435,h,.511,detalle,orden+4-s)
       hoja(m,4.782*s,y+h*.583,.047,1.477,1.384,detalle,orden+1+s)
       if(detalle && (orden+s)%3===0)maquina(m,s*4.623,y+.446)
     }
   }else if(w>4.22){
     if(i===3 || i===9){
-      if(j%2===0)balcon(m,0,y,w*.698,h,1.005,detalle,orden)
+      if(j%2===0)balconTerracota(m,0,y,w*.698,h,1.005,detalle,orden)
       else ventana(m,0,y+h*.581,.066,w*.634,1.513,aluminio,vidrio,detalle,3)
       return
     }
