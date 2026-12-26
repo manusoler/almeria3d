@@ -1,5 +1,5 @@
-import { bounds, nearest, offset } from './math.js'
-import { reserveCrossings } from './cruces.js'
+import { offset } from './math.js'
+import { reserveCrossings, reservePavement } from './cruces.js'
 import { walkingPath } from './paseos.js'
 
 export const marketName='Plaza de Abastos del Quemadero'
@@ -31,10 +31,7 @@ export function marketWalkPlan(city){
   }
   if(local)localRoute(path.leg,cross)
   else restoy(path.leg,cross)
-  const {points}=path,{x0,x1,z0,z1}=bounds(points)
-  const onPavement=(x,z)=>x>x0-2 && x<x1+2 && z>z0-2 && z<z1+2 &&
-    points.some((p,i)=>i && nearest(x,z,points[i-1],p).d<1.02)
-  const plan={access,path,onPavement}
+  const plan={access,path,onPavement:reservePavement(path.points)}
   reserveCrossings(plan,city.net,crossings)
   return plan
 }

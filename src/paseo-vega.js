@@ -1,5 +1,6 @@
 import { along, distance, offset } from './math.js'
 import { districtEntry } from './rincones.js'
+import { aceraBizet } from './vega-plan.js'
 import { canApproach, connectStreet, faceWalk, walkingPath } from './paseos.js'
 
 // Los tramos entre cruces discurren por las aceras. Las calzadas se
@@ -7,8 +8,7 @@ import { canApproach, connectStreet, faceWalk, walkingPath } from './paseos.js'
 function toCinema({leg,trails},local,end){
   if(local){
     leg('Plaza de Bizet',[1877.97,707.45],[1860.88,707.73],[1864.29,725.95],[1835.44,727.32],[1826.91,730.17])
-    leg('Cortijo Grande',[1827.88,739.32],[1820.47,740.09],[1794.95,742.69],[1794.75,752.2],[1794.75,767.93],
-      [1794.61,776.51])
+    leg('Cortijo Grande',...aceraBizet,[1794.75,767.93],[1794.61,776.51])
     leg('Camino del Jaúl',[1790.67,788.78])
     const path=[[1795.53,800.38],[1790.6,823.52],[1768.56,859.74],[1740.37,888.87]]
     trails.push(path)

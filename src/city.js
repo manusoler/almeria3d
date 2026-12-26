@@ -538,7 +538,7 @@ export class City {
     this.plazaAjardinada=planoPlazas(this)
     this.plazaEspana=this.survey && plazaEspanaPlan(this)
     const garden=this.birdWalk?.garden
-    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) ||
+    const onCrossing=(x,z)=>this.birdWalk?.onCrossing?.(x,z) || this.vega?.onCrossing?.(x,z) || this.vega?.onPavement?.(x,z) ||
       this.litoral?.onCrossing?.(x,z) || this.nueva?.onCrossing?.(x,z) ||
       this.quemadero?.onCrossing(x,z) || this.quemadero?.onPavement(x,z)
     const trees=new Grid(12)

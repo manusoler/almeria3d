@@ -1,5 +1,5 @@
 import { along, inside, len2, offset } from './math.js'
-import { reserveCrossings } from './cruces.js'
+import { reserveCrossings, reservePavement } from './cruces.js'
 import { dogCourse } from './circuito-canino.js'
 
 // Los jardines se dividen en tres manzanas. Conservar el hueco de las
@@ -9,6 +9,7 @@ const avenue=[
   [[1918.19,1142.46],[2160.47,1111.78]],
   [[2174.23,1110.01],[2297.51,1094.11]]
 ]
+export const aceraBizet=[[1827.88,739.32],[1820.47,740.09],[1794.95,742.69],[1794.75,752.2]]
 const localAvenue=[
   [[1974.25,1110.83],[2080.57,1115.79]],
   [[2094.42,1116.41],[2196.54,1121.44]],
@@ -36,8 +37,10 @@ export function vegaPlan(city){
     const [x,z,a]=plan.play
     land.platform(x,z,7.44,17.34,a,5.4)
     plan.bizet=course(local?[1881,683,-.096]:[2027,674,.687],false)
-    if(local)crossings.push([1827.52,735.36],[1794.75,759.2],[1792.37,783.55],[1742.03,899.98])
-    else crossings.push([1891.8,805.04],[1802.46,943.94])
+    if(local){
+      plan.onPavement=reservePavement(aceraBizet)
+      crossings.push([1827.52,735.36],[1794.75,759.2],[1792.37,783.55],[1742.03,899.98])
+    }else crossings.push([1891.8,805.04],[1802.46,943.94])
   }
   if(strip){
     const blocks=plan.avenue=local?localAvenue:avenue

@@ -127,7 +127,8 @@ export function* addBays(city){
     for(let i=0;i<=n;i++)reserve([x+(u-x)*i/n,z+(v-z)*i/n],2.332)
   }
   for(const p of city.litoral?.entrances||[])reserve(p,7.16)
-  const blocked=(x,z)=>(city.survey && (medianPools(x,z) || beachWalk(x,z))) || city.quemadero?.onPavement(x,z) ||
+  const blocked=(x,z)=>(city.survey && (medianPools(x,z) || beachWalk(x,z))) ||
+    city.quemadero?.onPavement(x,z) || city.vega?.onPavement?.(x,z) ||
     keep.cell(x,z).some(p=>(p.x-x)**2+(p.z-z)**2<p.r*p.r)
   for(const e of city.net.edges){
     if(e.id%512===511)yield

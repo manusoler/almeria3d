@@ -151,6 +151,13 @@ export function checkVega(check,city,plan){
   })
 
   check(title+'Las señales, las paradas y los coches respetan los pasos y los senderos',()=>{
+    if(!city.survey){
+      const acera=city.vega.onPavement
+      assert.ok(acera(1815.82,740.41))
+      assert.ok(!acera(1815.82,744.41))
+      for(const o of city.features.near(1810,743,22))
+        assert.ok(!acera(o.x,o.z),o.type+' en la acera de Bizet')
+    }
     for(const [x,z] of city.vega.crossings){
       const {e,t}=city.net.nearest(x,z,{drive:true,radius:5})
       assert.ok(e.crossings?.some(d=>Math.abs(d-t*e.len)<.1))

@@ -1,4 +1,12 @@
-import { bounds } from './math.js'
+import { bounds, nearest } from './math.js'
+
+// La acera entre dos pasos ha de quedar libre incluso si cambia el
+// reparto automático de señales y plazas de aparcamiento en el barrio.
+export function reservePavement(points){
+  const {x0,x1,z0,z1}=bounds(points)
+  return (x,z)=>x>x0-2 && x<x1+2 && z>z0-2 && z<z1+2 &&
+    points.some((p,i)=>i && nearest(x,z,points[i-1],p).d<1.02)
+}
 
 export function reserveCrossings(plan,net,crossings){
   plan.crossings=crossings
