@@ -696,7 +696,7 @@ export class City {
               const signal=this.prop(isLight?'signal':'sign',...p,e.yaw+(s<0?Math.PI:0),.09,0,phase)
               if(isLight)(e.lightPosts??=[]).push({d,phase,reverse:s<0})
               signal.label=road.name
-              if(e.orbera || e.rambla || e.entornoDiputacion || e.travesiaPaseo)signal.centro=true
+              if(e.orbera || e.rambla || e.moscardo || e.entornoDiputacion || e.travesiaPaseo)signal.centro=true
               signal.sign=sign
               signal.limit=road.limit||(road.major && road.lanes>=4?50:30)
               if(sign==='stop'||sign==='yield')e[s>0?'toSign':'fromSign']=sign

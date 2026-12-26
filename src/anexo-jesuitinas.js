@@ -1,8 +1,9 @@
 import { salidaAulas } from './aulas-stella.js'
 import { pisosSobre } from './fincas.js'
 import { forecourt } from './forecourt.js'
+import { letters } from './lettering.js'
 import { paño, volumen } from './levante-arquitectura.js'
-import { bounds, pose } from './math.js'
+import { along, bounds, distance, pose } from './math.js'
 import { M } from './mesh.js'
 import { cerramiento, pistaEscolar } from './patios-colegios.js'
 import { bars } from './precinct.js'
@@ -82,6 +83,36 @@ function paseoInterior({m,h,on,rect,tree,rng}){
   for(const u of [-28.171,-4.726,12.443])tree(u,-22.511,'palm',10.925)
 }
 
+// Frente a Ingeniero López Rodríguez. Las dos hojas y el rótulo se
+// orientan hacia la calle, que se va separando de la tapia del patio.
+function portonMoscardo(site,reja){
+  const {m,at,rect}=site
+  const a=[-40.798,-78.744],b=[3.837,-105.373]
+  const giro=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI
+  const largo=distance(a,b),centro=31.052,ancho=5.318
+  const p=d=>along(a,b,(centro+d)/largo)
+  cerramiento(site,a,p(-ancho/2),reja)
+  cerramiento(site,p(ancho/2),b,reja)
+  const oscuro=0x434449
+  at(...p(0),giro,()=>{
+    for(const s of [-1,1]){
+      const x=s*ancho*.25
+      m.box(x,1.043,0,ancho/2-.022,2.34,.117,oscuro,M.metal)
+      for(let j=0;j<12;j++)m.box(x,.217+.168*j,.067,ancho/2-.036,.018,.036,0x646166,M.metal)
+      for(const borde of [-1,1])m.box(x+borde*(ancho/4-.042),1.113,0,.066,2.275,.165,hierro,M.metal)
+      m.box(x,2.229,0,ancho/2,.095,.193,hierro,M.metal)
+      m.box(s*.131,1.101,.132,.044,.384,.078,cerco,M.metal)
+    }
+    bars(m,ancho-.24,0,2.253,.983,hierro,.143)
+    m.box(ancho/2-.029,1.414,.217,.138,.294,.078,0x80776e,M.metal)
+  })
+  rect(...p(0),ancho,.213,reja.altura,giro)
+  at(...p(4.847),giro,()=>{
+    letters(m,'COLEGIO STELLA MARIS',[0,1.576,.212],[1,0],3.852,.394,hierro)
+    letters(m,'HIJAS DE JESÚS',[.386,1.154,.212],[1,0],2.985,.365,hierro)
+  })
+}
+
 export function patioStella(world,{punto,f,b}){
   if(Math.abs(f.w-40.082)>.14)return
   anexo(world.city,punto)
@@ -106,7 +137,7 @@ export function patioStella(world,{punto,f,b}){
     paseoVerde(site)
     patioInfantil(site)
     const reja={color:arena,altura:3.201,base:2.141,metal:hierro}
-    cerramiento(site,[-40.798,-78.744],[3.837,-105.373],reja)
+    portonMoscardo(site,reja)
     cerramiento(site,[-40.798,-68.514],[-40.798,-78.744],reja)
     cerramiento(site,[40.307,-30.494],[40.323,-79.77],reja)
   },116,298)

@@ -178,7 +178,7 @@ export function quioscosRambla(city){
   })
   esquinaSalle(city)
   nuevoQuiosco(city,rambla(54.52,111.55),giroRambla,{
-    calle:'Calle Doctor Gregorio Marañón',nombre:'Quiosco Carmen Palenzuela',alias:'Kiosco La Salle',
+    calle:'Calle Doctor Gregorio Marañón',nombre:'Quiosco Carmen Palenzuela',nombres:['Kiosco La Salle','Quiosco La Salle'],
     rotulo:'QUIOSCO',color:0x345057,exponer:prensa
   })
   nuevoQuiosco(city,rambla(7.461,386.024),giroRambla+Math.PI/2,{

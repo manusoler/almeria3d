@@ -33,7 +33,7 @@ const incluidas=[
   ['Centro','MendezNunez SanNicolas TaxiOrbera TaxiTamayo RelojPaseo CasaSindical CasaNavarro28 Almericentro CasaLangle GranAvenida'],
   ['Altamira','FuenteSalle CentenarioSalle PlazaRambla Artero Concordia PabellonSalle'],
   ['Barrio Alto','CascadaLateral'],
-  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal'],
+  ['Oliveros','CeliaRambla MiradorRambla Gamberro FuenteJesutina CaridadUniversal HermanosMachado'],
   ['Las Almadrabillas','CascadaVelas Pueblos']]
 
 export function checkCentroActual(check,city,world,plan){
@@ -97,6 +97,21 @@ export function checkCentroActual(check,city,world,plan){
         sim.resumeFrom(guardado)
         assert.ok(!sim.drive && distance(at(sim.player),vista.access)<.052,key)
       }
+    }
+  })
+
+  check(plan+' · Centro y Rambla distinguen los colegios de sus quioscos al buscar por nombre',()=>{
+    for(const [key,nombres] of [
+      ['CompaniaMaria',['Compañía de María','Colegio de la Compañía de María']],
+      ['LaSalle',['La Salle','Colegio La Salle']],
+      ['CeliaVinas',['Celia Viñas','Instituto Celia Viñas']],
+      ['Jesuitinas',['Jesuitinas','Jesutina','Stella Maris','Colegio Stella Maris']]
+    ])for(const nombre of nombres)assert.equal(addressEntry(city,nombre,[249,342])?.key,key,nombre)
+    if(city.survey){
+      assert.equal(addressEntry(city,'Prensa Stella Maris',[248,344]).name,'Quiosco de prensa')
+      assert.equal(addressEntry(city,'Kiosco La Salle',[410,86]).name,'Quiosco Carmen Palenzuela')
+      assert.equal(addressEntry(city,'Quiosco La Salle',[410,86]).name,'Quiosco Carmen Palenzuela')
+      assert.equal(addressEntry(city,'Recarga bonobús La Salle',[410,86]).name,'Quiosco de Surbús')
     }
   })
 
@@ -260,6 +275,30 @@ export function checkCentroActual(check,city,world,plan){
     paso(city,acera(-1),acera(1),true)
     sim.placeWalker(...acera(-1),calle.yaw+Math.PI/2)
     follow(sim,[acera(1),acera(-1)])
+  })
+
+  check(plan+' · Oliveros enlaza la tapia de las Jesuitinas con las escaleras y la rampa de Hermanos Machado',()=>{
+    const sim=new Simulation(city)
+    const p=(u,v)=>offset([372.58,385.91],u,v,1.42399735)
+    const f=frente(contorno(city.buildingAt(359.76,437.73)),0)
+    const d=(u,v)=>offset([f.x,f.z],u,v,f.yaw)
+    const sede=addressEntry(city,'Hermanos Machado 27',p(-8,5))
+    assert.equal(sede.key,'HermanosMachado')
+    assert.equal(addressEntry(city,'Diputación Hermanos Machado',sede.access).key,sede.key)
+    assert.equal(addressEntry(city,'Diputación',sede.access).key,'Diputacion')
+    assert.ok(city.buildingAt(...p(0,8.85),.19)?.monument)
+    const plazas=city.net.names.get('Calle General Moscardó').edges.find(e=>e.dz>0).reservas
+    assert.ok(plazas.some(b=>b.depth>4.5 && b.end-b.start>26))
+    const y=walkLevel(city,...d(1,4.38))
+    for(let i=0;i<6;i++)assert.ok(Math.abs(walkLevel(city,...d(1,3.605-i*.322))-y-(i+1)*.157)<.014)
+    assert.ok(city.collision(...d(0,2.447),.17))
+    assert.ok(city.belowCeiling(...d(1.11,1.317),y+9,y+1)<y+4.416)
+    const ruta=[p(-34,5.174),p(-13,5.298),p(.2,6.316),p(13.199,8.79),p(17.71,9.316),
+      p(47.17,9.127),p(58,8.773),p(63.955,8.793),sede.access,d(1.11,4.873),d(1.11,.963),d(9.281,.963)]
+    for(let i=1;i<ruta.length;i++)paso(city,ruta[i-1],ruta[i],true)
+    paso(city,d(-8.144,4.878),d(7.514,4.878),true)
+    sim.placeWalker(...ruta[0],heading(ruta[0],ruta[1]))
+    follow(sim,ruta.slice(1).concat(ruta.slice(0,-1).reverse()))
   })
 
   check(plan+' · Centro y Rambla unen las aceras de Eguilior y Javier Sanz por fuera de la verja',()=>{

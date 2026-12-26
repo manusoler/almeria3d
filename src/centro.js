@@ -3,6 +3,7 @@ import { contorno, frente } from './levante-arquitectura.js'
 import { edificio } from './fincas.js'
 import { circular } from './plaza-circular.js'
 import { colegiosCentro } from './colegios-centro.js'
+import { moscardo } from './moscardo.js'
 import { diputacion } from './diputacion.js'
 import { reyesCatolicos } from './reyes-catolicos.js'
 import { motosCentro } from './motos-centro.js'
@@ -87,6 +88,7 @@ export function* centro(world){
     yield
   }
   yield* colegiosCentro(world)
+  if(city.survey)yield* moscardo(world)
   if(city.survey)yield* sanLeonardo(world)
   yield* ramblaCentro(world)
   yield* plazasPaseo(world)

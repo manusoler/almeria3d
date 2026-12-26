@@ -135,6 +135,19 @@ export function aceraCentro(e,real){
     if(e.b[0]>225)e.margenSenal=.339
     return
   }
+  if(real && !e.road.foot && name==='Calle General Moscardó'){
+    // Los dos ramales parten de la entrada trasera del colegio. El
+    // del gimnasio alcanza las plazas en batería y la esquina del 27.
+    e.moscardo=true
+    e.pavement=e.dz>0?[4.362,8.936]:[6.384,7.739]
+    e.terrazo=0xc28b7a
+    return
+  }
+  if(real && name==='Calle Hermanos Machado' && Math.hypot(e.a[0]-381.62,e.a[1]-454.74)<.15){
+    e.pavement=[2.45,9.287]
+    e.terrazo=0xc28b7a
+    return
+  }
   if(real && name==='Calle Valero Rivera' && !e.road.foot){
     e.pavement=[3.796,3.718]
     return
@@ -244,7 +257,7 @@ export function aceraCentro(e,real){
 // Las puertas y la parada de la Compañía de María comparten acera. Dejar
 // despejados los accesos también en la segunda pasada de estacionamientos.
 export function accesoCentro(e,x,z){
-  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.alix || e.entradaMendez ||
+  if(e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.moscardo || e.alix || e.entradaMendez ||
     e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
   if(e.rambla && e.pavement && andenRambla(x,z))return true
   if(e.rambla && e.dz<0){

@@ -56,10 +56,19 @@ function sede(city,x,z,indices,alto,color,portada,lateral=colegioLateral){
   return sede
 }
 
+// Un quiosco o una parada pueden llevar también el nombre del centro.
+// Reservar las búsquedas exactas para el acceso principal.
+const nombres={
+  CompaniaMaria:['Compañía de María','Colegio de la Compañía de María'],
+  LaSalle:['La Salle','Colegio La Salle','La Salle Virgen del Mar'],
+  CeliaVinas:['Celia Viñas','IES Celia Viñas','Instituto Celia Viñas'],
+  Jesuitinas:['Jesuitinas','Jesuitina','Jesutina','Stella Maris','Colegio Stella Maris']
+}
+
 function visita(city,sede,barrio,key,description,aliases,toma,hour,vuelo){
   if(!sede)return
   const [u,v,pitch,t=0,carAccess]=toma
-  const vista={key,description,aliases,access:sede.punto(u,v),face:sede.punto(t,0),pitch,hour,carAccess}
+  const vista={key,description,aliases,nombres:nombres[key],access:sede.punto(u,v),face:sede.punto(t,0),pitch,hour,carAccess}
   if(city.survey){
     // Tanto la vista aérea como la de la acera se miden desde el portal.
     // Al bajar del vuelo se mantiene la llegada a pie de la ficha.
@@ -136,7 +145,7 @@ export function* colegiosCentro(world){
   const convento=real?[295.35,-9.72,[3]]:[272.15,-123.04,[3]]
   const maria=sede(city,...convento,16.23,0xaf907c,compania,lateralCompania)
   visita(city,maria,'Centro','CompaniaMaria','Compañía de María · Rambla Obispo Orberá',
-    ['Colegio de la Compañía de María','Iglesia conventual','Orberá 35'],real?[-11.241,19.37,-.294,0,[251.93,-3.02]]:[1,17,-.364],
+    ['Iglesia conventual','Orberá 35'],real?[-11.241,19.37,-.294,0,[251.93,-3.02]]:[1,17,-.364],
     12.875,[2,-30,-32,37,64])
   if(maria && real){
     patiosCompania(maria)
@@ -149,7 +158,7 @@ export function* colegiosCentro(world){
   const colegio=real?[439.42,55.52,[6,0]]:[402.21,69.21,[3]]
   const salle=sede(city,...colegio,12.42,0xeee9cd,laSalle,real?lateralSalle:colegioLateral)
   visita(city,salle,'Altamira','LaSalle','La Salle Virgen del Mar · La Rambla',
-    ['Colegio La Salle','Federico García Lorca 60'],real?[6.38,18.55,-.202]:[-.6,18,-.226],
+    ['Federico García Lorca 60'],real?[6.38,18.55,-.202]:[-.6,18,-.226],
     16.83,[20,-42,42,58,70])
   if(salle && real){
     arbolado(city,salle)
@@ -160,7 +169,7 @@ export function* colegiosCentro(world){
   const instituto=real?[259.74,229.11,[1,2]]:[193.93,213.03,[3]]
   const ies=sede(city,...instituto,18.55,0xebd2ad,celia,celiaLateral)
   visita(city,ies,'Oliveros','CeliaVinas','IES Celia Viñas · Javier Sanz',
-    ['Instituto Celia Viñas','Escuela de Artes e Industrias','Javier Sanz 15'],real?[-1.88,12.55,-.436]:[7.82,11.5,-.415],
+    ['Escuela de Artes e Industrias','Javier Sanz 15'],real?[-1.88,12.55,-.436]:[7.82,11.5,-.415],
     16.42,[-5,-22,-42,-91,49])
   if(ies){
     accesoCelia(world,ies)
@@ -176,7 +185,7 @@ export function* colegiosCentro(world){
   const hijas=real?[281,359.3,[16]]:[253.32,330.18,[3]]
   const stella=sede(city,...hijas,10.48,0xe4b69c,jesuitinas,real?patioAulas:colegioLateral)
   visita(city,stella,'Oliveros','Jesuitinas','Jesuitinas · Colegio Stella Maris',
-    ['Hijas de Jesús','Jesuitina','Jesutina','Federico García Lorca 22'],real?[1.713,18.34,-.156]:[.3,15.4,-.199],
+    ['Hijas de Jesús','Federico García Lorca 22'],real?[1.713,18.34,-.156]:[.3,15.4,-.199],
     16.91,[-11,-37,10,-116,52])
   if(stella && real){
     arbolado(city,stella)

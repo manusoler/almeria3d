@@ -96,15 +96,20 @@ const areas=districts.filter(([name])=>!places.some(item=>item.name===name || it
   item:{name,icon:'pin',p:[x,z],district:true},base:terms(name).join(' '),extra:'barrio'
 }))
 
+export function nombreExacto(item,query){
+  return item.nombres?.some(nombre=>terms(nombre).join(' ')===query)
+}
+
 export function cornerMatches(words,city){
   const query=words.join(' ')
   const hits=[]
   for(const item of districtCorners(city)){
     const base=terms(item.description).join(' ')
-    const extra=plain([item.name,item.aliases||''].join(' '))
+    const extra=plain([item.name,item.aliases||'',item.nombres||''].join(' '))
     const text=base+' '+extra
     if(!words.every(w=>text.includes(w)))continue
-    const rank=base===query?0:base.startsWith(query)?1:base.includes(query)?2:words.every(w=>base.includes(w))?3:4
+    const exacto=base===query || nombreExacto(item,query)
+    const rank=exacto?0:base.startsWith(query)?1:base.includes(query)?2:words.every(w=>base.includes(w))?3:4
     hits.push({item,rank})
   }
   return hits.sort((a,b)=>a.rank-b.rank)

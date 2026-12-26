@@ -3,7 +3,7 @@ import { tradeNames } from './locales.js'
 import { bikeStations } from './bicicleta.js'
 import { parkingPoints } from './patinetes.js'
 import { facadeLabel } from './portales.js'
-import { cornerMatches, terms } from './search.js'
+import { cornerMatches, nombreExacto, terms } from './search.js'
 import { registerDeparture } from './salidas-pie.js'
 
 const directories=new WeakMap(),stations=new WeakMap(),bicycles=new WeakMap()
@@ -26,7 +26,7 @@ export function directory(city){
     const door=t.kind==='door',name=facadeLabel(t),what=tradeNames[t.kind]
     const address=t.street+(t.number?', '+t.number:'')
     const description=door?'Portal':address||what
-    const search=terms(what+' '+name+' '+address+' '+(t.aliases||'')).join(' ')
+    const search=terms([what,name,address,t.aliases,t.nombres].join(' ')).join(' ')
     return {name,p:t.wall,description,premise:t,search,door,face:t.face}
   })
   directories.set(city,list)
@@ -50,7 +50,8 @@ export function localMatches(city,term,here,mode){
     if(term.length && !term.every(t=>numeral(t)?item.search.split(' ').includes(t):item.search.includes(t)))continue
     // Un nombre completo como «HO Paseo de Almería» debe ganar a
     // una mera coincidencia de «ho» en «Sephora» en la misma calle.
-    const priority=!consulta||numeric?0:item.door?2:terms(item.name).join(' ')===consulta?-1:0
+    const priority=!consulta||numeric?0:item.door?2:
+      terms(item.name).join(' ')===consulta || nombreExacto(item.premise,consulta)?-1:0
     entries.push({item,priority,d:distance(here,item.p)})
   }
   entries.sort((a,b)=>a.priority-b.priority||a.d-b.d)
