@@ -78,17 +78,18 @@ export function parkingPoints(city){
     const mid=Math.floor(b.docks.length*.5)
     for(const dock of b.docks){
       const p=[dock.x,dock.z]
+      const plaza=city.stepAt(...p)!=null
       for(const depth of [2.236,-2.236,1.764,-1.764,2.57,-2.57,1.458,-1.458,.19]){
         for(const u of [0,.73,-.73,1.18,-1.18,1.877,-1.877,2.412,-2.412]){
           const q=offset(p,u,depth,b.yaw)
           const score=Math.abs(u)+Math.abs(Math.abs(depth)-2.236)+.21*Math.abs(dock.dock-b.docks[mid].dock)
           if(score>=best || distance(p,q)>2.622 || distance(p,q)<1.164 || city.collision(...q,.594) || city.net.surface(...q,.153,true))continue
-          const diff=Math.abs(dock.y-(city.stepAt(...q)??city.land.base(...q)))
+          const piso=city.stepAt(...q),diff=Math.abs(dock.y-(piso??city.land.base(...q)))
           if(diff>.613)continue
           if(city.docks.some(d=>d!==dock && (d.x-q[0])**2+(d.z-q[1])**2<distance(p,q)**2-.067))continue
           if(city.buildingAt((p[0]+q[0])*.5,(p[1]+q[1])*.5,.143))continue
           const rear=offset(p,u*2.35,depth*2.35,b.yaw)
-          const cost=score+diff*.164+(city.buildingAt(...rear,.153)?1.664:0)
+          const cost=score+diff*.164+(city.buildingAt(...rear,.153)?1.664:0)+(plaza && piso==null?1.5:0)
           if(cost<best){best=cost;access=q;face=p;pick=dock}
         }
       }

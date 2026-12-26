@@ -9,7 +9,7 @@ import { beachWalk } from './carmen-plan.js'
 
 const alloy=0xb3b4b1,pitch=.944
 const bicycleColors=[0x235975,0x555756,0xb73228,0x482f38,0xc45e19,0xe4ddca]
-const at=(city,x,z)=>city.land.base(x,z)+(pathLevel(city.net,x,z)??.025)
+const at=(city,x,z)=>city.stepAt(x,z)??city.land.base(x,z)+(pathLevel(city.net,x,z)??.025)
 
 export function dock(city,x,y,z,yaw,finish){
   const stops=city.docks??=[]
@@ -18,11 +18,14 @@ export function dock(city,x,y,z,yaw,finish){
   return stop
 }
 
-function allowed(city,p,yaw,anchors,margen=.557){
+function allowed(city,p,yaw,anchors,margen=.557,plaza=false){
   for(const d of [0,.781,-.781]){
     const [x,z]=offset(p,.051,d,yaw)
-    if(city.net.surface(x,z,margen,true) || city.net.surface(x,z,.117) ||
-      city.collision(x,z,.48) || city.stepAt(x,z)!=null)return false
+    if(city.net.surface(x,z,margen,true) || city.net.surface(x,z,.117) || city.collision(x,z,.48))return false
+    // Los dos aparcamientos en plaza se apoyan de extremo a extremo
+    // en sus losas. Mantener el veto a escaleras, rampas y tarimas.
+    const piso=city.stepAt(x,z)
+    if(plaza?piso==null || Math.abs(piso-city.land.base(x,z))>.111:piso!=null)return false
   }
   for(const q of anchors)if(Math.abs(q[0]-p[0])<4.2 && distance(q,p)<4.156)return false
   for(const lane of city.promenades||[]){
@@ -31,13 +34,32 @@ function allowed(city,p,yaw,anchors,margen=.557){
   }
   return true
 }
+
+// Las distancias siguen el eje de la fila. Conservar la semilla del
+// nodo cartográfico, la orientación y el orden de los préstamos.
+function filaCentro(x,z){
+  // Las Velas, paralela al carril bici y al oeste de los parterres.
+  if(len2(x-86.35,z-594.54)<.142)return {u:0,v:-2.081,plaza:true}
+  if(len2(x-5.93,z+161.07)<.142)return {u:0,v:0,plaza:true}
+  // En Juan Lirola las horquillas siguen el bordillo de Orberá.
+  // Las partidas de la primera versión peatonal guardaban el giro
+  // de la bocacalle. Asociar cada bici a su soporte anterior.
+  if(len2(x-179.62,z+60.61)<.142)return {u:-2*pitch,v:2.081,orbera:true,
+    anteriores:[{x:180.638,z:-61.789},{x:182.489,z:-63.933}]}
+  // En San Juan Bosco el último soporte queda al lado del canal.
+  // Separarlo unos centímetros evita desplazar una plaza entera.
+  if(len2(x-547.46,z+294.29)<.142)return {u:-.089,v:0,anteriores:[{x:545.36,z:-295.003}]}
+}
+
 function stand(city,x,z,capacity,anchors,localName){
   const net=city.net,rng=random(seedAt(x,z)+643)
-  const road=net.nearest(x,z,{drive:true,radius:14})||net.nearest(x,z,{radius:37})
+  const ajuste=city.survey && filaCentro(x,z)
+  const road=(ajuste?.orbera && net.nearest(x,z,{drive:true,radius:14,filter:e=>e.orbera})) ||
+    net.nearest(x,z,{drive:true,radius:14}) || net.nearest(x,z,{radius:37})
   if(!road || city.survey && beachWalk(x,z))return
   const heading=Math.atan2(road.e.dz,road.e.dx)
   const desired=clamp(Math.round(capacity/2),2,8)
-  const center=[x,z]
+  const center=ajuste?offset([x,z],ajuste.u,ajuste.v,heading):[x,z]
   let best=null,score=0
   for(const yaw of [heading,heading+Math.PI/2]){
     for(const s of [0,.636,-.636,1.336,-1.336,2.081,-2.081,3.012,-3.012]){
@@ -47,7 +69,7 @@ function stand(city,x,z,capacity,anchors,localName){
       for(let j=0;j<desired+4;j++){
         const d=(j-(desired+3)*.5)*pitch
         const p=offset(center,d,s,yaw)
-        if(!allowed(city,p,yaw,anchors,road.e.margenBici)){run=[];continue}
+        if(!allowed(city,p,yaw,anchors,road.e.margenBici,ajuste?.plaza)){run=[];continue}
         run.push(p)
         if(run.length>desired)run.shift()
         if(run.length<2)continue
@@ -83,6 +105,10 @@ function stand(city,x,z,capacity,anchors,localName){
   if(!loaned && firstFree){
     firstFree.variant=1
     rackModel(add,firstFree)
+    loaned++
+  }
+  if(ajuste?.anteriores?.length===loaned){
+    for(const [i,p] of ajuste.anteriores.entries())city.bicycles.at(i-loaned).previousHome=p
   }
   return true
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { accessWalk } from '../src/acceso-pie.js'
 import { places } from '../src/almeria.js'
+import { bikeStations } from '../src/bicicleta.js'
 import { drawBuilding } from '../src/buildings.js'
 import { carCollision } from '../src/driving.js'
 import { orbera, rambla } from '../src/ejes-centro.js'
@@ -13,6 +14,7 @@ import { along, distance, heading, inside, offset } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { isPaseo, nivelPaseo, sobrePlataforma } from '../src/paseo.js'
+import { parkingPoints } from '../src/patinetes.js'
 import { districtEntry } from '../src/rincones.js'
 import { districtRooms } from '../src/rooms.js'
 import { at, Simulation } from '../src/simulation.js'
@@ -414,6 +416,52 @@ export function checkCentroActual(check,city,world,plan){
       for(const x of [-21,16])assert.ok(city.buildingAt(...p(x,s*19.331)))
       for(const z of [-8,10])assert.ok(city.buildingAt(...p(34.15*s,z),1))
     }
+  })
+
+  check(plan+' · Centro y Rambla apoyan los aparcabicis de Purchena y las Velas en las losas de las plazas',()=>{
+    const sim=new Simulation(city)
+    for(const [x,z,n,calle] of [[5.93,-161.07,4,'Puerta de Purchena'],[84.55,593.55,6,'Avenida Reina Regente']]){
+      const cerca=p=>distance([x,z],p)<3.6
+      const soportes=city.streetProps.filter(o=>o.type==='bikeStand' && cerca(at(o)))
+      assert.equal(soportes.length,n,calle)
+      for(const o of soportes){
+        assert.equal(o.y,city.stepAt(o.x,o.z))
+        assert.ok(!city.net.surface(o.x,o.z,.316))
+      }
+      for(const lista of [bikeStations(city),parkingPoints(city)]){
+        const parada=lista.find(t=>cerca(t.face))
+        assert.equal(parada.street,calle)
+        assert.ok(city.stepAt(...parada.access)!=null && !city.net.surface(...parada.access,.328,true))
+        assert.ok(sim.visit(parada,false) && sim.interact())
+        if(parada.dock!=null)assert.equal(sim.scooter?.dock,parada.dock)
+        else assert.equal(sim.bike?.home,parada.bikeId)
+        sim.recover()
+      }
+    }
+  })
+
+  check(plan+' · Centro y Rambla recuperan el préstamo por su soporte al restaurar las dos filas',()=>{
+    const sim=new Simulation(city)
+    const parada=bikeStations(city).find(t=>distance(t.face,[84.55,593.55])<3)
+    assert.ok(sim.visit(parada,false) && sim.interact())
+    for(let i=0;i<64;i++)sim.update(1/30,{forward:1})
+    const archivo=snapshot(sim)
+    const reabrir=(home,x,z)=>{
+      const s=new Simulation(city)
+      s.resumeFrom(restorable({...archivo,bike:{home,x,z,lights:false}},city.map))
+      return s
+    }
+    // Los dos primeros préstamos usaban el mismo índice en dos
+    // ediciones del mapa. La posición distingue las distintas filas.
+    for(const [id,x,z,a,b] of [[116,83.913,594.663,83.913,594.663],
+      [116,180.638,-61.789,182.636,-61.001],[117,182.489,-63.933,180.339,-62.657],
+      [377,545.36,-295.003,546.169,-294.728],[435,59.645,-28.738,59.645,-28.738]]){
+      const s=reabrir(id,x,z)
+      assert.ok(s.bike && !s.bike.lights && s.bike.speed===0)
+      assert.ok(distance(at(city.bicycles[s.bike.home]),[a,b])<.1)
+      assert.ok(distance(at(s.player),at(sim.player))<.035)
+    }
+    assert.ok(!reabrir(116,80,500).bike)
   })
 
   check(plan+' · Centro y Rambla conservan el portal y el aparcabicis de Aguilar de Campoo',()=>{

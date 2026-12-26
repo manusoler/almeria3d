@@ -27,6 +27,7 @@ function approach(city,rack){
   let cost=Infinity,access,bike
   for(const [j,b] of rack.bikes.entries()){
     const p=[b.x,b.z]
+    const plaza=city.stepAt(...p)!=null
     for(const depth of [2.223,-2.223,1.888,-1.888,2.573,-2.573,1.582,-1.582,.266]){
       for(const u of [0,.654,-.654,1.21,-1.21,1.87,-1.87,2.183,-2.183]){
         // Ver el cuadro de tres cuartos. En la prolongación del eje,
@@ -35,12 +36,14 @@ function approach(city,rack){
         if(rank>=cost || Math.hypot(u,depth)>reach-.157 || Math.hypot(u,depth)<1.238)continue
         const q=offset(p,u,depth,b.yaw)
         if(city.collision(...q,.689) || city.net.surface(...q,.202,true))continue
-        const ground=city.stepAt(...q)??city.land.base(...q)
+        const piso=city.stepAt(...q),ground=piso??city.land.base(...q)
         if(Math.abs(b.y-ground)>.588)continue
         const mid=[(p[0]+q[0])/2,(p[1]+q[1])/2]
         if(city.buildingAt(...mid,.137))continue
         const back=offset(q,u*.774,depth*.774,b.yaw)
         let candidate=rank+Math.abs(b.y-ground)+Number(!!city.buildingAt(...back,.29))
+        // En las Velas se accede desde la plaza. Dejar libre el carril bici.
+        if(plaza && piso==null)candidate+=1.5
         if(candidate<cost && !clearExit(city,q,b.yaw))candidate+=4
         if(candidate<cost){access=q;bike=b;cost=candidate}
       }
@@ -118,9 +121,12 @@ export function resumeBike(sim,previous){
   const p=sim.walker,b=previous.bike
   if(!b || sim.drive || sim.room || p.onDeck)return
   const source=previous.city?.bicycles?.[b.home]||b
-  const home=sim.city.bicycles?.[b.home]
-  if(!home || Math.hypot(home.x-source.x,home.z-source.z)>.1 ||
-    Math.hypot(p.x-previous.walker.x,p.z-previous.walker.z)>.4 ||
+  // Al recuperar una fila que faltaba, cambia el índice de las que
+  // vienen detrás. Confirmar el soporte por su posición guardada.
+  const coincide=t=>t && Math.hypot(t.x-source.x,t.z-source.z)<=.1
+  const bikes=sim.city.bicycles,unit=bikes?.[b.home]
+  const home=coincide(unit)?unit:bikes?.find(t=>coincide(t) || coincide(t.previousHome))
+  if(!home || Math.hypot(p.x-previous.walker.x,p.z-previous.walker.z)>.4 ||
     obstructed(sim,p.x,p.z,p.yaw,spec))return
   const y=d=>sim.groundY(...offset([p.x,p.z],0,d,p.yaw))
   const front=y(delantera),rear=y(trasera)
