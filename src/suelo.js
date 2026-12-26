@@ -40,11 +40,11 @@ export function settleGarden(city,first){
 }
 
 // La superficie pisable sigue el mismo perfil que las baldosas o la tierra.
-export function surface({city,p,a,h,y},path,level){
+export function surface({city,p,a,h,y},path,level,gaps=[]){
   const {cx,cz,x0,x1,z0,z1}=bounds(path)
   city.addStep(...p(cx,cz),x1-x0,z1-z0,a,y,(u,v)=>{
     const x=cx+u,z=cz+v
-    return inside(x,z,path)?h(x,z)+level:null
+    return inside(x,z,path) && !gaps.some(g=>inside(x,z,g))?h(x,z)+level:null
   })
 }
 

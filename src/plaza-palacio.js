@@ -1,6 +1,6 @@
 import { M } from './mesh.js'
 import { pose } from './math.js'
-import { paving, ribbon } from './suelo.js'
+import { paving, ribbon, surface } from './suelo.js'
 import { forecourt } from './forecourt.js'
 import { promenade } from './paseantes.js'
 
@@ -35,12 +35,15 @@ function palaceWalk(site){
     [54.51,113.56],[26.24,119.44],[-52.42,129.54],[-63.98,123.86],[-68.61,112.28]]
   const footprint=[[-37,-57.42],[37,-57.42],[37,58.4],[-37,58.4]]
   paving(site,outline,0xd1c9bd,M.tile,-.068,3.8,[footprint],2.119)
+  surface(site,outline,-.068,[footprint])
   for(const s of [-1,1]){
     ribbon(site,[[s*46.191,-65.121],[s*46.191,66.563]],.369,silver,M.tile,-.046)
     ribbon(site,[[-44.95,s*65.755],[44.395,s*65.755]],.382,silver,M.tile,-.046)
   }
   // Principal approach, paved centre line and the two side paths.
-  paving(site,[[-13.112,59],[13.2,59],[13.17,121.44],[-13.102,125.447]],0xeacca1,M.tile,-.031,5.812,[],1.831)
+  const entrada=[[-13.112,59],[13.2,59],[13.17,121.44],[-13.102,125.447]]
+  paving(site,entrada,0xeacca1,M.tile,-.031,5.812,[],1.831)
+  surface(site,entrada,-.031)
   for(const u of [-12.183,12.188]){
     ribbon(site,[[u,60.9],[u,123-u*.152]],.292,0xb9a382,M.tile,-.018)
     lighting(site,u,77.382)
@@ -125,14 +128,18 @@ function perimeter(site){
     }
   }
   paving(site,base,sand,M.tile,-.074,5.483,[oval],2.613)
+  surface(site,base,-.074,[oval])
   ribbon(site,rim,5.134,slate,M.tile,-.043,true)
   ribbon(site,rim,.622,0xe9e5d7,M.marble,-.027,true)
   const verge=[[-53,-69.43],[-32,-91.43],[-8.24,-101.86],[22,-100.054],[56,-78.57],
     [56,72.51],[38.4,83.37],[1.796,94.472],[-21.08,88.723],[-43.29,78.34],[-53.92,62.281]]
   paving(site,verge,0x6a7c58,M.grass,-.055,3.128,[oval],2.686)
+  surface(site,verge,-.055,[oval])
   for(const dir of [-1,1]){
     const edge=dir>0?51.79:-52.71
-    paving(site,[[edge,-61.526],[edge,61.526],[dir*43.214,61.526],[dir*43.214,-61.526]],shell,M.tile,-.019,3.6)
+    const banda=[[edge,-61.526],[edge,61.526],[dir*43.214,61.526],[dir*43.214,-61.526]]
+    paving(site,banda,shell,M.tile,-.019,3.6)
+    surface(site,banda,-.019,[oval])
   }
   for(const dir of [-1,1]){
     const v=dir*95

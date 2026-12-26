@@ -4,7 +4,7 @@ import { forecourt } from './forecourt.js'
 import { crown } from './landscape.js'
 import { nozzle } from './familias.js'
 import { entrance } from './plots.js'
-import { paving } from './suelo.js'
+import { paving, surface } from './suelo.js'
 
 const ivory=0xefe9dc,chrome=0x969da0,blue=0x498caa
 const torch=[2264.347,358.424,-.381],local=[2204,273,-.381]
@@ -22,6 +22,7 @@ function island(site,r,red=false){
     m.quad(p(a,r-.421,.124),p(b,r-.421,.124),p(b,r-.421,-.169),p(a,r-.421,-.169),ivory,M.plaster)
   }
   paving(site,ring(r-.384,n),red?0x92a753:0x72933b,M.grass,.008,2.56,[],1.618)
+  surface(site,ring(r-.384,n),.008)
 }
 
 function leaf(m,shape,color,material=M.marble,d=.639){
@@ -45,6 +46,7 @@ function sculpture(site){
   island(site,r,true)
   const block=real?10.53:7.08
   paving(site,ring(block),0xe5d6be,M.dirt,.043,2.16)
+  surface(site,ring(block),.043)
   const rim=ring(block+.065,72)
   for(let i=0;i<rim.length;i++){
     const [u,v]=rim[i],[x,z]=rim[(i+1)%rim.length]

@@ -49,8 +49,11 @@ function contact(city,x,z,radius,anterior){
   const road=net.surface(x,z,4.2,true)
   if(!road){
     const type=land.type(x,z)
-    if(type===SURFACE.parking || type===SURFACE.plaza)return land.base(x,z)
-    return land.height(x,z)-.112
+    const h=type===SURFACE.parking || type===SURFACE.plaza?land.base(x,z):land.height(x,z)-.112
+    // Un solado registrado para los peatones también sostiene las ruedas.
+    // Los escalones altos no: el coche choca antes con ellos.
+    const piso=city.stepAt?.(x,z)
+    return piso!=null && piso>h && piso<h+.55?piso:h
   }
   const h=land.base(x,z),{delta,e,t}=road
   if(delta<-.26 || !e || e.road.parking || e.sanLeonardo)return h

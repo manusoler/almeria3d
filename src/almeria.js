@@ -54,7 +54,7 @@ export const places = [
   ['Fuente de los Peces',-270,476,'palm',[-267,463],[-270,476],-.16,[-267,448]],
   ['Mirador del Cable Inglés',-34,1007,'pier',[-32,1004],[-66,1047],.033,[400,709]],
   ['Parque de las Almadrabillas',107,851,'palm',[125,851],[107,850],-.031,[161,799]],
-  ['Cuevas del Pecho',-875,-95,'plaza',[-889,-57],[-872,-94],-.205,[-986,13]],
+  ['Cuevas del Pecho',-875,-95,'plaza',[-889,-97],[-873,-92],-.02,[-986,13]],
   ...sportsPlaces,
   ...eastPlaces,
   ...nuevaPlaces,

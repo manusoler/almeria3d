@@ -674,6 +674,7 @@ export class Simulation {
       this.camera.framed=target
       const side=Math.sin(this.camera.yaw-this.car.yaw)
       this.camera.offset=-Math.sign(side)*smooth(.49,.95,Math.abs(side))*1.46
+      this.frameCar()
     }
     this.target(null)
     if(!drive && place.variant==='Penaltis')startPenalties(this)
@@ -1436,6 +1437,19 @@ export class Simulation {
     this.lookBack=input.back
     this.neighbours.update(this,dt)
   }
+  // Al mirar hacia arriba en cuesta, la cámara toca el suelo y se pega al
+  // coche. Subirla lo justo para que quepa entero, sin perder el destino.
+  frameCar(){
+    const c=this.camera,{pitch}=c,free=this.view===1?8:5.6
+    let best=null
+    for(let lift=0;lift<.4;lift+=.05){
+      Object.assign(c,{pitch:pitch+lift,length:99,lift:0,roof:0})
+      this.currentView(0,this.aspect||1.78,Infinity)
+      if(!best || c.length>best.length+.2)best={pitch:pitch+lift,length:c.length}
+      if(c.length>=free)break
+    }
+    Object.assign(c,best,{lift:0,roof:0})
+  }
   viewpoint(dt=1/60,aspect=1.78,height=Infinity) {
     this.aspect=aspect
     const camera=this.passenger?passengerView(this,aspect):this.ride?wheelView(this):this.currentView(dt,aspect,height)
@@ -1554,7 +1568,7 @@ export class Simulation {
         }
         let target=1
         if(blocked(shoulder))target=blocked(0)?blocked(-shoulder)?1:-1:0
-        c.trackSide=target<1?target:damp(c.trackSide??1,1,6.8,dt)
+        c.trackSide=damp(c.trackSide??target,target,target<1?16:6.8,dt)
         shoulder*=c.trackSide
       }
     }

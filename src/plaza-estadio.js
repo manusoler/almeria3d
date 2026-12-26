@@ -2,7 +2,7 @@ import { M } from './mesh.js'
 import { pose } from './math.js'
 import { letters } from './lettering.js'
 import { forecourt } from './forecourt.js'
-import { paving,ribbon } from './suelo.js'
+import { paving, ribbon, surface } from './suelo.js'
 import { ellipse } from './estadio-piel.js'
 import { venueGate } from './parking-gates.js'
 
@@ -33,6 +33,7 @@ const gardens=[
 function slabs(site){
   const gap=Array.from({length:64},(_,i)=>ellipse(1.5*i,.948))
   paving(site,path,cream,M.tile,-.068,5.25,[gap,court],2.96)
+  surface(site,path,-.068,[gap,court])
   ribbon(site,outline,1.033,slate,M.tile,-.043)
   for(const area of gardens){
     paving(site,area,0x899852,M.grass,-.036,2.1,[],2.137)
@@ -79,6 +80,7 @@ function yLamp(site,u,v,turn){
 }
 function parking(site){
   paving(site,court,0xd8d6ca,M.tile,-.036,3.8,[],1.842)
+  surface(site,court,-.036)
   // Two short, slightly oblique rows. A continuous opening from the
   // barrier to the tunnel leaves room to cross on foot or drive through.
   const {m,bays,tree}=site

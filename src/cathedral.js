@@ -115,6 +115,9 @@ function square(city,m,x,z,yaw){
       const [a,b]=offset([x,z],u,v,yaw)
       return [a,city.land.base(a,b)-.027+h,b]
     }
+    // Las losas quedan sobre la rasante: se pisa a su altura.
+    city.addStep(...offset([x,z],.09,-37.26,yaw),49,34.1,yaw,0,(u,v)=>
+      city.land.base(...offset([x,z],.09+u,v-37.26,yaw))-.027)
     for(let i=0;i<16;i++)for(let j=0;j<12;j++){
       const u=-24.41+i*3.06,v=-54.31+j*2.841
       const color=tint(0xfffbef,.953+.047*r())

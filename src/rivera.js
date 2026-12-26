@@ -1,4 +1,6 @@
-import { M } from './mesh.js'
+import { M, UP } from './mesh.js'
+import { pathLevel } from './cycleways.js'
+import { LandmarkMesh } from './landmark-mesh.js'
 import { pose } from './math.js'
 import { letters } from './lettering.js'
 import { sheet, precinct, bars } from './precinct.js'
@@ -98,18 +100,33 @@ function lowerLevel(site){
       m.post(u,-.126-depth*i/4,rail,1.253,.043,grey,M.metal,6)
     }
   }
-  for(const [vx,vz,n] of [[1,0,18],[-1,0,18],[0,1,24],[0,-1,24]]){
-    const edge=(t,h)=>{
-      const u=vx?Math.sign(vx)*(w-.043+h):(w+6.156)*t
-      const v=vz?Math.sign(vz)*(d-.053+h):(d+6.156)*t
-      const pt=point(u,v)
-      return [u,(city.land.base(...pt)-y-.068)/s,v]
+  // La acera sigue la rasante de la calle, no el rebaje del semisótano.
+  const wide=w+6.127,long=d+6.117
+  city.addStep(...point(0,0),wide*2*s,long*2*s,a,0,(u,v)=>{
+    if(Math.abs(u)<(w-.043)*s && Math.abs(v)<(d-.053)*s)return null
+    const q=point(u/s,v/s)
+    // Encima pasan la calzada y las aceras del plano, con su propia altura.
+    return city.net.surface(...q,0) || pathLevel(city.net,...q)!=null?null:city.land.base(...q)-.068
+  })
+  // Se dibuja cuando las pendientes de alrededor ya son definitivas.
+  const acera=()=>{
+    const suelo=new LandmarkMesh()
+    for(const [vx,vz,n] of [[1,0,18],[-1,0,18],[0,1,24],[0,-1,24]]){
+      const edge=(t,h)=>{
+        const u=vx?Math.sign(vx)*(w-.043+h):(w+6.156)*t
+        const v=vz?Math.sign(vz)*(d-.053+h):(d+6.156)*t
+        const [px,pz]=point(u,v)
+        return [px,city.land.base(px,pz)-.068,pz]
+      }
+      for(let j=0;j<n;j++){
+        const t=2*j/n-1,r=t+2/n
+        suelo.quad(edge(t,0),edge(t,6.17),edge(r,6.17),edge(r,0),0xe8ddd3,M.tile,[0,0,1.5,.75],UP)
+      }
     }
-    for(let j=0;j<n;j++){
-      const t=2*j/n-1,r=t+2/n
-      m.quad(edge(t,0),edge(t,6.17),edge(r,6.17),edge(r,0),0xe8ddd3,M.tile,[0,0,1.5,.75])
-    }
+    site.world.attachLandmark(x,z,suelo,44*s,588,.35)
   }
+  if(site.world.aplazados)site.world.aplazados.push(acera)
+  else acera()
   // The actual depth of the semi-basement is estimated. A short landing
   // and nine treads share their exact heights with the walking surface.
   m.box(-w+.67,-.082,0,1.545,.212,4.943,lime,M.marble)

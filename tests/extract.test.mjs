@@ -1300,6 +1300,17 @@ verify('El carril asistido de Manuel Azaña mantiene el GPS hasta la explanada s
   }
 })
 
+verify('Las llegadas en coche enseñan el vehículo entero y Cuevas del Pecho mira a la ladera',()=>{
+  const sim=new Simulation(city)
+  for(const id of [0,40,41,56]){
+    assert.ok(sim.visit(places[id],true))
+    const {eye}=sim.viewpoint(),p=sim.player
+    assert.ok(distance([eye[0],eye[2]],at(p))>5,places[id].name)
+  }
+  assert.ok(sim.visit(places.find(p=>p.name==='Cuevas del Pecho'),false))
+  assert.ok(distance(at(sim.player),[-889,-97])<4)
+})
+
 verify('La cámara aérea mantiene el viaje y evita los tejados en todos los encuadres',()=>{
   const sim=game()
   sim.visit(places[9],false)
