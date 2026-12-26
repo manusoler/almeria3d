@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { accessWalk } from '../src/acceso-pie.js'
+import { drawBuilding } from '../src/buildings.js'
 import { carCollision } from '../src/driving.js'
 import { altoRambla } from '../src/ejes-rambla.js'
 import { orbera, rambla } from '../src/ejes-centro.js'
+import { sobreZocalo } from '../src/fincas.js'
 import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, offset } from '../src/math.js'
+import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { availableBench } from '../src/sentarse.js'
 import { at, Simulation } from '../src/simulation.js'
@@ -54,6 +57,83 @@ function bordear(city,sim,desde,nombre,lados,separacion=.836){
 }
 
 export function checkAcerasCentro(check,city,plan){
+  check(plan+' · Los siete escaparates del Paseo entre Tous y Plaza Suizos se alcanzan a pie desde las dos esquinas',()=>{
+    const sim=new Simulation(city),desde=[13,-97]
+    const locales=[['Tous','4'],['Bijou Brigitte','6'],['Cafetería Coimbra','4'],
+      ['Farmacia Almudena Martín','4'],['Vinh Nail','4'],['Júlia','4'],['Plaza Suizos','4']]
+    destinos(city,sim,desde,locales)
+    const b=bordear(city,sim,desde,'Plaza Suizos',[26,27,28,29],.931)
+    const fila=b.facades.get(28),p=contorno(b),{yaw,w}=frente(p,28)
+    assert.deepEqual(fila.map(t=>t.title),locales.map(q=>q[0]))
+    assert.ok(b.plinth && !b.passages && !b.clearance)
+    assert.equal(addressEntry(city,'Julia',desde).premise,fila[5])
+    for(const [i,t] of fila.entries()){
+      const entrada=addressEntry(city,t.title,desde)
+      assert.equal(city.frontage[t.id],t)
+      assert.equal(entrada.premise,t)
+      assert.equal(typeof t.modelo,'function')
+      assert.ok(t.l>(fila[i-1]?.r||0) && t.r<w && t.r-t.l>1.8)
+      assert.ok(distance(t.wall,offset(p[28],t.u,0,yaw))<.01)
+      paso(city,entrada.access,offset(t.wall,0,.7,yaw),true)
+      const r=accessWalk(city,entrada)
+      assert.ok(r && distance(r.points.at(-1),entrada.access)<.01,t.title)
+      sim.placeWalker(...r.points[0],heading(...r.points.slice(0,2)))
+      follow(sim,r.points.slice(1))
+    }
+    idaYVuelta(city,sim,offset(p[28],0,2.569,yaw),offset(p[28],w,2.569,yaw))
+  })
+
+  check(plan+' · Las vitrinas de Plaza Suizos giran hacia Tenor Iribarne y los umbrales siguen la pendiente',()=>{
+    const t=addressEntry(city,'Plaza Suizos',[13,-97]).premise
+    const b=city.buildingAt(...t.wall,.08),m=new Mesh(),p=contorno(b)
+    const alto=sobreZocalo(city,b).find(q=>q.frentesCentro?.[4])
+    assert.equal(alto?.minHeight,b.height)
+    const lateral=frente(p,29),{yaw}=frente(p,28)
+    for(const detalle of [false,true]){
+      m.clear()
+      drawBuilding(m,b,city,detalle)
+      const umbrales=b.facades.get(28).flatMap(t=>[t.l,t.r].map(u=>offset(p[28],u,0,yaw)))
+      let calzado=false
+      for(let i=0;i<m.n;i++){
+        const mat=m.bytes[STRIDE*i+15]
+        if(mat!==M.marble && mat!==M.leather)continue
+        const [x,y,z]=m.floats.subarray(7*i,7*i+3)
+        if(mat===M.marble){
+          const j=umbrales.findIndex(q=>distance([x,z],q)<.093)
+          if(j<0)continue
+          const h=y-walkLevel(city,...umbrales[j])
+          if(h>.014 && h<.098)umbrales.splice(j,1)
+        }else{
+          const [u,v]=offset([0,0],x-lateral.x,z-lateral.z,-lateral.yaw)
+          if(Math.abs(u)>lateral.w/2 || Math.abs(v)>1)continue
+          const h=y-city.land.base(x,z)
+          assert.ok(h>.23 && h<1.46)
+          calzado=true
+        }
+      }
+      assert.deepEqual(umbrales,[])
+      if(detalle)assert.ok(calzado)
+    }
+  })
+
+  check(plan+' · Los veladores de Coimbra permiten sentarse y reanudar en la acera del Paseo',()=>{
+    const sim=new Simulation(city),cafe=addressEntry(city,'Coimbra',[13,-97]).premise
+    const asientos=city.cafeSeats.filter(t=>distance(at(t),cafe.wall)<7)
+    assert.equal(asientos.length,4)
+    for(const seat of asientos){
+      const {stand}=seat.cafe
+      assert.ok(!city.collision(...stand,.346) && !city.net.surface(...stand,.334,true))
+      assert.ok(Math.abs(walkLevel(city,...stand)-seat.y)<.105)
+      sim.placeWalker(...stand,seat.yaw)
+      assert.equal(availableBench(sim)?.seat,seat)
+      assert.ok(sim.interact())
+      advance(sim,2)
+      assert.equal(sim.walker.bench?.seat,seat)
+      sim.resumeFrom(restorable(snapshot(sim),city.map))
+      assert.ok(!sim.walker.bench && distance(stand,at(sim.player))<.023)
+    }
+  })
+
   const oliveros=(u,v)=>offset([372.58,385.91],u,v,1.4141698)
   check(plan+' · Los soportales de Oliveros dejan libre General Moscardó y los accesos del Liceo y Waisen',()=>{
     const sim=new Simulation(city),p=oliveros,desde=p(31,-4)

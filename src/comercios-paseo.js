@@ -8,8 +8,6 @@ import { zapateria } from './zapaterias.js'
 // anteriores siguen siendo términos de búsqueda.
 export function comerciosPaseo(city){
   const finca=fincasCentro(city)
-  const suizos=finca(-16.06,-98.54)?.facades?.get(28)?.find(t=>t.title==='Plaza Suizos')
-  if(suizos)Object.assign(suizos,{number:'4',modelo:zapateria,colorRotulo:0x353330,aliases:'Calzados Plaza Suizos'})
   const zapatos=finca(107.04,396.87)?.facades?.get(0)?.find(t=>t.title==='Stradivarius')
   if(zapatos)Object.assign(zapatos,{title:'Benedetum',number:'73',modelo:zapateria,colorRotulo:0x553b3c,
     aliases:'Zapatería Benedetum · antiguo Stradivarius'})

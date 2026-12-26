@@ -8,7 +8,7 @@ const cueros=[0x4c3233,0xce9661,0x353538,0xbba685,0x793741,0x544b3d,0x9a6d54]
 
 // Pares de exposición de perfil. La puntera, la caña y el tacón
 // tienen su propia silueta incluso al mirar de lado por la vitrina.
-function calzado(m,x,y,k){
+export function calzado(m,x,y,k){
   const c=cueros[k%cueros.length]
   m.at(pose(x,y,.173,k%2?.28:-.168),()=>{
     if(k%3===0){
