@@ -15,6 +15,8 @@ export const gameKey='almeria.partida.v1'
 // Se conserva la mejor marca al terminar, incluso antes de salir.
 export const skateKey='almeria.ocho.marca'
 export const rayuelaKey='almeria.rayuela.marca'
+export const penaltyKey='almeria.penaltis.marca'
+export const syncPenalties=(game,env=globalThis)=>syncPoints(game,'penalties',penaltyKey,env,5)
 export const syncSkate=(game,env=globalThis)=>syncPoints(game,'skate',skateKey,env)
 export const syncRayuela=(game,env=globalThis)=>syncPoints(game,'rayuela',rayuelaKey,env,750)
 function syncPoints(game,name,id,env,limit=Infinity){

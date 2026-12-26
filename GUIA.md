@@ -32,7 +32,7 @@ En la [entrada del IES Bahía de Almería](https://almeria3d.es/?real&lugar=42),
 
 En el último paso del tutorial aparece un plan al azar. **Otra idea** cambia la propuesta. **Ver en el mapa** abre su ficha y **Empezar** te lleva allí. Para seguir desde donde estás, elige **Explorar a mi aire** o pide una **Ruta GPS** desde la ficha.
 
-Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo), [los churros](https://almeria3d.es/?real&offline&plan=Churros) y [el americano](https://almeria3d.es/?real&offline&plan=Americano). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
+Abre **M → Qué hacer**, toca el radar y elige esa pestaña o entra desde **Pausa → Qué hacer**. La lista empieza con [la noria](https://almeria3d.es/?real&offline&plan=noria), [los penaltis](https://almeria3d.es/?real&offline&plan=Penaltis), [el piano](https://almeria3d.es/?real&offline&plan=Piano), [el ensayo](https://almeria3d.es/?real&offline&plan=Ensayo), [los churros](https://almeria3d.es/?real&offline&plan=Churros) y [el americano](https://almeria3d.es/?real&offline&plan=Americano). Cambia «Todos los planes» por **Por cercanía** o por el tipo de actividad que te apetezca. Puedes escribir «batuta», «skate», «guitarra» o el nombre de un barrio.
 
 - **Ir** empieza directamente. Pulsa el nombre del plan o su estrella en el mapa para leer la ficha y elegir entre **Empezar** y **Ruta GPS**.
 - Si varios planes comparten entrada, la ficha te dice cuántos hay. Pulsa **3 planes aquí** en el Conservatorio para visitar la sala, escuchar el ensayo o dirigir el cuarteto. Con el mando, cambia de plan con ← y → en ese selector.
@@ -323,6 +323,23 @@ En **M → Playa del Zapillo** tienes cuatro salidas en patinete por el carril b
 - En el Palacio, camina desde la [escalera A5](https://almeria3d.es/?lugar=37&vista=EscalerasPalacio) hasta el corredor de la grada o mira la pista desde [arriba](https://almeria3d.es/?lugar=37&vista=PalcoJuegos).
 - En **M → Pista de atletismo del Anexo** elige la [recta de 100 m](https://almeria3d.es/?lugar=36&vista=Cien) o la [vuelta de 400 m](https://almeria3d.es/?lugar=36&vista=Vuelta). Mantén **Mayús + W** o mueve la palanca a fondo. El personaje sigue la calle y el reloj se detiene en meta. **U** o tocar el cronómetro permite salir o repetir. El [Emilio Campra](https://almeria3d.es/?lugar=70&vista=Vuelta) también admite las dos pruebas.
 - **O** abre la [vista aérea del complejo](https://almeria3d.es/?lugar=9&vuelo). Las gradas representan un campo en servicio antes de las obras de la segunda fase. Los espacios transitables y los accesos se han adaptado al juego.
+
+### Cinco penaltis en el Mediterráneo
+
+Elige [Cinco penaltis en el Mediterráneo](https://almeria3d.es/?real&offline&plan=Penaltis) en **M → Qué hacer → Juegos y deporte**. También puedes entrar por el túnel de Tribuna y acercarte al balón de cualquiera de las dos áreas. Pulsa **F**, **A** en el mando o el botón del balón.
+
+El primer tiro es a puerta vacía. Apunta dentro de la portería, mantén pulsado para cargar fuerza y suelta cuando la marca blanca esté en la franja verde. Un toque breve puede quedarse corto. En rojo, el balón sube más. A partir del segundo lanzamiento, fíjate en el pie sobre el que se apoya el portero y prueba a tirar al otro lado.
+
+| Acción | Teclado o ratón | Mando | Pantalla táctil |
+| --- | --- | --- | --- |
+| Apuntar | Flechas, WASD o clic en la portería | Palanca izquierda o cruceta | Toca o arrastra la diana |
+| Cargar y soltar | Espacio | A | Chutar |
+| Cambiar la cámara | V | Y | Cámara |
+| Repetir desde el principio | R | X | Flecha circular |
+| Guardar la foto al terminar | K | Y | Foto |
+| Volver a pie | F | B | Salir |
+
+Si pega en el palo, espera al rebote. El gol cuenta cuando el balón cruza la línea por completo. Las vallas se iluminan en rojo y blanco y el marcador guarda cada acierto y cada fallo. Después del quinto tiro puedes guardar un JPG del resultado o elegir **Revancha**. El juego conserva tu mejor marca. Si lo cierras a media tanda, la partida normal vuelve a pie junto al balón.
 
 ## Del Carrefour al Estadio en patinete
 

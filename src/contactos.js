@@ -3,6 +3,7 @@ import { distintoNivel } from './channel.js'
 import { articulated, design, pivot, tow, trailer } from './bus-types.js'
 import { angle, clamp, distance, heading, mix } from './math.js'
 import { delantera, rueda, trasera } from './pedaleo.js'
+import { goal } from './porteria.js'
 import { towRear, trailerPose } from './surbus.js'
 
 // Huella sobre el suelo. w y n son las semidimensiones del núcleo
@@ -186,6 +187,15 @@ export function parkingClear(sim,p,bike){
     const {access,face,yaw,scale}=board,[x,z]=access
     const strip=box({x,z,yaw},scale,-distance(access,face)-scale,scale,0)
     if(contact(shape,strip,.036))return false
+  }
+  // Dejar sitio para la carrera y el tiro en los dos fondos. A los
+  // lados del punto aún se puede aparcar y empezar la tanda a pie.
+  for(const spot of sim.city.penaltySpots||[]){
+    const {access:[x,z],yaw,s}=spot
+    if(Math.hypot(p.x-x,p.z-z)>16)continue
+    const origin={x,z,yaw}
+    if(contact(shape,box(origin,1.29*s,-1.62*s,1.846*s,0),.036) ||
+      contact(shape,box(origin,(goal.half+.654)*s,-(goal.mark+goal.net)*s,-1.62*s,0),.036))return false
   }
   return !nearbySolids(sim,p,1).some(b=>contact(shape,b,.036))
 }

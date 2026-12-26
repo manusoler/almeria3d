@@ -111,14 +111,23 @@ export function accessWalk(city,place){
   const gate=place.streetGate||place.start?.streetGate||city.entrances?.get(place.start?.id)?.access
   const previous=[]
   let walk=null
-  for(const entry of (rincon || place.premise?[gate||p,p,p,p]:[p,gate||p])){
+  // Para llegar al punto de penalti, entrar por el túnel de Tribuna
+  // y sólo entonces cruzar el césped. La calle más cercana a la
+  // portería queda al otro lado de la grada.
+  const via=place.start?.walkVia
+  for(const entry of (rincon || place.premise?[gate||p,p,p,p]:[via||p,gate||p])){
     const street=net.nearest(...entry,{walk:true,radius:rincon?275:180,filter:e=>
       (!main||main[e.id]&&!e.road.private) && previous.every(q=>nearest(...q,e.a,e.b).d>12)})
     if(!street)continue
     const from=[street.x,street.z]
     previous.push(from)
     if(distance(from,p)<.06)break
-    const points=pathToStreet(city,from,p)
+    const points=pathToStreet(city,from,via||p)
+    if(via && points){
+      const last=pathToStreet(city,via,p)
+      if(!last)continue
+      points.push(...last.slice(1))
+    }
     if(points){
       const {leg,points:route,edges}=walkingPath(from)
       leg(rincon?(place.start?.description||place.description):place.name,...points.slice(1))

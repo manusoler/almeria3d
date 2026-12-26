@@ -25,8 +25,9 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { cleanRoute, courseKey, gameKey, gameKeyFor, rayuelaKey, skateKey, snapshot, restorable, syncBest, syncRayuela, syncSkate } from './partida.js'
+import { cleanRoute, courseKey, gameKey, gameKeyFor, penaltyKey, rayuelaKey, skateKey, snapshot, restorable, syncBest, syncPenalties, syncRayuela, syncSkate } from './partida.js'
 import { startRayuela } from './rayuela.js'
+import { cancelPenalty, penaltyPress, startPenalties } from './penaltis.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
 import { startSkate } from './monopatin.js'
@@ -131,7 +132,7 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
-  playing:()=>!panel && (sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
+  playing:()=>!panel && (sim?.penalties?'penaltis':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
@@ -252,6 +253,7 @@ async function chooseCity(data) {
     input.rumble(name,value)
     if(name==='finishSkate')syncSkate(game)
     if(name==='finishRayuela')syncRayuela(game)
+    if(name==='finishPenalties')syncPenalties(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
     if(name==='street')addSetting(streetKey,game.visited)
     if(name==='tour'){
@@ -269,6 +271,7 @@ async function chooseCity(data) {
   }})
   if(city.nueva?.rink)syncSkate(game)
   if(city.nueva?.rayuela)syncRayuela(game)
+  if(city.penaltySpots)syncPenalties(game)
   for(const course of city.courses||[])syncBest(game,course)
   game.parkTones=prefs.parkTones
   game.skipBudget=11
@@ -367,6 +370,7 @@ addEventListener('storage',e=>{
   const course=sim?.city.courses?.find(c=>e.key===courseKey(c.name))
   if(sim && e.key===skateKey)syncSkate(sim)
   if(sim && e.key===rayuelaKey)syncRayuela(sim)
+  if(sim && e.key===penaltyKey)syncPenalties(sim)
   if(course)syncBest(sim,course)
 })
 
@@ -383,7 +387,10 @@ function show(name,place=null) {
     if(!prefs.tutorial){prefs.tutorial=true;save()}
   }
   for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices'])byId(key).hidden=name!==key
-  if(name)silencePiano(sim)
+  if(name){
+    silencePiano(sim)
+    cancelPenalty(sim.penalties)
+  }
   panel=name
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
@@ -531,6 +538,13 @@ function offerChoices(keep,direct=false){
 function action(name,direct=false){
   if(!sim || busy) return
   pace.wake()
+  if(name?.penalty){
+    if(name.cancel)cancelPenalty(sim.penalties,name.penalty==='all'?null:name.penalty)
+    else if(!panel)penaltyPress(sim,name.penalty,name.pressed)
+    hud.update(0)
+    return
+  }
+  if(!panel && sim.penalties?.phase==='finished' && name==='view' && input.padMode)name='photo'
   if(!panel && (weigh(sim.weighing,name)||conduct(sim,name)||playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
   if(!panel && (name==='scooter' && walkAshore(sim) || (sim.agility || sim.weighing) && name==='parkWalk' && followPark(sim))){
     changed=true
@@ -564,6 +578,11 @@ function action(name,direct=false){
     case 'sound':setSound(!sound.enabled);break
     case 'fullscreen':fullscreen();break
     case 'reset':
+      if(!panel && sim.penalties){
+        startPenalties(sim)
+        hud.update(0,true)
+        break
+      }
       if(!panel && sim.rayuela){
         startRayuela(sim,sim.rayuela.board)
         hud.update(0,true)
@@ -592,9 +611,13 @@ function action(name,direct=false){
       }
       resetAsked=0
       show('');sim.recover();changed=true;break
-    case 'photo':takingPhoto=dirty=true;break
+    case 'photo':
+      if(!panel && sim.penalties?.phase==='finished')savePenaltyPhoto()
+      else takingPhoto=dirty=true
+      break
     default:
       if(panel)return
+      if(sim.penalties && !['enter','view','time','hud'].includes(name))return
       if(name==='enter'){
         if(offerChoices('',direct))break
         if(sim.interact()==='taxi')show('map')
@@ -711,7 +734,7 @@ function settings(){
     pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
-    if(!panel && sim && (Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
+    if(!panel && sim && (sim.penalties || Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
       sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play'))show('pause')
   })
 }
@@ -1005,6 +1028,28 @@ function setupData(){
     }
   }
   dataPanel()
+}
+
+// Encuadre apaisado del marcador incluso si se juega con el móvil en
+// vertical. La foto sale del propio motor, sin la interfaz superpuesta.
+function savePenaltyPhoto(){
+  const s=sim.penalties
+  const w=canvas.width,h=canvas.height
+  try{
+    canvas.width=software?1600:1920
+    canvas.height=canvas.width*9/16
+    renderer.resize(canvas.width,canvas.height)
+    draw(0,Infinity)
+    const name='Almería-Penaltis-'+s.points+'-de-5.jpg'
+    canvas.toBlob(blob=>{
+      if(blob)saveDownload(blob,name)
+      if(sim.penalties===s)hud.penalties.photoResult(blob)
+    },'image/jpeg',.965)
+  }finally{
+    canvas.width=w;canvas.height=h
+    renderer.resize(w,h)
+    dirty=true
+  }
 }
 
 function draw(dt,budget,preview=null) {

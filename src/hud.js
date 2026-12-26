@@ -15,6 +15,7 @@ import { PercussionPanel } from './percusion.js'
 import { ScalePanel } from './pedidos.js'
 import { Helm } from './timon.js'
 import { HopPanel } from './marcador-rayuela.js'
+import { PenaltyPanel } from './marcador-penaltis.js'
 import { SkatePanel } from './marcador-ocho.js'
 import { DogPanel } from './marcador-canino.js'
 
@@ -141,6 +142,7 @@ export class Hud {
     this.piano=new PianoPanel(byId('piano'),act)
     this.percussion=new PercussionPanel(byId('percussion'),act)
     this.hops=new HopPanel(byId('rayuela'))
+    this.penalties=new PenaltyPanel(byId('penaltis'),act)
     this.skate=new SkatePanel(byId('skate'))
     this.dogs=new DogPanel(byId('dogPanel'))
     this.scale=new ScalePanel(byId('balanza'))
@@ -178,6 +180,11 @@ export class Hud {
       text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
         touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
         'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
+    }else if(this.sim.penalties){
+      text='Lanza cinco penaltis. El primero es a puerta vacía. Luego fíjate en el portero y apunta al otro lado. Si te pasas de fuerza, el balón sube más. '+(this.pad?
+        'Apunta con la palanca izquierda o la cruceta. Mantén A y suelta en verde. Y cambia la vista y guarda la foto al final. X reinicia y B sale.':
+        touch?'Toca la portería donde quieras apuntar. Mantén Chutar y suelta en verde. Al terminar elige Foto o Revancha.':
+        'Apunta con las flechas, WASD o el ratón. Mantén Espacio y suelta en verde. V cambia la vista, R reinicia, K guarda la foto y F sale.')
     }else if(this.sim.rayuela){
       text='Salta hasta el 10 sin pisar la casilla de la piedra y recógela al volver. Apoya los dos pies en las casillas dobles y en la salida. '+(this.pad?
         'B lanza, salta con un pie y recoge. ↑ salta con los dos. Y cambia de vista, X repite y A sale.':
@@ -278,9 +285,10 @@ export class Hud {
     this.skate.update(sim.skate,this.pad,this.touch?.matches)
     this.dogs.update(sim.agility,this.pad,this.touch?.matches)
     this.hops.update(sim.rayuela)
+    this.penalties.update(sim.penalties,this.pad,this.touch?.matches)
     this.scale.update(sim.weighing)
     this.helm.update(sim.voyage,this.pad,this.touch?.matches)
-    document.body.classList.toggle('playing',!!(sim.rayuela||sim.weighing||sim.music||sim.roomState?.playing))
+    document.body.classList.toggle('playing',!!(sim.penalties||sim.rayuela||sim.weighing||sim.music||sim.roomState?.playing))
     const passenger=sim.passenger
     const looking=!!sim.camera.scope,optic=byId('optics')
     if(optic.hidden===looking)optic.hidden=!looking
@@ -302,7 +310,7 @@ export class Hud {
     const speed=Math.abs(sim.player.speed)
     this.elapsed=speed>.185?this.elapsed+dt:0
     this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
-    if (!sim.skate && !sim.agility && (this.miniWait<=0 || force)) {
+    if (!sim.skate && !sim.agility && !sim.penalties && (this.miniWait<=0 || force)) {
       // Waiting at the kerb doesn't change the street plan. Check the
       // camera and navigation often so movement is reflected straight away.
       const yaw=sim.voyage?.yaw??sim.camera.yaw
@@ -392,7 +400,7 @@ export class Hud {
       }
       const doorway=sim.doorway,door=byId('doorHint')
       const ride=sim.canRide || !!sim.ride
-      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.skate && !sim.agility && !sim.weighing && !sim.rayuela && !sim.voyage
+      const canUse=walking && !sim.room && !sim.ride && !passenger && !sim.walker.onDeck && !looking && !sim.skate && !sim.agility && !sim.weighing && !sim.rayuela && !sim.penalties && !sim.voyage
       byId('scooterTouch').hidden=!canUse
       const cycle=canUse && !offer && sim.bikePickup
       const pickup=cycle || canUse && !sim.nearCar && !doorway && !offer && !ride && sim.nearbyRide
@@ -404,7 +412,7 @@ export class Hud {
       const seatIcon=seat?.exercise?'exercise':seat?.swing?'swing':seat?.cafe?'cafe':seat?.bars?'music':'bench'
       const bench=seatAction(seat,activity)
       const lever=sim.roomAction
-      const rayuela=sim.nearbyRayuela
+      const rayuela=sim.nearbyRayuela,penalty=sim.nearbyPenalty
       const scale=sim.nearbyScale
       const school=sim.nearbySchool
       const rink=free && sim.nearbyRink
@@ -413,7 +421,7 @@ export class Hud {
       const harbour=sim.nearbyHarbour
       const plan=sim.nearbyPlan
       byId('enterTouch').dataset.action=cycle && !plan?'bike':'enter'
-      const use=plan?plan.goal?'Empezar paseo':plan.name:school?'Practicar en patinete':rayuela?'Jugar a la rayuela':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
+      const use=plan?plan.goal?'Empezar paseo':plan.name:school?'Practicar en patinete':penalty?'Jugar a los penaltis':rayuela?'Jugar a la rayuela':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever
       const light=byId('riderLight')
       const lamp=rider||(sim.drive?car:null)
       light.hidden=!lamp
@@ -459,7 +467,7 @@ export class Hud {
       else if(cycle && sim.nearCar)write(door.lastElementChild,'Subir al vehículo')
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickName)
-      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:school?'scooter':rayuela?'rayuela':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),plan?plan.icon:school?'scooter':penalty?'football':rayuela?'rayuela':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':scope?'scope':bench?seatIcon:lever?sim.room.actionIcon||'valve':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.bus?'bus':'car':looking?'scope':activity?seatIcon:'walk')
       byId('enterTouch').setAttribute('aria-label',use||(pickup?pickName:'Subir o bajar'))
       const main=rider?(rider.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?pickName:sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'

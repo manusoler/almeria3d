@@ -102,6 +102,7 @@ export function galleryEntry(options){
   if((p.id===36 || p.id===70) && (name==='Cien' || name==='Vuelta'))return {...p,trial:name==='Vuelta'?400:100}
   if(name==='Bicicleta' && [4,8,15,19,30,49].includes(p.id))return {...p,variant:name}
   if(p.id===30 && name==='Recogida')return {...p,variant:name}
+  if(p.id===9 && name==='Penaltis')return {...p,variant:name}
   if(p.id===8 && (name==='Reloj' || name==='Anden'))return {...p,variant:name}
   if(p.id===33 && name==='Bahia')return {...p,variant:name,face:[-135,1056],pitch:.046}
   if(p.id===64 && name==='Noria')return {...p,variant:name}
@@ -287,6 +288,8 @@ export function otherViews(item,city,traffic){
   if(!Number.isInteger(id))return []
   const primary=otherView(item,city),choices=primary?[primary]:[]
   const pick=key=>galleryEntry(new URLSearchParams({lugar:id,vista:key}))
+  if(id===9 && city.penaltySpots?.length)
+    choices.push({name:'Cinco penaltis en el Mediterráneo',place:pick('Penaltis')})
   if(id===36 && city.track || id===70 && city.campra){
     if(city.survey || city.map.source==='local')choices.push(
       {name:'100 m · Recta con cronómetro',place:pick('Cien')},

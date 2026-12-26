@@ -106,6 +106,8 @@ Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://al
 | **[Juega a la rayuela en Padre Méndez](https://almeria3d.es/?real&offline&plan=Rayuela)** | **[Entra en la iglesia de Montserrat](https://almeria3d.es/?real&offline&plan=Montserrat)** |
 | [![Salto sobre la piedra del patio del colegio](docs/capturas/galRayuela.jpg)](https://almeria3d.es/?real&offline&plan=Rayuela) | [![Nave de Montserrat con bancos de madera y vidrieras](docs/capturas/galNaveMontserrat.jpg)](https://almeria3d.es/?real&offline&plan=Montserrat) |
 
+Prueba [Cinco penaltis en el Mediterráneo](https://almeria3d.es/?real&offline&plan=Penaltis). Apunta a la portería y suelta en verde. Tras el primer tiro aparece el portero. Si marcas, se encienden los videomarcadores y una ola rojiblanca recorre las vallas. [Guarda una foto de la tanda o juega la revancha](GUIA.md#cinco-penaltis-en-el-mediterráneo).
+
 Sigue el [paseo de Montserrat a San Isidro](https://almeria3d.es/?real&offline&plan=PaseoPadreMendez). Al cruzar la avenida, entra por la cancela del patio. Junto al gimnasio puedes [jugar a la rayuela](GUIA.md#rayuela-en-el-patio) con **Espacio** para saltar a la pata coja y **G** para caer con los dos pies.
 
 En [El peso justo](GUIA.md#del-mercado-de-el-quemadero-al-ruedo), prepara tres pedidos con la balanza del mercado. Al terminar, pulsa **G** para seguir a pie el [paseo de la calle Restoy](https://almeria3d.es/?real&offline&plan=Restoy) hasta el ruedo.

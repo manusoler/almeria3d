@@ -35,6 +35,6 @@ export function inMotion(sim,keys){
     sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play' ||
     sim.passenger || sim.ride || sim.voyage && !sim.voyage.finish ||
     hop==='aim' && !sim.calm || hop==='throw' || hop==='hop' || hop==='reach' ||
-    sim.skate || sim.agility && !sim.agility.finish || sim.training && !sim.training.finish ||
+    sim.penalties && sim.penalties.phase!=='finished' || sim.skate || sim.agility && !sim.agility.finish || sim.training && !sim.training.finish ||
     sim.neighbours.message || sim.neighbours.near?.sport)
 }

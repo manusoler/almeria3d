@@ -3,6 +3,7 @@ import { LandmarkMesh } from './landmark-mesh.js'
 import { letters } from './lettering.js'
 import { ellipse, sections } from './estadio-piel.js'
 import { offset, pose } from './math.js'
+import { endBoards, screens } from './porteria.js'
 
 const red=0xc51d27,claret=0x9f151d,white=0xf2f1e9,ivory=0xe5e5e0
 const steel=0x747c82,dark=0x252731,slate=0x45535d
@@ -56,9 +57,9 @@ function perimeter(site){
   const ad=['ALMERÍA','JUEGOS MEDITERRÁNEOS','UD ALMERÍA','COSTA DE ALMERÍA']
   for(const s of [-1,1])for(const dir of [-1,1]){
     // Keep an opening at every axial tunnel, including behind the goals.
-    const z=dir*57.713,u=s*21.629
-    m.at(pose(u,0,z,dir>0?Math.PI:0),()=>board(m,37.022,ad,4))
-    solid(u,z,37.029,.367,1.018)
+    const z=dir*endBoards.z,u=s*endBoards.x
+    m.at(pose(u,0,z,dir>0?Math.PI:0),()=>board(m,endBoards.w,ad,4))
+    solid(u,z,endBoards.w+.007,.367,1.018)
     const x=s*40.443,l=s===1?4.371:19.433,r=53.23
     const v=dir*(l+r)/2
     m.at(pose(x,0,v,s*Math.PI/2),()=>board(m,r-l,ad,s>0?5:3))
@@ -144,9 +145,8 @@ function benches(site){
   }
 }
 
-function video(m,x,z,yaw,height,width){
-  const h=width>22?5.253:4.421
-  m.at(pose(x,height,z,yaw),()=>{
+function video(m,{x,z,yaw,y,w:width,h}){
+  m.at(pose(x,y,z,yaw),()=>{
     const w=width*.5
     m.box(0,0,0,width+.56,h+.547,.445,dark,M.metal)
     m.quad([-w,-h*.5,.249],[w,-h*.5,.249],[w,h*.5,.249],[-w,h*.5,.249],0xb02530,M.stadiumLED)
@@ -169,8 +169,7 @@ export function gameField(m,city,world,x,y,z,a){
   perimeter(site)
   for(const s of [-1,1])m.at(pose(0,0,0,s===1?0:Math.PI),()=>goalStand(site,s))
   glass.at(pose(x,y,z,a),()=>benches(site))
-  video(m,78.411,0,Math.PI*.5,22.556,26.133)
-  for(const s of [-1,1])video(m,0,s*110.21,s>0?Math.PI:0,21.431,17.4)
+  for(const screen of screens)video(m,screen)
   world.attachLandmark(x,z,glass,61.91,179,0,false,true)
   return site
 }

@@ -7,6 +7,8 @@ import { freeStep,parkingClear } from '../src/contactos.js'
 import { along,distance,offset } from '../src/math.js'
 import { markerAt } from '../src/map-places.js'
 import { restorable,snapshot } from '../src/partida.js'
+import { penaltyPress } from '../src/penaltis.js'
+import { spotPoint } from '../src/porteria.js'
 import { parkingPoints } from '../src/patinetes.js'
 import { terms } from '../src/search.js'
 import { at,Simulation } from '../src/simulation.js'
@@ -34,6 +36,7 @@ function active(sim,item){
   if(seat)return sim.walker.bench?.seat===seat
   if(p.scale)return sim.weighing
   if(p.rayuela)return sim.rayuela
+  if(key==='Penaltis')return sim.penalties
   if(p.skate)return sim.skate
   if(p.harbour)return sim.voyage
   if(p.course)return sim.agility
@@ -71,7 +74,7 @@ export function checkActivities(check,city,plan){
     const list=activities(s),here=at(s.player)
     assert.equal(new Set(list.map(a=>a.activity)).size,list.length)
     assert.ok(list.length>=(city.survey?140:90))
-    assert.deepEqual(list.slice(0,4).map(a=>a.activity),['noria','Piano','Ensayo','Churros'])
+    assert.deepEqual(list.slice(0,5).map(a=>a.activity),['noria','Penaltis','Piano','Ensayo','Churros'])
     // Las nuevas llegadas de una sala y las vistas que declaran una
     // acción deben aparecer sin mantener una segunda lista en la prueba.
     for(const [id,room] of city.rooms){
@@ -88,7 +91,7 @@ export function checkActivities(check,city,plan){
         assert.ok(distance(plan.p,entry.access)<.01)
       }
     }
-    for(const [query,key] of [['visita a la noria','noria'],['tocar el piano','Piano'],['ver el ensayo','Ensayo'],['tomar churros','Churros']]){
+    for(const [query,key] of [['visita a la noria','noria'],['chutar a puerta','Penaltis'],['tocar el piano','Piano'],['ver el ensayo','Ensayo'],['tomar churros','Churros']]){
       assert.equal(activityMatches(list,terms(query),'all',here)[0]?.activity,key)
     }
     for(const [query,key] of [['ensayo','Ensayo'],['churrería','Churros'],['piano','Piano'],['aparcabicis','bici'],['monopatín','Monopatin']]){
@@ -141,7 +144,7 @@ export function checkActivities(check,city,plan){
         const a=walk.points[i-1],b=walk.points[i],steps=Math.ceil(distance(a,b)/.1)
         for(let j=0;j<=steps;j++)assert.ok(!city.collision(...along(a,b,j/steps),.33),key)
       }
-      if(!(item.goal || item.seat || item.action || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || key==='noria'))continue
+      if(!(item.goal || item.seat || item.action || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || key==='noria' || key==='Penaltis'))continue
       assert.ok(s.travel(...item.p,false),key)
       const parked=at(s.car)
       s.target(item)
@@ -180,6 +183,50 @@ export function checkActivities(check,city,plan){
       s.interact()
       assert.ok(s.scooter && !s.bike,place.street)
     }
+  })
+  check(title+'Penaltis en ambos fondos, acceso a pie, partida guardada y vuelta al paseo',()=>{
+    const s=new Simulation(city)
+    const item=activityEntry(s,'penaltis'),walk=accessWalk(city,item)
+    assert.equal(item.category,'games')
+    assert.ok(walk && walk.points.some(p=>distance(p,item.start.walkVia)<.01))
+    assert.equal(city.penaltySpots.length,2)
+    for(const spot of city.penaltySpots){
+      assert.ok(s.travel(...spot.access,false))
+      const here=at(s.car)
+      assert.equal(s.nearbyPenalty,spot)
+      assert.equal(stopChoices(s).length,0)
+      assert.ok(s.interact())
+      assert.equal(s.penalties.spot,spot)
+      const player=at(s.walker),save=snapshot(s)
+      assert.ok(distance(player,spot.access)<1.65 && freeStep(s,...player))
+      assert.ok(penaltyPress(s,'key',true))
+      for(let i=0;i<42;i++)s.update(1/60,{right:1})
+      assert.ok(penaltyPress(s,'key',false))
+      for(let i=0;i<78;i++)s.update(1/60)
+      assert.equal(s.penalties.result,'goal')
+      assert.deepEqual(at(s.walker),player)
+      assert.deepEqual(snapshot(s),save)
+      const fresh=new Simulation(city)
+      fresh.resumeFrom(restorable(save,city.map))
+      assert.ok(!fresh.penalties && fresh.nearbyPenalty===spot)
+      assert.ok(s.interact() && !s.penalties)
+      assert.deepEqual(at(s.car),here)
+      assert.ok(s.interact() && s.penalties)
+      s.target({name:'Centro del campo',p:[spot.field.x,spot.field.z]})
+      assert.ok(!s.penalties)
+      for(const bike of [true,false]){
+        const [x,z]=spotPoint(spot,0,-6)
+        assert.ok(!parkingClear(s,{x,z,yaw:spot.yaw},bike))
+        const [a,b]=spotPoint(spot,2.4,0)
+        assert.ok(parkingClear(s,{x:a,z:b,yaw:spot.yaw},bike))
+      }
+    }
+    assert.ok(beginActivity(s,item) && s.penalties)
+    s.returnToCar()
+    assert.ok(!s.penalties)
+    assert.ok(beginActivity(s,item) && s.penalties)
+    s.recover()
+    assert.ok(!s.penalties)
   })
   check(title+'La bici y el patinete dejan libres la raya de salida y las casillas de la rayuela',()=>{
     const s=new Simulation(city),board=city.nueva.rayuela

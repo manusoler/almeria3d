@@ -7,6 +7,7 @@ import { letters } from './lettering.js'
 import { entrance as registerGate } from './plots.js'
 import { fitMesh } from './architecture.js'
 import { flag } from './brisa.js'
+import { goal, penaltySpots } from './porteria.js'
 
 const pearl=0xf5f2e9, red=0xd71f2a, wine=0x8e121f, steel=0x82919b, dark=0x303a42
 const x=2545, z=-4, N=sections, inc=TAU/N
@@ -48,15 +49,16 @@ export function pitch(m,city,s,gl,at=null,layout='regular'){
   const lineStep=(B+.048)/9
   const field={
     id:at?.id??(layout==='cortes'?61:at?36:9),kind:'football',x:at?.x??x,z:at?.z??z,
-    y:(at?.y??city.land.pitchHeight)+.036*s,yaw:at?.yaw??city.stadiumAngle??0,s,w:A,d:B,
+    y:(at?.y??city.land.pitchHeight)+goal.turf*s,yaw:at?.yaw??city.stadiumAngle??0,s,w:A,d:B,
     stadium:!at,track:!!at&&layout!=='cortes'
   }
   const margin=field.stadium?6:1
   city.addStep(field.x,field.z,2*(A+margin)*s,2*(B+margin)*s,field.yaw,field.y)
   city.pitches.push(field)
   city.courts.push(field)
+  if(field.stadium)city.penaltySpots=penaltySpots(field,city.survey && s===1)
   for(let i=-9;i<9;i++){
-    m.floor(0,.036,(i+.5)*lineStep,A*2+.066,lineStep+.001,i%2?0x689f40:0x558938,turf,[-A-.033,i*lineStep,A+.033,(i+1)*lineStep])
+    m.floor(0,goal.turf,(i+.5)*lineStep,A*2+.066,lineStep+.001,i%2?0x689f40:0x558938,turf,[-A-.033,i*lineStep,A+.033,(i+1)*lineStep])
   }
   const line=(u,v,w,d)=>{if(!gl)m.floor(u,.055,v,w,d,white,M.stripe)}
   const arc=(u,v,r,from=0,to=TAU,steps=64)=>{
@@ -69,14 +71,14 @@ export function pitch(m,city,s,gl,at=null,layout='regular'){
   }
   for(const d of [-1,1]){
     line(d*A,0,.12,B*2+.12)
-    line(0,d*B,A*2,.12)
+    line(0,d*B,A*2,goal.line)
     for(const [w,l] of [[40.32,16.5],[18.32,5.5]]){
       line(0,d*(B-l),w,.12)
       for(const i of [-1,1])line(i*w/2,d*(B-l/2),.12,l)
     }
     const angle=Math.acos(5.5/9.15),start=d<0?0:Math.PI
-    arc(0,d*(B-11),9.15,start-angle,start+angle,23)
-    line(0,d*(B-11),.26,.26)
+    arc(0,d*(B-goal.mark),9.15,start-angle,start+angle,23)
+    line(0,d*(B-goal.mark),.26,.26)
     for(const j of [-1,1]){
       const a=Math.atan2(-j,-d)
       arc(j*A,d*B,1,a-TAU/8,a+TAU/8,9)
@@ -84,29 +86,30 @@ export function pitch(m,city,s,gl,at=null,layout='regular'){
       flag(m,j*A,1.55,d*B,.384,.28,[0xff7623],{pointed:true})
     }
     m.at(pose(0,0,d*B,d<0?Math.PI:0),()=>{
+      const {half,bar,net:depth,roof,post}=goal
       const net=(a,b)=>m.tube(a,b,.011,.011,0xd1d4cf,M.cloth,3,false)
       for(const j of [-1,1]){
-        const u=j*3.66
-        m.post(u,0,0,2.5,.063,white,M.metal,10)
+        const u=j*half
+        m.post(u,0,0,bar+post,post,white,M.metal,10)
         const pos=at?offset([at.x,at.z],u*s,B*s*d,at.yaw):offset([x,z],u*s,B*s*d,city.stadiumAngle||0)
         if(city.site(...pos,.12,.12,0,0))city.prop('wall',...pos,0,.068*s,2.52*s)
-        m.tube([u,2.44,0],[u,2.44,1.39],.035,.035,pearl,M.metal,7)
-        m.tube([u,2.44,1.39],[u,0,2],.03,.03,pearl,M.metal,7)
+        m.tube([u,bar,0],[u,bar,roof],.035,.035,pearl,M.metal,7)
+        m.tube([u,bar,roof],[u,0,depth],.03,.03,pearl,M.metal,7)
         for(let i=1;i<=15;i++){
-          const h=2.44*i/15
-          net([u,h,0],[u,h,2-.25*h])
+          const h=bar*i/15
+          net([u,h,0],[u,h,mix(depth,roof,i/15)])
         }
-        for(let i=1;i<=9;i++)net([u,2.44,i*1.39/10],[u,0,i*.2])
+        for(let i=1;i<=9;i++)net([u,bar,i*roof/10],[u,0,i*depth/10])
       }
-      m.tube([-3.72,2.44,0],[3.72,2.44,0],.063,.063,white,M.metal,10)
+      m.tube([-half-post,bar,0],[half+post,bar,0],post,post,white,M.metal,10)
       for(let i=0;i<15;i++){
-        const h=2.44*i/15
-        net([-3.66,h,2-.25*h],[3.66,h,2-.25*h])
+        const h=bar*i/15,z=mix(depth,roof,i/15)
+        net([-half,h,z],[half,h,z])
       }
       for(let i=-22;i<=22;i++){
-        const u=3.66*i/22
-        net([u,0,2],[u,2.44,1.39])
-        net([u,2.44,1.39],[u,2.44,0])
+        const u=half*i/22
+        net([u,0,depth],[u,bar,roof])
+        net([u,bar,roof],[u,bar,0])
       }
     })
   }

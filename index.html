@@ -78,6 +78,7 @@
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h12a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
     <symbol id="i-paw" viewBox="0 0 24 24" fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.1" ry="3"/><ellipse cx="9" cy="6" rx="2.2" ry="3.3"/><ellipse cx="15" cy="6" rx="2.2" ry="3.3"/><ellipse cx="20" cy="10" rx="2.1" ry="3"/><path d="M12 11c-2 0-3.1 1-4.9 3.2C2 20.5 6 22.3 9.2 21c2-.8 3.6-.8 5.6 0C18 22.3 22 20.5 16.9 14.2 15.1 12 14 11 12 11"/></symbol>
+    <symbol id="i-football" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7l4.7 3.4-1.8 5.6H9.1l-1.8-5.6z" fill="currentColor"/><path d="M12 7V2m4.7 8.4 4.7-1.6M14.9 16l2.8 4M9.1 16l-2.8 4m.9-9.6L2.6 8.8"/></symbol>
     <symbol id="i-rayuela" viewBox="0 0 24 24"><path d="M9 10V6a3 3 0 0 1 6 0v4M5 10h14v6H5zM9 16v6h6v-6m-3 0v-6M9 6h6"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1 6M4 4v6h6"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M8 16V6l12-3v11M8 10l12-3"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></symbol>
@@ -93,6 +94,31 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
+      <div id="penaltis" role="group" aria-label="Cinco penaltis en el Mediterráneo" hidden>
+        <div id="penaltyAim" aria-hidden="true"><div id="penaltyTarget"></div></div>
+        <div class="penaltyCorner">
+          <div class="penaltyScore glass">
+            <strong><span data-icon="football"></span>Penaltis</strong><b id="penaltyGoals"></b>
+            <div id="penaltyAttempts" role="img"></div><span id="penaltyBest"></span>
+          </div>
+          <div class="penaltyTools">
+            <button data-action="enter" class="glass" aria-label="Volver al paseo" title="Volver al paseo (F)"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
+            <button data-action="view" class="glass" aria-label="Cambiar de cámara" title="Cambiar de cámara (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+            <button data-action="reset" class="glass" aria-label="Reiniciar la tanda" title="Reiniciar la tanda (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
+          </div>
+        </div>
+        <div class="penaltyTray glass">
+          <div class="penaltyMessage" role="status" aria-atomic="true">
+            <strong id="penaltyCue"></strong>
+            <small id="penaltyHint"></small>
+          </div>
+          <div id="penaltyGauge" role="meter" aria-label="Fuerza del disparo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <i></i>
+          </div>
+          <button id="penaltyKick" data-touch="own"><span data-icon="football"></span><span id="penaltyAction"></span><span class="keyCap">Espacio</span><span class="padCap">A</span></button>
+          <button data-action="photo" id="penaltyPhoto" hidden><span data-icon="photo"></span>Foto<span class="keyCap">K</span><span class="padCap">Y</span></button>
+        </div>
+      </div>
       <div id="rayuela" role="group" aria-label="Rayuela · CEPR Padre Méndez" hidden>
         <div class="hopInfo">
           <div class="hopScore glass">

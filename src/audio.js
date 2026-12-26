@@ -183,6 +183,31 @@ export class Sound {
         this.hit(2837,.019,.257,false,'sine',1,.036)
         this.hit(2057,.025,.113,false,'sine',1,.083)
         break
+      case 'kick':
+        this.hit(2641,.163+.12*value,.088,true)
+        this.hit(136,.113+.191*value,.237,false,'sine',.37)
+        this.hit(369,.289,.211,true,'sine',1,.027)
+        break
+      case 'woodwork':{
+        // Golpe corto y resonancia hueca del aluminio.
+        const f=value==='post'?421:329
+        this.hit(2844,.328,.085,true)
+        this.hit(f,.141,.557,false,'sine',.969)
+        this.hit(f*2.816,.072,.296,false,'sine',.956)
+        this.hit(411,.189,.353,true,'sine',1,.082)
+        break
+      }
+      case 'glove':
+        this.hit(1326,.382,.161,true)
+        this.hit(213,.146,.119,false,'triangle',.531)
+        break
+      case 'goal':
+        // Roce de la red, seguido por el rumor de las gradas.
+        this.hit(3314,.136,.214,true)
+        this.hit(676,.173,1.337,true,'sine',1,.188)
+        this.hit(1988,.236,1.727,true,'sine',1,.334)
+        this.hit(993,.283,2.139,true,'sine',1,.416)
+        break
       case 'startRun':
         this.hit(679,.093,.162)
         this.hit(1318,.109,.33,false,'sine',1,.092)

@@ -8,6 +8,8 @@ import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose, TAU } from './math.js'
 import { posture } from './marcha.js'
 import { hopFrame } from './rayuela.js'
+import { shotActor, shotPosture } from './lanzador.js'
+import { drawFootballs } from './futbol.js'
 import { drawHop, hopMeshes, hopPosture } from './saltos.js'
 import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
@@ -158,6 +160,9 @@ export class People {
       items.push({mesh:shadow,model:pose(x,floor+.021,z),blend:true})
     }
   }
+  keeperRig(){
+    return this.keeper??=buildRig(11,this.renderer,[0x27db94,0x203045,0xc9977b,0x281613,0xeafe47,11])
+  }
   drink(order){
     if(order.americano)return this.americano??=americano(this.renderer)
     return this.cup??=coffeeCup(this.renderer)
@@ -196,6 +201,8 @@ export class People {
       coachPeople(this,items,sim,camera)
       if(sim.drive)return
     }
+    if(!sim.room && sim.city.penaltySpots)drawFootballs(items,this,sim,camera)
+    if(sim.penalties)return this.draw(items,shotActor(sim.penalties),0,sim.time,!!camera.hideActor)
     if(sim.bike)return this.cycles.draw(items,cyclist(sim.walker,sim.bike),sim.time,camera.inside)
     if(sim.skate)return drawSkater(items,this.rigs[0],this.board??=skateMeshes(this.renderer),this.scooters.helmet,sim)
     if(sim.rayuela){
@@ -221,7 +228,7 @@ export class People {
     if(!p.pushing && style>0 && style<10)root[5]=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
     const body=posture(p,time,ground,Number(seated))
     const {jump}=body
-    const rest=p.hop?hopPosture(body,p):p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
+    const rest=p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
     const [twist,lean,dip,tilt]=rest?[rest.twist,rest.lean,rest.nod,rest.tilt]:greetingPosture(p)
     if(rest){
       body.look+=rest.glance

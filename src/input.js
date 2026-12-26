@@ -29,8 +29,8 @@ const scaleKeys={ArrowLeft:'fruitLeft',KeyA:'fruitLeft',ArrowRight:'fruitRight',
   ArrowDown:'undoFruit',Backspace:'undoFruit',KeyR:'clearFruit',KeyG:'parkWalk',Space:'weigh'}
 for(let i=1;i<=3;i++)scaleKeys['Digit'+i]=scaleKeys['Numpad'+i]='fruit'+(i-1)
 const scalePad={enter:'weigh',jump:'enter',reset:'clearFruit',scooter:'parkWalk',service:'fruitLeft',assist:'fruitRight',horn:'undoFruit'}
-const keysByMode={balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
+const keysByMode={penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
+const padByMode={penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
@@ -45,6 +45,10 @@ const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 // How hard and how long the pad shakes for a game event, or null.
 export function rumbleFor(name,value){
+  if(name==='kick')return {strong:.14+.317*value,weak:.237,ms:83}
+  if(name==='woodwork')return {strong:.496,weak:.726,ms:146}
+  if(name==='glove')return {strong:.236,weak:.466,ms:86}
+  if(name==='goal')return {strong:.28,weak:.543,ms:185}
   if(name==='board')return {strong:clamp(value*.46,0,.54),weak:.33,ms:72}
   if(name==='pop')return {strong:0,weak:.24,ms:48}
   if(name==='finishSkate')return {strong:.34,weak:.52,ms:156}
@@ -101,6 +105,10 @@ export class Input {
       this.keys.delete(e.code)
       // macOS no avisa de las teclas que se sueltan mientras se mantiene Cmd.
       if(e.key==='Meta')this.keys.clear()
+      if(playing?.()==='penaltis'){
+        if(e.key==='Meta')act({penalty:'key',cancel:true})
+        if(e.code==='Space')act({penalty:'key',pressed:false})
+      }
       if(pianoKeys[e.code]?.piano && playing?.()==='piano')act({piano:e.code})
     })
     document.addEventListener('pointerdown',e=>{
@@ -126,7 +134,7 @@ export class Input {
     // sistema antes de que el juego lo impida. Estas zonas sólo usan punteros,
     // así que se puede anular el toque sin perder ningún clic.
     for(const el of document.querySelectorAll('[data-hold],[data-press],#joystick,#scene,#planB,#atlas,#garageSpin,'+
-      '#airDrag,#airJoystick,#airLift button,#pluckArea,#strikeArea,#pianoKeys'))
+      '#airDrag,#airJoystick,#airLift button,#pluckArea,#strikeArea,#pianoKeys,#penaltyAim,#penaltyKick'))
       el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
     document.addEventListener('contextmenu',e=>{
       if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a'))e.preventDefault()
@@ -191,6 +199,7 @@ export class Input {
     window.addEventListener('blur',()=>{
       this.clear()
       if(playing?.()==='piano')act('releasePiano')
+      if(playing?.()==='penaltis')act({penalty:'all',cancel:true})
     })
   }
   // Shake the pad in use. Nothing happens with keys, touch or a pad without motors.
@@ -241,7 +250,14 @@ export class Input {
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
       brake=press(1);sprint=press(4);back=press(5)
+      const shooting=this.playing?.()==='penaltis'
+      if(shooting){
+        x+=axis(press(15),press(14))
+        y+=axis(press(12),press(13))
+      }
       for (const [i,name] of padActions) {
+        if(shooting && i>=12){this.padState[i]=press(i);continue}
+        if(shooting && !i && !press(0) && this.padState[0])this.act({penalty:'pad',pressed:false})
         // The left stick is easy to click while steering hard, so its
         // action waits for a deliberate hold.
         if(i===10){
@@ -263,6 +279,7 @@ export class Input {
     if(!pad && this.padState[0]){
       this.padState=[]
       if(this.playing?.()==='piano')this.act({piano:'pad'})
+      if(this.playing?.()==='penaltis')this.act({penalty:'pad',cancel:true})
     }
     const [sx,sy]=this.stick
     const arrows=axis(down('ArrowRight'),down('ArrowLeft'))

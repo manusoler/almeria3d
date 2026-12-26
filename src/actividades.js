@@ -17,7 +17,7 @@ export const categories={
   ride:'Bici y patinete',travel:'Coche y transporte'
 }
 
-const highlights=['noria','Piano','Ensayo','Churros','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['noria','Penaltis','Piano','Ensayo','Churros','Americano','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
@@ -182,6 +182,11 @@ function trips(sim,add,here){
         add('carrera-'+id+'-'+place.trial,'games',name,places[id].name,'stadium',
           'Arranca cuando quieras. El cronómetro empieza al dar el primer paso.',place,
           {door:{access:[x,z],carAccess:sim.resolve(place).carAccess},aliases:'correr atletismo pista carrera'})
+      }else if(key==='Penaltis'){
+        add(key,'games',name,places[id].name,'football',
+          'Apunta y carga el tiro. El primero es a puerta vacía. Después, fíjate en el portero.',
+          {...place,walkVia:sim.resolve(link(id,'Cesped')).access},
+          {aliases:'penalti penalty penaltis tanda gol balón portería fútbol chutar disparar UDA UD Almería'})
       }else if(key?.startsWith('Patinete') && city.survey){
         add(key,'ride',name,places[id].name,'scooter','Circula por el carril bici. Puedes activar o soltar la guía.',place)
       }else if(place.quickDrive && id!==30 || key==='Barrera' || key==='ParkingEstadio'){
