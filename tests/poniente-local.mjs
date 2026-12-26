@@ -41,7 +41,7 @@ export function checkPonienteLocal(check,city,world,plan){
     assert.ok(Number.isFinite(margen) && margen>8,margen+' m de margen')
   })
   check(plan+' · Horizonte · el peatón pisa la acera de Poniente o la roca que aflora sobre ella',()=>{
-    const [acera,roca]=city.survey?[[-2075.658,777.695],[-2463.518,752.07]]:
+    const [acera,roca]=city.survey?[[-2075.658,777.695],[-3201.288,1358.23]]:
       [[-3270.41,1305.34],[-2528.121,1158.969]]
     for(const q of [acera,roca]){
       const nivel=pathLevel(city.net,...q)

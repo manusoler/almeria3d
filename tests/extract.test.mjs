@@ -37,6 +37,15 @@ const game=()=>{
 function tick(s,t,input={}){
   for(let i=0;i<30*t;i++)s.update(1/30,input)
 }
+verify('Las aceras en desmonte comparten la rasante de la calzada',()=>{
+  // Autovía bajo la sierra: la acera subía más de 40 grados por el talud.
+  for(const [x,z] of [[-2550.94,802.48],[-2527.52,787.13],[-2537.22,832.2]]){
+    const {e}=city.net.nearest(x,z,{radius:12})
+    const u=Math.sign(e.dx*(z-e.a[1])-e.dz*(x-e.a[0])),t=(x-e.a[0])*e.dx+(z-e.a[1])*e.dz,w=e.road.width/2
+    const y=d=>city.land.base(e.a[0]+e.dx*t-e.dz*u*d,e.a[1]+e.dz*t+e.dx*u*d)
+    assert.ok(Math.abs(y(w+4)-y(w+.2))<.9,`${x},${z}: ${y(w+4)-y(w+.2)}`)
+  }
+})
 verify('Se abre en la puerta de Carrefour con el coche accesible y calles de la capital',()=>{
   const sim=game()
   assert.equal(sim.drive,false)

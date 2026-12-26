@@ -1,4 +1,5 @@
 import { clipKerbs } from './kerb.js'
+import { isletas } from './isletas.js'
 import { cotaPista } from './channel.js'
 import { trackHeight } from './cycleways.js'
 import { isPaseo, losasPaseo } from './paseo.js'
@@ -184,7 +185,7 @@ function kerbBend(city,mesh,node,e,q,material,stone,clip){
     const bay=city.parking.get(link.id)?.find(b=>b.s===s && (node===link.from?b.start<.031:b.end>link.len-.031))
     const r=w+(bay?(bay.taxi||bay.depth||2.29):0)
     const outer=outerKerb(link,s)
-    return {w,r,outer,a:Math.atan2(link.dx*s,-link.dz*s)}
+    return {w,r,outer,pie:outer+bisel,a:Math.atan2(link.dx*s,-link.dz*s)}
   }
   const a=profile(e,side*u),b=profile(q,-side*v)
   const angle=Math.atan2(Math.sin(b.a-a.a),Math.cos(b.a-a.a))
@@ -198,13 +199,14 @@ function kerbBend(city,mesh,node,e,q,material,stone,clip){
   const slab=(i,r1,h1,r2,h2,col,mat)=>{
     const p=point(i,r1,h1),q=point(i+1,r1,h1),r=point(i+1,r2,h2),s=point(i,r2,h2)
     const uv=[0,0,Math.hypot(p[0]-q[0],p[2]-q[2])/3.2,(a.outer-a.r)/3.2],n=h1===h2?UP:null
-    if(mat!==M.road && clip?.(p,q,r,s,col,mat,uv,n,undefined,h1===.091?1:0))return
+    if(mat!==M.road && clip?.(p,q,r,s,col,mat,uv,n,undefined,h2<0?2:h1===.091?1:0))return
     mesh.quad(p,q,r,s,col,mat,uv,n)
   }
   for(let i=0;i<n;i++){
     if(a.w<a.r || b.w<b.r)slab(i,'w',.005,'r',.005,0xebe8e3,M.road)
     slab(i,'r',0,'r',.103,0x988f84,M.plaster)
     slab(i,'r',.091,'outer',.091,stone,material)
+    slab(i,'outer',.091,'pie',-.111,0xb6ab99,M.plaster)
   }
 }
 
@@ -258,7 +260,12 @@ export function roadMesh(city,parts,detail,mesh) {
     const lanes=major?laneCount(road):road.oneway?1:2
     const hasCycle=s=>road.cycle?.[s<0?0:1]
     const extent=s=>outerKerb(e,s)
-    const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start,end,Math.max(extent(-1),extent(1)),city.parking):null
+    // El abanico de una curva sobresale del extremo de su tramo. El recorte
+    // debe alcanzar también las calzadas que quedan más allá.
+    const reach=Math.max(extent(-1),extent(1))
+    const codo=n=>n.junction?0:reach+bisel
+    const clip=detail && !foot && !road.parking?clipKerbs(mesh,city.net,e,start>0?start:-codo(from),end<len?end:len+codo(to),
+      reach,city.parking,n=>isletas(city,n)):null
     const tiles=e.orbera || e.rambla || e.terrazo || (e.a[0]>688&&e.a[1]<1664)
     const stone=e.terrazo || (road.name==='Calle Navarro Rodrigo'?0xbed0df:e.rueda || e.reyes || road.enlosado?0xd4dfe8:
       !tiles?0xf7eee7:e.orbera?0xd4a694:e.rambla?0xccb6a7:
@@ -366,6 +373,13 @@ export function roadMesh(city,parts,detail,mesh) {
         for (let s of [-1,1]) {
           const lo=Math.max(d0,from.junction?from.radius+1:0)
           const hi=Math.min(d1,len-(to.junction?to.radius+1:0))
+          // En los cruces la base remata con el mismo bisel que la acera.
+          for(const [l,r] of hi>lo?[[d0,lo],[hi,d1]]:[[d0,d1]])if(r-l>.01){
+            const fin=extent(s),t=s>0?l:r,v=s>0?r:l
+            const q=[p(t,s*fin,-.028),p(t,s*(fin+bisel),-.111),p(v,s*(fin+bisel),-.111),p(v,s*fin,-.028)]
+            const n=normal(q[0],q[1],q[3]),remate=[0,0,bisel/2,(r-l)/2]
+            if(!clip?.(...q,0xb6ab99,M.plaster,remate,n,undefined,2))mesh.quad(...q,0xb6ab99,M.plaster,remate,n)
+          }
           if (hi-lo<.1) continue
           const pave=(l,r,u)=>{
             if(r-l<.001)return
@@ -440,7 +454,23 @@ export function roadMesh(city,parts,detail,mesh) {
       if(foot && (node.axis || (links.length===2 && Math.abs(links[0].dx*links[1].dx+links[0].dz*links[1].dz)>.9997)))continue
       if (node.edges.length>1 && node.edges.some(q=>q!==e && !!(q.road.foot||q.vado)===foot &&
           (q.road.width>road.width || (q.road.width===road.width && q.id<e.id)))) continue
-      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,-.037,base[1],loseta?base[0]:0xf6ece2],[w+.03,h+.004,surface,color]]) {
+      // Las pistas de tierra van más bajas. La base no debe cruzarlas.
+      const pie=track?h-.05:-.037
+      if(detail && !foot && !road.parking){
+        for(const {puntos} of isletas(city,node)){
+          const k=mesh.n
+          for(const [x,z] of puntos)mesh.vertex([x,land.base(x,z)+h-.003,z],UP,color,surface,x/8.5,z/8.5)
+          for(let i=2;i<puntos.length;i++)mesh.index(k,k+i,k+i-1)
+        }
+        const n=16,k=mesh.n
+        for(let i=0;i<=n;i++)for(const [r,y] of [[width,pie],[width+bisel,Math.min(-.111,pie-.03)]]){
+          const a=TAU*i/n,x=node.p[0]+Math.cos(a)*r,z=node.p[1]+Math.sin(a)*r
+          mesh.vertex([x,land.base(x,z)+y,z],UP,0xb6ab99,M.plaster,i*r/n,r/2)
+          const j=k+2*i
+          if(i && r>width){mesh.index(j-2,j,j+1);mesh.index(j-2,j+1,j-1)}
+        }
+      }
+      for (const [r,y,mat,col] of foot?(road.hw==='cycleway'?[[w,(node.bikeY??-.028)-.008,M.plaster,0xb2604e]]:[[w,h-.009,surface,color]]):[[width,pie,base[1],loseta?base[0]:0xf6ece2],[w+.03,h+.004,surface,color]]) {
         const [cx,cz]=node.p, count=detail?16:9
         const base=mesh.n
         const scale=mat===M.tile?3.8:mat===M.paving?3.2:8.5

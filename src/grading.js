@@ -1,5 +1,7 @@
 import { Grid, bounds, clamp, mix, smooth } from './math.js'
+import { sidewalk } from './aceras.js'
 
+const DESNIVEL=3
 // Cut a narrow, level bed across the hillside for drivable streets. Shared
 // junctions must have exactly the same elevation in every approach. Beyond
 // the kerb, gradually return to the surrounding terrain.
@@ -28,11 +30,26 @@ export class StreetGrades {
       const extent=paved+10
       const line={e,profile,step,paved,extent,limit:step*(e.road.major?.093:.143),n}
       lines.push(line)
-      grid.insert(line,bounds([e.a,e.b]),extent)
+      grid.insert(line,bounds([e.a,e.b]),Math.max(extent,e.road.width*.5+sidewalk(e.road)+10.1))
     }
     this.lines=lines
     yield
     yield* this.relax()
+    if(!nivelPista && land.heights?.mdt)yield* this.ensanchar(level)
+  }
+  // En un desmonte o un terraplén la explanación abarca la acera entera.
+  // La calzada, el dibujo y los peatones leen después la misma cota.
+  *ensanchar(level){
+    let count=0
+    for(const line of this.lines){
+      if(++count%1024===0)yield
+      const {e,profile,step}=line,borde=e.road.width*.5+sidewalk(e.road)
+      if(borde+.1<=line.paved)continue
+      if(!profile.some(({h},i)=>[-borde,borde].some(u=>
+        Math.abs(level(e.a[0]+step*i*e.dx-e.dz*u,e.a[1]+step*i*e.dz+e.dx*u)-h)>DESNIVEL)))continue
+      line.paved=borde+.1
+      line.extent=line.paved+10
+    }
   }
   *relax(){
     const lines=this.lines

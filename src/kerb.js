@@ -110,7 +110,7 @@ function subtract(poly,lines,result){
   }
 }
 
-export function clipKerbs(mesh,net,e,start,end,reach,parking=null){
+export function clipKerbs(mesh,net,e,start,end,reach,parking=null,restos=null){
   const [x,z]=e.a,{dx,dz}=e
   const xa=x+dx*start,za=z+dz*start,xb=x+dx*end,zb=z+dz*end
   const x0=Math.min(xa,xb)-reach,x1=Math.max(xa,xb)+reach,z0=Math.min(za,zb)-reach,z1=Math.max(za,zb)+reach
@@ -138,6 +138,13 @@ export function clipKerbs(mesh,net,e,start,end,reach,parking=null){
     if(Math.min(u,w)>reach+r || Math.max(u,w)<-reach-r)continue
     if(Math.abs(dx*q.dx+dz*q.dz)>.9997 && Math.max(Math.abs(u),Math.abs(w))+r<e.road.width*.5+.13)continue
     roads.push({x0:Math.min(q.a[0],q.b[0])-r,x1:Math.max(q.a[0],q.b[0])+r,z0:Math.min(q.a[1],q.b[1])-r,z1:Math.max(q.a[1],q.b[1])+r,lines:outline(q)})
+  }
+  // Restos de acera aislados en un cruce, que se dibujan como calzada.
+  if(restos){
+    const nudos=new Set([e.from,e.to])
+    for(const q of near){nudos.add(q.from);nudos.add(q.to)}
+    for(const n of nudos)for(const r of restos(n))
+      if(r.x0<=x1 && r.x1>=x0 && r.z0<=z1 && r.z1>=z0)roads.push(r)
   }
   if(!roads.length && !aceras.length)return null
   // «capa» distingue la losa (1) y el bisel exterior (2) del bordillo.

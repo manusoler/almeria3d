@@ -159,6 +159,7 @@ export function pathLevel(net,x,z){
       kerb=kerb==null?h:Math.max(kerb,h)
     }
   }
+  if(kerb!=null && !lane && net.asfaltada?.(x,z))lane=true
   const h=lane?.013:kerb
   if(h==null && foot==null && net.sueloRambla)return net.sueloRambla(x,z)
   return h==null?foot:foot==null?h:Math.max(h,foot)

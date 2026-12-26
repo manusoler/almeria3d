@@ -5,6 +5,9 @@ import { M,Mesh,UP } from '../src/mesh.js'
 import { clipKerbs } from '../src/kerb.js'
 import { roadMesh,terrainMesh } from '../src/ground.js'
 import { SURFACE } from '../src/terrain.js'
+import { asfaltada,isletas } from '../src/isletas.js'
+import { pathLevel } from '../src/cycleways.js'
+import { forecourt } from '../src/forecourt.js'
 
 const via=(id,a,b,road)=>{
   const len=Math.hypot(b[0]-a[0],b[1]-a[1])
@@ -104,4 +107,68 @@ test('Hundir el terreno bajo un recinto no cambia el acabado de alrededor',()=>{
   assert.equal([...triangulos(m,mat=>mat===M.rock)].length,0)
   assert.ok(cota([...triangulos(m)],50,50)<base(50,50)-.55)
   assert.ok(Math.abs(cota([...triangulos(m)],30,30)-base(30,30)+.135)<1e-3)
+})
+
+// Tres vías que se cruzan de dos en dos y encierran un triángulo.
+const triangulo=(lado,objeto=null)=>{
+  const h=lado*Math.sqrt(3)/2,pts=[[0,0],[lado,0],[lado/2,h]]
+  const vias=pts.map((a,i)=>via(i,a,pts[(i+1)%3],{width:4}))
+  const nodos=pts.map(p=>({p,junction:true,radius:2,edges:[]}))
+  vias.forEach((e,i)=>{
+    e.from=nodos[i];e.to=nodos[(i+1)%3]
+    e.from.edges.push(e);e.to.edges.push(e)
+  })
+  const city=ciudad(vias,()=>0)
+  city.objectAt=()=>objeto
+  city.net.asfaltada=(x,z)=>asfaltada(city,x,z)
+  return {city,nodos,centro:[lado/2,h/3]}
+}
+
+test('Un resto de acera encerrado en un cruce se asfalta y se pisa a ras de calzada',()=>{
+  const {city,nodos,centro}=triangulo(8.6)
+  const lista=isletas(city,nodos[0])
+  assert.equal(lista.length,1)
+  assert.ok(lista[0].area<2.5)
+  assert.equal(pathLevel(city.net,...centro),.013)
+  const m=new Mesh()
+  roadMesh(city,[...city.net.grid.rect(-9,-9,18,18)].map(e=>({e,start:0,end:e.len})),true,m)
+  assert.ok(cota([...triangulos(m)],...centro)<.02)
+})
+
+test('Se conservan las isletas mayores y las que sostienen un objeto',()=>{
+  const grande=triangulo(13)
+  assert.equal(isletas(grande.city,grande.nodos[0]).length,0)
+  assert.ok(pathLevel(grande.city.net,6.5,2.6)>.1)
+  const farola=triangulo(8.6,{type:'lamp'})
+  assert.equal(isletas(farola.city,farola.nodos[0]).length,0)
+})
+
+test('La base de la acera no cruza una pista de tierra en los nudos',()=>{
+  const e=via(0,[0,0],[0,-30],{width:4,hw:'track'}),m=new Mesh()
+  roadMesh(ciudad([e],()=>0),[{e,start:0,end:30}],true,m)
+  const losa=[...triangulos(m,k=>k===M.tile || k===M.paving || k===M.plaster)],tierra=[...triangulos(m,k=>k===M.dirt)]
+  for(const z of [-.3,-1,-2,-29,-29.7])assert.ok(cota(tierra,.7,z)>cota(losa,.7,z)+.03)
+})
+
+test('El pavimento de un recinto espera a la cota definitiva de la calle',()=>{
+  let sube=0
+  const base=(x,z)=>Math.max(0,x-4)*sube,mallas=[]
+  const land={base,solado(){},grades:{height:(x,z,h)=>h+Math.max(0,x-4)*.2}}
+  const world={city:{land},aplazados:[],attachLandmark:(x,z,m)=>mallas.push(m)}
+  forecourt(world,[0,0,0],site=>{
+    site.patch(-8,0,10,10,0xffffff,M.tile)
+    site.patch(8,0,10,10,0xffffff,M.tile)
+  },30)
+  const pendientes=world.aplazados
+  assert.equal(pendientes.length,1)
+  world.aplazados=null
+  sube=.2
+  for(const dibuja of pendientes)dibuja()
+  assert.equal(mallas.length,2)
+  const [antes,despues]=mallas.map(m=>[...triangulos(m.raw)])
+  assert.equal(cota(antes,8,1),-Infinity)
+  for(const x of [3.4,4.5,8,12.6]){
+    const d=cota(despues,x,1)-base(x,1)
+    assert.ok(d>-.11 && d<.08,`${x}: ${d}`)
+  }
 })

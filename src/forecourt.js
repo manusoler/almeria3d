@@ -20,14 +20,31 @@ export function forecourt(world,origin,draw,radius,range=846){
     prism(m,polygon,bottom,top,paint,mat,roof)
     city.solidShape(polygon.map(q=>p(...q)),top-bottom)
   }
+  const tarde=[]
+  const provisional=(u,v,w,d,turn)=>{
+    const {land}=city,nx=Math.ceil(w/3),nz=Math.ceil(d/3)
+    for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+      const q=p(...offset([u,v],(i/nx-.5)*w,(j/nz-.5)*d,turn)),b=land.base(...q)
+      if(Math.abs(land.grades.height(...q,b)-b)>.05)return true
+    }
+    return false
+  }
   // Following the ground on a small grid keeps paint and paving visible at
   // crests without moving pedestrian and vehicle physics to separate levels.
-  const patch=(u,v,w,d,paint,mat=M.tile,t=-.057,scale=4,turn=0)=>{
+  const patch=(u,v,w,d,paint,mat=M.tile,t=-.057,scale=4,turn=0,solo=m)=>{
     const nx=Math.ceil(w/2.36),nz=Math.ceil(d/2.36)
-    if(t>-.12)city.land.solado(...p(u,v),w,d,a+turn)
+    if(solo===m){
+      if(t>-.12)city.land.solado(...p(u,v),w,d,a+turn)
+      // Junto a una calle la cota cambia al ajustar las pendientes. Esos
+      // parches se dibujan después, con la misma altura que se pisa.
+      if(world.aplazados && provisional(u,v,w,d,turn)){
+        tarde.push(malla=>patch(u,v,w,d,paint,mat,t,scale,turn,malla))
+        return
+      }
+    }
     const pt=(i,j)=>on(...offset([u,v],(i/nx-.5)*w,(j/nz-.5)*d,turn),t)
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-      m.quad(pt(i,j+1),pt(i+1,j+1),pt(i+1,j),pt(i,j),paint,mat,
+      solo.quad(pt(i,j+1),pt(i+1,j+1),pt(i+1,j),pt(i,j),paint,mat,
         [i*w/nx/scale,j*d/nz/scale,(i+1)*w/nx/scale,(j+1)*d/nz/scale],UP)
     }
   }
@@ -58,6 +75,11 @@ export function forecourt(world,origin,draw,radius,range=846){
   const site={city,world,m,x,y,z,a,p,h,on,at,tree,rect,prop,soffit,volume,patch,bays,rng}
   m.at(pose(x,y,z,a),()=>draw(site))
   world.attachLandmark(x,z,m,radius,range,.43)
+  if(tarde.length)world.aplazados.push(()=>{
+    const suelo=new LandmarkMesh()
+    suelo.at(pose(x,y,z,a),()=>{for(const dibuja of tarde)dibuja(suelo)})
+    world.attachLandmark(x,z,suelo,radius,range,.43)
+  })
   return site
 }
 

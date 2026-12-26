@@ -121,11 +121,18 @@ export class World {
     this.hands=[]
     this.proyecciones=[]
     this.movingParts=[]
+    this.aplazados=city.land.heights?.mdt?[]:null
     yield [64,'Preparando Carrefour y los barrios…']
     yield* addLandmarks(this)
     this.fair=new Fairground(this)
     yield [73,'Ajustando las pendientes…']
     yield* city.land.grades.finishing(city.land)
+    const aplazados=this.aplazados
+    this.aplazados=null
+    if(aplazados)for(const dibuja of aplazados){
+      yield
+      dibuja()
+    }
     yield
     renderer.beacons=city.beacons
     city.restoreBuildings()
