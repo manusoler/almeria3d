@@ -41,6 +41,16 @@ test('Sin tiempo por fotograma la ciudad termina de construirse y no recarga los
   renderer.upload=upload
   assert.equal(uploads,0)
 })
+test('Al hacer una foto a mitad de carga se termina todo el encuadre',()=>{
+  const here=camera(260,14)
+  const scene=Object.assign(Object.create(World.prototype),world,
+    {cache:new Map(),last:here.eye,job:null,bytes:0,arrival:0,renderer:{...renderer,profile:{near:90,far:245}}})
+  scene.visible(here,0)
+  assert.ok(scene.job && scene.pending>0)
+  scene.visible(here,Infinity)
+  assert.equal(scene.pending,0)
+  for(const k of scene.cache.keys())scene.evict(k)
+})
 test('Un mundo a medio construir devuelve todos sus búferes',()=>{
   for(const stop of [1,60,400]){
     const before=live.size,half=new World(),work=half.prepare(new City(fallbackMap()),renderer)

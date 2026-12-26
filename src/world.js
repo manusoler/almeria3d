@@ -531,7 +531,7 @@ export class World {
         range=Math.min(range,Math.max(92,(camera.altitude+51)*width/up))
       }
     }
-    const start=performance.now()
+    const start=performance.now(),photo=ms===Infinity
     // Al viajar falta todo el barrio. Gastar algo más en los primeros
     // fotogramas para que aparezca pronto, sin construirlo de una vez.
     if(!this.last || len2(eye[0]-this.last[0],eye[2]-this.last[2])>90)this.arrival=14
@@ -559,14 +559,21 @@ export class World {
       const scale=camera.aerial?Math.min(dist,fromAim)+camera.altitude*.54:dist
       const middle=camera.aerial?Math.min(dist,fromAim):dist
       const lod=scale<near+(old?.lod===2?40:0)?2:middle<near+142+(old?.lod===1?52:0)?1:0
-      requests.push({x,z,dist,lod,old,behind,priority:middle})
+      // Al saltar de calle, una fachada cercana puede pertenecer a la
+      // tesela de al lado. Cubrir primero los 40 m que hay por delante,
+      // antes de detallar las aceras que ya se ven bajo la cámara.
+      const close=!old && !photo && (dist<72 || !camera.aerial && fwd>0 &&
+        len2(Math.max(0,Math.abs(u)-SIZE/2),Math.max(0,Math.abs(v)-SIZE/2))<40)
+      requests.push({x,z,dist,lod:close?Math.min(lod,1):lod,goal:lod,old,behind,close,priority:middle})
     }
-    requests.sort((a,b)=>a.priority-b.priority)
+    requests.sort((a,b)=>b.close-a.close || a.priority-b.priority)
     let steps=0
     this.pending=0
     const {job}=this
-    if(job && !requests.some(r=>key(r.x,r.z)===job.k && r.lod===job.lod && r.old?.lod!==job.lod))this.job=null
-    for (const {x,z,dist,lod,old,behind} of requests) {
+    // Una captura pide todo el detalle en una sola pasada. La tesela
+    // empezada no debe bloquear a las que ahora se necesitan antes.
+    if(job && (photo || !requests.some(r=>key(r.x,r.z)===job.k && r.lod===job.lod && r.old?.lod!==job.lod)))this.job=null
+    for (const {x,z,dist,lod,goal,old,behind} of requests) {
       let block=old
       if (!old || old.lod!==lod) {
         const k=key(x,z)
@@ -574,13 +581,9 @@ export class World {
         // y conservan mientras tanto el detalle que tenían.
         if(!old && dist<72){
           if(this.job?.k===k)this.job=null
-          // Con tiempo limitado aparece sin el detalle fino, que se completa
-          // por partes enseguida.
-          const first=Number.isFinite(ms)?Math.min(lod,1):lod
-          block=this.build(x,z,first)
-          if(first!==lod)this.pending++
+          block=this.build(x,z,lod)
         }else if((!this.job || this.job.k===k) && (!steps++ || !late()))block=this.advance(x,z,lod,late)||old
-        if(!block || block===old)this.pending++
+        if(block?.lod!==goal)this.pending++
       }
       if (!block) continue
       block.used=this.frame

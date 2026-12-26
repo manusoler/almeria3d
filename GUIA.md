@@ -450,7 +450,7 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | Arrastrar con el ratón o el dedo | Mirar alrededor |
 | Q | Mirar atrás |
 | M | Abrir o cerrar el mapa |
-| K | Guardar una captura del juego |
+| K | Guardar una captura del juego sin la interfaz. Al llegar a otra calle se completa el encuadre antes de guardar. |
 | H | Ocultar o recuperar la interfaz |
 | B | Repetir un diálogo, otra línea en una parada, timbre de bici y patinete, o claxon del coche |
 | U | Piloto automático en la faluca, salir o repetir carrera, alternar la guía de El Ocho o activar la dirección asistida en bici, en patinete o en un Surbus |

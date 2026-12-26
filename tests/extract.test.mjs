@@ -20,7 +20,7 @@ import { districtRooms } from '../src/rooms.js'
 import { point as meson, level as terraceLevel } from '../src/meson-plan.js'
 import { galleryEntry,otherViews } from '../src/arrivals.js'
 import { AirCamera,panoramas,airStart,roofLevel } from '../src/panoramas.js'
-import { activities,activityMatches } from '../src/actividades.js'
+import { activities,activityMatches,activityEntry,beginActivity } from '../src/actividades.js'
 import { terms } from '../src/search.js'
 import { AirPanel } from '../src/vuelo.js'
 import { heightAt } from '../src/elevation.js'
@@ -65,6 +65,27 @@ verify('El suelo cercano aparece en el acto y completa su detalle por partes',()
   while(streets.pending && n++<20000)streets.visible(eye,6)
   assert.equal(streets.pending,0)
   assert.ok([...streets.cache.values()].some(b=>b.lod===2))
+})
+verify('Al girar desde Orberá hacia Javier Sanz las fachadas de enfrente llegan antes que el detalle de la acera',()=>{
+  const renderer={quality:1,width:1280,height:720,profile:{near:146,far:545},upload:()=>({bytes:1}),free(){}}
+  const sim=game()
+  assert.ok(beginActivity(sim,activityEntry(sim,'PaseoJavierSanz')))
+  const camera=sim.viewpoint(.5)
+  // Una calle sin teselas en memoria y con tiempo ajustado. A la izquierda
+  // se ve la Compañía de María, al otro lado de un límite de tesela.
+  const streets=Object.assign(Object.create(World.prototype),world,
+    {renderer,cache:new Map(),job:null,local:null,bytes:0,last:camera.eye,arrival:0})
+  const colegio=streets.tile(295.35,-9.72)
+  const delante=streets.tile(306.32,36.17)
+  const falta=new Set([colegio,delante])
+  for(let n=0;n<1500 && falta.size;n++){
+    streets.visible(camera,1)
+    for(const [k,b] of streets.cache){
+      if(b.lod===2)assert.equal(falta.size,0,'Se empezó el detalle con un hueco visible')
+      falta.delete(streets.tiles.get(k))
+    }
+  }
+  assert.equal(falta.size,0)
 })
 verify('Las aceras en desmonte comparten la rasante de la calzada',()=>{
   // Autovía bajo la sierra: la acera subía más de 40 grados por el talud.
