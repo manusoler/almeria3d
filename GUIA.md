@@ -57,6 +57,8 @@ También puedes descubrirlos paseando. Acércate a un panel verde y dorado y pul
 | [Jayrán](https://almeria3d.es/?real&offline&plan=Jayran) | En la alberca alta de los jardines de la Hoya, al pie de la muralla. |
 | [Antonio de Torres](https://almeria3d.es/?real&offline&plan=AntonioTorres) | Junto a su casa taller en la calle Real de la Cañada. |
 
+Si vas en coche, al llegar verás cuánto te queda **a pie**. Detente y baja con **F**, **A** en el mando o el botón de la puerta en pantalla. El GPS seguirá guiándote. En el [ferial](https://almeria3d.es/?real&offline&barrio=La%20Goleta&vista=Conciertos&coche), sigue las luces del suelo y cruza bajo el arco de **Conciertos**.
+
 Cada vez que abres un retrato en la calle, **Siguiente pista** señala a la persona más cercana que aún te falta. Pulsa **Ruta GPS** para continuar hasta allí o **Seguir** para quedarte en el mismo sitio. En **Pausa → Gente de Almería** puedes releer las fichas y comprobar cuántas llevas. El álbum se guarda en el navegador y se comparte entre los dos planos.
 
 Si has fallado los cinco [penaltis del Mediterráneo](#cinco-penaltis-en-el-mediterráneo), pásate por el ferial en esa misma partida. Ahora puedes contestar al saludo.

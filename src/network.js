@@ -4,6 +4,8 @@ import { aceraCentro } from './ejes-centro.js'
 import { Grid, along, angle, bounds, clamp, distance, heading, intersection, len2, nearest, offset } from './math.js'
 import { streetKey } from './geo.js'
 
+const minLeg=.05
+
 export class Queue {
   constructor() { this.heap=[] }
   add(item, priority) {
@@ -323,6 +325,11 @@ export class Network {
   }
   path(from,to,drive,bike=false) {
     const a=from.e,b=to.e
+    // Tras guardar al centímetro el coche puede quedar unos milímetros
+    // pasado el destino. Un tramo que makeRoute omitiría tampoco debe
+    // obligar a dar la vuelta a la manzana en una calle de sentido único.
+    if(a===b && from.reverse==null && Math.abs(from.t-to.t)*a.len<=minLeg)
+      return makeRoute([[from.x,from.z]],drive,[])
     if (a===b && (!drive || !a.road.oneway || to.t>=from.t) && (from.reverse==null || from.reverse===(to.t<from.t)))
       return makeRoute([[from.x,from.z],[to.x,to.z]],drive,[a])
     const cost=new Float64Array(this.nodes.length).fill(Infinity)
@@ -390,7 +397,7 @@ export function makeRoute(pts,drive,links) {
   for (let i=1;i<pts.length;i++) {
     const p=pts[i]
     const d=distance(points.at(-1),p)
-    if (d>.05) {
+    if (d>minLeg) {
       edges.push(links[i-1])
       points.push(p)
       lengths.push(lengths.at(-1)+d)

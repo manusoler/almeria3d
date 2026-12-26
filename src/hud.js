@@ -502,12 +502,12 @@ export class Hud {
           return
         }
         const tail=sim.lastMetres && (rider || sim.drive)
-        const foot=tail && sim.goal.continueOnFoot && sim.goal.parkWalk
+        const foot=sim.walkPreview || tail && sim.goal.continueOnFoot && sim.goal.parkWalk
         navigationArrow(nav,turn,rotation,!!foot)
         if(foot){
           write(nav.querySelector('b'),asDistance(foot.total))
           write(nav.querySelector('span'),'a pie')
-          write(nav.querySelector('small'),sim.goal.description)
+          write(nav.querySelector('small'),sim.goal.activity?sim.goal.name:sim.goal.description)
           write(nav.querySelector('i'),'')
           return
         }

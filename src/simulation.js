@@ -70,6 +70,7 @@ export const newDriver=()=>({
   reverse:0,backing:false,sonar:null,work:null,odometer:0,indicated:0,bus:false,articulated:false,carrying:false,color:0,brake:false,signal:0,hazards:false,turned:false,travel:0,slide:0,lights:true,gear:1,rev:0
 })
 const carrefour=places[30]
+const nearArrival=(direct,route,left)=>direct<9 && !route?.cycleTrip || route && left<10 && direct<150
 const noInput={forward:0,right:0,turn:0,run:false,brake:false,back:false,lookX:0,lookY:0}
 
 // En los giros cerrados puede caber el centro del vehículo y rozar el
@@ -1211,15 +1212,26 @@ export class Simulation {
       this.car.bus || place.parked || this.toCar>=12 && this.toCar>(route.departure||0)+5)return route
     return walkFromCar(this.city,at(this.walker),this.car,route)
   }
-  planRoute(place,origin){
-    const start=origin||at(this.outside||this.player),goal=destination(place,this.drive)
-    const deck=!origin && !this.drive && this.walker.onDeck
-    const far=!this.drive && (place.id===33 || place.deck)
-    if(this.drive && !this.car.work && !this.car.bus){
+  // Al elegir otro destino con el coche ya en su entrada, el mapa y el
+  // navegador muestran el mismo tramo a pie. Al bajar, replan ajusta
+  // el inicio al lado por el que haya salido el personaje.
+  parkingPreview(place,route,left=route?.total){
+    if(!this.drive || this.car.work || this.taxiRank ||
+      !place.start?.person && !(place.continueOnFoot && place.streetWalk))return null
+    const start=at(this.car)
+    if(!nearArrival(distance(start,destination(place,true)),route,left))return null
+    const walk=this.planRoute(place,start,false)
+    return walk && {...walk,parkedAt:start}
+  }
+  planRoute(place,origin,drive=this.drive){
+    const start=origin||at(this.outside||this.player),goal=destination(place,drive)
+    const deck=!origin && !drive && this.walker.onDeck
+    const far=!drive && (place.id===33 || place.deck)
+    if(drive && !this.car.work && !this.car.bus){
       const exit=parkingRoute(this.city,start,goal)
       if(exit)return exit
     }
-    if(!this.drive && !this.rider && !deck){
+    if(!drive && !this.rider && !deck){
       const walk=this.walkingRoute(start,place)
       if(walk)return walk
       const street=footAccess(this.city,place)||accessWalk(this.city,place)
@@ -1230,7 +1242,7 @@ export class Simulation {
         if(trail)return trail
       }
     }
-    if(!deck && !far)return this.city.net.route(start,goal,this.drive,!!this.rider)
+    if(!deck && !far)return this.city.net.route(start,goal,drive,!!this.rider)
     const gate=cablePath[0].slice(0,2)
     const part=deck?deckAt(...start).index:1
     let points,before=[],after=[]
@@ -1259,6 +1271,8 @@ export class Simulation {
     const dest=destination(this.goal,this.drive)
     this.route=this.passenger?.route||this.routeTo(this.goal)
     this.remaining=this.route?.total??(dest?distance(at(this.player),dest):0)
+    this.walkPreview=this.goal && !this.tour?this.parkingPreview(this.goal,this.route):null
+    if(!this.walkPreview)this.lastMetres=false
   }
   navigation(dt) {
     if(this.room)return
@@ -1304,7 +1318,7 @@ export class Simulation {
       // The stadium lane first passes the end of the circuit on the
       // opposite side of the road. Finish only on the final approach.
       const arrived=guided?direct<.81:this.goal.activity && !this.drive && !this.rider?direct<1.346:
-        (direct<9 && !this.route?.cycleTrip) || (this.remaining<10 && this.route && direct<150)
+        nearArrival(direct,this.route,this.remaining)
       // El fin de la calzada no tiene por qué coincidir con el destino.
       // Conservar la puerta al bajar del vehículo y terminar a pie.
       const plan=this.goal.activity && this.goal
@@ -1312,6 +1326,8 @@ export class Simulation {
         this.drive && !this.tour && this.goal.continueOnFoot)
       if(arrived && approach){
         if(!this.lastMetres)this.announce(this.drive?'Aparca y sigue a pie':'Baja para continuar a pie')
+        if(this.walkPreview?distance(at(p),this.walkPreview.parkedAt)>3:!this.lastMetres)
+          this.walkPreview=this.parkingPreview(this.goal,this.route,this.remaining)
         this.lastMetres=true
       }else if(arrived){
         const name=this.goal.parkWalk && !plan?this.goal.description:this.goal.name
@@ -1331,7 +1347,10 @@ export class Simulation {
             this.announce('Detén el taxi · Y para dejar al pasajero')
           }else this.announce('Has llegado · '+name)
         }
-      }else this.lastMetres=false
+      }else{
+        this.lastMetres=false
+        this.walkPreview=null
+      }
     }
     for(const original of places){
       if(this.found.has(original.id))continue

@@ -2,6 +2,9 @@
 // The festival walks and the organisation of the stands are an interpretation
 // of the night fair, kept separate from the public driving network.
 export const gate=[2894,236,Math.PI/2],wheel=[3078,287,Math.PI/2]
+// El paseo y la calzada comparten el mismo cruce. Redondear el extremo
+// del paseo por separado deja la conexión peatonal a unos décimos de mm.
+export const accesoConciertos=[2835.056,649]
 export const natacion=[2945,1013,Math.PI/2],mc=[2898,-192,Math.PI*.514]
 export const goletaPlots=[
   {id:'feria',x:3007,z:457,rx:149,rz:379},
@@ -23,7 +26,7 @@ export function goletaDistrict({way,walk,polygon,data,circle,ring,goleta}){
   // eastern side only via the public access and the paths into the fair.
   way('Calle Acebo',[ring[0],[2654,213],[2744,225],plaza[16]],12.71,{lanes:4})
   way('Calle Árbol del Paraíso',[[2843,-149],[2842,-86],[2843,126],[2844,139],plaza[8]],13.912,{lanes:4})
-  way('Calle Árbol del Paraíso',[plaza[24],[2843,362],[2842,497],[2833,694],[2827,818]],13.912,{lanes:4})
+  way('Calle Árbol del Paraíso',[plaza[24],[2843,362],[2842,497],accesoConciertos,[2833,694],[2827,818]],13.912,{lanes:4})
   way('Camino del Jaúl Bajo',[[2827,818],[2823,976],[2820,1132]],8.59)
   way('Camino de la Goleta',[goleta[24],[2197,358],[2273,364],[2382,401],[2501,432],[2635,459],[2733,478],[2842,497]],10.7)
   const slant={lanes:2,oneway:'yes'}
@@ -62,7 +65,7 @@ export function goletaDistrict({way,walk,polygon,data,circle,ring,goleta}){
   walk('',[[2844,139],[2938,141],[3036,141],[3036,236],[3036,287],[3036,408],[3036,535],[3036,649],[3036,809]],4.6)
   walk('',[[2938,311],[2990,311],[3036,311]],4.392)
   walk('',[[3036,287],[3065,287]],3.348)
-  walk('',[[3111,236],[3111,408],[3111,535],[3111,649],[3036,649],[2938,649],[2835.056,649]],4.184)
+  walk('',[[3111,236],[3111,408],[3111,535],[3111,649],[3036,649],[2938,649],accesoConciertos],4.184)
   walk('',[[2823,976],[2841,976],[2874,979]],3.89)
   walk('',[[2850,-189],[2866,-189],[2880,-192]],3.085)
   data.stops.push([2834,297,'Recinto Ferial'],[2824,747,'Árbol del Paraíso'],[2631,409,'Árbol de la Seda'])

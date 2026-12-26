@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict'
 import { accessWalk } from '../src/acceso-pie.js'
 import { activities,activityMatches,beginActivity } from '../src/actividades.js'
+import { places } from '../src/almeria.js'
 import { stopChoices } from '../src/choices.js'
 import { figuraFerial } from '../src/figura-ferial.js'
 import { gente,retrato,siguiente } from '../src/gente.js'
-import { distance,heading,offset } from '../src/math.js'
+import { along,distance,heading,offset } from '../src/math.js'
 import { M,STRIDE } from '../src/mesh.js'
 import { restorable,snapshot } from '../src/partida.js'
+import { districtEntry } from '../src/rincones.js'
 import { terms } from '../src/search.js'
 import { at,Simulation } from '../src/simulation.js'
-import { follow } from './a-pie.mjs'
+import { advance,follow } from './a-pie.mjs'
 
 const cerca=(a,b)=>assert.ok(distance(a,b)<.16,a+' → '+b)
 
@@ -96,6 +98,12 @@ export function checkGente(check,city,plan){
     const plan=activities(sim).find(a=>a.activity==='Colombine')
     const concierto=city.vistasBarrio.get('La Goleta').get('Conciertos')
     const puerta=p(0,54.2)
+    const entrada=concierto.streetWalk.points[0]
+    const camino=city.survey?[along(entrada,puerta,.5)]:[p(110,79.75),p(0,66)]
+    for(const q of [...camino,puerta,p(0,53)]){
+      assert.ok(city.stepAt(...q)!=null,'El pavimento llega hasta debajo del arco')
+      assert.ok(!city.collision(...q,.33))
+    }
     assert.ok(city.collision(...singer.figura,.17))
     assert.ok(sim.visit(singer,false))
     assert.equal(sim.hour,singer.hour)
@@ -123,6 +131,73 @@ export function checkGente(check,city,plan){
     }
     sim.placeWalker(...p(-2.14,-28.315),pista[2])
     assert.ok(!sim.nearbyEncounter)
+  })
+
+  check(titulo+'el GPS en coche conserva los siete destinos al aparcar y al recuperar la partida',()=>{
+    const sim=new Simulation(city)
+    const lista=activities(sim).filter(p=>p.start.person)
+    const conciertos=sim.resolve(districtEntry('La Goleta','Conciertos'))
+    const pista=city.pistaFerial,puerta=offset(pista,0,54.2,pista[2])
+    const recuperar=previa=>{
+      const otra=new Simulation(city)
+      otra.resumeFrom(restorable(snapshot(previa),city.map))
+      return otra
+    }
+    for(const item of [...lista,conciertos]){
+      const key=item.activity||item.corner
+      const ferial=item===conciertos || key==='Cantante'
+      assert.ok(sim.visit(places[47],true))
+      sim.target(item)
+      assert.ok(sim.route?.drive && !sim.route.approach,key)
+      assert.equal(sim.parkingPreview(item,sim.route),null,key)
+      assert.ok(sim.route.edges.every(e=>!e.road.foot && !e.road.private),key)
+      const fin=sim.route.points.at(-1)
+      if(item.carAccess){
+        const calle=city.net.nearest(...item.carAccess,{drive:true})
+        assert.ok(calle.d<.3,key)
+        cerca(fin,at(calle))
+      }
+      assert.ok(sim.visit(item,true),key)
+      const prevista=sim.parkingPreview(item,sim.routeTo(item))
+      assert.ok(prevista && !prevista.drive,key)
+      cerca(prevista.parkedAt,at(sim.car))
+      if(item.activity)sim.target(item)
+      assert.equal(sim.walkPreview?.total,prevista.total,key)
+      assert.ok(distance(at(sim.car),fin)<3,key)
+      assert.ok(sim.routeTo(sim.resolve(places[47]))?.total>0,key)
+      advance(sim,.3)
+      const aparcado=recuperar(sim)
+      assert.ok(aparcado.walkPreview,key)
+      advance(aparcado,.3)
+      for(const conductor of [sim,aparcado]){
+        assert.ok(conductor.drive && conductor.lastMetres,key)
+        assert.ok(conductor.remaining<4,key)
+        const previa=conductor.walkPreview
+        assert.ok(previa && !previa.drive && previa.total>0,key)
+        assert.ok(Math.abs(prevista.total-previa.total)<.15,key)
+        cerca(previa.points.at(-1),item.access)
+        if(ferial){
+          assert.ok(previa.points.some(q=>distance(q,puerta)<.1),key)
+          assert.ok(previa.total<(city.survey?107:276),key)
+        }
+      }
+      aparcado.interact()
+      advance(aparcado,1.51)
+      assert.ok(!aparcado.drive && !aparcado.walkPreview && aparcado.goal,key)
+      const andando=recuperar(aparcado)
+      const ruta=andando.route
+      assert.equal(andando.goal.activity||andando.goal.corner,key)
+      cerca(ruta.points.at(-1),item.access)
+      if(ferial)assert.ok(ruta.points.some(q=>distance(q,puerta)<.1))
+      follow(andando,ruta.points.slice(1))
+      advance(andando,.3)
+      assert.ok(!andando.goal,key)
+      cerca(at(andando.walker),item.access)
+      if(item.activity){
+        assert.ok(andando.interact(),key)
+        assert.equal(andando.reading,item.start)
+      }
+    }
   })
 
   check(titulo+'los tres pasos de primera fila llegan a los pies del escenario y permiten volver',()=>{

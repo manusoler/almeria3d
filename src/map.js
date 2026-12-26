@@ -256,7 +256,8 @@ export class Atlas {
     if(sim.voyage)paintVoyage(g,sim.voyage,scale)
     const transit=selected?.departure||ridingLine(sim.passenger)
     if(transit)paintBusLine(g,scale,transit,mini,sim.passenger?.alight)
-    const route=selected && !selected.reach?preview:sim.route
+    const route=selected && !selected.reach?preview:sim.walkPreview||sim.route
+    const drive=sim.drive && !route?.parkedAt
     if (route) {
       const legs=route.legs||[route]
       g.beginPath()
@@ -276,7 +277,7 @@ export class Atlas {
       boxes.push([...player,33,33])
       const end=selected||sim.goal
       if(end){
-        const [u,v]=xy(destination(end,sim.drive))
+        const [u,v]=xy(destination(end,drive))
         boxes.push(end.activity?[u,v-12,24,30]:[u,v,23,38])
       }
       if(route?.labels)for(const m of routeBadges(route.labels,xy,player,w,h))boxes.push([m.u,m.v,26,26])
@@ -285,7 +286,7 @@ export class Atlas {
         boxes.push([x0,y0,ww,hh]);return true
       }
       const plans=localLayer?.plans,byDistrict=localLayer==='districts'||localLayer?.corners
-      if(plans)hits=activityMarkers(plans,xy,w,h,selected,localLayer.panels,destination(selected,sim.drive))
+      if(plans)hits=activityMarkers(plans,xy,w,h,selected,localLayer.panels,destination(selected,drive))
       else if(byDistrict)hits=districtMarkers(sim,xy,w,h,selected,localLayer.corners)
       else{
         const marks=stopMarkers(sim,xy,w,h,scale,selected,busLayer)
@@ -371,7 +372,7 @@ export class Atlas {
       g.fillStyle='#536571';g.fillRect(-3,-4,6,6)
       g.restore()
     }
-    if(sim.goal && !selected) pin(g,...xy(destination(sim.goal,sim.drive)),false)
+    if(sim.goal && !selected) pin(g,...xy(destination(sim.goal,drive)),false)
     if(route?.labels){
       const marks=routeBadges(route.labels,xy,xy(at(sim.voyage||sim.player)),w,h)
       for(const {u,v,x,y} of marks)if(u!==x || v!==y){
@@ -385,7 +386,7 @@ export class Atlas {
         g.font='bold 13px Arial';g.textAlign='center';g.textBaseline='middle'
         g.fillStyle='#192532';g.fillText(String(n),u,v+.5)
       }
-    }else if(selected) pin(g,...xy(destination(selected,sim.drive)),true,selected.activity)
+    }else if(selected) pin(g,...xy(destination(selected,drive)),true,selected.activity)
     const [ax,ay]=xy(at(sim.voyage||sim.player))
     if(!mini) circle(g,ax,ay,23,'#ffc55449')
     arrow(g,ax,ay,(sim.voyage?.yaw??(sim.drive||sim.passenger||sim.rider?sim.player.yaw:sim.camera.yaw))-yaw,mini?12.4:15.7)
@@ -428,7 +429,7 @@ export class Atlas {
     g.fillText(label,7,116,169)
     g.font='bold 14px sans-serif'
     g.textAlign='right';g.fillStyle=accent
-    g.fillText(sim.goal?asDistance(sim.remaining):Math.round(speed*3.6)+' km/h',249,116)
+    g.fillText(sim.goal?asDistance(sim.walkPreview?.total??sim.remaining):Math.round(speed*3.6)+' km/h',249,116)
     return this.display
   }
 }
@@ -581,7 +582,7 @@ export class BigMap {
   update(atlas,sim) {this.atlas=atlas;this.sim=sim;this.plans=null}
   get guided(){
     const {goal,route,taxiRank}=this.sim
-    return !taxiRank && goal===this.selected && (route?.cycleTrip || route?.guidedWalk)
+    return !taxiRank && goal===this.selected && !!(this.sim.walkPreview || route?.cycleTrip || route?.guidedWalk)
   }
   open(showPlans=false,activity){
     this.plans=null
@@ -903,7 +904,8 @@ export class BigMap {
   }
   overview(line){
     if(!line && (!this.preview || !this.selected))return
-    const pts=line?.points||[at(this.sim.player),...this.preview.points.slice(this.preview.cursor||0),destination(this.selected,this.sim.drive)]
+    const drive=this.sim.drive && !this.preview?.parkedAt
+    const pts=line?.points||[at(this.sim.player),...this.preview.points.slice(this.preview.cursor||0),destination(this.selected,drive)]
     const X=pts.map(p=>p[0]),Z=pts.map(p=>p[1])
     const minX=Math.min(...X),maxX=Math.max(...X),minZ=Math.min(...Z),maxZ=Math.max(...Z)
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
@@ -1009,10 +1011,16 @@ export class BigMap {
         return
       }
       const guided=this.guided
-      const route=this.preview=guided?this.sim.route:this.sim.routeTo(item)
+      const via=guided?this.sim.route:this.sim.routeTo(item)
+      const walk=guided?this.sim.walkPreview:this.sim.parkingPreview(item,via)
+      const route=this.preview=walk || via
+      if(center && walk)this.focus=destination(item,false).slice()
       if(booking)plan.disabled=!route
       if(guided)plan.lastChild.textContent='Continuar'
-      const desc=route?asDistance(guided?this.sim.remaining:route.total)+(booking?' en taxi':this.sim.drive?' en coche':this.sim.bike?' en bici':this.sim.scooter?' en patinete':' a pie')+(route.approach?' · acceso cercano':''):booking?'Elige otro destino para el taxi':'Sin ruta continua'
+      const mode=booking?'en taxi':this.sim.drive && !walk?'en coche':this.sim.bike?'en bici':this.sim.scooter?'en patinete':'a pie'
+      const left=guided && !walk?this.sim.remaining:route?.total
+      const desc=route?asDistance(left)+' '+mode+(route.approach?' · acceso cercano':''):
+        booking?'Elige otro destino para el taxi':'Sin ruta continua'
       document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.activity || item.district || item.premise && !item.door || item.bikeId!=null || item.dock!=null?' · '+(item.rincon?item.name:item.description):'')
       document.getElementById('fitRoute').hidden=!route
       document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'

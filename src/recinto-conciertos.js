@@ -1,13 +1,15 @@
 import { equipoFerial } from './equipo-ferial.js'
 import { escenario, focosFerial } from './escenario-ferial.js'
+import { accesoConciertos } from './goleta-plan.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { paño } from './levante-arquitectura.js'
-import { M } from './mesh.js'
-import { along, distance, pose } from './math.js'
+import { M, UP } from './mesh.js'
+import { along, distance, offset, pose } from './math.js'
 import { letters } from './lettering.js'
 import { bulbs } from './portada.js'
 import { forecourt } from './forecourt.js'
-import { ribbon, settleGarden } from './suelo.js'
+import { connectStreet } from './paseos.js'
+import { ribbon, settleGarden, surface } from './suelo.js'
 import { senda, solado, visita } from './plazas.js'
 
 const acero=0x789096,antracita=0x223b4b,marfil=0xffefdc,rojo=0xe04952,azul=0x176c83
@@ -38,23 +40,105 @@ function vallado(site,borde){
   }
 }
 
+// Tanto la visita del barrio como el encuentro de primera fila usan
+// el paso bajo el mismo arco. En el plano local hay unos 157 m de
+// casetas desde Árbol del Paraíso hasta el giro hacia la entrada.
+const umbral=54.2,pasillo=6.723,bajoArco=umbral-2.319
+export function accesoEscenario(city,vista){
+  const pista=city.pistaFerial
+  connectStreet(city,vista,offset(pista,0,umbral,pista[2]),pista.slice(0,2))
+  const inicio=vista.streetWalk?.points[0]
+  if(!inicio)return
+  vista.carAccess=city.survey?inicio:accesoConciertos
+  vista.continueOnFoot=true
+}
+
+// Balizas a ras de suelo en la misma banda que llega hasta el escenario.
+// Las parejas de luces se interrumpen en el cruce con el paseo principal.
+function balizas(site,bordes){
+  const {m,on}=site
+  for(let i=1;i<bordes.length;i++){
+    for(let j=0;j<2;j++){
+      const a=bordes[i-1][j],b=bordes[i][j],n=Math.ceil(distance(a,b)/3.18)
+      const giro=Math.atan2(b[1]-a[1],b[0]-a[0])
+      for(let k=0;k<n;k++){
+        const [u,v]=along(a,b,(k+.5)/n)
+        if(Math.abs(u-54)<2.78)continue
+        m.at(pose(...on(u,v,.079),giro),()=>{
+          m.box(0,0,0,.512,.031,.128,antracita,M.metal,false)
+          m.floor(0,.019,0,.436,.089,k%3?0xffdc83:0x9deffd,M.lamp)
+        })
+      }
+    }
+  }
+}
+
+// En el plano aproximado el giro queda escondido por las casetas.
+// La cara de vuelta señala la salida a Árbol del Paraíso.
+function senalConciertos({m,at,rect},u,v,giro){
+  const ang=-Math.PI*.5
+  at(u,v,ang,()=>{
+    for(const s of [-1,1]){
+      m.post(.872*s,-.203,0,2.614,.054,antracita,M.metal,6)
+      m.box(.872*s,-.038,0,.273,.193,.41,acero,M.metal)
+    }
+    m.box(0,1.767,0,2.487,1.251,.145,antracita,M.metal)
+    m.box(0,2.417,0,2.541,.076,.186,acero,M.metal)
+    for(const s of [-1,1])m.at(pose(0,0,0,s<0?Math.PI:0),()=>{
+      paño(m,0,1.945,.08,2.409,.778,s>0?azul:rojo,M.cloth)
+      letters(m,s>0?'CONCIERTOS':'SALIDA',[-.283,1.945,.102],[1,0],1.714,.446,marfil,null,M.backlit)
+      letters(m,s>0?'LA GOLETA':'ÁRBOL DEL PARAÍSO',[0,1.348,.102],[1,0],2.002,.214,marfil,null,M.backlit)
+      m.at(pose(.892,1.922,.099,0,0,giro && s>0?-Math.PI*.5:0),()=>{
+        paño(m,0,-.071,0,.077,.324,0xffdb76,M.lamp)
+        m.tri([-.158,.03,0],[.158,.03,0],[0,.24,0],0xffdb76,M.lamp)
+      })
+    })
+  })
+  rect(u,v,2.497,.382,2.47,ang)
+}
+
+function antesala(site,vista){
+  const {city,x,z,a,m,on}=site
+  const inicio=vista.streetWalk?.points[0]
+  if(!inicio)return
+  const local=([u,v])=>offset([0,0],u-x,v-z,-a)
+  const calle=local(inicio),paso=[0,umbral]
+  // La acera y la calzada ya tienen su pavimento y sus cotas.
+  const camino=city.survey?[calle,paso]:[local(accesoConciertos),calle,paso]
+  const calzada=city.net.nearest(...vista.carAccess,{drive:true,radius:5})
+  const margen=(calzada?.e.road.width||4)/2+(city.survey?1.328:3.474)
+  camino[0]=along(camino[0],camino[1],margen/distance(camino[0],camino[1]))
+  const bordes=senda(site,camino,city.survey?4.738:4.118,0xd8c6ad,M.paving,.057,azul)
+  balizas(site,bordes)
+  // Abrir el paso hasta igualar el ancho de la pista una vez bajo el arco.
+  const [d,i]=bordes.at(-1),r=[pasillo/2,bajoArco],l=[-pasillo/2,bajoArco]
+  const tramo=[i,d,r,l]
+  m.quad(...tramo.map(q=>on(...q,.052)),0xd8c6ad,M.paving,[0,0,2,.81],UP)
+  surface(site,tramo,.052)
+  for(const lado of [[d,r],[i,l]])ribbon(site,lado,.166,azul,M.tile,.065)
+  if(!city.survey){
+    senalConciertos(site,camino[0][0]-4.731,calle[1]-3.733,false)
+    senalConciertos(site,6.712,calle[1]-3.733,true)
+  }
+}
+
 function entrada(site){
   const {m,at,rect,soffit,h}=site
-  at(0,54.2,0,()=>{
+  at(0,umbral,0,()=>{
     for(const s of [-1,1]){
       m.box(s*6.082,2.232,0,1.084,5.477,1.232,azul,M.metal)
       m.box(s*6.082,1.151,0,1.117,2.306,1.244,rojo,M.metal)
       m.box(s*6.082,.182,0,1.251,.644,1.453,acero,M.ashlar)
       m.box(s*6.082,5.315,0,.733,.944,.983,marfil,M.lamp)
-      rect(s*6.082,54.2,1.173,1.327,5.734)
+      rect(s*6.082,umbral,1.173,1.327,5.734)
     }
     m.box(0,4.538,0,12.137,1.927,1.15,antracita,M.metal)
     for(const s of [-1,1]){
-      letters(m,s>0?'CONCIERTOS':'LA GOLETA',[0,4.591,.591*s],[s,0],9.782,1.266,marfil)
+      letters(m,s>0?'CONCIERTOS':'LA GOLETA',[0,4.591,.591*s],[s,0],9.782,1.266,marfil,null,M.backlit)
       for(const y of [3.759,5.356])bulbs(m,0,y,.599*s,10.631,.114,s>0?0xffdb68:0x79f7ee,.166)
     }
   })
-  soffit(0,54.2,10.91,1.188,h(0,54.2)+3.567)
+  soffit(0,umbral,10.91,1.188,h(0,umbral)+3.567)
 }
 
 // Seis módulos por tramo. Los pies y las riostras miran hacia la
@@ -118,7 +202,7 @@ export function* recintoConciertos(world){
   forecourt(world,origen,site=>{
     solado(site,borde,0xb7af9f,M.paving,.02,6.27)
     ribbon(site,borde,.547,0x898b85,M.tile,.028,true)
-    senda(site,[[0,54.524],[0,38.489],[0,20.351],[0,0]],6.723,0xd8c6ad,M.paving,.041,azul)
+    senda(site,[[0,bajoArco],[0,38.489],[0,20.351],[0,0]],pasillo,0xd8c6ad,M.paving,.041,azul)
     senda(site,[[-23,0],[0,0],[24,0]],5.372,0xcac1b2,M.paving,.052,antracita)
     vallado(site,borde)
     entrada(site)
@@ -126,6 +210,12 @@ export function* recintoConciertos(world){
       [0,-43.127],-.149,20.845,['teatro al aire libre','feria','festival de verano'])
   },69,454)
   yield
+  const conciertos=city.vistasBarrio?.get('La Goleta')?.get('Conciertos')
+  if(conciertos){
+    accesoEscenario(city,conciertos)
+    forecourt(world,origen,site=>antesala(site,conciertos),city.survey?76:178,304)
+    yield
+  }
   const site=forecourt(world,origen,site=>{
     laterales(site,-1)
     laterales(site,1)

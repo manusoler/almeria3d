@@ -7,7 +7,7 @@ import { letters } from './lettering.js'
 import { paño } from './levante-arquitectura.js'
 import { along,heading,offset,pose } from './math.js'
 import { M } from './mesh.js'
-import { connectStreet } from './paseos.js'
+import { accesoEscenario } from './recinto-conciertos.js'
 import { registerDeparture } from './salidas-pie.js'
 import { walkLevel } from './suelo.js'
 
@@ -88,15 +88,11 @@ export function* encuentros(world){
     const p=(u,v)=>offset(pista,u,v,pista[2])
     const spot=encuentro(world,'Cantante',p(-3.448,-23.69),pista[2],-2.612,-3.381,
       {pitch:-.091,hour:20.845,face:p(-2.695,-34.116)})
-    // La calle más cercana queda fuera de la valla. Entrar por el
-    // arco de Conciertos y seguir la senda central hasta la pista.
     if(spot){
       yield
       spot.figura=figuraFerial(world,pista)
+      accesoEscenario(city,spot)
     }
-    const conciertos=vista('La Goleta','Conciertos')
-    for(const destino of [spot,conciertos])if(destino)
-      connectStreet(city,destino,p(0,54.2),p(0,0))
     yield
   }
   const plaza=real?[-5.49,-158.77]:[-1.954,-164.582]
@@ -123,7 +119,8 @@ export function* encuentros(world){
     })
     yield
   }
-  const mar=real?alongBeach(201.95,3.256):along([1480,1721],[1737,1937],.474)
+  // En el plano local dejar libre la bocacalle que cruza el paseo.
+  const mar=real?alongBeach(201.95,3.256):along([1480,1721],[1737,1937],.434)
   const fondoMar=real?-2.181:-3.833
   encuentro(world,'Colombine',mar,Math.PI+.69,-1.176,fondoMar,{face:offset(mar,-2.793,fondoMar,Math.PI+.69)})
   yield
@@ -131,7 +128,10 @@ export function* encuentros(world){
   if(hoya){
     const a=heading(hoya.access,hoya.face)
     encuentro(world,'Jayran',hoya.access,a,-1.051,-1.57,{
-      face:offset(hoya.access,1.067,-1.831,a),streetWalk:hoya.streetWalk
+      // En el mapa real la calzada más próxima a la alberca es privada.
+      // El último tramo se hace a pie desde la calle Almanzor.
+      face:offset(hoya.access,1.067,-1.831,a),streetWalk:hoya.streetWalk,
+      carAccess:real?[-441.81,-2.99]:hoya.carAccess
     })
     yield
   }
