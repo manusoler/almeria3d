@@ -1020,7 +1020,10 @@ export function checkAcerasCentro(check,city,plan){
     assert.equal(fila[3],t)
     const plantaAlta=city.land.base(b.cx,b.cz)+b.height+4*3.1
     const atico=city.blocks.cell(b.cx,b.cz).find(q=>q.name===b.name && q.frentesCentro?.[12])
-    assert.ok(Math.abs(city.land.base(...atico.datum)+atico.minHeight-plantaAlta)<.001)
+    assert.ok(!atico.datum && atico.levels===1)
+    const suelo=city.land.base(atico.cx,atico.cz)
+    assert.ok(Math.abs(suelo+atico.minHeight-plantaAlta)<.001)
+    assert.ok(Math.abs(suelo+atico.height-plantaAlta-3.1)<.001)
     const p=contorno(atico)
     assert.ok(distance(p[12],contorno(b)[2])<.01)
     assert.ok(distance(p[12],p[13])>9 && distance(p[13],p[14])>2.7)

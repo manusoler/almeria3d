@@ -40,8 +40,13 @@ function edificio(city,b){
   const atico=piso(513.73,-323.86,[12,13,14,15,16],aticoMarmia)
   if(atico && contorno(atico).length===16){
     const p=contorno(atico),[,,a,f]=contorno(b)
-    atico.datum=[atico.cx,atico.cz]
+    // El ático se apoya en la cuarta planta. Al mover el centro del
+    // polígono, conservar la altura absoluta de ambas losas.
+    const antes=city.land.base(atico.cx,atico.cz)
     replantear(city,atico,[...p.slice(0,12),a,along(a,f,.37),...p.slice(13)])
+    const delta=antes-city.land.base(atico.cx,atico.cz)
+    atico.minHeight+=delta
+    atico.height+=delta
   }
   piso(507.3,-315.8)
   piso(514.96,-324.8,[3,4,5,6,7],hueco)
