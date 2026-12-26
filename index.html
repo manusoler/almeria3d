@@ -668,7 +668,7 @@
     <section class="overlay" id="dataPage" role="dialog" aria-modal="true" aria-label="Cartografía" hidden>
       <div class="panel glass data">
         <header><span data-icon="road"></span><h1 tabindex="-1">Cartografía</h1><button class="close" data-action="back" data-icon="close" aria-label="Volver"></button></header>
-        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus"></p></div>
+        <div class="dataText"><h2 id="dataTitle"></h2><p id="dataStatus" role="status"></p></div>
         <div class="dataActions">
           <button id="getData" class="primary">Descargar calles reales</button>
           <button id="importData">Importar archivo</button><input id="fileData" type="file" accept=".pbf,.json,.osm,.xml,.gz,.hgt" hidden>
@@ -692,7 +692,7 @@
     </section>
     <div id="loading">
       <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
-      <div class="bar"><span id="progress"></span></div>
+      <div class="bar" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7"><span id="progress"></span></div>
       <div id="loadingNote">Preparando la ciudad…</div>
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>

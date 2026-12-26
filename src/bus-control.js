@@ -108,7 +108,7 @@ export function takeBus(sim,departure){
     traffic.peds=traffic.peds.filter(v=>!busHit(c,v.x,v.z,.66))
     if(traffic.riders)traffic.riders.list=traffic.riders.list.filter(v=>!busHit(c,v.x,v.z,1.07))
   }
-  sim.announce('L'+c.line+' · W cierra las puertas y acelera')
+  sim.announce('Al volante · L'+c.line+' · W cierra las puertas y acelera')
   return true
 }
 export function recoverBus(sim){

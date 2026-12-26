@@ -56,7 +56,9 @@ test('los avisos en táctil omiten las teclas', () => {
   assert.equal(touchNotice('Patinete eléctrico · B timbre · F bajar'),'Patinete eléctrico')
   assert.equal(touchNotice('Coche a 13 m · R para recuperarlo'),'Coche a 13 m')
   assert.equal(touchNotice('Fin del carril bici · Gira o pulsa U para continuar'),'Fin del carril bici')
-  assert.equal(touchNotice('Maniobra con A y D · R para volver a la parada'),'Maniobra con A y D')
+  assert.equal(touchNotice('Maniobra con A y D · R para volver a la parada'),'Maniobra con la palanca')
+  assert.equal(touchNotice('F para subir · L3 a Torrecárdenas'),'Toca el botón para subir · L3 a Torrecárdenas')
+  assert.equal(touchNotice('Pulsa F para elegir destino en taxi'),'Toca el botón para elegir destino en taxi')
   assert.equal(touchNotice('Noria · V para cambiar de vista · F para bajar'),'Noria')
   // Sin teclas no cambia nada, tampoco con líneas, números o siglas.
   for(const text of ['Carrefour Almería · 1 de 79','Siguiente parada · Parque del Generalife','L3 · Torrecárdenas','Coche aparcado a 13 m','Garajes D y E · Calle Manuel Azaña'])
@@ -77,6 +79,8 @@ test('al volante de un Surbus o un taxi parado reúne las teclas de servicio', (
 test('con mando los avisos nombran sus botones', () => {
   assert.equal(padNotice('Noria · V para cambiar de vista · F para bajar'),'Noria · Y para cambiar de vista · A para bajar')
   assert.equal(padNotice('Dirección manual · U para volver a la línea'),'Dirección manual · ✚→ para volver a la línea')
+  assert.equal(padNotice('Pulsa F para elegir destino en taxi'),'Pulsa A para elegir destino en taxi')
+  assert.equal(padNotice('F junto a la puerta para volver al volante'),'A junto a la puerta para volver al volante')
   assert.equal(padNotice('Detén el taxi · Y para dejar al pasajero'),'Detén el taxi · ✚← para dejar al pasajero')
   assert.equal(padNotice('Patinete eléctrico · B timbre · F bajar'),'Patinete eléctrico · ✚↓ timbre · A bajar')
   assert.equal(padNotice('Fin del recorrido · R vuelve al inicio'),'Fin del recorrido · X vuelve al inicio')

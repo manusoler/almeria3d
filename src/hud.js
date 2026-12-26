@@ -225,7 +225,8 @@ export class Hud {
   toggle() {
     this.hidden=!this.hidden
     document.body.classList.toggle('clean',this.hidden)
-    if(this.hidden) byId('toast').hidden=true
+    if(this.hidden)this.note('Interfaz oculta. H para mostrarla',2400)
+    else byId('toast').hidden=true
   }
   encounter(){
     if(this.hidden)return

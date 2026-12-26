@@ -4,6 +4,7 @@ import { Traffic } from './traffic.js'
 import { Sports } from './pistas.js'
 import { byId, dayIcon, formatTime, htmlIcon, write } from './hud.js'
 import { focusNav } from './pad-menu.js'
+import { firstPad } from './input.js'
 import { clamp, len2 } from './math.js'
 
 const el=key=>byId('air'+key)
@@ -205,7 +206,7 @@ export class AirPanel{
     const [x,y]=this.stick
     let rise=this.lift+k('KeyR')-k('KeyF')
     try{
-      const buttons=navigator.getGamepads?.()?.[0]?.buttons
+      const buttons=firstPad(navigator.getGamepads?.())?.buttons
       rise+=(buttons?.[7]?.value||0)-(buttons?.[6]?.value||0)
     }catch{}
     return {

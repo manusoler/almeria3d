@@ -45,16 +45,18 @@ export function stopChoices(sim){
 // A notice for a touch screen, without the parts that only name a key.
 // «Patinete eléctrico · B timbre · F bajar» becomes «Patinete eléctrico».
 const keyHint=/(^|\s)(?:[BFGMRUVWY]|A y D)(\s|$)/
+// El primer tramo dice qué hacer: se conserva, con el control que toca.
+const leadKey=/^(?:Pulsa )?F(?= (?:para|junto)\b)/
 export const touchNotice=message=>{
   const [first,...rest]=String(message).split(' · ')
-  return [first,...rest.filter(part=>!keyHint.test(part))].join(' · ')
+  return [first.replace(leadKey,'Toca el botón').replace(' con A y D',' con la palanca'),...rest.filter(part=>!keyHint.test(part))].join(' · ')
 }
 // The same notice for a gamepad, with each key replaced by its button.
 // «Noria · V para cambiar de vista · F para bajar» names Y and A instead.
 const padNames={F:'A',R:'X',V:'Y',G:'✚↑',B:'✚↓',Y:'✚←',U:'✚→'}
 export const padNotice=message=>{
   const [first,...rest]=String(message).split(' · ')
-  const parts=[first]
+  const parts=[first.replace(leadKey,all=>all.replace('F',padNames.F)).replace(' con A y D',' con la palanca')]
   for(const part of rest){
     if(!keyHint.test(part))parts.push(part)
     else if(!/(^|\s)(?:[MW]|A y D)(\s|$)/.test(part))parts.push(part.replace(/(^|\s)([BFGRUVY])(?=\s|$)/g,(all,gap,key)=>gap+padNames[key]))

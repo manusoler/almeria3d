@@ -169,6 +169,7 @@ function loading(percent,message){
   if(broken)return
   byId('loading').hidden=false
   byId('progress').style.width=percent+'%'
+  byId('progress').parentElement.setAttribute('aria-valuenow',Math.round(percent))
   write(byId('loadingNote'),message)
 }
 
@@ -419,6 +420,7 @@ function show(name,place=null) {
       row.append(label,count,bar)
       return row
     }))
+    if(!from && document.body.classList.contains('padInput'))byId('pause').querySelector('.primary').focus({preventScroll:true})
     write(byId('stats'),asDistance(sim.distanceDriven)+' en coche · '+(sim.distanceCycled?asDistance(sim.distanceCycled)+' en bici · ':'')+asDistance(sim.distanceScooted)+' en patinete · '+asDistance(sim.distanceWalked)+' a pie'+(software?' · 3D por software':''))
   }
   if(name==='air'){
