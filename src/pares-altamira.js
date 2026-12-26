@@ -15,7 +15,7 @@ const avenida='Avenida Federico García Lorca',cal=0xf5eddf
 // Las parcelas del 92 y del 94 suben más de un metro desde la Rambla.
 // Apoyar en la misma losa todas las piezas que salen hacia la acera.
 // Los áticos del plano están medidos desde la rasante de otra parcela.
-function apoyar(city,b,h){
+export function apoyar(city,b,h){
   const datum=[b.cx,b.cz],base=city.land.base(...datum),anterior=b.height
   b.levels=1
   b.plinth=true

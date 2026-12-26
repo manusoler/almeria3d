@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { carCollision } from '../src/driving.js'
+import { altoRambla } from '../src/ejes-rambla.js'
 import { orbera, rambla } from '../src/ejes-centro.js'
 import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
@@ -315,6 +316,64 @@ export function checkAcerasCentro(check,city,plan){
     assert.ok(Math.abs(pie-b.umbralNavarro-.87)<.003)
     assert.ok(city.belowCeiling(...at(sim.player),pie+5,pie)<pie+3.03)
     follow(sim,[inicio])
+  })
+
+  check(plan+' · Centro y Rambla distinguen los dos Escorpio y dejan el coche junto al portal correcto',()=>{
+    const sim=new Simulation(city),desde=[523,-383]
+    const puerta='Portal Federico García Lorca '
+    destinos(city,sim,desde,[
+      [puerta+'113','113'],[puerta+'115','115'],[puerta+'117','117'],[puerta+'119','119'],
+      ['Edificio Escorpio I','117'],['Escorpio II','115'],['La Calle Rock Café','113'],['Dia 115','115'],
+      ['Anfiteatro','117'],['El Chilecito','117'],['El Dorado Electric Tattoo','119'],['Lolita Nails','119']
+    ])
+    for(const [numero,x,z] of [['113',525.35,-362.68],['115',523.2,-382.86],
+      ['117',518.72,-411.74],['119',514.56,-427.57]]){
+      const item=addressEntry(city,puerta+numero,desde),t=item.premise
+      assert.equal(t.street,'Avenida Federico García Lorca')
+      assert.equal(t.kind,'door')
+      assert.ok(t.dz<-.93 && t.modelo && city.frontage[t.id]===t)
+      assert.ok(distance(t.wall,[x,z])<1.062,numero)
+      assert.ok(distance(item.carAccess,t.wall)<13,numero)
+      const vial=city.net.nearest(...item.carAccess,{drive:true,radius:.22})
+      assert.ok(vial?.e.rambla && vial.e.dz>0)
+      paso(city,offset(t.wall,0,.427,Math.atan2(t.dz,t.dx)),item.access,true)
+    }
+  })
+
+  check(plan+' · Centro y Rambla enlazan Berenguel, Calar Alto y Salitre frente al anfiteatro',()=>{
+    const p=(u,v)=>offset(altoRambla,u,v,altoRambla[2]),sim=new Simulation(city)
+    const puntos=[[-40.9,-64.53],[-39.3,-57.62],[-34.51,-39],[-32.06,-29.8],[-28.28,-7.737],[-25.72,13.42]]
+      .map(t=>p(...t))
+    for(let i=1;i<puntos.length;i++)paso(city,puntos[i-1],puntos[i],true)
+    sim.placeWalker(...puntos[0],heading(puntos[0],puntos[1]))
+    follow(sim,puntos.slice(1).concat(puntos.slice(0,-1).reverse()))
+    idaYVuelta(city,sim,p(-54.714,-52.708),p(-39.312,-55.837))
+    idaYVuelta(city,sim,p(-69,-24.331),p(-33.44,-34.99))
+    for(const name of ['Calle Salitre','Calle Calar Alto']){
+      const e=city.net.names.get(name).edges.find(t=>t.anden)
+      assert.ok(e?.road.foot && e.anden>4)
+      for(const s of [-1,1]){
+        const q=offset(along(e.a,e.b,.5),s*(e.anden-.26),0,e.yaw)
+        assert.ok(walkLevel(city,...q)-city.land.base(...q)>-.055)
+      }
+    }
+  })
+
+  check(plan+' · Centro y Rambla alinean las nueve plantas de las dos torres de Escorpio',()=>{
+    for(const [x,z,cuerpos] of [[507.64,-407.03,[[508.23,-407.44]]],
+      [502.11,-379.74,[[502.39,-380.56],[524.35,-373.16],[523.09,-384.8],[522.2,-392.58],
+        [513.67,-392.17],[504.55,-389.94],[494.99,-387.6],[491.74,-386.81]]]]){
+      const b=city.blocks.cell(x,z).find(t=>t.plinth && Math.hypot(t.cx-x,t.cz-z)<.1)
+      assert.ok(b?.levels===1)
+      for(const [u,v] of cuerpos){
+        const t=city.blocks.cell(u,v).find(t=>t.minHeight && Math.hypot(t.cx-u,t.cz-v)<.1)
+        assert.deepEqual(t.datum,[b.cx,b.cz])
+        assert.equal(t.minHeight,b.height)
+        assert.equal(t.levels,9)
+        assert.ok(Math.abs(t.height-b.height-27.9)<.001)
+        assert.ok(t.frentesCentro.some(f=>typeof f==='function'))
+      }
+    }
   })
 
   check(plan+' · Centro y Rambla enlazan Canga Argüelles con el edificio Trébol por la acera de los pares',()=>{

@@ -55,6 +55,12 @@ export function sueloRambla(x,z,margen=0){
 export function aceraCentro(e,real){
   const {name}=e.road
   if(real && e.road.foot){
+    // Ensanches peatonales entre las dos torres y hacia Salitre. El
+    // extremo más próximo al carril se funde con la acera de la Rambla.
+    if(e.len>20 && (name==='Calle Calar Alto' || name==='Calle Salitre')){
+      e.anden=name==='Calle Calar Alto'?5.429:4.261
+      return
+    }
     // El tramo sin nombre entre la salida de Juan Leal y la rampa
     // de Orberá cierra el anillo peatonal por el lado de García Alix.
     if(name==='Calle Circunvalación Ulpiano Díaz' ||
@@ -179,6 +185,7 @@ export function aceraCentro(e,real){
       const fondo=z>501?16.964:v>109 && v<223?13.813:11.31
       e.pavement=[4.1,z< -192?5.83:este?fondo:6.514]
       if(!este && Math.hypot(e.a[0]-252.62,e.a[1]-278.9)<.1)e.pavement[1]=18.433
+      if(!este && z> -445 && z< -342)e.pavement[1]=7.638
       if(este && v>0 && v<104)e.losaSalle=true
     }
   }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){

@@ -42,9 +42,12 @@ export function localMatches(city,term,here,mode){
     for(const item of choices)entries.push({item,priority:0,d:distance(here,item.p)})
   }
   const numeric=term.some(t=>/^\d+$/.test(t)),consulta=term.join(' ')
+  // «Escorpio I» debe distinguirse de «Escorpio II» aunque los dos
+  // edificios estén en la misma acera y la consulta se haga desde el II.
+  const numeral=t=>/^\d+$/.test(t) || term.length>1 && /^(i{1,3}|iv)$/.test(t)
   for(const item of directory(city)){
     if(mode==='shops' && item.door || mode==='doors' && !item.door)continue
-    if(term.length && !term.every(t=>/^\d+$/.test(t)?item.search.split(' ').includes(t):item.search.includes(t)))continue
+    if(term.length && !term.every(t=>numeral(t)?item.search.split(' ').includes(t):item.search.includes(t)))continue
     // Un nombre completo como «HO Paseo de Almería» debe ganar a
     // una mera coincidencia de «ho» en «Sephora» en la misma calle.
     const priority=!consulta||numeric?0:item.door?2:terms(item.name).join(' ')===consulta?-1:0
@@ -62,7 +65,10 @@ export function shopAccess(city,item){
   const t=item.premise,{wall:[x,z],dx,dz}=t
   // En una terraza con actividad, la llegada ya está comprobada junto
   // a las sillas. La proyección de la fachada puede caer al otro lado.
-  if(t.arrival)return Object.assign(item,t.arrival)
+  if(t.arrival){
+    registerDeparture(city,Object.assign(item,t.arrival))
+    return item
+  }
   const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v]
   const ideal=clamp(2.917+(t.r-t.l)*.233,3.682,5.48)
   let score=Infinity,best
