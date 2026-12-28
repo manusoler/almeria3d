@@ -397,6 +397,7 @@
       <div id="tips"></div>
       <button id="dialogue" class="glass" hidden data-action="talk">
         <span id="words" aria-live="polite"></span>
+        <small id="invite" hidden>¿Te vienes a la faluca? · Ver plan</small>
         <kbd>B</kbd>
       </button>
       <div id="platformControls">
@@ -665,8 +666,26 @@
         <div class="panel" id="albumPages">
           <div id="albumIndex">
             <p id="albumIntro"></p>
+            <button id="albumStoryLink" hidden><span data-icon="sail"></span>Crónica del Zapillo<small></small><span data-icon="right"></span></button>
             <div id="albumGrid"></div>
           </div>
+          <article id="albumStory" hidden>
+            <div class="storyLead">
+              <figure>
+                <div id="albumSea" class="postcardArt"></div>
+                <figcaption>Faluca Almariya · El Palmeral</figcaption>
+              </figure>
+              <div>
+                <p id="albumByline"></p>
+                <h2 tabindex="-1" id="albumHeadline"></h2>
+                <p id="albumStoryText"></p>
+                <p id="albumRecord"></p>
+              </div>
+            </div>
+            <div id="albumHeadlines" role="group" aria-label="Elige un único titular para tu recorte" hidden></div>
+            <ol id="albumSteps"></ol>
+            <p id="albumWarning" role="status" hidden></p>
+          </article>
           <article id="albumCard" hidden>
             <div id="albumFrame">
               <div id="albumPortrait" class="albumArt"></div>
@@ -686,11 +705,17 @@
             </div>
           </article>
         </div>
-        <footer>
+        <footer id="albumFoot">
           <button id="albumList"><span data-icon="album"></span>Álbum</button>
-          <button id="albumRoute"><span data-icon="nav"></span>Ruta GPS</button>
+          <button id="albumRoute"><span data-icon="nav"></span><span id="albumRouteText">Ruta GPS</span></button>
           <button id="albumGo" class="primary">Ir</button>
           <button id="albumReturn" class="primary">Seguir</button>
+        </footer>
+        <footer id="albumStoryFoot" hidden>
+          <button id="albumStoryBack">Volver</button>
+          <button id="albumStoryStop" hidden>Dejar plan</button>
+          <button id="albumStoryGPS">Ruta GPS</button>
+          <button id="albumStoryGo" class="primary">Empezar allí</button>
         </footer>
       </div>
     </section>
@@ -804,6 +829,7 @@
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
             <button id="todayButton" data-action="today" aria-controls="today"><span data-icon="today"></span>Hoy en Almería<small id="todayProgress"></small></button>
             <button id="albumButton" data-action="album" aria-controls="album"><span data-icon="album"></span>Gente de Almería<small id="albumProgress"></small></button>
+            <button id="chronicleButton" data-action="cronica" aria-controls="album" hidden><span data-icon="sail"></span>Crónica del Zapillo<small id="chronicleProgress"></small></button>
             <button id="tutorialButton" data-action="tutorial" aria-controls="tutorial"><span data-icon="walk"></span>Tutorial</button>
             <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
             <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>

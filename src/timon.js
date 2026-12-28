@@ -5,7 +5,7 @@ function set(el,value){
   if(el.textContent!==value)el.textContent=value
 }
 function hint(t,pad,touch){
-  if(t.finish)return 'Llegada a '+t.to.name+' · '+Math.round(t.distance)+' m'
+  if(t.finish)return t.cronica || 'Llegada a '+t.to.name+' · '+Math.round(t.distance)+' m'
   if(t.edge)return 'Límite del recorrido · Gira hacia la flecha'
   if(t.assisted)return 'Piloto automático · Gira para tomar el timón'
   if(touch || pad)return 'Palanca ↕ vela · ↔ timón'+(pad?' · B frenar':'')

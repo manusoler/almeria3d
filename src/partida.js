@@ -70,28 +70,7 @@ export function syncBest(game,course,env=globalThis){
 // Each cartography keeps its own game, so a visit to the approximate plan
 // leaves the one on the real map alone.
 export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')
-// Al reabrir el HTML en la misma pestaña, algunos navegadores pueden
-// devolver vacío el almacén local. La partida persistente tiene prioridad
-// porque puede haberse actualizado desde otra pestaña.
-export function readGame(key,env=globalThis){
-  try{
-    const text=env.localStorage.getItem(key)
-    if(text!=null)return JSON.parse(text)
-  }catch{}
-  if(env.location?.protocol==='file:')try{
-    return JSON.parse(env.sessionStorage.getItem(key))
-  }catch{}
-  return null
-}
-
-// Recibimos la misma cadena que se compara con el último guardado. La
-// copia de la pestaña se pierde al cerrarla y no debe silenciar el aviso.
-export function writeGame(key,text,env=globalThis){
-  let stored=false
-  try{env.localStorage.setItem(key,text);stored=true}catch{}
-  if(env.location?.protocol==='file:')try{env.sessionStorage.setItem(key,text)}catch{}
-  return stored
-}
+export { readGame, writeGame } from './guardado.js'
 
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
@@ -152,9 +131,9 @@ export function snapshot(sim){
     ride?kerb:sim.room || sim.ride?sim.outside||walker:walker
   if(![car.x,car.z,car.yaw,foot.x,foot.z,foot.yaw].every(Number.isFinite))return null
   // The GPS keeps a guided route, a listed place or a named street.
-  // La agenda reconstruye su propio GPS. Al día siguiente la partida
-  // no debe llevar al último encargo ni confundirlo con una ruta libre.
-  const goal=sim.goal===sim.destinoDiario?null:sim.goal,p=goal?.p
+  // La agenda y la crónica reconstruyen su propio GPS al volver.
+  // No confundir un tramo pendiente con una ruta libre.
+  const goal=sim.goal===sim.destinoDiario || sim.goal===sim.destinoCronica?null:sim.goal,p=goal?.p
   const gps=service?null:sim.tour?{tour:sim.tour.id,stop:sim.tour.index}:
     !goal || goal.parked?null:
     Number.isInteger(goal.id)?{place:goal.id,...(goal.variant && {variant:goal.variant})}:

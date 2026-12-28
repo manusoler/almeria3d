@@ -1,3 +1,4 @@
+import { readGame, writeGame } from './guardado.js'
 import { distance } from './math.js'
 
 // Los identificadores sirven para los enlaces y para el álbum guardado.
@@ -72,10 +73,8 @@ export const albumKey='almeria.gente.v1'
 // Una pestaña puede haber encontrado otra ficha entretanto. Combinar
 // las lecturas también al guardar y conservar la sesión sin almacenamiento.
 export function leerAlbum(leidos,store){
-  try{
-    const keys=JSON.parse((store||globalThis.localStorage).getItem(albumKey))
-    if(Array.isArray(keys))for(const p of gente)if(keys.includes(p.key))leidos.add(p.key)
-  }catch{}
+  const keys=readGame(albumKey,store?{localStorage:store}:globalThis)
+  if(Array.isArray(keys))for(const p of gente)if(keys.includes(p.key))leidos.add(p.key)
   return leidos
 }
 
@@ -83,6 +82,6 @@ export function guardarFicha(leidos,persona,store){
   leerAlbum(leidos,store)
   if(leidos.has(persona.key))return false
   leidos.add(persona.key)
-  try{(store||globalThis.localStorage).setItem(albumKey,JSON.stringify([...leidos]))}catch{}
+  writeGame(albumKey,JSON.stringify([...leidos]),store?{localStorage:store}:globalThis)
   return true
 }

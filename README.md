@@ -88,6 +88,8 @@ En **[Hoy en Almería](https://almeria3d.es/?hoy)** tienes una [misión destacad
 
 En **[Gente de Almería](GUIA.md#gente-de-almería)** puedes reunir siete retratos. Empieza por el [Cantante Internacional](https://almeria3d.es/?real&offline&plan=Cantante) en el recinto ferial y sigue las pistas. Para abrir tu álbum, entra en **Pausa → Gente de Almería**.
 
+En **[Crónica del Zapillo](GUIA.md#crónica-del-zapillo)**, sigue el paseo hasta el retrato de Carmen de Burgos, embarca en la faluca de El Palmeral y elige un titular para tu recorte al llegar al Auditorio. Puedes empezar desde la pausa y retomar el plan otro día.
+
 Pulsa una foto para ir allí. Cuando vuelvas a [la página principal](https://almeria3d.es/), podrás continuar donde dejaste tu partida.
 
 | [Sube a la Alcazaba](https://almeria3d.es/?real&lugar=0) | [Recorre el Zapillo en patinete](https://almeria3d.es/?real&lugar=4&vista=PatineteMar) |

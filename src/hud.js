@@ -284,17 +284,20 @@ export class Hud {
     if(this.hidden)this.note('Interfaz oculta. H para mostrarla',2400)
     else byId('toast').hidden=true
   }
-  encounter(){
+  encounter(cronica){
     if(this.hidden)return
     const {contact,message}=this.sim.neighbours
     const balloon=byId('dialogue')
     const visible=!!(contact || message)
     if(balloon.hidden===visible)balloon.hidden=!visible
-    if(visible && (this.lastTalk!==message || this.lastContact!==contact)){
+    const invita=!!(visible && cronica?.invitacion)
+    if(visible && (this.lastTalk!==message || this.lastContact!==contact || this.invita!==invita)){
       write(byId('words'),message?message.who.entry.line:'Saludar otra vez')
+      byId('invite').hidden=!invita
       balloon.classList.toggle('speaking',!!message)
-      balloon.title='Volver a saludar (B a pie)'
+      balloon.title=invita?'Ver el plan de la faluca':'Volver a saludar (B a pie)'
     }
+    this.invita=invita
     this.lastTalk=message
     this.lastContact=contact
   }

@@ -5,7 +5,7 @@ import { settleFeet } from './marcha.js'
 // buscar un tramo despejado en el trazado del plano aproximado.
 const stops=[
   [10,[828.617,-843.59],[825.976,-837.972],1.042,'¡Vaya forma de cruzar la calle!'],
-  [11,[883.149,1220.04],[885.258,1214.231],2.667,'Tú con tanta prisa y el mar aquí al lado.'],
+  [11,[883.149,1220.04],[885.258,1214.231],2.667,'Tú con tanta prisa y el mar aquí al lado.','zapillo'],
   [12,[1442.975,-244.039],[1448.919,-246.011],2.772,'¡Del Almería desde los campos de tierra!'],
   [13,[1382.14,31.921],[1381.543,37.504],1.421,'¿Una vuelta más por el barrio?']
 ]
@@ -31,11 +31,11 @@ function locations(city){
   if(candidates.has(city))return candidates.get(city)
   const list=[]
   if(city.survey || city.map.source==='local'){
-    for(const [style,raw,start,duration,line] of stops){
+    for(const [style,raw,start,duration,line,invitacion] of stops){
       const pair=site(city,raw,start)
       if(!pair)continue
       const [p,toward]=pair
-      list.push({style,p,toward,duration,line,legacyMarker:true})
+      list.push({style,p,toward,duration,line,invitacion,legacyMarker:true})
     }
     if(city.bahiaGate)list.push({...city.bahiaGate,style:16,voice:'bienvenida',
       line:'¡Espero que estés disfrutando del juego!',duration:1.88})

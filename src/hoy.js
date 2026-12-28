@@ -7,7 +7,7 @@ import { icon } from './map.js'
 const el=nombre=>document.getElementById('today'+nombre)
 const numero=i=>String(i+1).padStart(2,'0')
 const filas=Math.ceil(porLamina/columnas)
-function foto(nodo,id){
+export function ilustrarPostal(nodo,id){
   const indice=misiones.findIndex(m=>m.id===id),i=indice%porLamina
   nodo.style.backgroundImage='var(--'+laminas[Math.floor(indice/porLamina)]+')'
   nodo.style.backgroundSize=columnas*100+'% '+filas*100+'%'
@@ -109,6 +109,19 @@ export class Hoy {
     el('Progress').textContent=this.estado
     this.acciones.interaccion(d.accion)
     clearTimeout(this.temporizador)
+    // Un solo objetivo ocupa la esquina, también en pantallas pequeñas.
+    const plan=!d.activa && this.acciones.objetivo?.()
+    chip.dataset.action=plan?'cronica':'today'
+    chip.setAttribute('aria-controls',plan?'album':'today')
+    chip.firstElementChild.querySelector('use').setAttribute('href',plan?'#i-sail':'#i-today')
+    if(plan){
+      el('Medal').hidden=true
+      chip.hidden=false
+      chip.classList.toggle('earned',!!plan.fin)
+      chip.querySelector('small').textContent=plan.titulo
+      chip.querySelector('b').textContent=plan.texto
+      return
+    }
     const mostrar=d.activa || motivo==='fin' || d.agenda.sugerencias && !fin && d.disponible(d.mision) &&
       (motivo==='bienvenida' || motivo==='dia')
     chip.hidden=!mostrar
@@ -166,7 +179,7 @@ export class Hoy {
     el('Album').hidden=el('Pending').hidden=true
     el('Date').textContent=postal?'Postal '+numero(misiones.indexOf(m)):rotuloDia(d.hoy.dia)
     el('Book').lastElementChild.textContent='Postales · '+agenda.postales.size+'/'+misiones.length
-    foto(el('Image'),m.id)
+    ilustrarPostal(el('Image'),m.id)
     el('Card').classList.toggle('earned',ganada)
     el('Caption').textContent=m.postal
     const tipo=agenda.destacada===m.id?'Destacada':'Opcional'
@@ -303,7 +316,7 @@ export class Hoy {
       const tarjeta=document.createElement(obtenida?'button':'div')
       if(obtenida){
         tarjeta.innerHTML='<span class="postcardArt"></span>'
-        foto(tarjeta.firstElementChild,m.id)
+        ilustrarPostal(tarjeta.firstElementChild,m.id)
         tarjeta.append(m.postal)
         tarjeta.onclick=()=>this.ficha(m)
         if(!foco || m===ultima)foco=tarjeta

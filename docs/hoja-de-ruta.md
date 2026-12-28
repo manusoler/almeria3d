@@ -154,10 +154,25 @@ El manejo del jugador, la interfaz, el sonido y la espera hasta el siguiente fot
 
 ## 2. Jugabilidad
 
-- [ ] **Planes encadenados.** Probar un recorrido corto que empiece en tierra y termine en la faluca del Zapillo. Ofrecer el paso siguiente al acabar cada tramo, sin obligar a abrir el mapa. Permitir abandonar el plan y seguir explorando.
-- [ ] **Progresión.** Conectar el álbum, los lugares descubiertos y las marcas personales. Probar una recompensa opcional por completar la ruta y comprobar que no se concede dos veces al recargar.
-- [ ] **Vecinos y acontecimientos.** Dar a un vecino conocido una invitación corta que dependa de la zona y la hora. Comprobar qué ocurre al aceptar, ignorar, alejarse o regresar.
-- [ ] **Continuidad.** Retomar el recorrido después de cerrar el juego, cambiar de vehículo o usar transporte público. Leer partidas antiguas sin perder los logros previos.
+**Punto de pausa · 28 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
+
+Al retomar, empezar por [las comprobaciones pendientes](#antes-de-integrar-la-crónica). Después de cerrar la jugabilidad, seguir con el [paso 3, controles y conducción](#3-controles-y-conducción).
+
+- [x] **Planes encadenados.** Probar un recorrido corto que empiece en tierra y termine en la faluca del Zapillo. Ofrecer el paso siguiente al acabar cada tramo, sin obligar a abrir el mapa. Permitir abandonar el plan y seguir explorando.
+- [x] **Progresión.** Conectar el álbum, los lugares descubiertos y las marcas personales. Probar una recompensa opcional por completar la ruta y comprobar que no se concede dos veces al recargar.
+- [x] **Vecinos y acontecimientos.** Dar a un vecino conocido una invitación corta que dependa de la zona y la hora. Comprobar qué ocurre al aceptar, ignorar, alejarse o regresar.
+- [x] **Continuidad.** Retomar el recorrido después de cerrar el juego, cambiar de vehículo o usar transporte público. Leer partidas antiguas sin perder los logros previos.
+
+### Cómo probar la Crónica del Zapillo
+
+Desde **Pausa → Crónica del Zapillo**, elige **Empezar allí** o **Ruta GPS**. Con `npm start` también puedes abrir el plan en el [callejero incluido](http://127.0.0.1:4173/?real&offline&cronica) o en el [plano aproximado](http://127.0.0.1:4173/?local&offline&cronica). [Guía de juego y controles](../GUIA.md#crónica-del-zapillo).
+
+1. Acércate a la playa a pie. Comprueba que se marca como descubierta y que el GPS sigue hasta Carmen de Burgos. Releer la ficha en el álbum deja el tramo pendiente. Abrirla junto al retrato ofrece **Al muelle**.
+2. Embarca en El Palmeral y desembarca en el Auditorio. Deja la elección del titular para después, recarga y elige uno en el álbum. Repite el recorrido y comprueba que conservas un único recorte y el menor tiempo de navegación.
+3. En una partida sin crónica, con las sugerencias activadas y el GPS libre, visita al vecino del reloj en Villa Pepita antes y después de las 16 h. Cierra la invitación, aléjate y vuelve antes de las 20 h. Elige **Ruta GPS** y sigue la acera junto al banco.
+4. Cierra la partida en mitad del paseo y después a bordo. En tierra se conserva el tramo y en la faluca se vuelve al embarcadero para poder medir la travesía completa. Prueba también a alternar el plan con **Hoy en Almería** y a dejarlo mientras sigues otro destino del GPS.
+
+Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barrios para compartir la ciudad ya construida. Las [pruebas de guardado](../tests/cronica.test.mjs) se pueden repetir por separado con `node --test tests/cronica.test.mjs tests/partida.test.mjs tests/gente.test.mjs`.
 
 ## 3. Controles y conducción
 
@@ -597,3 +612,41 @@ Se repitieron las dos [partidas de 30 s](#partidas-sin-conexión-tras-integrar-e
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Paseo Marítimo, WebGL 2 y tacto emulado | 30,0 | 37,3 | 40,1 | 50,3 | 1 de 900 |
 | Anexo, software en un núcleo | 28,9 | 40,9 | 51,9 | 67,6 | 10 de 867 |
+
+### Crónica del Zapillo · 28 de diciembre de 2026
+
+La rama parte de `9f1a00f`, que integra la ronda de rendimiento. Se publicó junto a `7948cd2` en la rama web, tras 1940 pruebas superadas y ninguna omitida. Se comprobaron los 85 archivos de la rama web frente a la compilación local. El sitio público sirvió el HTML y los dos scripts con las mismas huellas SHA-256. Después se incorporó el paseo de Vilches a `master`.
+
+#### Qué queda guardado
+
+- `src/cronica.js` coordina playa, retrato, embarque y navegación. El acceso desde Villa Pepita rodea al vecino y el banco de la plaza. Se probaron 64 posiciones de salida. El plan se puede interrumpir y permite alternar con la misión diaria.
+- La clave `almeria.cronica.v1` guarda el tramo en tierra, si está activo, la mejor travesía, el titular opcional y una revisión para detectar cambios desde otra pestaña. Repetir el recorrido permite mejorar la marca. Se mantiene el titular elegido.
+- Los lugares y retratos mantienen sus claves anteriores. En el HTML portátil, `src/guardado.js` conserva también una copia en la pestaña para las recargas. Si el navegador bloquea el almacenamiento persistente, se avisa de que el progreso puede perderse al cerrar.
+- Durante un viaje, el GPS respeta el destino del pasajero. Al bajar se recupera el plan. Si se cierra la partida dentro de un taxi, la vuelta a pie conserva el destino pedido y **Ruta GPS** permite retomar la crónica.
+
+#### Comprobaciones al cerrar la ronda
+
+Se superaron 37 pruebas de guardado, álbum, agenda y mando, sin omisiones, y 17 pruebas de recorrido con la ciudad construida, ocho en el plano aproximado y nueve en el real. La ruta completa se probó a 15, 30 y 60 FPS en los dos mapas. La travesía con piloto duró unos 115,66 s y la diferencia entre tasas fue inferior a una centésima. Se probaron también coche, patinete, tren turístico, autobús y taxi.
+
+En Chromium sin conexión se comprobó la invitación con mando simulado, la ficha con teclado y la llegada al Auditorio con tacto emulado. Tras elegir el primer titular y recargar, el álbum conservó una sola recompensa y la marca. Se revisó el panel desde 320 × 568 hasta 1024 × 616. La compilación local verificó los 84 archivos del manifiesto. El mapa y las texturas se mantienen intactos. La batería completa de la rama nueva queda para la siguiente sesión.
+
+#### Fluidez con el plan activo
+
+Se comparó `9f1a00f` con la rama de jugabilidad en Chromium sin conexión, con un Intel Core 7 240H y gráfica integrada. Una partida cada vez, a baja prioridad, con un máximo de 1700 MiB sin intercambio y un presupuesto de CPU equivalente a 1,2 núcleos. Se usaron **Fluido**, **Ahorro**, tráfico, cámara tranquila y las 17 h del juego. En ambas versiones se partió a pie junto al retrato de Carmen de Burgos, mirando atrás con **Q**. Tras cinco segundos se empezaron a medir los intervalos entre imágenes. En la rama nueva estaba activo el segundo tramo.
+
+Dos pasadas de 30 s por versión en WebGL 2 con tacto emulado, y dos de 30 s y dos de 60 s por versión en software, alternando el orden. La tabla reúne las muestras de cada combinación. Los tamaños corresponden a la resolución de dibujo.
+
+| Motor y mapa | Versión | FPS | p50 (ms) | p95 (ms) | p99 (ms) | Máximo (ms) | Más de 50 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2, real, 812 × 375 | Base | 29,99 | 33,3 | 35,5 | 37,4 | 50,9 | 1 de 1800 |
+| WebGL 2, real, 812 × 375 | Crónica | 29,99 | 33,3 | 35,7 | 37,5 | 54,7 | 1 de 1800 |
+| Software, aproximado, 477 × 268 | Base | 29,99 | 32,1 | 46,6 | 47,6 | 74,6 | 4 de 5401 |
+| Software, aproximado, 477 × 268 | Crónica | 29,98 | 32,0 | 46,1 | 46,9 | 77,3 | 9 de 5399 |
+
+En software bajaron los percentiles, pero aumentaron los intervalos de más de 50 ms. En las pasadas de un minuto hubo una pausa cerca del segundo dos de la muestra en ambas versiones. Falta aislar la causa. Esta escena fija sirve para comparar el coste del objetivo visible. Queda por comprobar el comportamiento en movimiento en dispositivos físicos.
+
+#### Antes de integrar la crónica
+
+1. Repetir la medición por software con la misma partida y la crónica activada y desactivada. Separar carga de la ciudad, tráfico y trabajo del navegador. Si crear el catálogo completo de actividades al retomar el plan resulta costoso, medir el efecto de preparar solo los dos destinos necesarios.
+2. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto. Probar también el cambio de plano durante el paseo y elegir el titular después de posponerlo al desembarcar.
+3. Revisar lo que haya avanzado `master`, en especial la guía y los recorridos de barrios. Ejecutar `npm test` completo y comprobar las omisiones. Al integrar, seguir el proceso de publicación atómica del proyecto.

@@ -3,6 +3,7 @@ import { activityEntry,beginActivity,starterPlans } from './actividades.js'
 import { Tutorial } from './tutorial.js'
 import { Album } from './album.js'
 import { Agenda,claveAgenda,diaAlmeria } from './agenda.js'
+import { Cronica,claveCronica } from './cronica.js'
 import { Diaria } from './diaria.js'
 import { Hoy } from './hoy.js'
 import { laminas } from './misiones.js'
@@ -118,7 +119,24 @@ if(prefs.appearance!==appearance || Object.hasOwn(prefs,'met')){
 }
 const autoLevel=()=>matchMedia('(pointer:coarse)').matches?0:(navigator.hardwareConcurrency||4)<6?1:2
 const sound=new Sound(prefs.sound,prefs),hud=new Hud(action)
+const diaria=new Diaria(new Agenda(),motivo=>{
+  if(diaria.activa && cronica.activa)cronica.dejar()
+  if(diaria.activa && cronica.fin)cronica.cerrar()
+  hoy.aviso(motivo)
+  if(motivo==='fin'){
+    colocarSombrilla(world,diaria.sombrilla)
+    sound.effect('discover')
+    input.rumble('discover')
+    keepGame()
+  }
+})
+const cronica=new Cronica(diaria,motivo=>{
+  hoy.aviso()
+  if(motivo!=='sincro')keepGame()
+})
 const album=new Album({
+  cronica,
+  play:()=>{closeMap();keepGame()},
   close:from=>show(from),
   visit:spot=>{
     if(sim.visit(spot,false))closeMap()
@@ -130,16 +148,8 @@ const album=new Album({
     closeMap()
   }
 })
-const diaria=new Diaria(new Agenda(),motivo=>{
-  hoy.aviso(motivo)
-  if(motivo==='fin'){
-    colocarSombrilla(world,diaria.sombrilla)
-    sound.effect('discover')
-    input.rumble('discover')
-    keepGame()
-  }
-})
 const hoy=new Hoy(diaria,{
+  objetivo:()=>cronica.objetivo,
   abrir:()=>show('today'),cerrar:desde=>show(desde),jugar:()=>{closeMap();keepGame()},
   actuar:()=>{show('');action('enter')},
   interaccion:texto=>{hud.accionDiaria=texto;hud.slow=0}
@@ -396,6 +406,7 @@ async function chooseCity(data) {
   hud.bind(sim,atlas)
   await pause()
   diaria.vincular(sim,!visiting || !!diaria.seguir)
+  cronica.vincular(sim,!visiting || cronica.activa)
   colocarSombrilla(world,diaria.sombrilla)
   hoy.aviso()
   if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan))openWebView(plan,false)
@@ -417,6 +428,7 @@ addEventListener('storage',e=>{
   if(!e.newValue)return
   if(e.key===settingsKey)addProgress(readSetting(settingsKey,{}))
   if(e.key===albumKey)leerAlbum(album.seen)
+  if(sim && e.key===claveCronica && cronica.sincronizar() && panel==='album')album.actualizar()
   if(e.key===claveAgenda)revisarDia(true)
   if(sim && e.key==='almeria.vias.'+sim.city.map.source){
     const streets=readSetting(e.key,[])
@@ -437,6 +449,7 @@ function show(name,place=null) {
   if(!name && sim.reading){
     name='album'
     diaria.actualizar('ficha')
+    cronica.leerFicha()
     place=sim.reading
     sim.reading=null
     dirty=true
@@ -480,9 +493,11 @@ function show(name,place=null) {
     else tutorial.open(from==='pause')
   }
   if(name==='pause') {
+    byId('chronicleButton').hidden=!cronica.disponible
+    byId('chronicleProgress').textContent=cronica.resumen
     byId('albumButton').hidden=!sim.city.encuentros?.length
     byId('albumProgress').textContent=album.progress(sim.city.encuentros||[])
-    if(from==='album')byId('albumButton').focus()
+    if(from==='album')byId(album.directa?'chronicleButton':'albumButton').focus()
     if(from==='today')byId('todayButton').focus()
     hud.pauseHelp()
     if(from==='credits')byId('creditsButton').focus()
@@ -658,6 +673,7 @@ function action(name,direct=false){
       else show(!panel || panel==='credits'?'pause':'')
       break
     case 'today':show('today');break
+    case 'cronica':if(cronica.disponible)show('album','cronica');break
     case 'album':if(sim.city.encuentros?.length)show('album');break
     case 'tutorial':show('tutorial');break
     case 'map':show(panel==='map'?'':'map');break
@@ -730,8 +746,10 @@ function action(name,direct=false){
           break
         }
         if(offerChoices('',direct))break
+        const llegada=cronica.fin && sim.voyage?.cronica
         if(sim.interact()==='taxi')show('map')
         else if(sim.reading)show('')
+        else if(llegada && !sim.voyage)show('album','cronica')
         changed=true;hud.update(0,true)
       }
       // In the player's own car the pad's left and right arrows have no
@@ -747,6 +765,11 @@ function action(name,direct=false){
       if(name==='hazards')sim.indicate(0)
       if(name==='jump')sim.jump()
       if(name==='view')sim.changeCamera()
+      if((name==='talk' || name==='horn') && cronica.invitacion){
+        cronica.vista=sim.neighbours.message
+        show('album','cronica')
+        break
+      }
       if(name==='talk')sim.neighbours.greet(sim,true)
       if(name==='horn' && !sim.weighing && !sim.voyage && !sim.skate && !sim.rayuela){
         if(!sim.drive && !sim.rider && sim.neighbours.greet(sim,true))break
@@ -1183,7 +1206,7 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera)
   if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
   trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
-  if(!preview)hud.encounter()
+  if(!preview)hud.encounter(cronica)
   if(loadingSince!==null && software){
     dirty=false
     return prepare(renderer.firstFrame(items,camera,sim.car,sim.time,sim.hour,cabin),loadingSince)
@@ -1260,6 +1283,7 @@ function frame(now) {
         const elapsed=Math.min(dt,.1)
         sim.update(elapsed,keys)
         diaria.actualizar()
+        if(cronica.activa)cronica.actualizar()
         sound.update(sim,keys)
         hud.update(elapsed)
         draw(elapsed,dt<.023?5:3)
@@ -1325,7 +1349,7 @@ async function start(){
       prefs.quality==='auto' && (!gl || autoQuality.level===0 || navigator.deviceMemory<=4))
     const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
     byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
-    for(const nombre of laminas)byId('today').style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
+    for(const nombre of laminas)document.body.style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
     const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying)
     loading(33,'Iluminando la ciudad…')
     return result
@@ -1455,6 +1479,7 @@ async function start(){
     else garage.update()
   }else if(options.has('vuelo'))show('air',entry)
   else if(sim.reading)show('')
+  else if(options.has('cronica') && cronica.disponible)show('album','cronica')
   else if(options.has('hoy'))show('today')
   else if(firstGame)show('tutorial')
   else if(!visiting && !diaria.agenda.completa)hoy.aviso('bienvenida')

@@ -63,6 +63,21 @@ La destacada cambia a medianoche en Almería, aunque cambies la hora del juego. 
 
 El juego incluye el callejero de OpenStreetMap. Si usas el **plano aproximado**, una versión más ligera y con menos calles, cinco misiones adaptan su recorrido y hay 56 disponibles. Para la L11, el túnel de lavado, el Molino de la Torre y los Aljibes de Jayrán elige el mapa incluido en **Cartografía**. Puedes cambiar de plano sin perder las postales.
 
+### Crónica del Zapillo
+
+Abre **Pausa → Crónica del Zapillo** o entra desde el álbum de **Gente de Almería**. Elige **Empezar allí** para ir a la playa o **Ruta GPS** para llegar desde donde estás. El plan funciona en los dos mapas y puedes terminarlo otro día.
+
+1. Acércate a pie al punto marcado de la **playa del Zapillo**. Al descubrirla, el GPS sigue por el paseo marítimo.
+2. Busca el retrato de **Carmen de Burgos** y abre la ficha allí con **F**, **A** en el mando o el botón del álbum en pantalla. Elige **Al muelle**.
+3. Vuelve por el paseo hasta la pasarela de **El Palmeral**. Embarca en la faluca con **F**, **A** o el botón del velero.
+4. Cruza las ocho parejas de boyas hasta el **Auditorio**. Puedes [llevar el timón](#travesía-de-la-faluca) o activar el piloto con **U**, **→** en el mando o **Piloto** en pantalla.
+
+Al desembarcar puedes elegir uno de dos titulares para tu recorte. Si lo dejas para más tarde, vuelve a **Crónica del Zapillo**. Al repetir el viaje conservas el titular y tu mejor tiempo de navegación, incluido el que hagas con el piloto.
+
+Pulsa el objetivo para recuperar el GPS, saltar al comienzo del tramo o **Dejar plan** y volver al paseo libre. Si dejas el plan, la próxima vez empezarás en la playa. Conservas los lugares descubiertos, el retrato, la marca y el recorte. Si solo cierras la partida, se guarda el tramo. En plena travesía retomarás el viaje desde el embarcadero. Si empiezas una misión de **Hoy en Almería**, la crónica quedará en pausa y podrás retomarla desde el álbum.
+
+En el mapa real también puedes conocer el plan por el vecino que mira el reloj en **Villa Pepita**. Acércate a pie entre las **16 y las 20 h** del juego, con las sugerencias activadas y sin otro destino marcado. Mientras te saluda, pulsa **B**, **↓** en el mando o toca la invitación. Si eliges **Ahora no**, puedes volver a saludarlo.
+
 ### Gente de Almería
 
 En **M → Qué hacer → Gente de Almería** hay siete encuentros. Si te apetece buscarlos, abre **Ver álbum** y elige una ficha con interrogación para leer su pista. **Ruta GPS** te guía desde donde estás. **Ir** te deja junto al retrato y abre la ficha.
@@ -684,7 +699,7 @@ Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los rec
 | M | Abrir o cerrar el mapa |
 | K | Guardar una captura del juego sin la interfaz. Al llegar a otra calle se completa el encuadre antes de guardar. |
 | H | Ocultar o recuperar la interfaz |
-| B | Repetir un diálogo, otra línea en una parada, timbre de bici y patinete, o claxon del coche |
+| B | Ver la invitación de la [Crónica del Zapillo](#crónica-del-zapillo), repetir un diálogo, otra línea en una parada, timbre de bici y patinete, o claxon del coche |
 | U | Piloto automático en la faluca, salir o repetir carrera, alternar la guía de El Ocho o activar la dirección asistida en bici, en patinete o en un Surbus |
 | L | Luz del patinete o de la bici y faros del coche |
 | Z, X, J | Intermitentes y luces de emergencia |

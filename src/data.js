@@ -6,16 +6,24 @@ import { validHeights, useWebGrid } from './elevation.js'
 import { validAerial } from './aerial.js'
 import { DownloadError, download } from './red.js'
 import { bytesFromBase64 } from './pack.js'
+import { readGame, writeGame } from './guardado.js'
 
 export const settingsKey='almeria.ajustes.v2'
 export const prefKey='almeria.plano.v2'
 export const cityKey='callejero-'+version
 export const readSetting=(k,defaultValue)=>{
+  // El progreso de lugares y rutas viaja con la partida portátil.
+  if(k===settingsKey)return readGame(k)??defaultValue
   try {return JSON.parse(localStorage.getItem(k))??defaultValue}catch{return defaultValue}
 }
 // Devuelve si se ha podido guardar.
 export const saveSetting=(k,v)=>{
-  try {localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}
+  try {
+    const text=JSON.stringify(v)
+    if(k===settingsKey)return writeGame(k,text)
+    localStorage.setItem(k,text)
+    return true
+  }catch{return false}
 }
 // Los fallos internos al leer un archivo dañado no dicen nada al jugador.
 export const readingError=error=>error instanceof SyntaxError?'Comprueba el formato del archivo.':

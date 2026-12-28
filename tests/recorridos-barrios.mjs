@@ -73,6 +73,7 @@ import { checkBirds } from './pajaros.mjs'
 import { checkActivities } from './actividades.mjs'
 import { checkMisiones } from './misiones.mjs'
 import { checkGente } from './gente.mjs'
+import { checkCronica } from './cronica.mjs'
 import { checkCasetas } from './casetas-feria.mjs'
 import { checkPaseoFeria } from './paseo-feria.mjs'
 import { checkPuestosFeria } from './puestos-feria.mjs'
@@ -121,6 +122,7 @@ export function checkDistricts(check,city,world,plan){
   checkActivities(check,city,plan)
   checkMisiones(check,city,world,plan)
   checkGente(check,city,plan)
+  checkCronica(check,city,plan)
   checkCasetas(check,city,world,plan)
   checkPaseoFeria(check,city,world,plan)
   checkPuestosFeria(check,city,world,plan)
