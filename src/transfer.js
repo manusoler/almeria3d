@@ -1,4 +1,5 @@
 import { personal } from './body-spec.js'
+import { steeringPose, steeringRadius } from './chassis.js'
 import { drawArm, drawLeg } from './limbs.js'
 import { angle, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
 
@@ -94,11 +95,26 @@ function keys(t,frames){
     const a=frames[i-1],b=frames[i]
     if(t<=b[0]){
       const f=clamp((t-a[0])/(b[0]-a[0]),0,1)
-      return blend(a.slice(1),b.slice(1),f*(.55+f*(1.35-.9*f)))
+      const u=f*(.55+f*(1.35-.9*f))
+      return [mix(a[1],b[1],u),mix(a[2],b[2],u),mix(a[3],b[3],u)]
     }
   }
   return frames.at(-1).slice(1)
 }
+
+// La mano se cierra alrededor de su eje X. Hacerlo tangente al aro en
+// la posición de las diez y las dos y girar ambas manos con el volante.
+const grips=[-1,1].map(s=>{
+  const a=s*1.149
+  return pose(steeringRadius*Math.sin(a),steeringRadius*Math.cos(a),0,0,0,-a)
+})
+const seat=[[0,.393,.445,.205],[.268,.416,.447,.21],[.417,.705,.462,.232],[.546,1.044,.57,.352],
+  [.685,1.336,.761,.666],[.834,1.58,.911,1.058],[1,1.62,.967,1.086]]
+const outsideLeg=[[0,.511,.317,-.441],[.206,.511,.336,-.421],[.331,.876,.47,.057],[.423,1.284,.335,.207],
+  [.526,1.474,.096,.47],[.69,1.474,.096,.47],[.858,1.682,.162,.784],[1,1.714,.087,1.086]]
+const insideLeg=[[0,.28,.311,-.457],[.353,.464,.353,-.412],[.49,.79,.523,.104],[.583,1.023,.402,.431],
+  [.723,1.253,.175,.84],[.814,1.359,.086,1.031],[1,1.518,.087,1.086]]
+const pedals=[outsideLeg,insideLeg].map(([[,x,y,z]])=>[-x,y,z])
 
 // Solve the limbs in the car's frame. Plant the outside foot first, bring
 // the second one across the sill and use the door pull to support the turn.
@@ -108,19 +124,23 @@ export function drawTransfer(items,sim,rig,shadow){
   const seated=1-smooth(.012,.236,t)
   const base=mul(pose(car.x,car.y,car.z,car.yaw,(car.pitch||0)*seated,(car.roll||0)*seated),
     pose(0,.003+(car.heave||0)*seated,0,0,(car.dive||0)*seated,(car.lean||0)*seated))
-  const [x,z]=offset([0,0],walker.x-car.x,walker.z-car.z,-car.yaw)
-  const end=[x,walker.y-car.y,z]
-  const endYaw=angle(walker.yaw-car.yaw)
+  const [x,z]=t?offset([0,0],walker.x-car.x,walker.z-car.z,-car.yaw):[0,0]
+  const end=[x,t?walker.y-car.y:0,z]
+  const endYaw=t?angle(walker.yaw-car.yaw):0
   const step=smooth(.691,1,t)
   const yaw=mix(s*1.168*smooth(.118,.37,t)*(1-smooth(.466,.851,t)),endYaw,step)
-  const h=keys(t,[[0,.393,.445,.205],[.268,.416,.447,.21],[.417,.705,.462,.232],[.546,1.044,.57,.352],
-    [.685,1.336,.761,.666],[.834,1.58,.911,1.058],[1,1.62,.967,1.086]])
+  const hip=keys(t,seat)
   const own=personal(car),taxi=car.work?.kind==='taxi' || !!own,lift=own?.lift||0
-  // El asiento alto se deja al cruzar el umbral, no antes: hasta entonces
-  // la cadera sigue apoyada en él.
-  if(taxi){h[1]+=(.071+lift)*(1-smooth(.268,.62,t));h[2]-=.089*seated}
-  const hip=blend([s*h[0],h[1],h[2]],add(end,[0,1,0],.967),step)
-  const lean=-.055-.452*smooth(.151,.37,t)*(1-smooth(.535,.859,t))
+  // La cadera deja el asiento alto al cruzar el umbral.
+  if(taxi){hip[1]+=(.071+lift)*(1-smooth(.268,.62,t));hip[2]-=.089*seated}
+  // El asiento del conductor siempre está a la izquierda. Para usar la
+  // otra puerta pasa sobre la consola mientras se abre y recoge los pies.
+  const across=s>0?1-smooth(.012,.29,t):0
+  const over=4*across*(1-across)
+  hip[0]=s*hip[0]-2*seat[0][1]*across
+  hip[1]+=.06*over
+  if(step)for(let i=0;i<3;i++)hip[i]=mix(hip[i],end[i]+(i===1?.967:0),step)
+  const lean=-.055-.452*smooth(.151,.37,t)*(1-smooth(.535,.859,t))-.16*over
   const torso=pose(...hip,yaw,lean,s*.118*Math.sin(t*Math.PI))
   const right=[Math.cos(yaw),0,Math.sin(yaw)],forward=[Math.sin(yaw),0,-Math.cos(yaw)]
   const draw=(mesh,model)=>items.push({mesh,model:mul(base,model),cast:true})
@@ -129,33 +149,46 @@ export function drawTransfer(items,sim,rig,shadow){
   draw(rig.head.animated(sim.time),head)
   draw(rig.head.cap,head)
   if(t>.48)items.push({mesh:shadow,model:mul(base,pose(hip[0],end[1],hip[2],yaw)),blend:true})
+  const pull=smooth(.012,s>0?.36:.28,t)
+  const release=smooth(.012,s>0?.25:.20,t)
+  const wheel=pull<1?steeringPose(car.steer,taxi,lift):null
+  const hold=1-smooth(.012,.126,t)
   for(const k of [-1,1]){
-    const outside=k===s,tx=outside?.511:.28
-    const ankle=keys(t,outside?
-      [[0,tx,.317,-.441],[.206,tx,.336,-.421],[.331,.876,.47,.057],[.423,1.284,.335,.207],
-       [.526,1.474,.096,.47],[.69,1.474,.096,.47],[.858,1.682,.162,.784],[1,1.714,.087,1.086]]:
-      [[0,tx,.311,-.457],[.353,.464,.353,-.412],[.49,.79,.523,.104],[.583,1.023,.402,.431],
-       [.723,1.253,.175,.84],[.814,1.359,.086,1.031],[1,1.518,.087,1.086]])
-    ankle[0]*=s
-    ankle[1]+=end[1]*smooth(.27,.58,t)
-    const footTarget=blend(ankle,add(add(end,right,k*.094),[0,1,0],.087),step)
+    const index=k>0?1:0
+    const outside=k===s
+    let footTarget=pedals[index]
+    if(t){
+      const ankle=keys(t,outside?outsideLeg:insideLeg)
+      ankle[0]*=s
+      ankle[1]+=end[1]*smooth(.27,.58,t)
+      footTarget=across?blend(ankle,footTarget,across):ankle
+      if(step)footTarget=blend(footTarget,add(add(end,right,k*.094),[0,1,0],.087),step)
+    }
     const a=add(hip,right,k*.094)
     const [knee,foot]=joint(a,footTarget,add(forward,right,.252*k),.451,.445)
     drawLeg(draw,rig,k,bone(a,knee,right),bone(knee,foot,right))
     draw(rig.foot,pose(...foot,yaw+.089*k,-.05))
     const shoulder=point(torso,[rig.shoulder*k,.433,0])
-    const rest=point(torso,[k*(rig.shoulder+.062),-.19,.041])
-    const handle=[s*(.78+1.097*Math.sin(door)),.687,-.902+1.097*Math.cos(door)]
-    const steering=clamp(-car.steer*3.3,-1.23,1.23)
-    const wheel=taxi?pose(-.382,.862+lift,-.304,0,-.224,steering):pose(-.365,.833,-.195,0,-.224,steering)
-    const start=blend([s*tx,.851,-.12],point(wheel,[k*.162,.073,.017]),seated)
-    const gesture=outside?blend(start,handle,smooth(0,.19,t)):blend(start,[s*.86,.462,.471],smooth(.32,.517,t))
-    const handTarget=blend(gesture,rest,outside?smooth(.805,1,t):smooth(.547,.832,t))
-    const [elbow,hand]=joint(shoulder,handTarget,add(add([0,-1,0],forward,-.67),right,k*.55),.29,.307)
+    // Los dedos se abren al soltar el aro. La mano tarda más en llegar
+    // al tirador y recorre una distancia mayor hacia la puerta derecha.
+    const reach=outside?pull:release
+    const grip=reach<1?mul(wheel,grips[index]):null
+    const anchor=grip?point(grip,[0,.019,.047]):null
+    let handTarget=anchor
+    if(reach){
+      const rest=point(torso,[k*(rig.shoulder+.062),-.19,.041])
+      const gesture=outside?[s*(.78+1.097*Math.sin(door)),.687,-.902+1.097*Math.cos(door)]:
+        blend([s*.28,.851,-.12],[s*.86,.462,.471],smooth(.32,.517,t))
+      handTarget=blend(gesture,rest,outside?smooth(.805,1,t):smooth(.547,.832,t))
+      if(anchor)handTarget=blend(anchor,handTarget,reach)
+    }
+    const [elbow,hand]=joint(shoulder,handTarget,add(add([0,-1,0],forward,-.67),right,k*.55),.29,mix(.307,.261,hold))
     const lower=bone(elbow,hand,right)
     drawArm(draw,rig,k,bone(shoulder,elbow,right),lower)
-    const wrist=point(lower,[0,-.261,0])
-    if(t<.126)draw(rig.grips[k>0?1:0],pose(wrist[0],wrist[1],wrist[2]-.039,0,.037,k*.324+steering))
-    else draw(rig.hands.loose[k>0?1:0],mul(lower,pose(0,-.261,0,k*.148)))
+    if(hold){
+      const wrist=point(lower,[0,-.261,0])
+      for(let i=0;i<3;i++)grip[12+i]+=wrist[i]-anchor[i]
+      draw(rig.grips[index],grip)
+    }else draw(rig.hands.loose[index],mul(lower,pose(0,-.261,0,k*.148)))
   }
 }

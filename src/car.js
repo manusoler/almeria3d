@@ -1,7 +1,7 @@
 import { nose, tailgate, endZ, frontTrim, rearTrim, turnSignals } from './coupe-ends.js'
 import { handle, lineDoor } from './doors.js'
 import { curvedLine, interp, patch, rounded, sample } from './surface.js'
-import { bodyFrame,wheelAngle } from './chassis.js'
+import { bodyFrame,steeringPose,steeringRadius,wheelAngle } from './chassis.js'
 import { coupe,halfTrack,personal } from './body-spec.js'
 import { drawRoadCar,drawCoach,driverArms } from './vehicle-view.js'
 import { passengerCell, cluster, gaugeCharacters } from './cockpit.js'
@@ -315,7 +315,7 @@ function interiorMesh(){
 function steeringWheel(grip=true) {
   const m=new Mesh()
   patch(m,(u,v)=>{
-    const a=u*TAU,b=v*TAU, r=.173+.017*Math.sin(b)
+    const a=u*TAU,b=v*TAU, r=steeringRadius+.017*Math.sin(b)
     return [Math.sin(a)*r,Math.cos(a)*r,.017*Math.cos(b)]
   },36,9,dark,M.rubber)
   m.ellipsoid(0,0,0,.074,.071,.032,0x1d2027,M.rubber)
@@ -396,7 +396,7 @@ export class PlayerCar {
     const model=bodyFrame(car,base)
     const color=carTint(finishes[car.color||0][1],car.brake)
     items.push({mesh:this.body,model,tint:color,cast:true,hidden:inside||hide})
-    const wheel=pose(-.365,.833,-.195,0,-.224,clamp(-steer*3.3,-1.23,1.23))
+    const wheel=steeringPose(steer)
     const signals=[car.signal<0||car.hazards?2:1,car.signal>0||car.hazards?2:1,1,1]
     if(!inside && !hide){
       items.push({mesh:this.indicators,model,tint:signals})

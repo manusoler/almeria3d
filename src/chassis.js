@@ -28,6 +28,14 @@ export function bodyFrame(c,base=pose(c.x,c.y,c.z,c.yaw,c.pitch,c.roll)){
   return mul(base,pose(0,.003+(c.heave||0),0,0,c.dive,c.lean))
 }
 
+// El volante se fija a la carrocería. En los coches altos la vista de
+// cabina ya incluye la elevación del interior en su matriz de partida.
+export const steeringRadius=.173
+export function steeringPose(steer=0,road=false,lift=0){
+  const turn=clamp(-steer*3.3,-1.23,1.23)
+  return road?pose(-.382,.862+lift,-.304,0,-.224,turn):pose(-.365,.833,-.195,0,-.224,turn)
+}
+
 const axis=value=>({value,velocity:0})
 function suspension(b){
   return {body:b,heights:new Float64Array(4),offsets:new Float64Array(4),

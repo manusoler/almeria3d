@@ -4,7 +4,7 @@ import { design } from './bus-trip.js'
 import { driverDisplay } from './bus-cabin.js'
 import { cluster } from './cockpit.js'
 import { M,rgb } from './mesh.js'
-import { bodyFrame } from './chassis.js'
+import { bodyFrame,steeringPose } from './chassis.js'
 import { halfTrack,wheelDesign } from './body-spec.js'
 import { bodySpec,roadParts } from './fleet.js'
 import { roadWheel,rollingWheels,vehicleTint } from './auto-parts.js'
@@ -75,7 +75,7 @@ export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
   const tyres=cache.wheels[id]??=renderer.upload(roadWheel(b.r,b.tyreWidth,wheelDesign(id)))
   rollingWheels(items,c,base,tyres,b.axles,halfTrack(b,true),b.r,{cast:true,hidden:hide||inside})
   items.push({mesh:view.shadow,model:base,blend:true})
-  const wheel=pose(-.382,.862,-.304,0,-.224,clamp(-c.steer*3.3,-1.23,1.23))
+  const wheel=steeringPose(c.steer,true)
   if(!hide)items.push({mesh:inside?view.steering:view.outline,model:mul(body,wheel)})
   if(inside){
     driverArms(view,items,body,wheel,-.382,.731,.021)
