@@ -304,10 +304,12 @@
         </button>
         <button id="pauseBtn" data-icon="pause" title="Pausa (Esc)" aria-label="Pausa"></button>
       </div>
-      <button id="todayChip" class="glass" data-action="today" aria-controls="today" hidden>
-        <span data-icon="today"></span><span aria-live="polite" aria-atomic="true"><small></small><b></b></span><span data-icon="right"></span>
-      </button>
-      <button id="navigation" hidden title="Ver ruta"></button>
+      <div id="routeInfo">
+        <button id="todayChip" class="glass" data-action="today" aria-controls="today" hidden>
+          <span data-icon="today"></span><span aria-live="polite" aria-atomic="true"><small></small><b></b></span><span data-icon="right"></span>
+        </button>
+        <button id="navigation" hidden title="Ver ruta"></button>
+      </div>
       <button id="runPanel" class="glass" hidden title="Salir de la vuelta o repetir al terminar (U)" data-action="assist">
         <span><b id="runTime">0:00,00</b><strong id="runMeters"></strong></span>
         <span id="runLine" aria-hidden="true"><i></i></span>
@@ -400,12 +402,15 @@
         <small id="invite" hidden>¿Te vienes a la faluca? · Ver plan</small>
         <kbd>B</kbd>
       </button>
-      <div id="platformControls">
-        <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
-        <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+      <div id="nearbyActions">
+        <div id="platformControls">
+          <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
+          <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+        </div>
+        <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
+        <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
+        <button id="available" hidden>Calles reales listas · Activar</button>
       </div>
-      <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
-      <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
       <div id="meter">
         <div id="sonar" class="glass" hidden aria-label="Sensores de marcha atrás">
           <b>R</b><div><i></i><i></i><i></i><i></i><i></i></div><span></span>
@@ -436,7 +441,6 @@
       </div>
     </div>
     <div id="toast" role="status" hidden></div>
-    <button id="available" hidden>Calles reales listas · Activar</button>
 
     <section id="map" role="dialog" aria-modal="true" aria-label="Mapa de la ciudad" hidden>
       <canvas id="atlas"></canvas>
