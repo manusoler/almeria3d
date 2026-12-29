@@ -677,7 +677,24 @@ Para repetir la prueba, abrir el plano aproximado, leer a Carmen de Burgos, puls
 
 En `42d0244` se completó el viaje en la copia portátil sin conexión, con el callejero incluido, WebGL 2 y tacto emulado. Al desembarcar se pulsó **Seguir**, se recargó el juego y se abrió **Pausa → Crónica del Zapillo**. El titular seguía pendiente. Se eligió **Ocho pasos entre boyas hasta el Auditorio**. Al volver a cargar se mantuvieron un solo recorte, la marca de 1:55,65 y la misma revisión de la partida. Se comprobaron las vistas de 760 × 360, 684 × 336 y 342 × 680.
 
+#### Del Zapillo a la faluca en movimiento
+
+Con el mercado de Regiones incorporado en `fff4d0a`, se recorrieron los dos tramos a pie en Chromium sin conexión. Se usaron el callejero incluido, **Fluido**, límite de 30 fps, las 17 h, cámara tranquila y tráfico. El personaje corrió siguiendo los puntos del GPS y caminó en los últimos metros de cada giro. La prueba automatizó la orientación y la palanca en una copia de diagnóstico. Se cronometró desde la salida hasta el último punto, dejando fuera la lectura de la ficha y las capturas. Cada fila es una pasada.
+
+| Tramo | Dibujo | FPS | p50 (ms) | p95 (ms) | p99 (ms) | Máximo (ms) | Más de 50 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Playa → retrato, 306 m | Software, 477 × 268 | 29,72 | 33,3 | 38,4 | 48,6 | 129,2 | 13 de 1618 |
+| Retrato → muelle, 122 m | Software, 477 × 268 | 29,44 | 33,4 | 38,2 | 47,0 | 65,5 | 4 de 675 |
+| Playa → retrato, 306 m | WebGL 2, 812 × 375 | 29,93 | 33,4 | 39,4 | 42,3 | 169,8 | 5 de 1630 |
+| Retrato → muelle, 122 m | WebGL 2, 812 × 375 | 29,98 | 33,3 | 38,9 | 41,7 | 56,0 | 1 de 688 |
+
+Por software se reservó un núcleo y con WebGL 2 se usó la gráfica integrada del PC con tacto emulado. El p99 de actualizar la crónica fue de 0,1 ms en los cuatro casos. En la ida por software hubo tres intervalos seguidos de más de 100 ms cerca de X 1445, Z 1694. El más largo de WebGL estuvo más adelante, junto a X 1580, Z 1800. En los dos motores se abrió la ficha, se siguió **Al muelle** y se llegó al timón sin saltos de posición.
+
+En el HTML portátil normal, después de leer la ficha y cambiar del plano aproximado al real, la ruta de 97 m indicó la entrada al paseo a 3 m. Al volver al plano aproximado y recargar, se mantuvo el camino de 85 m por la pasarela y el mismo progreso. Se verificaron los 84 archivos de `dist/SHA256SUMS`. El medidor quedó solo en `Almeria-fluidez.html`.
+
+En `fff4d0a`, con Node.js 22.23.2, `npm test` terminó con **1985 pruebas superadas y ninguna omitida**. Incluye los 21 recorridos de la crónica en los dos planos. Se limitó la ejecución al 75 % de un núcleo, con prioridad baja, un máximo de 3400 MiB y sin intercambio.
+
 #### Antes de integrar la crónica
 
 1. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto.
-2. Revisar lo que haya avanzado `master`, en especial la guía y los recorridos de barrios. Ejecutar `npm test` completo y comprobar las omisiones. Al integrar, seguir el proceso de publicación atómica del proyecto.
+2. Revisar los cambios posteriores a `d0a1bc5` en `master`, en especial la guía y los recorridos de barrios. Al integrar, seguir el proceso de publicación atómica del proyecto.
