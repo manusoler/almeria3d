@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { avanzarGolpes,caidaPose,impulso,inercia,jinete,puntoContacto } from '../src/golpes.js'
-import { chassis,contact,standing } from '../src/contactos.js'
+import { chassis,contact,entersPlayer,standing,strollerParts } from '../src/contactos.js'
 import { bodySpec,coupe,trafficSpec } from '../src/body-spec.js'
 import { moveBus } from '../src/bus-control.js'
 import { bikeStep,newBike } from '../src/bicicleta.js'
@@ -11,6 +11,7 @@ import { fitChassis } from '../src/chassis.js'
 import { newDriver } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { Neighbours } from '../src/vecindario.js'
+import { promenade,sidewalkPose,Strollers } from '../src/paseantes.js'
 import { point } from '../src/math.js'
 import { SURFACE } from '../src/terrain.js'
 
@@ -215,6 +216,22 @@ test('La caída cabe en la acera aunque haya una fachada detrás y permite volve
   }
 })
 
+test('Junto al muro se reserva espacio para tumbarse también cuando alcanza una esquina del coche',()=>{
+  for(const [speed,x,muro] of [[5,1.12,-3.02],[16,.56,-3.78],[24,.01,-4.17],[32,.56,-5.28]]){
+    const s=escena({speed,muro}),p=s.persona(x,-2.68)
+    let suelo=false
+    for(let i=0;i<144;i++){
+      s.tick(1/120,i<12 && !p.golpe?1:0,{brake:i>=12 || !!p.golpe})
+      if(!p.golpe)continue
+      const b=standing(p),roce=contact(chassis(s.car),b)
+      assert.ok(!roce || roce.gap>-.01,'paragolpes a '+speed+' m/s')
+      assert.ok(b.z-Math.abs(b.u)*b.n-b.r>muro,'pared a '+speed+' m/s')
+      if(!p.golpe.alto && p.golpe.ang>1.55)suelo=true
+    }
+    assert.ok(suelo)
+  }
+})
+
 function vecino(velocidad,trafico=true){
   const s=escena({speed:velocidad}),{sim,traffic,car}=s
   traffic.enabled=trafico
@@ -262,6 +279,115 @@ test('El vecino del reloj también cae, se aparta y vuelve a saludar en su sitio
     assert.equal(gente.contact,a)
     assert.equal(a.speed,0)
   }
+})
+
+function paseante(velocidad,giro,d,carrito=false){
+  const s=escena({speed:velocidad}),{sim,car,traffic}=s
+  promenade(sim.city,0,(x,z)=>.035*x,0,giro,24,1.15,[[d,5,1.3,carrito]])
+  const ruta=sim.city.promenades[0],inicio=sidewalkPose(ruta,d)
+  car.x=inicio.x-.03;car.z=inicio.z+2.93
+  const grupo=traffic.strollers=new Strollers(sim.city)
+  grupo.reset(car,car,traffic)
+  const paso=(hz,tecla=0)=>{
+    s.tick(1/hz,tecla,{brake:!tecla})
+    grupo.step(1/hz,car,car,null,traffic)
+  }
+  return {...s,grupo,a:grupo.list[0],paso,ruta}
+}
+
+test('Los paseantes sin carrito caen y vuelven a la recta o al giro a pie, sin saltar al punto de partida',()=>{
+  for(const hz of [15,30,60])for(const [giro,d] of [[0,12],[-1.34,25.75],[2.1,41]]){
+    const {a,paso,ruta,car,events,traffic}=paseante(8,giro,d)
+    let suelo=0,andando=0
+    for(let i=0;i<15*hz;i++){
+      const t=i/hz,x=a.x,z=a.z
+      paso(hz,t<.18 && !a.golpe?1:t>2.7 && t<6.88?-1:0)
+      const [cuerpo]=strollerParts(a)
+      assert.equal(contact(chassis(car),cuerpo),null)
+      cerca(a.y,.035*a.x,.0001)
+      if(a.golpe){
+        if(a.golpe.ang>1.55 && !a.golpe.alto && !a.golpe.sube){
+          suelo++
+          cerca(cuerpo.n+cuerpo.r,.84,.001)
+        }
+      }else if(suelo){
+        const avance=Math.hypot(a.x-x,a.z-z)
+        assert.ok(avance*hz<2.1)
+        if(!a.retomar)andando+=avance
+      }
+    }
+    assert.ok(suelo>=hz*.5)
+    assert.equal(events.filter(([tipo])=>tipo==='bump').length,1)
+    assert.equal(traffic.golpes.length,0)
+    assert.ok(!a.golpe && !a.retomar && andando>2)
+    const rutaActual=sidewalkPose(ruta,a.d)
+    cerca(a.x,rutaActual.x,.001)
+    cerca(a.z,rutaActual.z,.001)
+  }
+})
+
+test('Al volver al paseo se comprueba el trayecto entero aunque el destino no tenga orientación',()=>{
+  const {a,traffic,car}=paseante(0,0,12)
+  const otroLado={x:car.x,z:car.z+4}
+  assert.ok(entersPlayer(traffic,a,otroLado,'stroller',car,car))
+  assert.ok(!entersPlayer(traffic,a,{x:a.x+1,z:a.z},'stroller',car,car))
+})
+
+test('Al volver tras el golpe se evita la jardinera situada entre el suelo y el paseo',()=>{
+  const {a,paso,ruta,sim}=paseante(14,0,12)
+  const cerca=(x,z,r)=>Math.hypot(x-2.95,z+6)<r+.47
+  sim.city.objectAt=(x,z,r)=>cerca(x,z,r)?{type:'prop'}:null
+  sim.city.collision=(x,z,r)=>cerca(x,z,r)?'prop':null
+  let tendido=false,anda=0
+  for(let i=0;i<18*30;i++){
+    const t=i/30,x=a.x,z=a.z
+    paso(30,t<.18 && !a.golpe?1:t>2.7 && t<5?-1:0)
+    assert.ok(!cerca(a.x,a.z,.247))
+    if(a.golpe && a.z< -10 && !a.golpe.alto)tendido=true
+    if(tendido && !a.retomar)anda+=Math.hypot(a.x-x,a.z-z)
+  }
+  assert.ok(tendido && anda>1)
+  const final=sidewalkPose(ruta,a.d)
+  assert.ok(Math.hypot(a.x-final.x,a.z-final.z)<.001)
+})
+
+test('Al bajar de un vehículo se reserva sitio para los dos extremos del cuerpo tendido',()=>{
+  const v=vecino(0,false),s=escena(),p=paseante(0,0,12)
+  for(const [t,a] of [[v.traffic,v.a],[s.traffic,s.persona(0,0)],[p.traffic,p.a]]){
+    a.golpe={rumbo:Math.PI*.5,ang:Math.PI*.5}
+    for(const lado of [-1,1]){
+      const {x,z}=a
+      assert.ok(t.hitPerson(x+lado*.83,z,.15))
+      assert.ok(!t.hitPerson(x+lado*1.04,z,.15))
+      assert.ok(!t.hitPerson(x+lado*.83,z,.15,{x:x+lado*.74,z}))
+      assert.ok(t.hitPerson(x+lado*.83,z,.15,{x:x+lado*.94,z}))
+      assert.ok(!t.hitPerson(x,z+lado*.52,.15))
+    }
+  }
+})
+
+test('El carrito y quien lo empuja mantienen su huella y detienen el coche',()=>{
+  const {a,paso,car,traffic}=paseante(11,0,12,true)
+  assert.ok(a.pushing)
+  for(let i=0;i<45;i++){
+    paso(30)
+    assert.equal(traffic.golpes.length,0)
+    assert.ok(!a.golpe)
+    for(const parte of strollerParts(a))assert.equal(contact(chassis(car),parte),null)
+  }
+  assert.equal(car.speed,0)
+})
+
+test('Un paseante que ha salido de la zona se retira de la lista de golpes',()=>{
+  const {a,grupo,paso,car,traffic}=paseante(8,0,12)
+  paso(15)
+  assert.ok(a.golpe)
+  car.x=450
+  paso(15)
+  paso(15)
+  assert.equal(grupo.list.length,0)
+  assert.equal(traffic.golpes.length,0)
+  assert.ok(!a.golpe)
 })
 
 test('A paso de maniobra el coche se detiene ante el peatón sin derribarlo',()=>{

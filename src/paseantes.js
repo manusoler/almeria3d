@@ -1,8 +1,8 @@
 import { cadence } from './marcha.js'
-import { canSpawn, entersPlayer } from './contactos.js'
-import { clearReverse } from './crossing.js'
+import { canSpawn, entersPlayer, radioPaseante, tocaTendido } from './contactos.js'
+import { clearReverse, obstaculoAcera, passOnFoot } from './crossing.js'
 import { M, Mesh } from './mesh.js'
-import { clamp, damp, len2, offset, pose, TAU } from './math.js'
+import { angle, clamp, damp, len2, offset, pose, TAU } from './math.js'
 
 // Pedestrian areas with no traffic graph (arcades, promenades, shopfronts).
 // A lap follows one pavement edge, rounds the end and returns along the
@@ -24,6 +24,67 @@ export function sidewalkPose(path,distance){
   const ground=typeof y==='function'?y(...p):y
   const heading=yaw+sign*Math.PI*.5+arc
   return {x:p[0],y:ground,z:p[1],yaw:heading,corner:d>length-.65 || d<.65}
+}
+
+// Proyectar el punto de caída sobre las dos rectas y las dos medias
+// vueltas. Al levantarse se puede estar más cerca del camino de vuelta.
+function puntoDeVuelta(p,traffic,player,car,rider){
+  const {path}=p,{length,radius,yaw,lap}=path
+  const [u,v]=offset([0,0],p.x-path.x,p.z-path.z,-yaw)
+  const extremo=Math.abs(u)>length*.5
+  const signo=extremo?Math.sign(u):v>0?-1:1
+  const tramo=extremo?length+radius*Math.atan2(Math.abs(u)-length*.5,-v*signo):length*.5+u*signo
+  const cerca=tramo+(signo<0?lap*.5:0)
+  // Elegir una sola vez, antes del primer paso. Si una jardinera corta
+  // la diagonal, desde mitad del camino se puede quedar sin salida.
+  for(const margen of [0,1.48,-1.48,3.25,-3.25]){
+    const d=(cerca+margen+lap)%lap
+    const meta={...sidewalkPose(path,d),d,shift:0}
+    if(entersPlayer(traffic,p,meta,'stroller',player,car,rider))continue
+    const dx=meta.x-p.x,dz=meta.z-p.z,n=Math.ceil(len2(dx,dz)/.21)
+    let libre=true
+    for(let i=1;i<=n;i++)if(obstaculoAcera(traffic.city,p.x+i*dx/n,p.z+i*dz/n,radioPaseante)){
+      libre=false
+      break
+    }
+    if(libre)return meta
+  }
+  // Queda el trayecto por el que salió desde el paseo.
+  const {x,z,d,shift}=p.retomar
+  return {...sidewalkPose(path,d),x,z,d,shift}
+}
+
+function volverAlPaseo(p,dt,player,car,rider,traffic){
+  const vuelta=p.retomar
+  p.speed=p.gait=0
+  p.age=(p.age||0)+dt
+  if(p.age<vuelta.reintento)return
+  const meta=vuelta.meta??=puntoDeVuelta(p,traffic,player,car,rider)
+  const dx=meta.x-p.x,dz=meta.z-p.z,d=len2(dx,dz)
+  const paso=Math.min(p.base*dt,d)
+  let next=paso===d?meta:{x:p.x+dx*paso/d,z:p.z+dz*paso/d}
+  if(obstaculoAcera(traffic.city,next.x,next.z,radioPaseante))next=null
+  else{
+    const hit=entersPlayer(traffic,p,next,'stroller',player,car,rider)
+    if(hit)next=passOnFoot(traffic,p,next,hit,dt,player,car,rider)
+  }
+  if(!next){
+    // Si alguien cierra el paso, evitar sondear todo el trayecto en
+    // cada fotograma mientras llega el momento de volver a intentarlo.
+    vuelta.meta=null
+    vuelta.reintento=p.age+.4
+    return
+  }
+  const rumbo=d<.36?meta.yaw:Math.atan2(next.x-p.x,p.z-next.z)
+  p.yaw+=clamp(angle(rumbo-p.yaw),-6.8*dt,6.8*dt)
+  p.speed=dt?paso/dt:0
+  p.gait=clamp(p.speed/.97,0,1)
+  p.phase+=paso*cadence(p.speed)
+  p.x=next.x;p.z=next.z
+  if(next===meta && Math.abs(angle(meta.yaw-p.yaw))<.12){
+    p.d=meta.d;p.shift=meta.shift;p.corner=meta.corner
+    p.retomar=null
+  }
 }
 
 export class Strollers{
@@ -52,6 +113,11 @@ export class Strollers{
       const {path}=p
       if(len2(p.x-player.x,p.z-player.z)>142+path.length){
         group.splice(i,1)
+        continue
+      }
+      if(p.retomar){
+        if(!p.golpe)volverAlPaseo(p,dt,player,car,rider,traffic)
+        if(typeof path.y==='function')p.y=path.y(p.x,p.z)
         continue
       }
       const last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,pushing:p.pushing,shift:p.shift,d:p.d,phase:p.phase,corner:p.corner}
@@ -113,9 +179,13 @@ export class Strollers{
       }
     }
   }
-  hit(x,z,r){
+  hit(x,z,r,from){
     for(const p of this.list){
-      if((x-p.x)**2+(z-p.z)**2<(r+.247)**2)return true
+      if(p.golpe){
+        if(tocaTendido(p,x,z,r,radioPaseante,from))return true
+        continue
+      }
+      if((x-p.x)**2+(z-p.z)**2<(r+radioPaseante)**2)return true
       if(!p.pushing)continue
       const dx=x-p.x,dz=z-p.z,cs=Math.cos(p.yaw),sn=Math.sin(p.yaw)
       const localX=dx*cs+dz*sn,localZ=dz*cs-dx*sn

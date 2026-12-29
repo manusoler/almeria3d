@@ -1,6 +1,6 @@
 import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
 import { cadence, settleFeet } from './marcha.js'
-import { entersPlayer, radioVecino } from './contactos.js'
+import { entersPlayer, radioVecino, tocaTendido } from './contactos.js'
 
 // El segundo punto indica la orientación en la acera. También permite
 // buscar un tramo despejado en el trazado del plano aproximado.
@@ -104,6 +104,10 @@ export class Neighbours{
   blocks(x,z,r=.32,from=null){
     const d=r+radioVecino
     for(const a of this.cast){
+      if(a.golpe){
+        if(tocaTendido(a,x,z,r,radioVecino,from))return true
+        continue
+      }
       if(Math.abs(x-a.x)>=d)continue
       const gap=(x-a.x)**2+(z-a.z)**2
       // Una partida anterior puede haber quedado guardada justo en el nuevo saludo.

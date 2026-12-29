@@ -17,12 +17,19 @@ export const person=(p,r=.285,hit='pedestrian')=>({x:p.x,z:p.z,u:1,v:0,w:0,n:0,r
 // Al inclinarse, la huella se alarga poco a poco hasta los 1,68 m.
 // Evita que, de un paso al siguiente, aparezca dentro del paragolpes.
 const tendido=p=>p.golpe?.rumbo!=null
-export const radioVecino=.326
+export const radioVecino=.326,radioPaseante=.247
 export const radioTendido=.27,ejeTendido=.57
 export function standing(p,r=.285,g=p.golpe){
   if(g?.rumbo==null)return person(p,r)
   const k=Math.sin(g.ang)**2,ancho=mix(r,radioTendido,k),largo=ancho+ejeTendido*k
   return box({x:p.x,z:p.z,yaw:g.rumbo},ancho,-largo,largo,ancho,'pedestrian')
+}
+// También al bajar de un vehículo o dejar un banco cuentan los extremos
+// del cuerpo. Si ya hay contacto, permitir el paso que aleja a la persona.
+export function tocaTendido(p,x,z,r,ancho,desde){
+  if(Math.abs(x-p.x)>r+.85 || Math.abs(z-p.z)>r+.85)return false
+  const cuerpo=standing(p,ancho),q=contact(person({x,z},r),cuerpo)
+  return !!q && (!desde || q.gap<=(contact(person(desde,r),cuerpo)?.gap??0))
 }
 export function twoWheels(p,bike){
   return bike?box(p,.326,delantera-rueda,trasera+rueda,.326,'pedestrian'):
@@ -144,7 +151,7 @@ export function slideContact(hit,dx,dz,limit=1){
 }
 
 export function strollerParts(p){
-  const parts=[person(p,.247)]
+  const parts=[standing(p,radioPaseante)]
   if(p.pushing)parts.push(box(p,.249,-1.304,-.479,.092,'pedestrian'))
   return parts
 }
@@ -238,7 +245,10 @@ function addPeople(list,traffic,locals,near){
     const add=(a,b)=>{b.actor=a;list.push(b)}
     for(const a of traffic.peds||[])if(near(a,tendido(a)?.85:.285))add(a,standing(a))
     for(const a of traffic.riders?.list||[])if(near(a,.96))add(a,twoWheels(a,a.cycle))
-    for(const a of traffic.strollers?.list||[])if(near(a,1.35))list.push(...strollerParts(a))
+    for(const a of traffic.strollers?.list||[])if(near(a,1.35)){
+      if(a.pushing)list.push(...strollerParts(a))
+      else add(a,standing(a,radioPaseante))
+    }
   }
 }
 
@@ -391,6 +401,14 @@ export function movement(sim,p,shape,span,barrier,dt=0,omit){
     }
     if(deepest && (separate(p,shape,blocked,other,deepest,dt) ||
       (origin.w||origin.n||other.n) && sideExit(p,shape,blocked,other,deepest,1.66*dt)))origin=shape(p)
+    // Antes de avanzar, dejar sitio para que termine de caer. Ampliar
+    // sólo el barrido del coche, después de resolver el contacto real,
+    // para no empujar la carrocería hacia atrás al alargarse la huella.
+    if(p===sim.car && sim.traffic?.golpes?.length)for(let i=list.length-1;i>=0;i--){
+      const b=list[i],g=b.actor?.golpe
+      if(g?.rumbo==null || g.sube || g.ang>=Math.PI*.5)continue
+      list.push({...b,n:ejeTendido,r:radioTendido})
+    }
   }
   return blocked
 }
@@ -403,7 +421,7 @@ const reach=v=>v.bus?coachReach(v):2.52
 function agentParts(a,p,kind){
   if(kind==='walker')return [standing(p,a.regreso?radioVecino:.285,a.golpe)]
   if(kind==='rider')return [twoWheels(p,a.cycle)]
-  if(kind==='stroller')return strollerParts({...p,pushing:a.pushing})
+  if(kind==='stroller')return a.pushing?strollerParts({...p,pushing:true}):[standing(p,radioPaseante,a.golpe)]
   const v={x:p.x,z:p.z,yaw:p.yaw,style:a.style,modelId:a.modelId,bus:a.bus,
     line:a.line,articulated:a.articulated,rearAxle:a.rearAxle,busAngle:a.busAngle}
   if(v.articulated && p!==a)towRear(v)
@@ -511,7 +529,9 @@ function poseAt(a,b,t){
 
 function sweep(a,next,kind,radius,obstacles,minimum=1){
   const dx=next.x-a.x,dz=next.z-a.z
-  const turn=kind==='walker'?0:angle(next.yaw-a.yaw)
+  // Sin carrito la huella no gira al cambiar de dirección. Al volver
+  // a pie puede haber sólo una posición de destino, sin ángulo final.
+  const turn=kind==='walker' || kind==='stroller' && !a.pushing?0:angle(next.yaw-a.yaw)
   const n=Math.max(minimum,Math.ceil((Math.hypot(dx,dz)+radius*Math.abs(turn))/.216))
   let previous=agentParts(a,a,kind)
   for(let i=1;i<=n;i++){

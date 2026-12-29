@@ -76,7 +76,8 @@ export function puntoContacto(a,b,margen=.09){
 // siguen siendo obstáculos fijos: su recorrido depende de una parada.
 const movible=(t,a)=>!!t?.golpes && !!a && !a.bus && !a.hire && !a.carrying && !(a.door>.01) && t.cars.includes(a)
 const vecino=(t,a)=>a.entry && t.neighbours?.cast?.includes(a)
-const peaton=(t,a)=>!!t?.golpes && !!a && (t.peds.includes(a) || vecino(t,a))
+const paseante=(t,a)=>!a.pushing && t.strollers?.list.includes(a)
+const peaton=(t,a)=>!!t?.golpes && !!a && (t.peds.includes(a) || vecino(t,a) || paseante(t,a))
 const ciclista=(t,a)=>!!t?.golpes && !!a && t.riders.list.includes(a)
 
 function cuerpo(a){
@@ -108,20 +109,43 @@ function cabeTendido(city,x,z,dx,dz){
   return !city.collision(x+dx,z+dz,radioTendido) && !city.collision(x-dx,z-dz,radioTendido)
 }
 
-function orientarCaida(city,a,g,lado){
-  const inicial=g.rumbo
-  for(const paso of [0,1,-1,2,-2,3]){
-    g.rumbo=inicial+paso*lado*Math.PI/6
-    g.dx=ejeTendido*Math.sin(g.rumbo)
-    g.dz=-ejeTendido*Math.cos(g.rumbo)
-    if(cabeTendido(city,a.x,a.z,g.dx,g.dz))break
+function orientarCaida(city,a,g,lado,contacto){
+  const inicial=g.rumbo,ux=Math.sin(inicial),uz=-Math.cos(inicial)
+  const nx=contacto?.nx??-ux,nz=contacto?.nz??-uz
+  const salida=Math.max(.2,-nx*ux-nz*uz)
+  let mejor=Infinity
+  function espacio(rumbo){
+    const dx=ejeTendido*Math.sin(rumbo),dz=-ejeTendido*Math.cos(rumbo)
+    if(!cabeTendido(city,a.x,a.z,dx,dz))return false
+    // Espacio que necesitará al alargar la huella hacia el paragolpes.
+    const avance=(Math.abs(nx*dx+nz*dz)+.04)/salida
+    const x=a.x+ux*avance,z=a.z+uz*avance
+    const libre=!city.collision(x,z,.3) && cabeTendido(city,x,z,dx,dz)
+    if(libre || avance<mejor){g.rumbo=rumbo;mejor=avance}
+    return libre
   }
+  if(![0,1,-1,2,-2,3].some(paso=>espacio(inicial+paso*lado*Math.PI/6))){
+    // Junto a una fachada, buscar su tangente y conservar sólo el
+    // deslizamiento paralelo al muro. En un rincón, afinar el ángulo.
+    const pared=city.buildingAt && paredCercana(city,a.x,a.z,.85)
+    if(pared){
+      espacio(inicial-.5*angle(2*(inicial-Math.atan2(pared.nz,pared.nx))))
+      const hacia=Math.min(0,g.vx*pared.nx+g.vz*pared.nz)
+      g.vx-=hacia*pared.nx
+      g.vz-=hacia*pared.nz
+    }
+    if(!Number.isFinite(mejor)){
+      for(let i=1;i<24;i++)if(i%4 && espacio(inicial+i*Math.PI/24))break
+    }
+  }
+  g.dx=ejeTendido*Math.sin(g.rumbo)
+  g.dz=-ejeTendido*Math.cos(g.rumbo)
 }
 
 // Derribar a un peatón o a quien va sobre dos ruedas. El cuerpo sale
 // hacia un costado para no quedar delante de las ruedas. No hay daños:
 // se levanta al cabo de unos segundos y sigue su camino.
-export function derribar(t,a,vx,vz,desde){
+export function derribar(t,a,vx,vz,desde,contacto){
   const v=len2(vx,vz)
   const lado=Math.sign((a.z-desde.z)*vx-(a.x-desde.x)*vz)||((a.id||0)%2?1:-1)
   const caido=a.golpe
@@ -145,11 +169,16 @@ export function derribar(t,a,vx,vz,desde){
     anotar(t,a,{vx:x,vz:z,vy:.24*velocidad,alto:0,
       rumbo:Math.atan2(x,-z),sentido:v<6?-1:1,
       ritmo:3+.34*velocidad,ang:0,quieto:0,espera:1.18+.1*velocidad,sube:0})
-    orientarCaida(t.city,a,a.golpe,lado)
+    orientarCaida(t.city,a,a.golpe,lado,contacto)
     if(vecino(t,a)){
       a.regreso=true
       a.stance=null
       a.speech=a.gesture=a.turn=a.nod=a.glance=0
+    }else if(paseante(t,a)){
+      a.retomar??={x:a.x,z:a.z,d:a.d,shift:a.shift||0}
+      a.retomar.meta=null
+      a.retomar.reintento=0
+      a.yieldSide=0
     }
     a.evade=0
     a.gait=0
@@ -201,7 +230,7 @@ export function atropellar(sim,p,contacto,vx,vz,b,giro=0){
     const persona={x:a.x,z:a.z,vx:Math.sin(rumbo)*paso,vz:-Math.cos(rumbo)*paso,w:0,im:1/pesoPeaton,ii:0}
     const r=contacto.obstacle?.r??.285
     if(!impulso(vehiculo,persona,nx,nz,a.x+r*nx,a.z+r*nz,0))return
-    derribar(t,a,persona.vx,persona.vz,p)
+    derribar(t,a,persona.vx,persona.vz,p,contacto)
   }else derribar(t,a,vx,vz,p)
   avisar(sim,t)
   // Fracción de velocidad que conserva quien empuja a esa persona.
@@ -263,7 +292,7 @@ function deslizar(t,a,dt,player,car,rider){
   if(hit){
     const otro=hit.actor
     if((peaton(t,otro) && !otro.golpe || ciclista(t,otro)) && -(g.vx*hit.nx+g.vz*hit.nz)>umbralAtropello)
-      return derribar(t,otro,g.vx,g.vz,a)
+      return derribar(t,otro,g.vx,g.vz,a,hit)
     const m=cuerpo(a),libre=movible(t,otro),r=libre?cuerpo(otro):fijo
     const cierre=impulso(m,r,hit.nx,hit.nz,...puntoContacto(chassis(a,b),hit.obstacle))
     if(!cierre){g.w*=.5;return}
@@ -351,8 +380,8 @@ function caer(t,a,dt,player,car,rider){
   }
   const next={x:a.x+g.vx*dt,z:a.z+g.vz*dt,yaw:a.yaw}
   if(city.collision(next.x,next.z,a.regreso?radioVecino:.3) || !cabeTendido(city,next.x,next.z,g.dx,g.dz) ||
-    entersPlayer(t,a,next,'walker',player,car,rider)){
-    g.vx*=-.12;g.vz*=-.12
+    entersPlayer(t,a,next,a.retomar?'stroller':'walker',player,car,rider)){
+    g.vx=g.vz=0
     return
   }
   a.x=next.x;a.z=next.z
@@ -457,7 +486,7 @@ export function embestir(sim,c,candidata){
   const masa=118*largo*b.width*2.95
   if(hit.hit==='pedestrian'){
     if(cierre<umbralAtropello || hit.actor.golpe?.rumbo!=null)return
-    derribar(t,hit.actor,vx,vz,c)
+    derribar(t,hit.actor,vx,vz,c,hit)
     avisar(sim,t)
     c.speed*=masa/(masa+pesoPeaton)
     return {persona:true,cierre}
@@ -498,7 +527,7 @@ export function avanzarGolpes(t,dt,player,car,rider=null){
     // Quien ha salido de la calle por lejanía deja de moverse a ciegas.
     if(!vecino(t,a)){
       if(!t.enabled)continue
-      if(!t.cars.includes(a) && !t.peds.includes(a) && !t.riders.list.includes(a))a.golpe=null
+      if(!t.cars.includes(a) && !t.peds.includes(a) && !t.riders.list.includes(a) && !paseante(t,a))a.golpe=null
     }
     const g=a.golpe
     if(g)(g.rueda?volcar:g.rumbo!=null?caer:deslizar)(t,a,h,player,car,rider)

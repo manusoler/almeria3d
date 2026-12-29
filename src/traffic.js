@@ -1,5 +1,5 @@
 import { trafficSpec } from './body-spec.js'
-import { canSpawn, entersPlayer, entersScenery, leavingProp, trafficConflict } from './contactos.js'
+import { canSpawn, entersPlayer, entersScenery, leavingProp, tocaTendido, trafficConflict } from './contactos.js'
 import { rollWheels } from './chassis.js'
 import { cadence } from './marcha.js'
 import { avanzarGolpes, volverAlCarril } from './golpes.js'
@@ -455,7 +455,8 @@ export class Traffic {
     if(this.neighbours?.blocks(x,z,radius,from))return true
     if(!this.enabled)return false
     const r2=(radius+.285)**2
-    return this.strollers.hit(x,z,radius) || this.peds.some(p=>(p.x-x)**2+(p.z-z)**2<r2) ||
+    return this.strollers.hit(x,z,radius,from) ||
+      this.peds.some(p=>p.golpe?tocaTendido(p,x,z,radius,.285,from):(p.x-x)**2+(p.z-z)**2<r2) ||
       this.riders.list.some(p=>(p.x-x)**2+(p.z-z)**2<(radius+.373)**2)
   }
   updateAgent(a,dt,player,car,time,walk,scooter) {
