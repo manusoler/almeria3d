@@ -303,6 +303,23 @@ test('WebGL conserva el reflejo de la pintura y reserva los espejos para la cabi
   assert.equal(targets.length,3)
 })
 
+test('Por software se omiten las caras entre dos filas y se conserva la que toca el centro del píxel',()=>{
+  const r=cpu(),m=new Mesh(),triangle=r.triangle
+  r.resize(161,91)
+  // El eje Y de la cámara pasa justo por el centro de la fila 45.
+  m.tri([-.48,.004,-1],[.48,.004,-1],[0,.001,-1],0xff0000)
+  m.tri([-.48,0,-1],[.48,0,-1],[0,-.004,-1],0x00ff00)
+  let caras=0
+  r.triangle=function(...args){
+    caras++
+    triangle.apply(this,args)
+  }
+  r.drawFrame([{mesh:r.upload(m)}],cam,driver,2,17)
+  assert.equal(caras,1)
+  assert.ok(r.z[45*161+80]>0)
+  assert.ok(r.z.every((d,i)=>!d || Math.floor(i/161)===45))
+})
+
 test('Software path clips a triangle at the camera and can update the rear view independently',()=>{
   const r=cpu()
   const m=new Mesh()

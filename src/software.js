@@ -576,9 +576,19 @@ export class SoftwareRenderer {
             p[i+5]=iz;p[i+6]=v[k+5]*iz;p[i+7]=v[k+6]*iz
           }
         }
-        if(flags[a]&flags[b]&flags[c])continue
-        if((flags[a]|flags[b]|flags[c])&16)this.clip(a,b,c)
-        else this.triangle(a*8,b*8,c*8,a,b,c)
+        const fa=flags[a],fb=flags[b],fc=flags[c]
+        if(fa&fb&fc)continue
+        if((fa|fb|fc)&16){
+          this.clip(a,b,c)
+          continue
+        }
+        // Si las tres alturas caen entre los mismos centros de fila,
+        // no hay nada que rasterizar. Las caras que cortan el plano
+        // cercano necesitan proyectar primero los puntos del recorte.
+        const i=a*8,h=b*8,k=c*8
+        const row=Math.ceil(p[i+4]-.5)
+        if(row===Math.ceil(p[h+4]-.5) && row===Math.ceil(p[k+4]-.5))continue
+        this.triangle(i,h,k,a,b,c)
       }
     }
   }
