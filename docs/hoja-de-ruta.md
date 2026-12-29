@@ -732,3 +732,24 @@ Al medir solo la lectura de entrada en Node.js, la mediana con teclado pasó de 
 - En `6649bea` se reservaron los márgenes de pantalla indicados por el navegador. Se repitieron 576 casos en 12 tamaños con hasta 59 píxeles de margen superior o lateral y hasta 34 en la parte inferior. Todos quedaron dentro del área útil. Las actividades de pantalla completa conservan su propio encuadre.
 - En el juego con WebGL 2, la cartografía incluida y cámara estable se comprobó el uso simultáneo de la palanca, los pedales, la cámara y el GPS en el Anexo. Se entró y salió del coche con teclado y tacto. En el paseo marítimo se pasó de caminar a montar en bici, volver al aparcabicis, usar un patinete y seguir a pie. Se recorrieron las tres vistas. Los sensores de marcha atrás se comprobaron en cabina y desde fuera en cuatro tamaños.
 - Con dibujo por software y el mando emulado se probó la pérdida de foco al girar y acelerar. El coche se quedó en pausa. Al reanudar con el gatillo mantenido no se aplicó aceleración hasta soltarlo y volverlo a pulsar. También se frenó y se salió y volvió a entrar en el coche con el mando.
+
+#### Coste mientras se usan los controles
+
+Se comparó `fff4d0a` con `6649bea` en la copia portátil de diagnóstico. Se abrió `?real&offline&lugar=36&vista=Cien&coche` a las 17 h con **Fluido**, 30 fps, tráfico y **Cámara estable**. Con el coche parado se mantuvieron el giro y el freno, 30 s por cámara, sin sectores pendientes de cargar. WebGL 2 usó tacto emulado a 812 × 375 con un límite del 120 % de un núcleo repartido entre dos. Por software se usó teclado, una ventana de 960 × 540, dibujo a 477 × 268 y un solo núcleo.
+
+Cada celda muestra la medición anterior y la nueva. En WebGL 2 se probó primero la versión anterior y en software se invirtió el orden. El trabajo abarca desde la lectura de la entrada hasta la vuelta de la función de dibujo. Incluye la actualización de la interfaz, que se detalla en la última columna. No mide la presentación final en pantalla.
+
+| Vista | fps | p95 del intervalo (ms) | Intervalos >50 ms | Trabajo medio (ms) | Interfaz media (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WebGL 2, exterior | 29,98 → 29,99 | 35,5 → 35,4 | 1 → 0 | 4,73 → 4,69 | 0,382 → 0,373 |
+| WebGL 2, cabina | 30,00 → 30,00 | 35,1 → 36,0 | 0 → 0 | 4,75 → 3,90 | 0,246 → 0,214 |
+| Software, exterior | 27,05 → 27,16 | 42,0 → 40,9 | 6 → 8 | 32,44 → 32,33 | 0,174 → 0,160 |
+| Software, cabina | 29,94 → 29,73 | 41,6 → 42,1 | 3 → 3 | 27,04 → 27,75 | 0,093 → 0,097 |
+
+La interfaz consumió menos de 0,4 ms de media en las cuatro combinaciones. El dibujo por software en la vista exterior sigue dejando poco margen para llegar a 30 fps. La duración media del dibujo exterior pasó de 30,83 a 30,76 ms y la de cabina de 25,81 a 26,48 ms. Una pasada por versión no permite atribuir esas diferencias a los controles.
+
+#### Comprobación del paso 3
+
+En `8146eed`, con Node.js 22.23.2, `npm test` terminó con **2.000 pruebas superadas, ninguna fallida y ninguna omitida**. Tardó 381 s con el 75 % de un núcleo, prioridad baja, un límite de 3.400 MiB y sin intercambio. Se generaron la web y las versiones portátiles. Se verificaron los 84 archivos del manifiesto y que el medidor se activa solo en `Almeria-fluidez.html`.
+
+Queda repetir las maniobras con un mando físico y en un móvil de gama media. En un PC modesto conviene comprobar en especial la vista exterior con dibujo por software, tráfico y el GPS abierto. Las mediciones por fotograma y las de entrada se hicieron por separado.
