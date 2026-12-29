@@ -165,8 +165,7 @@ function neighbourhoods(city,add){
         'Salta en las rampas y combina trucos. Puedes soltar la guía y patinar libremente.',place,{aliases:'tabla monopatín skatepark ollie kickflip'})
       else if(course)add('Agility-'+course.dog,'games','Circuito con '+course.dog,course.name+' · '+name,'paw',
         'Corre junto a tu perro y guíalo por los obstáculos del parque canino.',place,{aliases:'perros agility obstáculos saltos'})
-      else if(harbour)add(name+'-'+k,'sea',description,name+' · Faluca Almariya','sail',
-        'Lleva el timón o activa el piloto. Sigue las boyas hasta el otro embarcadero.',place,{aliases:'barco navegación mar travesía vela'})
+      else if(harbour)travesia(add,place)
       else if(k==='Prismaticos')add(name+'-visor','culture','Mirar por los prismáticos',name,'scope',
         'Apunta al horizonte y cambia los aumentos del visor.',place,{action:'scope',aliases:view.description+' mirador observar'})
       else if(seat)add(name+'-'+k,'cafe',description,name,'bench','Toma asiento y mira a tu alrededor.',place)
@@ -283,27 +282,41 @@ const sites=[
   [19,'Biblioteca','culture','Atravesar la biblioteca','door','Cruza los vestíbulos, el patio y la escalinata del campus.']
 ]
 
-export function activities(sim,here=[sim.player.x,sim.player.z]){
-  const {city}=sim,list=[]
-  function add(activity,category,name,venue,icon,hint,start,options={}){
+// El mapa reúne todas las fichas. Para volver a una actividad concreta
+// basta con resolver su puerta, sin preparar todos los barrios y viajes.
+function registrar(sim,list){
+  return function add(activity,category,name,venue,icon,hint,start,options={}){
     const target=options.door||sim.resolve(start),p=target?.access||target?.p
     if(!p)return
     const {seat,parkWalk,streetWalk,carAccess,bikeId,dock,continueOnFoot}=target
     const search=terms([name,venue,hint,options.aliases].join(' ')).join(' ')
-    list.push({activity,category,name,description:venue,icon,hint,search,start,p,access:p,
-      carAccess,seat,parkWalk,streetWalk,bikeId,dock,continueOnFoot,action:options.action,goal:options.goal,deck:start.id===33})
+    const item={activity,category,name,description:venue,icon,hint,search,start,p,access:p,
+      carAccess,seat,parkWalk,streetWalk,bikeId,dock,continueOnFoot,action:options.action,goal:options.goal,deck:start.id===33}
+    list?.push(item)
+    return item
   }
+}
+
+function retrato(add,spot){
+  const p=spot.person
+  return add(p.key,'people',p.name,p.where,'album',p.clue,spot,
+    {aliases:'Gente de Almería álbum personaje retrato conocer '+p.aliases})
+}
+
+function travesia(add,place){
+  return add(place.name+'-'+place.corner,'sea',place.description,place.name+' · Faluca Almariya','sail',
+    'Lleva el timón o activa el piloto. Sigue las boyas hasta el otro embarcadero.',place,{aliases:'barco navegación mar travesía vela'})
+}
+
+export function activities(sim,here=[sim.player.x,sim.player.z]){
+  const {city}=sim,list=[],add=registrar(sim,list)
   if(city.wheel)add('noria','games','Subir a la noria','Recinto Ferial · La Goleta','wheel',
     'Da una vuelta en cabina. Cambia de cámara para ver la ciudad desde arriba.',link(64,'Cabina'),
     {aliases:'visitar feria atracciones taquilla cabina rueda panorámica'})
   indoors(city,add)
   trips(sim,add,here)
   neighbourhoods(city,add)
-  for(const spot of city.encuentros||[]){
-    const p=spot.person
-    add(p.key,'people',p.name,p.where,'album',p.clue,spot,
-      {aliases:'Gente de Almería álbum personaje retrato conocer '+p.aliases})
-  }
+  for(const spot of city.encuentros||[])retrato(add,spot)
   for(const [id,key,category,name,icon,hint] of sites){
     const start=key?link(id,key):places[id]
     if(start.surveyView && !city.survey || !city.survey && city.map.source!=='local' && !city.entrances?.has(id))continue
@@ -346,6 +359,14 @@ export function atEntrance(list,item){
 // llevar al primer resultado si el plano no contiene ese destino.
 export function activityEntry(sim,key){
   if(!key)return
+  const spot=sim.city.encuentros?.find(e=>e.person.key===key)
+  if(spot)return retrato(registrar(sim),spot)
+  const sufijo='-Travesia'
+  if(typeof key==='string' && key.endsWith(sufijo)){
+    const viaje=districtEntry(key.slice(0,-sufijo.length),'Travesia')
+    const place=viaje && districtVisit(sim.city,viaje)
+    if(place?.harbour)return travesia(registrar(sim),place)
+  }
   const list=activities(sim)
   const name=terms(key).join(' ')
   return list.find(item=>terms(item.activity).join(' ')===name)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { beginActivity } from '../src/actividades.js'
+import { activities, activityEntry, beginActivity } from '../src/actividades.js'
 import { Agenda, claveAgenda, diaAlmeria } from '../src/agenda.js'
 import { places } from '../src/almeria.js'
 import { stopChoices } from '../src/choices.js'
@@ -55,6 +55,23 @@ function zarpar(c){
 
 export function checkCronica(check,city,plano){
   const nombre=plano+' · Crónica del Zapillo · '
+  check(nombre+'las fichas directas coinciden con el mapa sin construir el catálogo al retomar',()=>{
+    const store=memoria()
+    store[claveCronica]=JSON.stringify({paso:1,activa:true,revision:1})
+    const c=partida(city,store),s=c.sim
+    assert.ok(c.activa && !c.diaria.planes)
+    const planes=activities(s)
+    for(const plan of planes){
+      if(plan.start.person || plan.activity.endsWith('-Travesia'))
+        assert.deepEqual(activityEntry(s,plan.activity),plan)
+    }
+    for(const tramo of c.tramos.slice(1)){
+      const plan=planes.find(item=>item.activity===tramo.activity)
+      assert.ok(plan)
+      assert.deepEqual({...tramo,parkWalk:plan.parkWalk},plan)
+    }
+  })
+
   check(nombre+'playa, ficha, pasarela y ocho puertas con el mismo tiempo a 15, 30 y 60 fps',()=>{
     const tiempos=[]
     for(const fps of [15,30,60]){

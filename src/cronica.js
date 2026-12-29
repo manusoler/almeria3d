@@ -1,3 +1,4 @@
+import { activityEntry } from './actividades.js'
 import { places } from './almeria.js'
 import { alongBeach, beachU } from './carmen-plan.js'
 import { trialTime } from './cronometro.js'
@@ -25,8 +26,8 @@ function leer(env){
 
 // Resolver los planes solo al empezar o retomar el paseo. Cada acceso
 // conserva sus puntos para aparcar y sus acciones a pie.
-function itinerario(s,planes){
-  const ficha=planes.get('Colombine'),barco=planes.get('El Zapillo-Travesia')
+function itinerario(s){
+  const ficha=activityEntry(s,'Colombine'),barco=activityEntry(s,'El Zapillo-Travesia')
   if(!ficha || !barco)return
   const paseo=u=>alongBeach(u,s.city.survey?1.353:3.546)
   const playa=s.resolve(places[4]),p=s.city.survey?playa.access:paseo(17.9)
@@ -78,7 +79,7 @@ export class Cronica {
   }
   preparar(){
     if(!this.disponible)return false
-    return !!(this.tramos??=itinerario(this.sim,this.diaria.catalogo))
+    return !!(this.tramos??=itinerario(this.sim))
   }
   get etapa(){return this.aBordo?3:this.datos.paso}
   get empezada(){return this.activa || this.datos.activa || this.datos.paso>0}
