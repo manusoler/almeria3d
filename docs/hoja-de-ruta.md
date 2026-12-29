@@ -1486,3 +1486,20 @@ node tools/medir-caidas.mjs --local --vecinos
 Con la ciudad de `09418a7` hubo acceso a los cinco puntos de saludo del plano incluido y a cuatro del aproximado. En los 81 ensayos se comprobó una sola caída, al menos medio segundo en el suelo, mayor altura de vuelo al aumentar la velocidad de partida y el regreso andando a menos de un centímetro del origen al final de los 20 segundos simulados. Al retirar el coche, el sonido de otro golpe puede corresponder al entorno. En una pasada con registro del tipo de contacto, tres veces se tocó una pared y seis un objeto de la calle. En ningún caso se derribó dos veces al vecino.
 
 Al repetir los otros modos con los dos planos pasaron las 120 pruebas de calle y las 162 de plazas y paseos. El alcance en las diez calles a 15, 30 y 60 fps volvió a coincidir al centímetro. En los paseos del plano incluido, la persona que menos avanzó una vez recuperado su itinerario recorrió 77 cm a 8 m/s de partida y 94 cm a 14 m/s.
+
+### Paseo y carrera con tráfico en El Zapillo · 29 de diciembre de 2026
+
+Se comparó `09418a7` con una copia del mismo juego que conservaba la marcha, los brazos y la ropa de `3cd624b`. La referencia centraba el pecho en la posición anterior. Se mantuvieron el mismo plano incluido, los edificios, los vehículos, las colisiones y las cámaras. Las dos copias llevaban los mismos contadores de tiempo. Se abrieron con Chromium en perfiles nuevos, sin conexión, a las 17 h, con tráfico, vista exterior y ahorro a 30 fps. Se usó un límite de 1.700 MiB por sesión sin intercambio.
+
+Cada motor hizo cuatro pasadas en orden anterior, actual, actual y anterior. En cada pasada se midieron 18,1 segundos andando y otros 18,1 corriendo por el paseo marítimo Carmen de Burgos. El personaje recorrió unos 37,6 m andando y avanzó entre 105,5 y 105,8 m al correr. En la carrera tuvo que desviarse ligeramente al cruzarse con un peatón. Se registró la trayectoria en las dos versiones. La velocidad alcanzó 2,08 m/s al andar y 5,89 m/s al correr.
+
+| Motor en Equilibrado | Ritmo | fps | Trabajo medio | Dibujo medio | p99 del intervalo | Más de 50 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Software | Andar | 29,99 → 29,98 | 26,10 → 26,29 ms | 23,84 → 24,09 ms | 49,3 → 49,3 ms | 10 → 9 |
+| Software | Correr | 29,98 → 30,00 | 25,34 → 25,60 ms | 23,08 → 23,39 ms | 47,2 → 43,5 ms | 4 → 7 |
+| WebGL 2 | Andar | 29,98 → 29,97 | 4,71 → 4,76 ms | 0,77 → 0,77 ms | 41,3 → 40,8 ms | 5 → 2 |
+| WebGL 2 | Correr | 30,00 → 30,00 | 5,27 → 5,12 ms | 0,82 → 0,78 ms | 43,1 → 41,4 ms | 3 → 0 |
+
+Por software se dibujó a 648 × 364 en un núcleo. Con los dos recorridos juntos hubo 2.173 intervalos por versión. El trabajo subió 0,23 ms de media y el tiempo del dibujo subió 0,28 ms. La preparación de la animación del tráfico pasó de 0,151 a 0,144 ms. El p99 del intervalo entre imágenes pasó de 47,2 a 45,9 ms.
+
+Con WebGL 2 se usó la gráfica integrada del mismo PC, una ventana de 812 × 375 con tacto emulado y dos núcleos con un tope conjunto del 120 % de un núcleo. Se midieron 2.172 intervalos por versión. La diferencia de trabajo por imagen cambió de signo al invertir el orden de las pruebas. El tiempo de dibujo mide el envío desde JavaScript. No incluye todo el trabajo de la gráfica. Sigue pendiente medir en un teléfono físico.
