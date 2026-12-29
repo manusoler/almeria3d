@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
 import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
-import { offset,len2,distance,point,pose,TAU } from '../src/math.js'
+import { cross,diff,dot,offset,len2,distance,point,pose,smooth,TAU,unit } from '../src/math.js'
+import { arms } from '../src/saludos.js'
+import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
 import { People } from '../src/people.js'
@@ -282,6 +284,66 @@ test('La tela mantiene el volumen al flexionarse y cada lado reutiliza su propio
     assert.deepEqual(initial,right)
   }
   assert.equal(updates,5)
+})
+
+test('El vecino del Zapillo mira la esfera y la toca dos veces sin atravesarla',()=>{
+  const people=new People({upload:m=>m,update(){}},true)
+  for(const _ of people.build())if(people.rigs[11])break
+  const rig=people.rigs[11],mano=rig.hands.point[1]
+  const p={...actor(),style:11,yaw:.71,gesture:1}
+  function separacion(t){
+    const items=[]
+    p.elapsed=t
+    people.draw(items,p,11,t)
+    const matriz=mesh=>items.find(o=>o.mesh===mesh).model
+    const reloj=matriz(rig.hands.wrist),dedo=matriz(mano),cara=matriz(rig.head.animated(t))
+    const centro=point(reloj,[0,.013,.046]),normal=reloj.slice(8,11)
+    const mirada=unit(diff(centro,point(cara,[0,.077,-.081])))
+    assert.ok(dot(normal,mirada)<-.94)
+    assert.ok(dot(cara.slice(8,11),mirada)<-.94)
+    let d=Infinity
+    for(let i=0;i<mano.n;i++){
+      const v=diff(point(dedo,mano.floats.subarray(7*i,7*i+3)),centro)
+      if(Math.hypot(...cross(normal,v))<.019)d=Math.min(d,dot(normal,v))
+    }
+    return d
+  }
+  for(const t of [.794,1.31]){
+    const toque=separacion(t)
+    assert.ok(toque>=0 && toque<.004)
+  }
+  for(const t of [.535,1.05,1.57])assert.ok(separacion(t)>.026)
+})
+
+test('El saludo y la respuesta a pie orientan la palma sin invertirla entre fotogramas',()=>{
+  const manos=['izquierda','derecha'],neutro=pose(0,0,0)
+  const manosRig={loose:manos,open:manos,point:manos,fist:manos}
+  const cuerpo=posture(actor(),0)
+  for(const [style,duracion] of [[0,1.444],[10,1.042],[11,2.667],[12,2.772],[13,1.421]]){
+    const look=buildLook(style,[0,0,0,0,0])
+    const rig={look,shoulder:look.shoulder,hands:manosRig,arm:'brazo',gripArm:'manga'}
+    const anterior=[]
+    for(let i=0;i<405;i++){
+      const t=i/120
+      cuerpo.gait=style?0:1
+      cuerpo.phase=t*TAU
+      const gesture=style?smooth(.011,.384,t)*(1-smooth(.84,1.195,t/Math.max(2.184,duracion))):
+        smooth(.063,.418,t)*(1-smooth(.911,1.444,t))
+      const p={style,entry:!!style,gesture,elapsed:t}
+      for(const [j,lado] of [-1,1].entries()){
+        let palma
+        arms((mesh,m)=>{if(mesh===manos[j])palma=m},rig,neutro,lado,p,t,cuerpo,neutro)
+        const previa=anterior[j]
+        if(previa){
+          // La traza de la rotación relativa es 1 + 2 cos(ángulo).
+          let suma=0
+          for(const d of [0,4,8])for(let k=d;k<d+3;k++)suma+=previa[k]*palma[k]
+          assert.ok(suma>1+2*Math.cos(.48),`Estilo ${style}, mano ${lado}, instante ${t}`)
+        }
+        anterior[j]=palma
+      }
+    }
+  }
 })
 
 test('Se evita el saludo a través de una fachada aun a poca distancia',()=>{
