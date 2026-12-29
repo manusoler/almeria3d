@@ -887,6 +887,14 @@ En las tres escenas guardadas se comparó la variante de 24 triángulos con el d
 
 La información de los grupos ocupa más memoria en las mallas. En las escenas del Anexo, el claustro y el paseo, los tamaños sumados de los límites de las mallas distintas que se enviaron a dibujo pasaron de 302.160 a 787.920 bytes, de 322.592 a 870.768 y de 291.040 a 742.728, respectivamente. El tamaño de la memoria de proyección se mantiene desde `383d9cf`.
 
+Se volvió a medir el dibujo por software sin tráfico adicional ni carga de geometría, a partir de las listas de objetos y cámaras guardadas. Se alternaron el dibujo de `58adf7e`, una variante intermedia de 32 triángulos por grupo y la de 24 de `54274fb`. Se giró la cámara, se descartaron los primeros 26 fotogramas y se midieron 81 por escena y versión, en Node.js y un solo núcleo a baja prioridad. Estas son las dos versiones de la rama en ms. Coincidieron el color y la profundidad en los 243 fotogramas medidos.
+
+| Escena | Mediana | p95 | p99 | Media |
+| --- | ---: | ---: | ---: | ---: |
+| Anexo, 17 h, 477 × 268 | 30,737 → 26,574 | 33,692 → 29,243 | 34,257 → 33,794 | 31,245 → 27,013 |
+| Claustro, 16 h, 477 × 268 | 27,497 → 22,831 | 28,926 → 23,734 | 32,175 → 30,669 | 27,593 → 22,865 |
+| Paseo, 21:30, 648 × 364 | 26,453 → 24,521 | 32,119 → 27,544 | 35,213 → 31,493 | 27,753 → 24,871 |
+
 #### Dos recorridos en movimiento
 
 Se comparó `bf64e3a` con `54274fb` por software y con `57a8fe9` en WebGL 2. Para la prueba WebGL 2 en Fluido a las 17 h se usó `383d9cf`. Los cambios posteriores a `383d9cf` en esta serie afectan solo al motor por software y a la copia de diagnóstico. Se abrió la versión portátil con medición local en Chromium sin conexión con el mapa incluido. El motor recibió las mismas órdenes de avance a pie, con carrera en las rectas y paso corto al llegar a los giros. Se mantuvieron el tráfico, la cámara estable, la vista exterior y el tope de 30 fps. Una visita por combinación, en sesiones separadas. Pueden variar la densidad de peatones y el momento de carga de un edificio.
@@ -967,3 +975,24 @@ Se usó Chromium sin conexión con el mapa incluido, WebGL 2, tráfico, Equilibr
 Durante el traslado y el recorrido, la preparación de luces y otras funciones con nombre `prepare` pasaron de 92,1 a 19,8 MiB en la muestra. El recorte de piezas en `subtract` pasó de 44,8 a 2,8 MiB, el nivel de la vía en `pathLevel` de 28,1 a 5,9 MiB y las normales en `normal` de 26,5 a 7,5 MiB. Son cantidades acumuladas en cada pila de llamadas y se pueden solapar. La consulta de edificios siguió cerca de 40 MiB.
 
 Con la copia de diagnóstico normal y la traza de V8 se repitió también el giro desde Pelayo en Fluido por software, a 477 × 268, con el mismo límite de un núcleo. Con `54274fb` cuatro intervalos de 80 a 111 ms alrededor de `(−163.5, −90.4)` coincidieron con la recogida de memoria. En el más largo, la llamada de juego abarcó 100,9 ms y consumió 22,4 ms de CPU en el hilo principal. Con `4176de3` el máximo de todo el recorrido fue de 53,0 ms. El p99 pasó de 51,4 a 51,5 ms y hubo 8/557 y 7/568 intervalos de más de 50 ms, respectivamente. Son dos pasadas y el instante de recogida puede variar.
+
+#### Cruces y piezas curvas
+
+En `8904ce4` el generador de calles reutiliza las cuatro esquinas de la losa al emitir los vértices. Cuando comprueba si el terreno es demasiado curvo para esa losa, solo consulta la cota. Se compararon 13 grupos de tramos con y sin detalle, incluidas pendientes, calles transversales y carriles bici. Coincidieron 78.414 triángulos, 5.409.096 bytes de vértices e índices y los 457 puntos donde la construcción cedió el hilo.
+
+En `09903b2` se descarta la posición de cada celda de una isleta si ya se sabe que sobrepasa 2,5 m² o se abre al exterior. Se sigue recorriendo hasta marcarla entera. En 488 cruces de prueba se obtuvieron los mismos 94 polígonos, con 522 lados en total. Las [pruebas de suelo](../tests/suelo-vias.test.mjs) verifican dos calles en pendiente por tramos alternos, una isleta de 2,43 m² y el mismo caso con un paso de peatones.
+
+En `21a0602` las piezas redondas comparten una tabla de senos y cosenos para cada número entero de lados entre 3 y 64, creada solo al usar ese perfil por primera vez. Las demás se calculan al construir la pieza. En las [pruebas de geometría](../tests/mallas.test.mjs) se comprueban los extremos de la textura, las tapas y las orientaciones al combinar distintas piezas. En una comparación local de 20.304 piezas y 1.022.873 triángulos se mantuvieron los 35.422.832 bytes de geometría. Se descartó almacenar las ocho esquinas de una caja entre llamadas, que exigía unos 697 bytes adicionales por cada malla que usara cajas y daba peor tiempo para piezas sueltas.
+
+Se midió la construcción de las piezas con Node.js, en un núcleo con prioridad baja, con cinco tandas de calentamiento. Las calles y las isletas se midieron en 19 pares y las demás en 21 pares alternados, promediando cuatro repeticiones por medida. En las calles el tiempo varió mucho entre tandas. En las piezas simples se volvió a usar la misma malla vacía.
+
+| Tanda | Mediana anterior (ms) | Mediana con el cambio (ms) |
+| --- | ---: | ---: |
+| 13 grupos de calles, dos detalles | 51,859 | 48,208 |
+| 488 cruces para buscar isletas | 56,235 | 23,532 |
+| 1.800 cajas | 1,61 | 1,18 |
+| 1.800 tubos | 3,77 | 2,42 |
+| 1.800 elipsoides | 18,05 | 11,86 |
+| 1.800 cuerpos por secciones | 14,95 | 10,38 |
+| 1.800 cuadriláteros | 0,38 | 0,38 |
+| 1.800 postes | 4,72 | 3,00 |
