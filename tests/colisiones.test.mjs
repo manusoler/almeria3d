@@ -315,6 +315,28 @@ test('Los viandantes se cruzan y rodean bicicletas, patinetes y carritos sin atr
   }
 })
 
+test('Después de levantarse, el peatón bordea un coche compacto sin quedarse pegado al lateral',()=>{
+  const {sim}=scene('coche'),c=sim.car
+  c.x=23
+  const city=sim.city,t=sim.traffic=new Traffic(city)
+  city.stepAt=flat
+  city.objectAt=City.prototype.objectAt
+  city.collision=(x,z,r,altura,terreno)=>!terreno && city.objectAt(x,z,r)?'prop':null
+  const coche={type:'parked',x:0,z:0,yaw:0,variant:6}
+  sim.obstacles.push(coche)
+  const caja=vehicleParts(coche)[0]
+  const e={road:{width:4,foot:true},a:[1.65,40],b:[1.65,-40],from:{},to:{},yaw:0,dx:0,dz:-1,len:80}
+  // El sondeo general de las plazas mide 1,88 m de ancho. Este coche
+  // mide 1,686 m y deja paso entre la puerta y la acera.
+  const p=add(sim,'peatón',-1.157,-.71)
+  Object.assign(p,{e,dist:40.71,age:0,stuck:0,gait:0,phase:0,base:1.41,speed:0,side:1})
+  for(let i=0;i<6*60;i++){
+    assert.ok(t.updateAgent(p,1/60,c,c,i/60,true))
+    assert.ok(!contact(person(p),caja))
+  }
+  assert.ok(p.x>1,'ha vuelto a la acera '+p.x)
+})
+
 test('El peatón rodea los paragolpes de cada modelo y reconoce cuándo queda libre la plaza',()=>{
   for(const hz of [20,30,60])for(const side of [1,-1])for(const variant of [0,2,7,10]){
     const {sim}=scene('coche'),c=sim.car

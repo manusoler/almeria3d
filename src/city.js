@@ -559,10 +559,10 @@ export class City {
     const y=(u,v)=>this.land.base(...offset([x,z],u,v,yaw))
     return Math.max(Math.abs(y(0,-1.21)-y(0,1.21))/2.42,Math.abs(y(.821,0)-y(-.821,0))/1.642)>.268
   }
-  objectAt(x,z,r) {
+  objectAt(x,z,r,aparcamientos=true) {
     for (const obj of this.obstacles.cell(x,z)) {
       if(obj.type==='parked'){
-        if(obj.departed)continue
+        if(!aparcamientos || obj.departed)continue
         const c=Math.cos(obj.yaw),s=Math.sin(obj.yaw),u=x-obj.x,v=z-obj.z
         const side=Math.max(0,Math.abs(c*u+s*v)-.94)
         const end=Math.max(0,Math.abs(c*v-s*u)-2.15)

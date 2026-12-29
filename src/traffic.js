@@ -5,7 +5,7 @@ import { cadence } from './marcha.js'
 import { avanzarGolpes, volverAlCarril } from './golpes.js'
 import { drawStrollers, Strollers } from './paseantes.js'
 import { drawNeighbours } from './bancos.js'
-import { giveWay,clearCrossing,clearReverse,passOnFoot,stepOut } from './crossing.js'
+import { giveWay,clearCrossing,clearReverse,obstaculoAcera,passOnFoot,stepOut } from './crossing.js'
 import { avoidParked, lanePoint, alongCurb, checkLane, passingCoaches } from './lane-space.js'
 import { taxiDriving, taxiMerge } from './taxi-ride.js'
 import { pathLevel } from './cycleways.js'
@@ -803,7 +803,7 @@ export class Traffic {
       a.speed=0;a.gait=0
       return true
     }
-    if (this.city.collision(x,z,walk?.17:.61)) {
+    if (walk?obstaculoAcera(this.city,x,z,.17):this.city.collision(x,z,.61)) {
       if (walk) {
         a.side*=-1
         const [rx,rz]=lanePoint(a,true)

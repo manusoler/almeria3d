@@ -53,6 +53,13 @@ export function clearReverse(traffic,a,kind,dt,player,car,rider){
 }
 
 // Dos peatones que se encuentran de frente toman cada uno su derecha.
+// En estos pasos entersPlayer ya comprueba la carrocería exacta de
+// cada coche aparcado. La caja genérica de una plaza puede ser más
+// ancha e impedir que quien se levanta junto a la puerta la rodee.
+export function obstaculoAcera(city,x,z,r){
+  return city.collision(x,z,r,0,true) || city.objectAt?.(x,z,r,false)
+}
+
 // En un roce oblicuo se prefiere la tangente que más avanza por la acera.
 // Comprobar el otro lado si hay un muro, un carrito u otra rueda cerca.
 export function passOnFoot(traffic,p,step,hit,dt,player,car,rider){
@@ -72,7 +79,7 @@ export function passOnFoot(traffic,p,step,hit,dt,player,car,rider){
     for(const angle of [0,.39,.78,1.12]){
       const along=s*d*Math.cos(angle),away=d*Math.sin(angle)
       const x=p.x+nz*along+nx*away,z=p.z-nx*along+nz*away
-      if(traffic.city.collision(x,z,.221) || traffic.neighbours?.blocks(x,z,.338))break
+      if(obstaculoAcera(traffic.city,x,z,.221) || traffic.neighbours?.blocks(x,z,.338))break
       if(entersPlayer(traffic,p,{x,z},'walker',player,car,rider))continue
       // Si la derecha termina en una pared, conservar la nueva elección
       // al volver al centro para no repetir el mismo paso lateral.
