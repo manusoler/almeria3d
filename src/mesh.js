@@ -1,4 +1,4 @@
-import { TAU, area, cross, diff, dot, identity, mul, normal, pose, triangulate, unit } from './math.js'
+import { TAU, area, cross, diff, dot, identity, mul, normal, pose, triangulate, unit, unit3 } from './math.js'
 
 // Material numbers match the texture array and the branches of the scene shader.
 export const M = Object.freeze({
@@ -21,6 +21,25 @@ export const textures = ['asfalto','baldosa','muralla','levante','centro','zapil
 export const STRIDE=28
 export const UP = [0,1,0]
 const FULL=[0,0,1,1]
+const POS_Z=[0,0,1],NEG_Z=[0,0,-1],POS_X=[1,0,0],NEG_X=[-1,0,0],DOWN=[0,-1,0]
+// Cada perfil conserva los dos extremos de la costura, con su ángulo
+// exacto. Solo se guardan las divisiones habituales de los modelos.
+const circles=[]
+function circle(sides){
+  const keep=Number.isInteger(sides) && sides>=3 && sides<=64
+  if(keep && circles[sides])return circles[sides]
+  const points=[]
+  for(let j=0;j<=sides;j++){
+    const a=TAU*j/sides
+    points.push(Math.cos(a),Math.sin(a))
+  }
+  if(keep)circles[sides]=points
+  return points
+}
+function set3(p,x,y,z){
+  p[0]=x;p[1]=y;p[2]=z
+  return p
+}
 const colors=new Map()
 export function rgb(c) {
   if (typeof c!=='number') return c
@@ -169,21 +188,22 @@ export class Mesh {
     // Reutilizar las ocho posiciones. Cada cara conserva su normal y sus UV.
     const frontL=[l,b,f],frontR=[r,b,f],backL=[l,b,k],backR=[r,b,k]
     const topFL=[l,t,f],topFR=[r,t,f],topBL=[l,t,k],topBR=[r,t,k]
-    this.quad(frontL,frontR,topFR,topFL,c,mat,FULL,[0,0,1])
-    this.quad(backR,backL,topBL,topBR,c,mat,FULL,[0,0,-1])
-    this.quad(frontR,backR,topBR,topFR,c,mat,FULL,[1,0,0])
-    this.quad(backL,frontL,topFL,topBL,c,mat,FULL,[-1,0,0])
+    this.quad(frontL,frontR,topFR,topFL,c,mat,FULL,POS_Z)
+    this.quad(backR,backL,topBL,topBR,c,mat,FULL,NEG_Z)
+    this.quad(frontR,backR,topBR,topFR,c,mat,FULL,POS_X)
+    this.quad(backL,frontL,topFL,topBL,c,mat,FULL,NEG_X)
     this.quad(topFL,topFR,topBR,topBL,c,mat,FULL,UP)
-    if(bottom)this.quad(backL,backR,frontR,frontL,c,mat,FULL,[0,-1,0])
+    if(bottom)this.quad(backL,backR,frontR,frontL,c,mat,FULL,DOWN)
   }
   tube(a,b,r0,r1,col,mat=0,sides=8,caps=true,repeat=1) {
     const dir=unit(diff(b,a)), u=unit(cross(dir,Math.abs(dir[1])<.9?UP:[1,0,0])), v=cross(dir,u)
-    const i=this.n
+    const i=this.n,ring=circle(sides)
+    const pos=[0,0,0],radial=[0,0,0]
     for (let j=0;j<=sides;j++) {
-      const ang=TAU*j/sides,c=Math.cos(ang),s=Math.sin(ang)
-      const n=[c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2]]
-      this.vertex([a[0]+r0*n[0],a[1]+r0*n[1],a[2]+r0*n[2]],n,col,mat,j/sides,repeat)
-      this.vertex([b[0]+r1*n[0],b[1]+r1*n[1],b[2]+r1*n[2]],n,col,mat,j/sides,0)
+      const c=ring[2*j],s=ring[2*j+1]
+      const n=set3(radial,c*u[0]+s*v[0],c*u[1]+s*v[1],c*u[2]+s*v[2])
+      this.vertex(set3(pos,a[0]+r0*n[0],a[1]+r0*n[1],a[2]+r0*n[2]),n,col,mat,j/sides,repeat)
+      this.vertex(set3(pos,b[0]+r1*n[0],b[1]+r1*n[1],b[2]+r1*n[2]),n,col,mat,j/sides,0)
       if (j) {
         const k=i+j*2
         this.index(k-2,k,k+1); this.index(k-2,k+1,k-1)
@@ -191,12 +211,13 @@ export class Mesh {
     }
     if (caps) {
       for (let k=0;k<2;k++) {
-        const n=k?dir:dir.map(x=>-x),p=k?b:a,r=k?r1:r0
+        const n=k?dir:set3(radial,-dir[0],-dir[1],-dir[2]),p=k?b:a,r=k?r1:r0
         if (!r) continue
         const base=this.n
         for (let j=0;j<sides;j++) {
-          const ang=TAU*j/sides,c=Math.cos(ang),s=Math.sin(ang)
-          this.vertex([p[0]+r*(c*u[0]+s*v[0]),p[1]+r*(c*u[1]+s*v[1]),p[2]+r*(c*u[2]+s*v[2])],n,col,mat,.5+c*.5,.5+s*.5)
+          const c=ring[2*j],s=ring[2*j+1]
+          set3(pos,p[0]+r*(c*u[0]+s*v[0]),p[1]+r*(c*u[1]+s*v[1]),p[2]+r*(c*u[2]+s*v[2]))
+          this.vertex(pos,n,col,mat,.5+c*.5,.5+s*.5)
           if (j>1) this.index(base,base+j-k,base+j-1+k)
         }
       }
@@ -206,12 +227,14 @@ export class Mesh {
     this.tube([x,y,z],[x,y+h,z],r,r2,c,mat,sides,true,h/(TAU*r))
   }
   ellipsoid(x,y,z,rx,ry,rz,c,mat=0,seg=10,stacks=6) {
-    const i=this.n
+    const i=this.n,ring=circle(seg)
+    const pos=[0,0,0],n=[0,0,0]
     for (let j=0;j<=stacks;j++) {
       const lat=Math.PI*(j/stacks-.5),r=Math.cos(lat),ny=Math.sin(lat)
       for (let k=0;k<=seg;k++) {
-        const lon=TAU*k/seg,nx=Math.cos(lon)*r,nz=Math.sin(lon)*r
-        this.vertex([x+rx*nx,y+ry*ny,z+rz*nz],unit([nx/rx,ny/ry,nz/rz]),c,mat,k/seg,1-j/stacks)
+        const nx=ring[2*k]*r,nz=ring[2*k+1]*r
+        set3(pos,x+rx*nx,y+ry*ny,z+rz*nz)
+        this.vertex(pos,unit3(nx/rx,ny/ry,nz/rz,n),c,mat,k/seg,1-j/stacks)
         if (j && k) {
           const a=i+j*(seg+1)+k,b=a-seg-1
           this.index(a-1,a,b); this.index(a-1,b,b-1)
@@ -221,15 +244,16 @@ export class Mesh {
   }
   // Body parts are lofted over elliptical cross-sections: [height, radius X, radius Z, dx, dz].
   loft(rings,c,mat=0,sides=12) {
-    const base=this.n
+    const base=this.n,ring=circle(sides)
+    const pos=[0,0,0],n=[0,0,0]
     for (let j=0;j<rings.length;j++) {
       const [y,rx,rz,x=0,z=0]=rings[j]
       const prev=rings[Math.max(0,j-1)],next=rings[Math.min(rings.length-1,j+1)]
       const slope=(prev[1]+prev[2]-next[1]-next[2])/(2*(next[0]-prev[0])||1)
       for (let i=0;i<=sides;i++) {
-        const cs=Math.cos(TAU*i/sides),sn=Math.sin(TAU*i/sides)
-        const n=unit([cs*rz/Math.max(.001,rx),slope,sn])
-        this.vertex([x+cs*rx,y,z+sn*rz],n,c,mat,i/sides,j/(rings.length-1))
+        const cs=ring[2*i],sn=ring[2*i+1]
+        unit3(cs*rz/Math.max(.001,rx),slope,sn,n)
+        this.vertex(set3(pos,x+cs*rx,y,z+sn*rz),n,c,mat,i/sides,j/(rings.length-1))
         if (j && i) {
           const k=base+j*(sides+1)+i,l=k-sides-1
           this.index(k-1,k,l);this.index(k-1,l,l-1)

@@ -40,9 +40,11 @@ export const pick = (r, list) => list[Math.floor(r() * list.length)]
 export const len2 = (x, z) => Math.sqrt(x * x + z * z)
 export const distance = (a, b) => len2(a[0] - b[0], a[1] - b[1])
 export const along = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)]
-function unit3(x,y,z){
+export function unit3(x,y,z,out){
   const d=Math.hypot(x,y,z)||1
-  return [x/d,y/d,z/d]
+  if(!out)return [x/d,y/d,z/d]
+  out[0]=x/d;out[1]=y/d;out[2]=z/d
+  return out
 }
 export const unit = a => {
   // En las normales de las mallas hay millones de vectores de tres
