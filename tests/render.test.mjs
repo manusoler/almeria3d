@@ -485,6 +485,56 @@ test('El paseo conserva la diagonal roja y crema y pierde contraste con la dista
   assert.ok(contrast.slice(1).every((v,i)=>v<=contrast[i] && contrast[i]-v<.18))
 })
 
+test('Las farolas calientan el suelo cercano por software sin cambiar la profundidad ni la luz del día',()=>{
+  const r=cpu(),eye=[0,1.66,0],vista={...cam,eye,target:[0,0,-4]}
+  const punto=45*160+80,canal=(p,i)=>p>>i&255
+  const fuentes=[[0,6,-4,1.1]]
+  let consultas=0
+  for(const mat of [M.plaster,M.maritime]){
+    const losas=new Mesh()
+    for(let i=-6;i<6;i++)for(let j=-12;j<=0;j++)losas.floor(i+.5,0,j+.5,1,1,0xcacaca,mat)
+    const escena=[{mesh:r.upload(losas)}]
+    const dibujar=(hora,fuente,camera=vista)=>{
+      r.lightSources=fuente
+      r.drawFrame(escena,camera,driver,2,hora)
+      return r.buf.slice()
+    }
+    const encender=()=>{consultas++;return fuentes}
+    const base=consultas
+    assert.deepEqual(dibujar(13,encender),dibujar(13,null))
+    for(const modo of [{room:{id:8,cos:1,sin:0}},{aerial:true,radius:170},{studio:true}]){
+      assert.deepEqual(dibujar(23,encender,{...vista,...modo}),dibujar(23,null,{...vista,...modo}))
+    }
+    assert.equal(consultas,base)
+    const oscuro=dibujar(23,null),z=r.z.slice()
+    assert.ok(z[punto]>0)
+    assert.deepEqual(dibujar(23,()=>[[0,-2,-4,1]]),oscuro)
+    assert.deepEqual(dibujar(23,()=>[[100,6,-4,1]]),oscuro)
+    const luz=dibujar(23,encender)
+    assert.deepEqual(r.z,z)
+    const diferencia=[0,8,16].map(k=>canal(luz[punto],k)-canal(oscuro[punto],k))
+    assert.ok(diferencia[0]>diferencia[2] && diferencia[1]>0 && diferencia[2]>0)
+    assert.deepEqual(dibujar(23,encender),luz)
+    assert.deepEqual(dibujar(23,()=>[]),oscuro)
+    assert.deepEqual(dibujar(23,encender),luz)
+  }
+})
+test('Una pared tapa el resplandor de la farola y el cielo queda libre al cambiar de calle',()=>{
+  const r=cpu(),pared=quad(r,-2,0x552d22),centro=45*r.width+80
+  const foco=[[0,0,-6,1]]
+  const ver=(objetos,fuentes,vista=cam)=>{
+    r.lightSources=()=>fuentes
+    r.drawFrame(objetos,vista,driver,2,23)
+    return r.buf.slice()
+  }
+  const fondo=ver([],[]),luz=ver([],foco)
+  assert.ok((luz[centro]&255)>(fondo[centro]&255))
+  assert.ok(r.z.every(d=>!d))
+  assert.deepEqual(ver([pared],foco),ver([pared],[]))
+  const otro={...cam,eye:[-96,0,44],target:[-96,0,43]}
+  assert.deepEqual(ver([],foco,otro),fondo)
+  assert.deepEqual(ver([],foco),luz)
+})
 test('La textura por software conserva la perspectiva a ambos lados de un recorte',()=>{
   const r=cpu(),near=.115
   const mesh=vertices=>{

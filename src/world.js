@@ -429,10 +429,10 @@ export class World {
   connect(){
     const {renderer}=this
     renderer.beacons=this.city.beacons
+    renderer.lightSources=this.sources=(x,z)=>this.lamps(x,z,renderer.lightRadius)
     if(renderer.supportProbe){
       renderer.neighborhood=this.neighborhood=(x,z)=>this.reflected(x,z)
       renderer.neighborhoodPending=!!this.local?.pending
-      renderer.lightSources=(x,z)=>this.lamps(x,z)
       renderer.lastProbe=null
     }
   }
@@ -448,16 +448,17 @@ export class World {
   movingPart(mesh,x,z,range,...motions){
     this.movingParts.push({mesh:this.renderer.upload(mesh),x,z,range,motions})
   }
-  lamps(x,z){
-    if(this.cachedLights && len2(x-this.cachedLights.x,z-this.cachedLights.z)<23)return this.cachedLights.lamps
-    const lamps=[...this.city.fixtures.near(x,z,178)]
-    for (const p of this.city.features.near(x,z,178)){
+  lamps(x,z,radius=178){
+    const cache=this.cachedLights
+    if(cache?.radius===radius && len2(x-cache.x,z-cache.z)<23)return cache.lamps
+    const lamps=[...this.city.fixtures.near(x,z,radius)]
+    for (const p of this.city.features.near(x,z,radius)){
       if(p.type!=='lamp')continue
       const tall=p.height>=6,r=tall?1.61:0
       const y=(p.y??this.city.land.base(p.x,p.z))+p.height+(tall?.29:-.16)
       lamps.push([p.x+Math.sin(p.yaw)*r,y,p.z-Math.cos(p.yaw)*r,tall?1.1:.76])
     }
-    this.cachedLights={x,z,lamps}
+    this.cachedLights={x,z,radius,lamps}
     return lamps
   }
   tile(x,z) {
@@ -628,7 +629,8 @@ export class World {
     // Al cambiar de mapa el siguiente mundo puede haber conectado ya
     // sus luces y sus reflejos al mismo motor de dibujo.
     const r=this.renderer
-    if(this.neighborhood && r.neighborhood===this.neighborhood)r.neighborhood=r.lightSources=null
+    if(this.neighborhood && r.neighborhood===this.neighborhood)r.neighborhood=null
+    if(this.sources && r.lightSources===this.sources)r.lightSources=null
     if(r.hall && (this.city.rooms?.get(r.hall.id)===r.hall || this.city.halls?.includes(r.hall)))r.hall=null
     if(r.beacons===this.city.beacons)r.beacons=null
   }

@@ -47,6 +47,28 @@ test('El medidor de la pausa sustituye la memoria de una malla al actualizarla',
   assert.equal(stats.projection,192)
 })
 
+test('El motor por software reutiliza las farolas de su entorno y las suelta al cambiar de mapa',()=>{
+  const renderer={lightRadius:86}
+  const consultas=[]
+  const crear=x=>{
+    const fixtures={near:(u,v,r)=>{consultas.push([u,v,r]);return [[x,5,-4,1]]}}
+    const city={beacons:[],fixtures,features:{near:()=>[]}}
+    return Object.assign(new World(),{city,renderer,cache:new Map(),reflectionTiles:new Map()})
+  }
+  const antes=crear(0),despues=crear(31)
+  antes.connect()
+  const focos=renderer.lightSources(0,0)
+  assert.equal(renderer.lightSources(22,0),focos)
+  assert.notEqual(renderer.lightSources(23,0),focos)
+  antes.lamps(23,0)
+  despues.connect()
+  antes.dispose()
+  assert.deepEqual(renderer.lightSources(23,0),[[31,5,-4,1]])
+  assert.deepEqual(consultas,[[0,0,86],[23,0,86],[23,0,178],[23,0,86]])
+  despues.dispose()
+  assert.equal(renderer.lightSources,null)
+})
+
 test('La medida recoge el pico, distingue los índices dinámicos y detecta liberaciones dobles',()=>{
   const renderer=medirMallas(),m=new Mesh()
   m.floor(0,0,0,2,2,0xffffff)

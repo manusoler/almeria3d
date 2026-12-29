@@ -2,6 +2,7 @@
 // It consumes the same packed meshes, transforms, atlases and camera as the GPU path.
 import { cross, diff, dot, identity, mix, random, smooth, unit } from './math.js'
 import { M, STRIDE } from './mesh.js'
+import { packed, StreetLighting } from './software-luces.js'
 import { backing, backupView, guideColor } from './reverse.js'
 import { mirrorViews } from './mirrors.js'
 import { lighting } from './render.js'
@@ -19,7 +20,6 @@ const profiles=[
   {pixels:651000,near:135,far:395}
 ]
 const white=[1,1,1,0],id=identity()
-const packed=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r)
 function pixels(img) {
   if(img.bytes)return img.bytes
   // La ortofoto ya está en un lienzo del tamaño que vamos a leer.
@@ -241,6 +241,10 @@ export class SoftwareRenderer {
     this.maps[M.signLED]=this.maps[M.backlit]=this.maps[M.decal]
     this.vertex=new Float64Array(0)
     this.serial=0
+    // Los 42 m de suelo visible reciben luz de farolas hasta 17 m más
+    // allá. Sumar los 23 m de reutilización del mundo y el brazo del poste.
+    this.lightRadius=86
+    this.lightSources=this.pavement=this.lightGrid=null
     // drawFrame asigna el tiempo antes de dibujar. Reservar desde aquí un
     // número de coma flotante evita que V8 recompile el dibujo al pasar
     // del instante inicial (0) a la primera fracción de segundo.
@@ -328,6 +332,7 @@ export class SoftwareRenderer {
       if(image!==this.rgba)return
     }
     this.drawSky()
+    this.lightGrid?.glow(this)
     this.ctx.putImageData(image,0,0)
   }
   prepareMirrors(items,camera,car,time,hour,cabin){
@@ -380,6 +385,7 @@ export class SoftwareRenderer {
     for(const obj of items)if(opaque(obj,mirror))this.draw(obj)
     for(const obj of items)if(transparent(obj))this.draw(obj)
     this.drawSky()
+    this.lightGrid?.glow(this)
   }
   beginFrame(camera,car,time,hour){
     const {eye,target,fov}=camera,w=this.width,h=this.height
@@ -388,6 +394,13 @@ export class SoftwareRenderer {
     this.right=unit(cross(this.cam,[0,1,0]))
     this.up=cross(this.right,this.cam)
     this.light=lighting(hour,camera.room)
+    const hall=this.hall
+    this.coveredParking=!!(hall?.carPark && eye[1]<hall.y+4 && Math.abs(eye[0]-hall.x)<hall.w && Math.abs(eye[2]-hall.z)<hall.d)
+    this.lightGrid=null
+    if(this.light.night>.0001 && this.lightSources && !camera.room && !camera.aerial && !camera.studio && !this.coveredParking){
+      this.lightGrid=this.pavement??=new StreetLighting()
+      this.lightGrid.prepare(eye,this.lightSources(eye[0],eye[2]))
+    }
     this.sunDot=dot(this.cam,this.light.sun)
     this.time=time
     this.car=car
@@ -746,7 +759,7 @@ export class SoftwareRenderer {
       g=g*(1-f)+f*(49+151*a)
       bl=bl*(1-f)+f*(58+183*a)
     }
-    if(this.hall?.carPark && this.eye[1]<this.hall.y+4 && Math.abs(this.eye[0]-this.hall.x)<this.hall.w && Math.abs(this.eye[2]-this.hall.z)<this.hall.d){
+    if(this.coveredParking){
       sunlight*=.177;power+=.301
     }
     if(mat===M.light || mat===M.signLED || mat===M.backlit)power=1
@@ -876,7 +889,7 @@ export class SoftwareRenderer {
     const sea=mat===M.sea || mat===M.surf
     const co=this.color
     let ready=false,rgb=0,lr=0,lg=0,lb=0,tr=0,tg=0,tb=0
-    let lamp=0,cols=0,rows=0,salt=0
+    let lamp=0,cols=0,rows=0,salt=0,street=null
     let u=0,v=0,uj=0,uk=0,vj=0,vk=0
     let tex=null,size=0,ux=0,uy=0,vx=0,vy=0
     const {buf,z}=this
@@ -936,7 +949,14 @@ export class SoftwareRenderer {
             lamp=this.light.night*(1-smooth(.06,.22,stretch/base))
           }
         }else rgb=packed(co[0]+co[3],co[1]+co[4],co[2]+co[5])
+        if(this.lightGrid && nearDist<46 && this.model===id &&
+          this.lightGrid.gradient(this,i,j,k,a,mat,q,long,short,slopeA,size||1))street=this.lightGrid
         ready=true
+      }
+      if(street){
+        street.span(this,ix,last,d,zx,street.base+street.dx*dx+street.dy*dy,
+          tex,size,u+uy*dy+ux*dx,v+vy*dy+vx*dx,ux,vx)
+        continue
       }
       if(!tex && !blend){
         for(;ix<last;ix++,d+=zx) if(d>z[ix]){
