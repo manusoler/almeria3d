@@ -811,6 +811,8 @@ test('A courtyard leaves the same open area inside the roof and the collision mo
   const city=new City(map)
   assert.ok(city.buildingAt(20,18,.3))
   assert.equal(city.buildingAt(15,18,1),null)
+  assert.equal(city.buildingAt(17,18,1),null)
+  assert.ok(city.buildingAt(17,18,1.001))
   assert.equal(city.buildingAt(30,31,1),null)
   assert.ok(city.buildingAt(17.88,19,.3))
   m.polygon(poly.points,10,0xffffff,M.plaster,5,poly.holes)

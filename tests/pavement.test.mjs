@@ -72,6 +72,15 @@ test('El enlosado de la Rambla llega sin solapes al cruce y deja sitio a la call
   }
 })
 
+test('El suelo de cada parada queda a ras de calzada solo en su lado y hasta el fondo de la plaza',()=>{
+  const net={grid:new Grid(8)}
+  const e={a:[0,0],b:[0,-20],len:20,dx:0,dz:-1,road:{width:6},
+    reservas:[{s:1,start:4,end:10,taxi:2},{s:-1,start:8,end:16,depth:1.5}]}
+  net.grid.insert(e,bounds([e.a,e.b]),12)
+  for(const [x,z] of [[5,-4],[5,-10],[-4.5,-8],[-4.5,-16]])assert.equal(pathLevel(net,x,z),.013)
+  for(const [x,z] of [[5.01,-8],[4,-10.01],[-4.51,-12],[-4,-7.99]])assert.equal(pathLevel(net,x,z),.102)
+})
+
 test('El talón de la acera baja hasta el parque y respeta el ancho de cada lado',()=>{
   const net={grid:new Grid(8)}
   const road={width:6},e={a:[0,0],b:[0,-20],dx:0,dz:-1,road}

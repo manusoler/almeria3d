@@ -133,6 +133,18 @@ export function inPassage(b,x,z,r=0) {
   }
   return false
 }
+function nearRing(points,x,z,r){
+  for(let i=0;i<points.length;i++){
+    if(nearest(x,z,points[i],points[(i+1)%points.length]).d<r)return true
+  }
+  return false
+}
+function inCourtyard(holes,x,z,r){
+  for(const ring of holes){
+    if(inside(x,z,ring) && (!r || !nearRing(ring,x,z,r)))return true
+  }
+  return false
+}
 function estimateHeight(x,z,r,b) {
   if (b.height) return b.height
   if (b.type==='greenhouse') return 3.442+r()*1.037
@@ -513,9 +525,8 @@ export class City {
       if (b.minHeight>y+(y>1?.25:1.9))continue
       if (b.passages && y<b.clearance-.28 && inPassage(b,x,z,r))continue
       const pts=b.points
-      if(b.holes?.some(ring=>inside(x,z,ring) && (!r || ring.every((p,i)=>nearest(x,z,p,ring[(i+1)%ring.length]).d>=r))))continue
-      if (inside(x,z,pts)) return b
-      if (r) for (let i=0;i<pts.length;i++) if (nearest(x,z,pts[i],pts[(i+1)%pts.length]).d<r) return b
+      if (b.holes && inCourtyard(b.holes,x,z,r)) continue
+      if (inside(x,z,pts) || r && nearRing(pts,x,z,r)) return b
     }
     return null
   }

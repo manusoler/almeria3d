@@ -134,6 +134,15 @@ export function* separateTracks(net,controls,cornerClearance){
   }
 }
 
+// En las reservas de taxis y motocicletas el bordillo retrocede
+// hasta el fondo de la plaza, igual que para las ruedas del coche.
+function enReserva(e,side,along,d){
+  for(const b of e.reservas){
+    if(b.s*side>0 && along>=b.start && along<=b.end && d<=e.road.width*.5+(b.taxi||b.depth))return true
+  }
+  return false
+}
+
 // A footway can overlap a raised cycle track. The tyres and shoes need
 // the highest surface at their contact point, not the closest centreline.
 export function pathLevel(net,x,z){
@@ -151,10 +160,7 @@ export function pathLevel(net,x,z){
     }else if(p.d<=e.road.width*.5)lane=true
     else if(!lane && !e.road.parking){
       const side=e.dx*(z-e.a[1])-e.dz*(x-e.a[0])
-      // En las reservas de taxis y motocicletas el bordillo retrocede
-      // hasta el fondo de la plaza, igual que para las ruedas del coche.
-      if(e.reservas?.some(b=>b.s*side>0 && p.t*e.len>=b.start && p.t*e.len<=b.end &&
-        p.d<=e.road.width*.5+(b.taxi||b.depth))){
+      if(e.reservas && enReserva(e,side,p.t*e.len,p.d)){
         lane=true
         continue
       }
