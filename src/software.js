@@ -56,6 +56,45 @@ function greyMap(size,at){
   return mips(data,size)
 }
 
+function maritimeMap(){
+  // El dibujo del paseo se repite cada losa a lo largo y cada cuatro a
+  // lo ancho. Preparar una sola tira y repetirla sin recalcular el grano.
+  const walk=new Uint8ClampedArray(256*256*4)
+  // La onda avanza uno en X y ±0,54 en Y por cada 32 texeles.
+  const aa=(1+.54)/32
+  for(let y=0;y<128;y++){
+    const offset=.54*(1-Math.abs(2-((y+.5)/32)%4))
+    for(let x=0;x<32;x++){
+      const wave=(x+.5)/32+offset
+      const edge=Math.abs(wave-Math.floor(wave)-.5)-.24
+      const red=Math.max(0,Math.min(1,.5+.5*edge/aa))
+      const seam=x===0 || y%32===0
+      const s=(seam ? .73 : 1)*(.924+((x*313+y*727+x*y*113)%32)/266)
+      const i=(y*256+x)*4
+      walk[i]=s*(240-45*red)
+      walk[i+1]=s*(227-105*red)
+      walk[i+2]=s*(207-106*red)
+      walk[i+3]=255
+    }
+    const row=y*256*4
+    for(let n=32*4;n<256*4;n*=2)walk.copyWithin(row+n,row,row+n)
+  }
+  walk.copyWithin(walk.length/2,0,walk.length/2)
+  const slabs=mips(walk,256)
+  // El último nivel combina los dos colores y las juntas. Acercarse
+  // a esa mezcla poco a poco cuando cada losa ocupa pocos píxeles.
+  const [r,g,b]=new Uint8Array(slabs.at(-1).buffer)
+  for(let level=1;level<slabs.length;level++){
+    const data=new Uint8ClampedArray(slabs[level].buffer),fade=smooth(.4,4.7,level)
+    for(let i=0;i<data.length;i+=4){
+      data[i]=mix(data[i],r,fade)
+      data[i+1]=mix(data[i+1],g,fade)
+      data[i+2]=mix(data[i+2],b,fade)
+    }
+  }
+  return slabs
+}
+
 // Ruido continuo para el oleaje. La tabla de 1 KiB se reutiliza en todas
 // las filas y vistas, sin calcular funciones trigonométricas por píxel.
 function seaNoise(values,x,z){
@@ -151,15 +190,7 @@ export class SoftwareRenderer {
       const t=((x>>5)*93+(y>>5)*59)%18
       return 229+t+(x*37+y*53+x*y)%17-(!(x%8)||!(y%8)?31:0)
     })
-    const walk=new Uint8ClampedArray(256*256*4)
-    for(let i=0;i<65536;i++){
-      const x=i%256,y=i>>8
-      const tile=(x+17*Math.cos(((y>>5)+.5)*Math.PI*.5))/32
-      const red=tile-Math.floor(tile)<.479
-      const s=(y%32===0||!(x%32)?.71:1)*(.924+((x*313+y*727+x*y*113)%32)/266)
-      walk.set([s*(red?202:241),s*(red?127:228),s*(red?112:205),255],i*4)
-    }
-    this.maps[M.maritime]=mips(walk,256)
+    this.maps[M.maritime]=maritimeMap()
     this.maps[M.briseSoleil]=greyMap(256,(x,y)=>{
       const t=y*5/256-Math.floor(y*5/256)
       return t<.458?-1:113+144*t

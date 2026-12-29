@@ -13,7 +13,7 @@ export async function motorDetalle(ancho,alto,size,nombres){
     if(i<0)throw Error('Textura desconocida '+n)
     return i
   })
-  const layers=Array(Math.max(...indices)+1).fill(new Uint8ClampedArray(size*size*4).fill(255))
+  const layers=indices.length?Array(Math.max(...indices)+1).fill(new Uint8ClampedArray(size*size*4).fill(255)):[]
   for(const i of indices){
     const url=new URL(`../assets/${textures[i]}.webp`,import.meta.url)
     const bytes=await sharp(fileURLToPath(url)).ensureAlpha().resize(size,size,{fit:'fill'}).raw().toBuffer()

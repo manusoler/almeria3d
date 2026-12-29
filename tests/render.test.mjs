@@ -359,6 +359,28 @@ test('El dibujo por software conserva las caras finas que cubren centros de píx
   assert.ok(r.z.every((d,i)=>!d || Math.floor(i/161)===45 || i%161===80))
 })
 
+test('El paseo conserva la diagonal roja y crema y pierde contraste con la distancia',()=>{
+  const levels=cpu().maps[M.maritime],near=levels[0]
+  const band=y=>[4,12,20,28].map(x=>{
+    const p=near[y*256+x]
+    return (p>>8&255)<.8*(p&255)?'R':'C'
+  }).join('')
+  // Dos losas en diagonal y dos de vuelta hasta el siguiente pico.
+  assert.deepEqual([2,14,48,60,66,80,112,124].map(band),
+    ['CRRC','RRCC','CCRR','CRRC','CRRC','CCRR','RRCC','CRRC'])
+  assert.ok(near.every((p,i)=>p===near[(i%32)+((i>>8)%128)*256]))
+  const contrast=levels.map(level=>{
+    let lo=1,hi=0
+    for(const p of level){
+      const ratio=(p>>8&255)/(p&255)
+      lo=Math.min(lo,ratio);hi=Math.max(hi,ratio)
+    }
+    return hi-lo
+  })
+  assert.ok(contrast[0]>.3 && contrast.at(-1)<.01)
+  assert.ok(contrast.slice(1).every((v,i)=>v<=contrast[i] && contrast[i]-v<.18))
+})
+
 test('La textura por software conserva la perspectiva a ambos lados de un recorte',()=>{
   const r=cpu(),near=.115
   const mesh=vertices=>{
