@@ -1334,3 +1334,107 @@ Con los vecinos se probaron 45 contactos en el mapa incluido y 36 en el aproxima
 En `98c6971` las manos se abren al caer de frente y las palmas se orientan al suelo al empujar. Se comprobaron los vértices de 17.640 posturas de 15 modelos y 11.760 con casco. En suelo llano, el punto más bajo quedó entre 19 mm por debajo y 16 mm por encima del apoyo previsto. Las [pruebas de animación](../tests/animacion.test.mjs) incluyen también el vuelo y la orientación de la muñeca. Las [pruebas de golpes](../tests/golpes.test.mjs) cubren marcha atrás, giro, frenada, aceleración sostenida y pared. La [prueba del lateral del compacto](../tests/colisiones.test.mjs) conserva el caso de la plaza estrecha.
 
 La batería completa en `c10ef38` pasó las 2.201 pruebas, sin fallos ni omisiones, en 416 segundos con un límite del 75 % de un núcleo e intercambio desactivado para la prueba.
+
+#### Plazas y paseos
+
+En `b345d6e` se separó a los paseantes de quienes empujan un carrito. Antes, a ambos les correspondía la respuesta de un obstáculo fijo. Los carritos conservan ese comportamiento. El resto de paseantes recibe el impulso igual que quien cruza una calle. Al levantarse, la persona localiza la recta o el giro más cercano de su recorrido y comprueba el trayecto antes de echar a andar. Si alguien pasa por delante, puede rodearlo. Cuando no puede pasar espera y vuelve a comprobarlo a los 0,4 s.
+
+- En una explanada se probaron cuatro orientaciones del recorrido, tres puntos de partida, cuatro velocidades y tres tasas de dibujo. En los 144 contactos a pie hubo una sola caída y la persona volvió a caminar al retirar el coche. Se mantuvieron como obstáculos los 84 casos con carrito en los que cabía el vehículo. En otros 60 el carrito ya ocupaba el punto de partida y el juego evitó que apareciera.
+- En el ensayo junto a la pared se variaron la distancia al muro, el punto de contacto sobre el morro y la velocidad. Se probaron peatones de la calle, del paseo y del vecindario. En las 1.488 caídas de la primera revisión, el mayor solapamiento entre las huellas en el suelo pasó de 149 a 9,1 mm o menos. Después de ajustar el umbral relativo en `12ba0ed` hubo 1.440 caídas en 1.512 aproximaciones, con un solapamiento máximo de 10,1 mm. La huella no atravesó la pared en ninguna de las dos revisiones. El barrido del coche reserva la longitud que va a ocupar el cuerpo al tumbarse. En una esquina estrecha se busca una orientación paralela al muro.
+- Al retirar el coche de dos pasos estrechos del paseo de la Universidad se comprobó que la misma persona volvía a caminar, a 15, 30 y 60 fps. En la prueba lateral, la marcha atrás podía acabar en un segundo golpe del coche contra el mobiliario. Se cuentan por separado los eventos de sonido y las caídas.
+
+#### Apoyo en pendientes
+
+Desde `d3a34a0` el cuerpo y la sombra siguen la inclinación del terreno. La simulación mide cuatro puntos cuando cambia el lugar de apoyo. Mientras la persona permanece en el suelo, las distintas cámaras comparten el cálculo. Al volver a ponerse de pie recupera la vertical. Fuera del paseo, el suelo pasa de la baldosa a la cota del terreno. En el caso más acusado, junto a la playa, continuar con la cota del paseo sobre la arena daba 1,18 m de diferencia.
+
+Con pendientes de hasta el 18,1 % se revisaron las posiciones de los vértices en 17.640 posturas de 15 modelos y 11.760 con casco. El punto más bajo se mantuvo entre 19 mm por debajo y 17 mm por encima del plano de apoyo. Las pruebas de animación comprueban también que la sombra se inclina con el suelo y que un piso a otra altura no hace girar el cuerpo.
+
+En 144 escenas del plano incluido se midió el suelo cada 15 cm entre los dos extremos del cuerpo, hasta 90 cm a cada lado del centro, y a lo ancho hasta 30 cm por lado. Al aplicar la pendiente en los ejes del cuerpo y repartir el desnivel del bordillo entre altura y giro, la penetración máxima del plano de apoyo pasó de 176 a 37 mm. En un borde irregular puede quedar un extremo en el aire. La separación máxima bajó de 169 a 123 mm, aunque los casos con 40 mm o más de separación pasaron de 12 a 18. Estas cifras miden el plano bajo el cuerpo. Las de los vértices se obtuvieron sobre pendientes uniformes.
+
+#### Velocidad relativa y esquina del paragolpes
+
+Desde `12ba0ed` se acota el primer contacto de las dos huellas. Se calcula la normal en ese punto y se descuenta el paso de la persona al medir la velocidad relativa. El umbral es de 2,2 m/s tanto para el acercamiento de la carrocería como para el cierre entre los dos cuerpos. El impulso determina el giro y la elevación. En el deslizamiento cuenta además la velocidad que llevaba la persona. El coche conserva la fracción de velocidad en la dirección que controla el conductor.
+
+- Cuando el peatón avanza a 1,65 m/s y el coche lo alcanza por detrás a 2,4 m/s, el coche se detiene sin derribarlo. A 8 m/s de partida se midieron 5,09 m de avance del peatón en el sentido de la marcha, 5,35 m si estaba quieto y 5,55 m si caminaba de frente al coche. La prueba se hizo en una explanada, cerca del centro del morro y sin interferencia de otros agentes.
+- Se probaron seis posiciones sobre la anchura del coche, trece velocidades y seis distancias de aproximación. Entre las 468 aproximaciones se incluyen roces que quedaron por debajo del umbral. A 1,20 m del eje del coche se midieron 1,19 m de desplazamiento a 8 m/s y 1,53 m a 9 m/s. La [prueba de la esquina](../tests/golpes.test.mjs) comprueba que la distancia crece con la velocidad aunque el primer contacto se produzca entre dos pasos de física.
+- La persona que ya está cruzando por el centro del morro conserva el sentido del cruce al esquivar. Antes, unos milímetros de diferencia podían invertir el paso en un fotograma y alterar la respuesta por completo. En Sierra de Cabo de Gata se pasó de una diferencia de 12 cm a obtener 1,57 m de alcance a las tres tasas, redondeando al centímetro.
+
+Con [`tools/medir-caidas.mjs`](../tools/medir-caidas.mjs) en `78ae77d`, repetir los cuatro comandos por separado para mantener baja la carga del equipo.
+
+```bash
+node tools/medir-caidas.mjs
+node tools/medir-caidas.mjs --local
+node tools/medir-caidas.mjs --paseos
+node tools/medir-caidas.mjs --local --paseos
+```
+
+| Velocidad de partida | Alcance horizontal en las diez calles | Mínimo recorrido tras levantarse |
+| --- | ---: | ---: |
+| 4 m/s | 1,57–1,59 m | 10,58 m |
+| 8 m/s | 5,44–5,45 m | 9,25 m |
+| 14 m/s | 10,57–10,58 m | 9,45 m |
+| 24 m/s | 13,12–15,00 m | 8,69 m |
+
+En las 120 pruebas de calles, las cifras de cada calle a la misma velocidad coinciden al centímetro a 15, 30 y 60 fps. En la modalidad de paseos se ensaya una persona de cada circuito accesible, con acercamiento de lado cuando cabe el coche. Se retira el vehículo marcha atrás y se comprueba que vuelve a andar por su recorrido. A 8 y 14 m/s y 30 fps pasaron los 72 circuitos del plano incluido y los 9 del aproximado, 162 ensayos en total. No se incluyen los carritos en ese recuento.
+
+#### Coste en una calle sin golpes
+
+En `e9e18c7` se redujo el radio de búsqueda de quienes van a pie. El sondeo se amplía sólo para el carrito o el cuerpo tendido. Se compararon 52.000 situaciones para cada una de cuatro consultas sobre aparición, paso a pie, tráfico y movimiento del vehículo. Las 208.000 decisiones coincidieron con las de los sondeos amplios.
+
+La prueba local de CPU se hizo en Node.js sobre una explanada con 36 peatones y 14 paseantes, incluidos dos carritos. Se comparó con `5787927` sin golpes activos, alternando el orden en 13 parejas. Se cronometró el hilo principal, con un límite del 35 % de un núcleo. La mediana de cuatro sondeos de la carrocería, cuatro consultas de peatones y un paso del grupo bajó de 27,88 a 21,51 µs. La preparación del dibujo de diez personas pasó de 71,18 a 71,48 µs. Se compararon las sumas de posiciones, fases y matrices. Estas medidas aíslan las operaciones del motor y no se pueden interpretar como fotogramas por segundo.
+
+#### Al levantarse de espaldas
+
+En `3cd624b` los pies se recogen mientras las manos aún sostienen el cuerpo. Los talones se colocan en el suelo antes de que la cadera se eleve. La orientación del codo continúa el giro del brazo al cambiar de apoyo. Para comprobar un cambio en este gesto hay que mirar la caída de perfil y de frente, incluida la fase en que la persona pasa de estar sentada a estar en cuclillas.
+
+Se repitió la escena del vecino que mira el reloj en Chromium, con el plano incluido y sin conexión. Se dejó libre el espacio de tráfico alrededor del vecino. El coche partió a 2,76 m de su posición con el freno pulsado. Entre los segundos 2 y 3 se retiró marcha atrás. Se midió en la simulación a 60 Hz en WebGL 2 con pantalla táctil emulada y por software en el mismo ordenador.
+
+| Velocidad de partida | Alcance horizontal | Elevación máxima sobre el apoyo | Vuelta al punto de saludo |
+| --- | ---: | ---: | ---: |
+| 4 m/s | 1,77 m | 3,4 cm | 5,13 s |
+| 8 m/s | 5,55 m | 11,8 cm | 8,75 s |
+| 14 m/s | 10,63 m | 23,2 cm | 13,20 s |
+
+En cada una de las seis escenas se registró un único contacto y un solo aviso. El último tiempo incluye la caída, la recuperación y el camino de vuelta. El resultado depende del lugar, de cómo se aproxima el vehículo y de si la salida está libre. El personaje no sufre daños.
+
+### Andar y correr · 29 de diciembre de 2026
+
+#### Del primer apoyo al cambio de dirección
+
+En `cb2bc57` el talón rueda hacia la punta. El tobillo continúa el movimiento al despegar y el pie libre se recoge antes de avanzar. La cadera recibe el peso con la rodilla algo flexionada. La pierna contraria deja de tirar de la cadera al extenderse. Los hombros acompañan el paso, los codos y las muñecas se retrasan ligeramente y la cabeza compensa parte del giro para conservar la mirada. Se conservan el impulso, las velocidades de juego, la distancia por zancada y los controles.
+
+La [marcha](../src/marcha.js) mide la inclinación con la altura que ya usa el movimiento. La amortigua al cambiar de rasante. Al pisar un escalón, la punta de salida y la de destino se calculan sobre la misma trayectoria. La zapatilla toma también una muestra en el centro para salvar resaltes más cortos que la suela. Sólo si el extremo que se eleva coincide con el borde de un escalón se acota su posición en tres divisiones. Estas consultas se hacen al dibujar al jugador con suelo disponible. Los grupos de peatones no hacen consultas nuevas de terreno.
+
+Se comparó con `3cd624b` usando 384 poses uniformes por ciclo en llano. El recorrido vertical es la diferencia entre las dos alturas extremas de la cadera. El giro de cabeza es el arco horizontal entre los extremos una vez compuesto el movimiento del tronco y el cuello.
+
+| Movimiento | Antes | Ahora |
+| --- | ---: | ---: |
+| Recorrido vertical al andar a 2,08 m/s | 6,2 cm | 4,8 cm |
+| Recorrido vertical al correr a 5,89 m/s | 11,0 cm | 7,2 cm |
+| Máxima velocidad vertical de la cadera al correr | 2,65 m/s | 0,93 m/s |
+| Giro de cabeza al correr | 17,3° | 4,8° |
+| Máximo giro de la rodilla por segundo al correr | 3.283° | 1.062° |
+
+En 24 fases iniciales se repitieron arranques, cambios de ritmo y giros a 120 pasos de física por segundo. En el instante de soltar la huella al girar, el cambio máximo de posición del tobillo bajó de 13,0 a 4,2 cm por paso de física. Al acelerar de paseo a carrera pasó de 14,3 a 3,7 cm, y al frenar de 13,7 a 3,7 cm. En carrera continua el talón sube más al despegar. El desplazamiento del tobillo en ese instante pasó de 1,9 a 3,7 cm.
+
+#### Cómo revisar las zapatillas
+
+Se ensayaron 64 fases de inicio al andar y correr en ambos sentidos, con una rampa, una cresta, un cambio de pendiente en valle, un bordillo de 16 cm, cuatro peldaños de 15,8 cm y un resalte de 7,5 cm de altura y 25 cm de longitud. En las 1.536 pasadas se midieron diez puntos del perfil longitudinal de cada suela y la diferencia de altura de la cadera entre pasos de física. El peor salto de la cadera al cruzar el bordillo bajó de 15,9 a 6,0 cm, y en los peldaños de 15,7 a 7,7 cm en `cb2bc57`. En esa prueba ninguno de los diez puntos quedó más de 22 mm bajo el terreno.
+
+En `a2a7417` se enlazó la altura de la huella con la trayectoria entre dos apoyos. Al subir una rampa continua del 16 % corriendo, el desplazamiento del tobillo en el instante de tocar el suelo bajó de 32 a 7 mm, y al separarse, de 57 a 39 mm. Se repitieron las 1.536 pasadas. En los peldaños el cambio máximo de la cadera quedó en 7,9 cm. En el bordillo se mantuvo en 6,0 cm y ninguna muestra se hundió más de 22 mm en el conjunto.
+
+La medida se refiere a esas formas y esos puntos, con el personaje de frente. Sobre un canto estrecho aún puede quedar aire bajo la zapatilla al descargar el peso o antes de aterrizar. Las [pruebas de animación](../tests/animacion.test.mjs) conservan la rampa oblicua, los peldaños, el arranque con poco recorrido del mando, el giro, el frenado, la distancia de la muñeca a la pierna y el apoyo en reposo.
+
+#### Trabajo por imagen
+
+La [ropa](../src/limbs.js) agrupa los vértices que tienen el mismo peso al doblarse. Se calcula un giro para cada grupo. Sólo se agrupan los índices, de modo que la textura y las costuras conservan su posición. La parte de la prenda que no se dobla queda fuera del recorrido. Para el protagonista, el pantalón pasa de 822 giros por pierna a 188 y la manga de 371 por brazo a 11. Se compararon ambas versiones con los mismos giros en 5.120 mallas de manga y pernera de cuatro atuendos. Coincidieron todos los bytes de sus 5.736.960 vértices, incluidas las normales.
+
+Se midió el tiempo de CPU del hilo principal en Node.js con una secuencia de nueve tandas por proceso, cuatro procesos en orden anterior, actual, actual y anterior, y un límite del 35 % de un núcleo. Se simuló un paso de dibujo a 30 Hz con cuatro pasos de física, cambios de ritmo, giros y suelo ondulado. El escenario con grupo incluyó diez peatones y el del jugador usó el modelo detallado. Las cifras son medianas de cada proceso en microsegundos por imagen, antes de enviar el dibujo al motor.
+
+| Escena | Anterior 1 | Actual 1 | Actual 2 | Anterior 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Sólo los diez peatones | 114 | 107 | 106 | 103 |
+| Sólo el jugador | 138 | 63 | 55 | 118 |
+| Jugador y peatones | 251 | 154 | 153 | 217 |
+
+El tiempo de los peatones por separado depende del orden de la prueba. En el conjunto se redujo en ambas parejas. En el jugador se contaron dos consultas más de suelo por imagen en la secuencia. Para medir el efecto en el juego completo se necesita también el navegador.
