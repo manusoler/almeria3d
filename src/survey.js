@@ -793,6 +793,11 @@ export function* surveyRoads(map){
     if(t.name==='Calle Hospital' && t.oneway && t.lanes===1 && t.points.length===11 &&
       distance(t.points.at(-1),[-453.41,282.45])<.08)
       roads[i]={...t,width:3.376,kerbs:[-1,-1],hospital:true}
+    // En el tramo de un solo carril de General Luque, los seis metros
+    // por defecto dejaban la puerta de la Misericordia en la calzada.
+    if(t.name==='Calle General Luque' && t.oneway && t.lanes===1 && t.points.length===2 &&
+      distance(t.points[1],[-743.31,172.25])<.034)
+      roads[i]={...t,width:3.568,kerbs:[-1,-1]}
   }
   // Al sur de Pedro Jover, la acera de poniente de la Reina baja
   // hasta el pie del paseo de San Luis. Se mantienen los dos carriles.

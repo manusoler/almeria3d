@@ -120,6 +120,34 @@ export function zocalo(m,w){
   m.box(-1.066,4.102,.273,2.71,.207,.582,cal)
 }
 
+// Desde la plaza 3 de Abril se ve el revés de la antigua estación.
+// Las lamas giran con la curva y se retiran con la malla de detalle.
+export function darsenas(m,d,bajo,alto){
+  for(let i=1;i<bajo.length;i++)frontage(m,bajo[i-1],bajo[i],w=>{
+    panel(m,0,-.415,.019,w,1.141,granito,M.marble)
+    panel(m,0,.718,.022,w,3.966,aluminio,M.plaster)
+    m.box(0,4.729,.052,w+.048,.323,.199,cal,M.plaster)
+    const n=Math.max(1,Math.round(w/3.692))
+    for(let j=0;j<n;j++){
+      const x=(j+.5-n/2)*w/n
+      panel(m,x,2.822,.041,w/n-.265,1.167,oscuro,M.window)
+      for(let k=0;k<4;k++)m.box(x,2.942+.299*k,.092,w/n-.227,.089,.129,cal,M.metal)
+    }
+  })
+  for(let i=1;i<alto.length;i++){
+    const a=alto[i],b=alto[i-1]
+    frontage(m,a,b,w=>{
+      panel(m,0,4.881,.027,w,4.224,oscuro,M.window)
+      for(const h of [5.08,8.981])m.box(0,h,.046,w+.042,.392,.193,cal,M.plaster)
+      m.box(-w/2,7,.084,.181,3.45,.214,cal,M.metal)
+    })
+    frontage(d,a,b,w=>{
+      for(let k=0;k<7;k++)d.box(0,5.467+.488*k,.105,w+.076,.168,.184,aluminio,M.metal)
+      for(let x=2.06;x<w-.38;x+=2.06)d.box(x-w/2,7,.077,.064,3.45,.081,acero,M.metal)
+    })
+  }
+}
+
 export function cubierta(m,d,curva,real){
   // La cubierta inclinada de teja de la crujía central se ve sobre
   // las azoteas planas desde las calles altas y en la vista aérea.

@@ -54,8 +54,8 @@ function paredes(r){
 // Avanza como el jugador y anota también dónde lo detiene cada pared.
 function recorrido(r){
   // La fuente y el mobiliario del patio dejan pasos entre pilares.
-  // Muestrear también los huecos entre sillas de los dos salones.
-  const sillas=[districtRooms.pizza,districtRooms.cupula].includes(r.id)
+  // Muestrear también los huecos entre sillas y los muebles de las salas pequeñas.
+  const sillas=[districtRooms.pizza,districtRooms.cupula,districtRooms.neuro].includes(r.id)
   const paso=sillas?.151:r.id===districtRooms.baraka?.24:.35
   const seen=new Map(),cola=[],topes=[]
   const add=p=>{

@@ -167,3 +167,20 @@ test('Dos coches cruzan juntos el límite de detalle aunque solo se haya adelant
   traffic.enabled=false
   assert.deepEqual(draw(2/30),[])
 })
+
+test('Los de doble fila mantienen ambas luces de emergencia en los tres niveles de detalle',()=>{
+  const cars=new ParkedCars(renderer(),{})
+  for(const d of [8,28,58]){
+    const car={x:0,z:-d,variant:4,model:pose(0,0,-d),box:[0,1,-d,2,1,2]}
+    const items=[]
+    cars.draw(items,[{...car,hazards:true}],[0,2,0],0,-1,.4)
+    const [primero]=items,mat=new Set()
+    assert.deepEqual(primero.tint,[2,2,1,0])
+    for(let i=15;i<primero.mesh.vertices.length;i+=STRIDE)mat.add(primero.mesh.vertices[i])
+    assert.ok(mat.has(M.blinkerL) && mat.has(M.blinkerR))
+    const otros=[]
+    cars.draw(otros,[car],[0,2,0],0,-1,.4)
+    assert.equal(otros[0].tint,undefined)
+    if(d>15)assert.equal(otros[0].mesh,primero.mesh)
+  }
+})

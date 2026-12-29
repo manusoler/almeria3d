@@ -1,5 +1,6 @@
+import { bancoFlores } from './banco-flores.js'
 import { casaRoche } from './casa-roche.js'
-import { forecourt } from './forecourt.js'
+import { forecourt, forecourtSteps } from './forecourt.js'
 import { hotelesFlores } from './hoteles-flores.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { inside, pose } from './math.js'
@@ -109,6 +110,8 @@ export function* plazaFlores(world,finca){
   const {silla}=forecourt(world,[x,z,yaw],terraza,18,168)
   yield
   forecourt(world,[x,z,yaw],jardin,25,224)
+  yield
+  yield* forecourtSteps(world,[x,z,yaw],s=>bancoFlores(s,cota),12,95)
   const carAccess=[-101.621,-83.887]
   if(italiano)italiano.nombres=['Stanley de Marco','Stanley y de Marco','Stanley Plaza Flores']
   if(bar){

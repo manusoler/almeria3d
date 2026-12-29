@@ -1,4 +1,6 @@
 import { M, Mesh } from './mesh.js'
+import { indicator, vehicleTint } from './auto-parts.js'
+import { bodySpec } from './body-spec.js'
 import { fleet } from './fleet.js'
 import { simpleVehicle, vehiclePaints } from './props.js'
 import { Grid, len2, offset, pose, random, seedAt, outOfView } from './math.js'
@@ -191,6 +193,14 @@ export function* addBays(city){
 function parkedBody(renderer,paint,variant,close){
   const m=new Mesh(512)
   simpleVehicle(m,paint,variant,close)
+  // Mantener los cuatro pilotos en las mallas compartidas a media y
+  // larga distancia. Solo parpadean en la instancia que enciende las luces.
+  const {n,w,belt}=bodySpec(variant)
+  for(const s of [-1,1])for(const lado of [-1,1]){
+    const x=lado*(w-(close?.202:.144)),y=s>0?(close?belt-.103:.789):.609,z=s*(n+.031)
+    const p=(u,v)=>[x+s*u,y+v,z]
+    m.quad(p(-.073,-.044),p(.073,-.044),p(.073,.044),p(-.073,.044),0xf79635,indicator(lado))
+  }
   for(let i=15;i<m.n*28;i+=28)if(m.bytes[i]===M.head || m.bytes[i]===M.brake)m.bytes[i]=M.metal
   return renderer.upload(m)
 }
@@ -239,7 +249,7 @@ export class ParkedCars {
       if(from && !hidden && depth<detail+this.fleet.gap && d<len2(o.x-from[0],o.z-from[2]))
         this.fleet.approach(o.modelId??o.variant,vehiclePaints[o.variant],depth-detail)
       const mesh=(!hidden && depth<threshold?this.close:this.far)[o.variant]
-      items.push({mesh,model:o.model,box:o.box,cast,hidden,parked:true})
+      items.push({mesh,model:o.model,box:o.box,cast,hidden,parked:true,tint:o.hazards?vehicleTint(o):undefined})
     }
   }
   dispose(){

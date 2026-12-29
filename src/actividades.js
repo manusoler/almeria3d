@@ -59,11 +59,14 @@ const rooms={
   1016:['Entrar en Almedina Baraka','Pasa entre las galerías del patio y busca el samovar de la barra.','cafe'],
   1017:['Entrar en Pizza López','Busca el mostrador entre las dos hileras de mesas de Argentinita.','cafe'],
   1018:['Entrar en La Cúpula','Pasa junto al piano. A la derecha de la vitrina está la cafetera.','cafe'],
+  1019:['Visitar el patio de los Naranjos','Cruza el portón de Defensa y recorre las cuatro galerías entre naranjos.','door'],
   TeMoruno:['Servir un té en la Almedina','Abre el grifo y ciérralo cuando el té llegue a la cenefa dorada del vaso.','cafe'],
   MiradorCIP:['Mirar la Alcazaba desde la Plaza Vieja','Acércate a los prismáticos del mirador. Al otro lado de la terraza está el ascensor.','door'],
   TresVientos:['Girar las velas de Tres vientos','La escultura se mueve. Acércate a la peana para frenarla y volver a darle impulso.','door'],
   Bravas:['Pedir bravas en el Bonillo','Aquí tienes las bravas. Vuelve a pedir en la barra para añadir una ración de las turbo.','cafe'],
   PizzaMitades:['Pedir una pizza por mitades','A la izquierda, huerta. A la derecha, pepperoni. Elige dos veces y recoge la pizza en el mostrador.','cafe'],
+  1020:['Entrar en Neuroeducamos','Sube al tercer piso del Paseo, 27. Busca el gabinete a la izquierda del sofá.','door'],
+  CastilloMesa:['Montar la Alcazaba de madera','En la mesa de la consulta, coloca una pieza cada vez. Al terminar puedes desmontarla.','fort'],
   CafeAguja:['Servir un café en La Cúpula','Pon en marcha la cafetera y para la aguja en el verde. Da un paso atrás para volver al salón.','cafe'],
   PortadaVoz:['Elegir la portada de La Voz','Cambia de portada junto al panel y lleva el tema elegido al estudio.','news'],
   RadioAlmeria:['Dar el boletín en SER Almería','Pulsa el botón de la mesa de mezclas para escuchar el boletín. Vuelve a pulsarlo para parar.','news'],
@@ -210,6 +213,18 @@ function neighbourhoods(city,add){
 // mismos datos que en Lugares. No ofrecer viajes sin vehículo disponible.
 function trips(sim,add,here){
   const {city,traffic}=sim
+  if(city.bajadaGranada){
+    const {p,salidaCoche}=city.bajadaGranada
+    add('BajadaGranada','travel','Bajar la carretera de Granada','Carretera de Granada · Acceso norte','car',
+      'Sigue la carretera hacia San Sebastián. Hay coches en doble fila con los cuatro intermitentes puestos.',
+      {p,quickDrive:true,salidaCoche},{aliases:'ctra granada calle Granada doble fila bajada Los Ángeles'})
+  }
+  if(city.parkingHospital){
+    const {entrada:p,salidaCoche}=city.parkingHospital
+    add('ParkingHospital','travel','Buscar aparcamiento en el hospital','Hospital Universitario Torrecárdenas','car',
+      'Entra despacio y busca sitio entre los coches. Quedan una o dos plazas libres. Puedes aparcar de frente o marcha atrás.',
+      {p,quickDrive:true,salidaCoche},{aliases:'parking aparcar hospital Torrecárdenas Astrofísica huecos'})
+  }
   const tren=rutaTren(city)
   if(tren){
     const aliases='trenecito tren turístico locomotora vagones paseo en tren'
@@ -389,6 +404,12 @@ export function beginActivity(sim,item,drive=false){
   if(byCar){
     sim.target(item)
     return true
+  }
+  // En vertical la cámara se acerca al eje del personaje. La corrección
+  // de hombro de la vista de barrio dejaría a la novia fuera del plano.
+  if(item.activity==='BodaBurlo' && (sim.aspect<1 || sim.view===2)){
+    const {x,z}=sim.walker
+    sim.walker.yaw=sim.camera.yaw=heading([x,z],sim.city.bodaBurlo.centro)
   }
   // La vista de barrio lleva al costado del kart en la cochera.
   // Al iniciar el plan sí se sale en el coche sobre la línea de cuadros.

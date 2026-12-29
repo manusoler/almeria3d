@@ -155,16 +155,18 @@ function* alcazaba(world) {
     wall(a,b,i<3?11:8.6)
     if(!land.ascent || i!==18)tower(...a,i<3?14:9,i<3?17:12,i===0 || i===2 || i===11)
   }
-  if(city.survey){
-    wall([-811.94,-184.53],[-807.61,-164.07],11.13)
-    wall([-807.61,-164.07],[-817.13,-123.81],11.13)
-    for(const [x,z,r,h] of [[-857,-144,14,14],[-821,-135,11,14]])tower(x,z,r,h,true)
-    torreHomenaje(city,m)
-  }else{
-    wall([-770,-193],[-756,-60],11)
-    if(city.map.source!=='local')wall([-642,-135],[-641,-31],10)
-    if(city.map.source==='local')torreHomenaje(city,m)
-    else tower(-784,-134,19,20)
+  if(city.survey)torreHomenaje(city,m)
+  else{
+    // Dejar sitio a la cortina y la puerta del castillo cristiano.
+    if(city.map.source==='local'){
+      wall([-770,-193],offset([-784,-134],20.5,-19.9,.131),11)
+      wall(offset([-784,-134],20.5,29.9,.131),[-756,-60],11)
+      torreHomenaje(city,m)
+    }else{
+      wall([-770,-193],[-756,-60],11)
+      wall([-642,-135],[-641,-31],10)
+      tower(-784,-134,19,20)
+    }
     tower(-640,-93,9,16)
   }
   yield

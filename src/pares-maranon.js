@@ -93,10 +93,10 @@ function asignar(b,caras,modelo){
 
 export function paresMaranon(finca){
   asignar(finca(636.8,259.24),[0,17],rojizo)
-  asignar(finca(682.33,279.14),[1,2,3,6,8],aleros)
+  asignar(finca(682.33,279.14),[0,1,2,3,6,8,18],aleros)
   const b=finca(636.07,258.2),otro=finca(681.88,277.275)
-  asignar(b,[0,1,2],bajos)
-  asignar(otro,[4,5],bajos)
+  asignar(b,[0,1,2,3],bajos)
+  asignar(otro,[1,2,3,4,5],bajos)
   const tienda=b?.facades?.get(1)?.[0],local=b?.facades?.get(0)?.[0]
   const clinica=otro?.facades?.get(5)?.[0]
   if(tienda?.title!=='LaMarca' || local?.title!=='De la bellota y el buey')return

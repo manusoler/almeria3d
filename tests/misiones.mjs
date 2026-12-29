@@ -8,6 +8,7 @@ import { playGuitar } from '../src/cuerdas.js'
 import { Diaria } from '../src/diaria.js'
 import { misiones,turnos } from '../src/misiones.js'
 import { jugarActividad } from './descubrir.mjs'
+import { jugarEncargo } from './encargos.mjs'
 import { snapshot } from '../src/partida.js'
 import { penaltyPress } from '../src/penaltis.js'
 import { colocarSombrilla } from '../src/playas.js'
@@ -46,7 +47,7 @@ function jugar(city,dia,store){
   assert.equal(d.mision.id,m.id)
   assert.ok(d.iniciar(true))
   esperar(.3)
-  if(m.directa)jugarActividad(sim,d)
+  if(m.directa && !jugarEncargo(sim,d))jugarActividad(sim,d)
   for(let n=0;n<12 && !agenda.completa;n++){
     if(sim.walker.bench){interactuar();esperar(2.5)}
     if(sim.camera.scope)interactuar()

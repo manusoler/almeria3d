@@ -249,6 +249,7 @@ export class Simulation {
     this.cycle=false
     this.distanceWalked=this.distanceScooted=this.distanceCycled=0
     this.distanceDriven=0
+    this.roces=this.traslados=0
     this.found=new Set()
     // Set when the system asks for less motion: no camera shake or head bob.
     this.calm=false
@@ -356,9 +357,8 @@ export class Simulation {
   }
   get nearbyScale(){
     if(!canApproach(this))return
-    const puesto=this.city.quemadero?.scale,plaza=this.city.abastosAngeles?.scale
-    if(puesto && distance(at(this.walker),puesto.access)<1.65)return puesto
-    if(plaza && distance(at(this.walker),plaza.access)<1.65)return plaza
+    const p=at(this.walker)
+    return this.city.scales?.find(t=>distance(p,t.access)<1.65)
   }
   get nearbyDamas(){
     const mesa=this.city.mesaDamas
@@ -597,7 +597,9 @@ export class Simulation {
     const access=drive && !previous.city && (goal || previous.tour) && previousParking(this.city,car)
     const relocated=access && this.travel(...access,true)
     if(!relocated)this.travel(outside.x,outside.z,drive)
-    const street=this.city.net.surface(car.x,car.z,.6,true) || parkingLane(this.city,at(car))
+    const hospital=this.city.parkingHospital
+    const street=this.city.net.surface(car.x,car.z,.6,true) || parkingLane(this.city,at(car)) ||
+      hospital?.dentro(car.x,car.z)
     const body=roadBody(this.car)
     if(!relocated && street && !carCollision(this.city,car.x,car.z,car.yaw,null,body) &&
       (drive || distance(at(walker),at(this.walker))<.2 || distance(at(car),at(this.walker))>3.1)){
@@ -673,12 +675,16 @@ export class Simulation {
     this.replan()
     return !!relocated
   }
-  travel(x,z,drive=this.drive,preferred=null,parking=null) {
+  travel(x,z,drive=this.drive,preferred=null,parking=null,salida=null) {
     const c=this.city
     const body=roadBody({garage:this.car.garage})
-    const dest=drive?carSpot(c,x,z,body,preferred):c.safeSpawn(x,z,false,preferred)
+    // Las prácticas empiezan ya orientadas en la boca de entrada. Si
+    // cambió la cartografía se mantiene la salida habitual a la calle.
+    const libre=drive && salida && !carCollision(c,salida.x,salida.z,salida.yaw,null,body)
+    const dest=libre?salida:drive?carSpot(c,x,z,body,preferred):c.safeSpawn(x,z,false,preferred)
     if (!dest) {this.announce('No hay una calle libre cerca de ese punto.');return false}
     const park=(u,v)=>parkNear(c,u,v,body)
+    this.traslados++
     let car=drive?dest:park(...(parking||[x,z]))
     if(!drive && car && (len2(car.x-x,car.z-z)<9 || deckAt(car.x,car.z).d<6)){
       // Park nearby, clear of the pedestrian's arrival camera and the viaduct.
@@ -764,7 +770,7 @@ export class Simulation {
     const mirador=place.id===33 && !drive
     const to=stadiumParking?place.access:mirador?cablePath[0].slice(0,2):
       quickDrive && place.parkingEntry || destination(place,drive)
-    if(!this.travel(...to,drive,preferred,place.carAccess))return false
+    if(!this.travel(...to,drive,preferred,place.carAccess,place.salidaCoche))return false
     if(!drive && place.dock!=null)this.dockTarget=place.dock
     if(!drive && place.bikeId!=null)this.bikeTarget=place.bikeId
     if(!drive && place.face) {

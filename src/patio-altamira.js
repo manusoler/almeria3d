@@ -5,6 +5,7 @@ import { letters } from './lettering.js'
 import { distance, nearest, pose } from './math.js'
 import { M } from './mesh.js'
 import { paseoMaranon } from './paseo-maranon.js'
+import { paseoAbril } from './paseo-abril.js'
 import { connectStreet, walkingPath } from './paseos.js'
 import { plaza, solado } from './plazas.js'
 import { ribbon } from './suelo.js'
@@ -183,6 +184,9 @@ export function* patioAltamira(world){
   const rutas=[paseo]
   if(maranon){
     rutas.push(maranon.ruta)
+    const abril=yield* paseoAbril(world,maranon)
+    if(abril)rutas.push(abril)
+    city.net.assignCrossings(maranon.cruces.map(t=>t[1]))
     cruces.push(...maranon.cruces)
     calles.push(...maranon.calles)
   }

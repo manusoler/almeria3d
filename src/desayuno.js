@@ -25,20 +25,22 @@ export function churroMesh(renderer){
   return renderer.upload(m)
 }
 
+export function tieneBocado(cafe){return !!(cafe.churro || cafe.cherigan)}
+
 export function biteLift(phase){
   return smooth(7.633,8.966,phase)*(1-smooth(9.394,10.72,phase))
 }
 
-// El extremo del churro sigue los labios. La mano se cierra al recogerlo
+// El extremo del bocado sigue los labios. La mano se cierra al recogerlo
 // y vuelve a descansar antes de iniciar el siguiente sorbo.
-export function bite(body,rest,phase,weight){
+export function bite(body,rest,phase,weight,comida='churro'){
   const lift=weight*biteLift(phase)
   const reach=weight*smooth(7.042,7.621,phase)*(1-smooth(10.745,11.379,phase))
   const left=rest.hands[0]
   left.pos=[-.282,.84,-.344]
   rest.glance*=1-reach
   rest.nod-=reach*.196-.117*lift
-  rest.churro=onPlate
+  rest[comida]=onPlate
   if(!reach)return
   const incline=body.pitch+rest.lean
   const torso=pose(0,body.height,0,0,incline)
@@ -49,8 +51,8 @@ export function bite(body,rest,phase,weight){
   const end=point(pose(0,0,0,yaw,0,roll),tip)
   const q=base.map((v,i)=>mix(v,mouth[i]-end[i],lift))
   q[1]+=.092*Math.sin(Math.PI*lift)
-  rest.churro=pose(...q,yaw,0,roll)
-  const grip=point(rest.churro,[-.068,.022,.111])
+  rest[comida]=pose(...q,yaw,0,roll)
+  const grip=point(rest[comida],[-.068,.022,.111])
   left.pos=left.pos.map((v,i)=>mix(v,grip[i],reach))
   left.pos[1]+=.071*Math.sin(Math.PI*reach)
   const table=pose(0,0,0,0,-incline)

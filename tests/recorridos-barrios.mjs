@@ -20,6 +20,7 @@ import { checkSantaRita } from './santa-rita.mjs'
 import { checkPlazaZapillo } from './plaza-zapillo.mjs'
 import { checkPatioAltamira } from './patio-altamira.mjs'
 import { checkMaranon } from './paseo-maranon.mjs'
+import { checkAbril } from './paseo-abril.mjs'
 import { checkLlano } from './llano-amarillo.mjs'
 import { checkTagarete } from './tagarete.mjs'
 import { checkPaseoOliveros } from './paseo-oliveros.mjs'
@@ -29,21 +30,34 @@ import { checkCubillas } from './paseo-cubillas.mjs'
 import { checkCostaSol } from './paseo-costa-sol.mjs'
 import { checkPreventorio } from './paseo-preventorio.mjs'
 import { checkVilches } from './paseo-vilches.mjs'
+import { checkSanAnton } from './paseo-san-anton.mjs'
+import { checkCastillo } from './paseo-castillo.mjs'
+import { checkIldefonso } from './paseo-ildefonso.mjs'
 import { checkRegiones } from './paseo-regiones.mjs'
 import { checkBoda } from './boda-burlo.mjs'
 import { checkMerced } from './paseo-merced.mjs'
 import { checkEstadioBus } from './paseo-estadio.mjs'
 import { checkConsultas } from './paseo-consultas.mjs'
+import { checkParkingHospital } from './parking-hospital.mjs'
+import { checkBajadaGranada } from './bajada-granada.mjs'
 import { checkAbadia } from './instincion.mjs'
+import { checkMeson } from './paseo-meson.mjs'
+import { checkNaranjito } from './paseo-naranjito.mjs'
 import { checkGoletaParque } from './paseo-goleta.mjs'
 import { checkCisterna } from './paseo-cisterna.mjs'
 import { checkInfancia } from './paseo-infancia.mjs'
 import { checkSocorro } from './paseo-socorro.mjs'
 import { checkAlmanzor } from './paseo-almanzor.mjs'
+import { checkBancoFlores } from './banco-flores.mjs'
+import { checkJulio } from './paseo-julio.mjs'
+import { checkBares } from './paseo-bares.mjs'
+import { checkEsclavas } from './paseo-esclavas.mjs'
+import { checkNaranjos } from './patio-naranjos.mjs'
 import { checkSoportales } from './paseo-soportales.mjs'
 import { checkGranada } from './paseo-granada.mjs'
 import { checkCruz } from './paseo-cruz.mjs'
 import { checkCupula } from './la-cupula.mjs'
+import { checkGabinete } from './gabinete.mjs'
 import { checkBarrasMar } from './barras-mar.mjs'
 import { checkInteriorNorte } from './interior-norte.mjs'
 import { checkAlcampo } from './alcampo.mjs'
@@ -119,6 +133,7 @@ export function checkDistricts(check,city,world,plan){
   checkPlazaZapillo(check,city,plan)
   checkPatioAltamira(check,city,plan)
   checkMaranon(check,city,plan)
+  checkAbril(check,city,plan)
   checkLlano(check,city,plan)
   checkTagarete(check,city,plan)
   checkPaseoOliveros(check,city,plan)
@@ -128,21 +143,34 @@ export function checkDistricts(check,city,world,plan){
   checkGranada(check,city,plan)
   checkCruz(check,city,plan)
   checkCupula(check,city,plan)
+  checkGabinete(check,city,plan)
   checkBarrasMar(check,city,plan)
   checkCostaSol(check,city,plan)
   checkPreventorio(check,city,plan)
   checkSoportales(check,city,plan)
   checkAlmanzor(check,city,plan)
+  checkEsclavas(check,city,plan)
+  if(city.survey)checkBancoFlores(check,city,plan)
+  if(city.survey)checkJulio(check,city,plan)
+  checkBares(check,city,plan)
+  checkNaranjos(check,city,plan)
   checkSocorro(check,city,plan)
   checkInfancia(check,city,world,plan)
   checkCisterna(check,city,plan)
   checkVilches(check,city,plan)
+  checkSanAnton(check,city,plan)
+  checkCastillo(check,city,plan)
+  checkIldefonso(check,city,plan)
   checkRegiones(check,city,plan)
   checkBoda(check,city,plan)
   checkMerced(check,city,plan)
   checkEstadioBus(check,city,plan)
   checkConsultas(check,city,plan)
+  checkParkingHospital(check,city,plan)
+  checkBajadaGranada(check,city,plan)
   checkAbadia(check,city,plan)
+  checkMeson(check,city,plan)
+  checkNaranjito(check,city,plan)
   checkGoletaParque(check,city,plan)
   checkDepositos(check,city,plan)
   checkBiblioteca(check,city,plan)

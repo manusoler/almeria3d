@@ -4,6 +4,7 @@ import { inflateRawSync,crc32,gunzipSync,gzipSync } from 'node:zlib'
 import { forWeb } from '../tools/web.mjs'
 import { readWebData } from '../src/data.js'
 import { textures } from '../src/mesh.js'
+import { laminas } from '../src/misiones.js'
 import { archive,webFiles } from '../tools/servidor.mjs'
 import { readFile } from 'node:fs/promises'
 import { gamePage } from '../tools/creditos.mjs'
@@ -77,9 +78,9 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
       assert.ok(JSON.stringify(map)===JSON.stringify(original),'El plano completo es idéntico al de la versión portátil')
       const images=[...files.keys()].filter(k=>k.endsWith('.webp'))
         .map(k=>k.replace(/^recursos\/|-[a-f0-9]+\.webp$/g,''))
-      assert.deepEqual(images.sort(),['cielo','recuerdos','descubrir',...textures,...textures.map(k=>'movil-'+k)].sort())
-      // La interfaz usa dos láminas rectangulares, comunes a ambas resoluciones.
-      for(const nombre of ['recuerdos','descubrir']){
+      assert.deepEqual(images.sort(),['cielo',...laminas,...textures,...textures.map(k=>'movil-'+k)].sort())
+      // La interfaz usa láminas rectangulares, comunes a ambas resoluciones.
+      for(const nombre of laminas){
         assert.deepEqual(resource(nombre),await readFile(new URL('../assets/'+nombre+'.webp',import.meta.url)))
       }
       assert.ok(html.includes('rel="preload" as="fetch"'))

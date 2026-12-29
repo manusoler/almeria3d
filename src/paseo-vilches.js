@@ -1,4 +1,5 @@
 import { andenVilches } from './anden-vilches.js'
+import { paseoIldefonso } from './paseo-ildefonso.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
 import { edificiosVilches } from './toros-calles.js'
@@ -72,5 +73,7 @@ export function* paseoVilches(world){
   const ruta=inicio.parkWalk=fin.parkWalk={points:r.points,edges:r.edges,hour,activity:'PaseoVilches',
     from:'Calle Granada',to:'Vilches y la plaza de toros',aliases:'Quintana frutería huevería avenida de Vilches',
     hint:'Busca el banco de Vilches y las ventanas en arco sobre la huevería. Al fondo se ve la plaza de toros.'}
-  yield* zona.enlazar(ruta,cruces,enlaces)
+  const ramales=enlaces||[]
+  const acceso=paseoIldefonso(city,zona,cruces,ramales)
+  yield* zona.enlazar(acceso?[ruta,acceso]:ruta,cruces,ramales)
 }

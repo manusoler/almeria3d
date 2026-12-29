@@ -101,6 +101,31 @@ function cochera(site,trazado){
   parque.hastaKart=city.survey?[p(x,-8.315),p(x,v)]:[...parque.points.slice(-20),p(x,v)]
 }
 
+// Situarlas en las rectas, fuera de los pasos y de los ramales. El
+// contorno y el aviso al pasar se distinguen también sin ver el color.
+function figuras(site,{x,ancho},real){
+  const u=x-ancho*.25,radio=ancho*.171
+  const marcas=[
+    [-u,real?14.89:9.671,'Rombo',0x1e697d,4],
+    [u,real?-8.116:-10.413,'Estrella',0xf3b732,10],
+    [u,real?13.886:11.572,'Círculo',0xb64c3c,24]
+  ]
+  return marcas.map(([x,z,nombre,color,n])=>{
+    const centro=site.on(x,z,.034)
+    const punto=(j,r)=>{
+      const t=TAU*j/n,d=r*(n===10 && j%2?.472:1)
+      return site.on(x+Math.sin(t)*d,z+Math.cos(t)*d,.034)
+    }
+    for(let i=0;i<n;i++){
+      const a=punto(i,radio),b=punto(i+1,radio)
+      const c=punto(i+1,radio*.826),d=punto(i,radio*.826)
+      site.m.quad(a,b,c,d,blanco,M.stripe)
+      site.m.tri(centro,d,c,color,M.stripe)
+    }
+    return {p:site.p(x,z),nombre}
+  })
+}
+
 function pista(site,trazado){
   const {x,n,s,points,ramales,ancho,stops}=trazado
   const real=site.city.survey,w=real?24.914:9.518,d=real?4.637:2.654
@@ -142,7 +167,7 @@ function pista(site,trazado){
   }
   const puntos=linea=>linea.map(q=>site.p(...q))
   site.city.parqueTrafico={points:puntos(points),ramales:ramales.map(puntos),ancho,
-    stops:puntos(stops),access:site.p(...trazado.access)}
+    stops:puntos(stops),access:site.p(...trazado.access),figuras:figuras(site,trazado,real)}
   cochera(site,trazado)
 }
 

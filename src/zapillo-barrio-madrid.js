@@ -1,4 +1,5 @@
 import { M } from './mesh.js'
+import { barBarro } from './bar-barro.js'
 import { offset, pose } from './math.js'
 import { drawFronts } from './tiendas.js'
 import { flatRoof } from './azoteas.js'
@@ -16,7 +17,7 @@ const tiendas=[
   [1324.395,950.265,'Pescadería Avenida',abastos],
   [1311.675,980.978,'Carnecería Madrid',abastos],
   [1329.95,994.39,'Papelería Estadio',estadio],
-  [1321.282,1005.938,'Bar Barro',tapas],
+  [1321.282,1005.938,'Bar Barro',barBarro],
   [1328.855,987.211,'72',tapas]
 ]
 

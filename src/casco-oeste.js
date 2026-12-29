@@ -41,7 +41,7 @@ export function* cascoOeste(world){
   yield
   yield* laderaSaliente(world)
   yield* esquinaAlmanzor(world)
-  patioDeArmas(world)
+  yield* patioDeArmas(world)
   yield
   patioAlberca(world)
   yield

@@ -17,7 +17,7 @@ export function diaAlmeria(ahora=Date.now()){
 
 const catalogo=new Map(misiones.map(m=>[m.id,m]))
 // La numeración del álbum es permanente. Las sugerencias alternan las
-// dos colecciones para que una actividad nueva pueda salir desde el principio.
+// colecciones para que una actividad nueva pueda salir desde el principio.
 export function misionDelDia(dia){
   const n=orden.length
   return orden[((dia-estreno)%n+n)%n]

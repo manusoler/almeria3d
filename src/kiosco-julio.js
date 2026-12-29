@@ -93,7 +93,10 @@ export function kioscoJulio(site){
   m.box(35.5,h(35.5,-.621)+2.92,-.621,4.84,.517,.123,carbon,M.metal)
   letters(m,'KIOSCO 18 DE JULIO',[35.5,h(35.5,-.62)+2.929,-.543],[1,0],4.039,.332,marfil,null,M.backlit)
   const mesas=[[32.141,-2.682],[38.918,-2.657],[38.418,-7.325],[44.17,-8.768],[44.117,-5.304],[44.241,-2.105]]
-  for(const [j,t] of mesas.entries())mesaCalle(site,...t,0,j+1,null,gris,.093)
+  for(const [j,t] of mesas.entries()){
+    const seat=mesaCalle(site,...t,0,j+1,null,gris,.093)
+    if(j===1)local.mesa=seat
+  }
   for(const [x,z] of [[47.63,-9.438],[49.347,-4.733],[46.944,-.561],[41.81,-10.638]]){
     const arbol=tree(x,z,'tree',8.649)
     if(arbol)Object.assign(arbol,{copa:'ficus',poda:true,anchoCopa:3.843})

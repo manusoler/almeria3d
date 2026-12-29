@@ -1,5 +1,5 @@
 import { cupLift, sip, sipPeriod } from './bancos.js'
-import { bite, biteLift, onPlate } from './desayuno.js'
+import { bite, biteLift, onPlate, tieneBocado } from './desayuno.js'
 import { placeHips } from './marcha.js'
 import { clamp, mix, mul, offset, pose, smooth } from './math.js'
 import { cafeTable, seatHeight } from './mobiliario.js'
@@ -19,6 +19,7 @@ export function freeTable(city,pos,y,yaw,{order,side=1}={}){
     const cup=mul(pose(seat.x,y,seat.z,heading),pose(x,surface+plate,z-chair))
     seat.cafe={side:-s,stand,cup}
     if(order==='churros')seat.cafe.churro=mul(pose(seat.x,y,seat.z,heading),onPlate)
+    if(order==='cherigan')seat.cafe.cherigan=mul(pose(seat.x,y,seat.z,heading),onPlate)
     if(order==='americano' || order==='zumo')seat.cafe[order]=true
     seats.push(seat)
   }
@@ -33,7 +34,7 @@ export function cafeStep(b,dt){
     cycle.time+=dt
     return 0
   }
-  if(!cupLift(cycle.time) && !(b.seat.cafe.churro && biteLift(cycle.time%sipPeriod)))return dt
+  if(!cupLift(cycle.time) && !(tieneBocado(b.seat.cafe) && biteLift(cycle.time%sipPeriod)))return dt
   cycle.brake+=dt
   return clamp(cycle.brake-stop,0,dt)
 }
@@ -74,7 +75,7 @@ export function cafePosture(body,p){
   body.height=placeHips(body.feet,body.height,body.sway)
   const weight=1-smooth(0,stop,cafe?.brake||0)
   const rest=sip(body,cafe?.time||0,weight,seat.cafe)
-  if(cafe && seat.cafe.churro)bite(body,rest,cafe.time%sipPeriod,weight)
+  if(cafe && tieneBocado(seat.cafe))bite(body,rest,cafe.time%sipPeriod,weight,seat.cafe.cherigan?'cherigan':'churro')
   // Mientras se entra o sale, la taza permanece sobre el tablero y se
   // dibuja con las demás. La mano toma el asa al terminar de sentarse.
   if(!cafe)rest.cup=null

@@ -24,11 +24,11 @@ test('Hoy en Almería cambia a medianoche peninsular incluso al adelantar y atra
   assert.match(rotuloDia(dia('2026-12-31T23:00')),/1 de enero/)
 })
 
-test('La selección diaria recorre las 60 postales, también antes del estreno',()=>{
+test('La selección diaria recorre todas las postales, también antes del estreno',()=>{
   const ids=new Set(misiones.map(m=>m.id))
-  assert.equal(misiones.length,60)
+  assert.equal(misiones.length,65)
   assert.equal(ids.size,misiones.length)
-  assert.equal(misiones.length,laminas.length*porLamina)
+  assert.equal(Math.ceil(misiones.length/porLamina),laminas.length)
   assert.equal(new Set(misiones.map(m=>m.imagen)).size,misiones.length)
   for(const desde of [inicio-107,inicio,inicio+201]){
     const ciclo=misiones.map((_,i)=>misionDelDia(desde+i).id)
@@ -149,6 +149,23 @@ test('Las partidas de 30 postales conservan premios, sombrilla y misión en curs
   const b=new Agenda(inicio+1,store)
   assert.equal(b.hoy.id,'indalo')
   assert.ok(b.hoy.activa && !b.completa && !b.sombra)
+})
+
+test('Un álbum de sesenta ofrece solo los nuevos encargos, también después de recargar',()=>{
+  const store=memoria()
+  const antiguas=misiones.slice(0,60).map(m=>m.id)
+  const faltan=new Set(misiones.slice(60).map(m=>m.id))
+  store.valor=JSON.stringify({postales:antiguas})
+  const a=new Agenda(inicio,store)
+  assert.deepEqual([...a.postales],antiguas)
+  while(faltan.size){
+    if(a.completa)assert.ok(a.elegir(a.siguiente().id))
+    assert.ok(faltan.delete(a.hoy.id))
+    assert.ok(a.guardar({},true))
+    for(const id of antiguas)assert.ok(!a.elegir(id))
+  }
+  const b=new Agenda(inicio+1,store)
+  assert.ok(b.agotada && !b.siguiente())
 })
 
 test('Las entradas dañadas se ignoran y es posible jugar con el almacenamiento bloqueado',()=>{

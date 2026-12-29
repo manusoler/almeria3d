@@ -3,6 +3,7 @@ import { TAU } from './math.js'
 import { letters } from './lettering.js'
 import { flag } from './brisa.js'
 import { edificio } from './fincas.js'
+import { patioNaranjos } from './patio-naranjos.js'
 import { cuarterones, paño, volumen } from './levante-arquitectura.js'
 
 const cal=0xfffaeb,piedra=0xe6c6a6,marfil=0xffeed9,dorado=0xd6ac6a
@@ -151,8 +152,9 @@ function defensa(m,b,city,detalle,frente){
 
 export function subdelegacion(world){
   const {city}=world
-  edificio(city,{barrio:'Casco histórico',key:'Defensa',nombre:'Subdelegación de Defensa - ISFAS',
+  const b=edificio(city,{barrio:'Casco histórico',key:'Defensa',nombre:'Subdelegación de Defensa - ISFAS',
     descripcion:'Cuartel de la Misericordia · General Luque',aliases:['Gobierno Militar','Subdelegación de Defensa'],
     dibuja:defensa,alto,hora:15.747,real:[-743.59,159.88,2,[9.217,9.692,-.263,-1.324]],
     local:[-745.08,133.07,0,[-4.62,14.02,-.221]]})
+  if(b)patioNaranjos(city,b)
 }

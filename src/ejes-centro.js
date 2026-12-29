@@ -68,6 +68,27 @@ export function aceraCentro(e,real){
     e.luzEnFachada=true
     return
   }
+  if(real && e.road.name==='Calle General Luque' && e.road.lanes===1){
+    e.margenSenal=1.412
+    return
+  }
+  if(real && e.road.name==='Calle San Juan' && e.a[1]>=52 && e.a[1]<123){
+    // Entre la plaza de San Antón y la iglesia los postes cortarían
+    // el paso por la acera del lado de la muralla.
+    e.luzEnFachada=true
+    e.pavement=[1.619,1.975]
+    e.margenSenal=1.387
+    return
+  }
+  if(real && e.road.ildefonso){
+    // En Acosta y Granados el paso queda entre las paredes del templo
+    // y la calzada. Los apliques de la fachada sustituyen al poste.
+    e.luzEnFachada=true
+    e.pavement=[1.983,1.983]
+    e.margenSenal=1.41
+    e.terrazo=0xd4b296
+    return
+  }
   if(real && e.road.tejar){
     e.pavement=[3.278,3.376]
     e.luzEnFachada=true
@@ -350,7 +371,7 @@ export function aceraCentro(e,real){
 // Las puertas y la parada de la Compañía de María comparten acera. Dejar
 // despejados los accesos también en la segunda pasada de estacionamientos.
 export function accesoCentro(e,x,z){
-  if(e.road.tejar || e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.moscardo || e.alix || e.entradaMendez ||
+  if(e.road.ildefonso || e.road.tejar || e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.moscardo || e.alix || e.entradaMendez ||
     e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
   if(e.rambla && e.pavement && andenRambla(x,z))return true
   if(e.rambla && e.dz<0){

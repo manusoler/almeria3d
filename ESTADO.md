@@ -1,5 +1,93 @@
 # Almería · A tu aire
 
+## Del 18 de Julio al quiosco de la Concordia · 29 de diciembre de 2026
+
+El [paseo de Santa Rita](http://127.0.0.1:4173/?real&offline&plan=PaseoJulio) cruza San Leonardo, pasa junto a la [Policía Nacional](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PoliciaJulio) y baja por la Rambla hasta la plaza de la Concordia. Son 340 m en la cartografía incluida. En la fachada de Alcalde Muñoz se distinguen el zócalo de piedra, la puerta de medio punto con montante de reja y escudo, las ventanas recercadas y las jardineras.
+
+En el buscador funcionan «Comisaría del 18 de Julio» y «Policía Nacional de Alcalde Muñoz». La sede de la avenida del Mediterráneo conserva su propia entrada. Frente al quiosco de la plaza se puede [tomar un café](http://127.0.0.1:4173/?real&offline&plan=CafeJulio).
+
+## De Bar Barro a Angelo por el Zapillo · 29 de diciembre de 2026
+
+El [paseo entre los dos bares](http://127.0.0.1:4173/?real&offline&plan=PaseoBares) bordea el Estadio de la Juventud y llega por Bilbao al 95. Son 453 m y seis cruces en la cartografía incluida. En el plano aproximado se llega por Úbeda y Abrucena, con 408 m y cinco cruces. En la avenida de Madrid el bajo de Bar Barro conserva su portal junto a la papelería. En la calle Bilbao se añade el bloque de viviendas de Angelo con dos toldos, la terraza de baldosa verde y dos peldaños.
+
+En la mesa de Bar Barro el personaje alterna el café con una tosta de alioli. Si te levantas a mitad del bocado, primero la deja en el plato. Las dos mesas se pueden buscar en **Qué hacer → Café y descanso**.
+
+## Doble fila en la carretera de Granada · 29 de diciembre de 2026
+
+[La bajada sin un roce](http://127.0.0.1:4173/?real&offline&hoy=granada) parte del acceso norte. Recorre 5,44 km en la cartografía incluida o 4,56 km en el plano aproximado. Termina en la plaza de San Sebastián. Cuenta cualquier contacto al conducir, incluso a paso de persona. Al abandonar el recorrido o recuperar el coche se puede reintentar desde la cabecera.
+
+En ambos planos los coches detenidos en doble fila aparecen también al [conducir por libre](http://127.0.0.1:4173/?real&offline&plan=BajadaGranada). Se colocan junto a coches aparcados en los tramos anchos, con las luces de emergencia puestas. Se mantiene el paso de los autobuses y el acceso a las paradas.
+
+## Días de consultas en Torrecárdenas · 29 de diciembre de 2026
+
+En el [aparcamiento del hospital](http://127.0.0.1:4173/?real&offline&plan=ParkingHospital) se sortean uno o dos huecos al crear la ciudad. Hay 128 plazas en el mapa incluido y 89 en el plano aproximado. Los coches y las letras se ven también al explorar sin misión. Volver a empezar el reto mantiene los mismos huecos.
+
+En [Aparca en Torrecárdenas](http://127.0.0.1:4173/?real&offline&hoy=hospital) se comprueban las cuatro esquinas del modelo que has elegido, su orientación y que se quede parado dentro de las rayas. El GPS indica la entrada. Si tardas en dar con un hueco, aparece primero la letra de la fila y después la posición desde el cartel. Se puede entrar de frente o marcha atrás.
+
+## La tercera planta del Paseo, 27 · 29 de diciembre de 2026
+
+El [portal de Neuroeducamos](http://127.0.0.1:4173/?real&offline&buscar=Neuroeducamos) da acceso a la tercera planta. El sofá queda frente al ascensor. Pasa por el hueco de la izquierda y encontrarás el gabinete con el diván verde, los lápices y [seis piezas de madera](http://127.0.0.1:4173/?real&offline&plan=CastilloMesa). Coloca una a una hasta levantar la torre del Homenaje. Puedes desmontar el castillo y empezar otra vez.
+
+El paseo y la oficina están en el plano incluido. El coche se queda en Navarro Rodrigo. La consulta tiene una distribución propia y el juego de la mesa se ha creado para esta visita.
+
+## Tres encargos en Cortijo Grande y Regiones · 29 de diciembre de 2026
+
+[Hoy en Almería](http://127.0.0.1:4173/?hoy) estrena una tercera lámina del álbum. Las sesenta postales anteriores mantienen sus números. En Pizza López se comprueba la combinación de sabores y hay que llevar el pedido a La Marquesina. En la boda de San Isidro cuentan las caras de los novios y el arroz que llega a la foto. En el parque de tráfico hay tres figuras en el asfalto que recordar para corregir el parte después de la vuelta en kart. Los tres encargos se pueden completar en los dos planos.
+
+## El banco de la plaza de las Flores y las Esclavas · 29 de diciembre de 2026
+
+En el plano real, el [monumento a John Lennon](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Lennon) está delante de los macetones de la taberna del Nuevo Torreluz. Al lado de la guitarra hay [un sitio en el banco](http://127.0.0.1:4173/?real&offline&plan=BancoLennon). Se puede llegar desde Siloy, sentarse y salir hacia la calle Azara. El plano aproximado carece de esta terraza.
+
+## De la plaza de San Pedro al Sagrado Corazón de Jesús · 29 de diciembre de 2026
+
+El [paseo de las Esclavas](http://127.0.0.1:4173/?real&offline&plan=PaseoEsclavas) sale de la plaza de San Pedro y cruza Ricardos. Al salir de la Unión sigue por Gabriel Callejón hasta Padre Luque. En la calle San Pedro se ve el [frontón de la iglesia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Esclavas) y se puede llegar a la [puerta entre las jardineras](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaEsclavas).
+
+El buscador distingue la iglesia de las Esclavas, también llamada San Pedro Viejo, de la parroquia de la plaza y del monumento de San Cristóbal. En el plano aproximado el paseo une los dos templos por Trajano.
+
+## Patio de los Naranjos · 29 de diciembre de 2026
+
+El paseo [de San Antón a la Misericordia](http://127.0.0.1:4173/?real&offline&plan=PaseoMisericordia) une dos patios en 240 m. Sal por la cancela de la ermita, cruza la placeta y baja por la acera de San Juan hasta la plaza de la iglesia. El último tramo sigue General Luque hasta el portón. En el plano aproximado se cruza por la Estación y la Rambla hasta la calle de la Unión.
+
+El [portal de Defensa](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=PortalDefensa) queda bajo el balcón de la antigua Misericordia en General Luque. Ya se puede entrar al [patio de los Naranjos](http://127.0.0.1:4173/?real&offline&plan=sala-1019) y recorrer las cuatro galerías. Las columnas, los bancos, los árboles y la palmera central dejan libres los pasos entre arcos. El cerro y los tejados asoman por encima de la galería.
+
+El cielo se ilumina con la hora de la partida. Se sale por el portón con el rótulo azul. Si la partida se guarda dentro, se recupera en el umbral. El carril de General Luque deja sitio al paso por la acera.
+
+## Del arco de San Antón a la puerta de la ermita · 29 de diciembre de 2026
+
+El [paseo de San Antón](http://127.0.0.1:4173/?real&offline&plan=PaseoSanAnton) arranca en la placeta. Bajo la cruz se lee el nombre de la ermita en la curva del arco. Tras las hojas abiertas de la verja, la nave queda al fondo del [patio](http://127.0.0.1:4173/?real&offline&barrio=La%20Hoya&vista=SanAnton). A un lado están la escalera y la pequeña pizarra. Enfrente, una [hornacina entre geranios](http://127.0.0.1:4173/?real&offline&barrio=La%20Hoya&vista=GeraniosAnton).
+
+Los 28 m del recorrido terminan ante la puerta de madera. La partida se puede recuperar en el patio. En el plano aproximado se cruza la calle de las Conchas y el atrio queda recogido en el solar de la esquina.
+
+## El patio de armas y las torres del tercer recinto · 29 de diciembre de 2026
+
+El [paseo del castillo cristiano](http://127.0.0.1:4173/?real&offline&plan=PaseoCastillo) entra por la puerta entre los cubos de levante. Frente a la [Torre del Homenaje](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Homenaje) se abre el patio de armas. El recorrido de 144 m pasa junto al brocal octogonal que sobresale de las losas. La [reja del silo](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=SiloCastillo) se cruza a ras de suelo.
+
+Se puede pasar bajo los [arcos de la Pólvora](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=ArcosPolvora), asomarse al patio y volver hacia la [escalera de la Noria](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=NoriaCastillo). Los 28 peldaños suben hasta el [adarve](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=AdarveNoria). El desnivel del cerro se absorbe bajo el pavimento para que la altura de los pies siga los escalones y las losas.
+
+## San Ildefonso, entre las Mercedes y Enrique Granados · 29 de diciembre de 2026
+
+El [paseo de Vilches a San Ildefonso](http://127.0.0.1:4173/?real&offline&plan=PaseoIldefonso) sale del andén frente a la heladería. Cruza Beata Soledad Torres Acosta y sigue la calle peatonal hasta el [portón de la Macarena](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=PortonMercedes). En la esquina, la celosía deja ver las tres cruces y el chaflán. La [entrada de la parroquia](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=SanIldefonso) está en Enrique Granados, bajo el campanario.
+
+En el plano real son 180 m. Para regresar por otra calle se puede elegir [Acosta con Silencio](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=AcostaSilencio) y seguir hasta las casas bajas de Vilches. En el plano aproximado hay una manzana más corta con la torre, el portón y la puerta principal en dos frentes.
+
+## Del Mesón a la balanza de Naranjito · 29 de diciembre de 2026
+
+El [paseo hasta la frutería](http://127.0.0.1:4173/?real&offline&plan=PaseoNaranjito) cruza Altamira junto al Mesón, pasa por el 20 de Canga Argüelles y lleva hasta el toldo de Naranjito. Desde allí se puede bordear el edificio Gemelo hasta el [portal 40](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Altamira40). Los portales del cruce siguen siendo los mismos al recuperar una partida guardada antes del ajuste.
+
+En [la balanza del puesto](http://127.0.0.1:4173/?real&offline&plan=BalanzaAltamira) hay tres pedidos. Cuando el último está listo aparece «Al Mesón» para desandar el camino. Los puestos del Quemadero y Los Ángeles conservan sus salidas. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoNaranjito), el cruce de la frutería es el de Tirso de Molina.
+
+## El Mesón y el 35 de Altamira · 29 de diciembre de 2026
+
+El [paseo hasta Medrano](http://127.0.0.1:4173/?real&offline&plan=PaseoMeson) empieza en la acera de enfrente. Cruza Doctor Giménez Canga Argüelles, pasa por el portal 18 y dobla la esquina entre la ventana de El Mesón y la terraza de [El Brasero de Juan](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=ElBrasero). Se puede tomar un [café en la calle](http://127.0.0.1:4173/?real&offline&plan=CafeBrasero), levantarse y continuar hacia el escaparate de la peluquería.
+
+La búsqueda de Medrano abre la puerta del 35 de Altamira. Una partida que tenía guardado el local en la manzana de al lado recupera la dirección corregida. El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoMeson) lleva a la terraza por el cruce de Tirso de Molina.
+
+## Plaza 3 de Abril y La Churrería · 29 de diciembre de 2026
+
+El [paseo hasta La Churrería](http://127.0.0.1:4173/?real&offline&plan=PaseoAbril) sale de la avenida de la Estación y sigue el espacio de las antiguas dársenas hasta los tres escalones de la terraza. También se puede llegar por el [lado de Ronda](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=RondaAbril) o por el paseo de árboles desde Hermanos Pinzón. Estos ramales enlazan con las dos aceras de Gregorio Marañón.
+
+En el número 2, [Churros en la plaza 3 de Abril](http://127.0.0.1:4173/?real&offline&plan=ChurrosAbril) deja al personaje desayunando bajo un parasol. El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoAbril) usa una terraza más corta, en el hueco disponible junto al paso de Artés de Arcos.
+
 ## Una boda en la plaza del Padre Burló · 29 de diciembre de 2026
 
 Desde las casas bajas se ve la [torre de San Isidro Labrador](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=TorreBurlo) en la esquina de San Francisco Javier. Sobre la cornisa asoma la campana entre los cuatro arcos. La iglesia conserva también la espadaña de la entrada.

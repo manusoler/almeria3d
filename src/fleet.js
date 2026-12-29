@@ -447,7 +447,10 @@ class Fleet {
     const model=this.load(style,color,!!v.hire),b=model.spec
     const flags=parked?{parked:true,cast:true,box:v.box}:{vehicle:v,cast:true}
     const base=parked?transform:mul(transform,pose(0,0,0,0,v.dive||0,v.lean||0))
-    items.push({...flags,mesh:parked?model.parked:model.body,model:base,tint:parked?undefined:vehicleTint(v)})
+    // Los que se han detenido en doble fila dejan los cuatro
+    // intermitentes puestos, aunque se desactive la circulación.
+    const apagado=parked && !v.hazards
+    items.push({...flags,mesh:apagado?model.parked:model.body,model:base,tint:apagado?undefined:vehicleTint(v)})
     if(!b.taxi){
       const code=registration(v,parked)
       if(!this.numbers.has(code)){

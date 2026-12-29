@@ -55,9 +55,22 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
         else if(ruta.seat?.cafe){
           const {seat}=city.vistasBarrio.get(f.barrio).get(ruta.start.corner)
           assert.ok(seat.cafe && s.walker.bench?.seat===seat,f.id)
+        }else if(ruta.seat && ruta.icon==='bench'){
+          const {seat}=city.vistasBarrio.get(f.barrio).get(ruta.start.corner)
+          assert.ok(seat && s.walker.bench?.seat===seat,f.id)
+        }else if(key.startsWith('sala-')){
+          assert.ok(s.room && s.room.id===ruta.start.roomId && key==='sala-'+s.room.id,f.id)
+        }else if(key==='BalanzaAltamira'){
+          const {scale}=city.vistasBarrio.get(f.barrio).get(key)
+          assert.ok(scale && s.weighing?.scale===scale,f.id)
         }else if(key==='BarrasMar'){
           const seat=city.vistasBarrio.get(f.barrio).get(key).seat
           assert.ok(seat.exercise && s.walker.bench?.seat===seat,f.id)
+        }else if(ruta.start.salidaCoche){
+          const {x,z,yaw}=ruta.start.salidaCoche
+          assert.ok(ruta.start.quickDrive && s.drive && !s.room,f.id)
+          assert.ok(Math.hypot(s.car.x-x,s.car.z-z)<.01,f.id)
+          assert.ok(Math.cos(s.car.yaw-yaw)>.999,f.id)
         }else if(key==='KartTrafico'){
           assert.ok(ruta.start.kart && s.kart?.lane?.practica,f.id)
           assert.deepEqual(s.kart.lane.points[0],city.parqueTrafico.vuelta.points[0])
@@ -100,8 +113,8 @@ verify('Las casetas sin altura no se convierten en torres y no crecen árboles b
 })
 verify('Qué hacer busca por comienzo de palabra y pone delante los nombres que coinciden',()=>{
   const sim=game(),find=text=>activityMatches(activities(sim),terms(text),'all',at(sim.player)).map(a=>a.name)
-  assert.deepEqual(find('fruta'),['Pesar fruta en la balanza','La balanza de Los Ángeles',
-    'Rambla · Humilladero → Balanza de Los Ángeles'])
+  assert.deepEqual(find('fruta'),['Pesar fruta en Naranjito','Pesar fruta en la balanza','La balanza de Los Ángeles',
+    'El Mesón → Naranjito','Rambla · Humilladero → Balanza de Los Ángeles'])
   assert.ok(find('taxi').length>1 && /taxi/i.test(find('taxi')[0]))
   assert.ok(find('piano')[0].includes('piano'))
 })

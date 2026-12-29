@@ -7,7 +7,7 @@ import { bikeRack } from './bicycle.js'
 import { places } from './almeria.js'
 import { estacionLangle, entradaBarcelona } from './barcelona-plan.js'
 import { panel } from './viviendas.js'
-import { marquesina, cubierta, verjas, zocalo } from './langle-detalles.js'
+import { marquesina, cubierta, darsenas, verjas, zocalo } from './langle-detalles.js'
 
 const ivory=0xffefd5,cream=0xfff8ea,peach=0xe7bdac,pink=0xd6ac97,granite=0x996c5e
 const iron=0x32353a,bronze=0xad702a,stone=0xbeb3a4
@@ -135,8 +135,12 @@ function station(world,m,d,y){
   const final=real?elbow:[29.973,-21.767]
   const curvaRonda=[[24.3,-38.65],[27.08,-40.72],[30.25,-42.14],[34.33,-42.88],
     [38.48,-42.54],[42.38,-41.13],endB]
-  if(real)volume([endB,[49.46,-42.7],[45.72,-45.47],[38.59,-48.12],[34.51,-48.51],[31.03,-47.79],
-    [24.26,-43.56],[22.47,-42.29],[7.33,-25.67],[9.96,-23.19],...curvaRonda.slice(0,-1)],4.875,ivory)
+  if(real){
+    const plaza=[[49.46,-42.7],[45.72,-45.47],[38.59,-48.12],[34.51,-48.51],[31.03,-47.79],
+      [24.26,-43.56],[22.47,-42.29],[7.33,-25.67]]
+    volume([endB,...plaza,[9.96,-23.19],...curvaRonda.slice(0,-1)],4.875,ivory)
+    darsenas(m,d,plaza,[[9.96,-23.19],...curvaRonda])
+  }
   volume([stepsB,[6.13,-16.36],[3.25,-21.28],[7.33,-25.67],[9.96,-23.19],...(real?curvaRonda:[[18.211,-30.131],final])],9.127,peach)
   volume([west,stepsA,[-11.53,-9.56],[-8.42,-6.44]],14.05)
   volume([east,[9.23,-7.56],[12.14,-10.69],stepsB],14.05)

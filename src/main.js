@@ -742,7 +742,7 @@ function action(name,direct=false){
         if(diaria.activa && diaria.accion){
           if(diaria.paso.tipo==='elegir')show('today')
           else if(diaria.paso.tipo==='foto')action('photo')
-          else diaria.resolver('plantar')
+          else diaria.resolver(diaria.paso.tipo)
           break
         }
         if(offerChoices('',direct))break
@@ -1206,7 +1206,7 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
   if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
   const context=preview?air.context():null
-  if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera)
+  if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
   if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
   trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
   if(!preview)hud.encounter(cronica)
@@ -1218,14 +1218,15 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   dirty=false
   if(takingPhoto){
     takingPhoto=false
-    const confirmar=diaria.fotografiar()
+    const confirmar=diaria.fotografiar(camera,renderer.width/renderer.height)
+    const aviso=diaria.avisoFoto
     const name='Almería-'+formatTime(sim.hour).replace(':','-')+'.jpg'
     canvas.toBlob(blob=>{
       if(blob){
         saveDownload(blob,name)
         confirmar?.()
       }
-      hud.note(blob?'Foto guardada':'No se pudo guardar la foto')
+      hud.note(blob?aviso||'Foto guardada':'No se pudo guardar la foto')
     },'image/jpeg',.965)
   }
 }
@@ -1483,7 +1484,10 @@ async function start(){
   }else if(options.has('vuelo'))show('air',entry)
   else if(sim.reading)show('')
   else if(options.has('cronica') && cronica.disponible)show('album','cronica')
-  else if(options.has('hoy'))show('today')
+  else if(options.has('hoy')){
+    show('today')
+    hoy.enlace(options.get('hoy'))
+  }
   else if(firstGame)show('tutorial')
   else if(!visiting && !diaria.agenda.completa)hoy.aviso('bienvenida')
   if(!offline && !local && !data && navigator.onLine!==false)requestCity(true)

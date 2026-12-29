@@ -58,7 +58,7 @@ export function lighting(hour,room=null) {
   const hourAngle=(hour-7)*Math.PI/13
   const elevation=Math.sin(hourAngle)
   const night=1-smooth(-.2,.1,elevation)
-  if(room){
+  if(room && !room.openSky){
     const c=room.cos,s=room.sin,dim=room.id===15
     if(room.id===8)return {night,warm:.07,sun:unit([c*.34-s*.71,1,c*.71+s*.34]),
       ambient:[.567-.21*night,.548-.248*night,.529-.241*night],

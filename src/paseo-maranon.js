@@ -110,6 +110,5 @@ export function* paseoMaranon(world,salida){
   const {r,inicio,fin,cruces,ramales,desde,hasta,hint}=camino
   const ruta=inicio.parkWalk=fin.parkWalk={points:r.points,edges:r.edges,hour,activity:'PaseoMaranon',
     from:desde,to:hasta,hint,aliases:'Gregorio Marañón Altamira '+(city.survey?'Hermanos Pinzón autobús parada 32':'Artés de Arcos')}
-  city.net.assignCrossings(cruces.map(t=>t[1]))
   return {ruta,cruces,ramales,calles:zona.calles}
 }

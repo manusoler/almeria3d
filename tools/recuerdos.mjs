@@ -6,8 +6,10 @@ import { columnas,laminas,misiones,porLamina } from '../src/misiones.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const w=480,h=270
+if(process.argv[2] && !laminas.includes(process.argv[2]))throw Error('Lámina desconocida')
 if(misiones.length>porLamina*laminas.length)throw Error('Falta una lámina para las últimas postales')
 for(const [n,nombre] of laminas.entries()){
+  if(process.argv[2] && nombre!==process.argv[2])continue
   const capas=[]
   for(const [i,{imagen}] of misiones.slice(n*porLamina,(n+1)*porLamina).entries()){
     const input=await sharp(root+'docs/capturas/gal'+imagen+'.jpg').resize(w,h).png().toBuffer()

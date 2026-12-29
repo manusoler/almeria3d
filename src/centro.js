@@ -45,7 +45,7 @@ import { plazaVirgen } from './plaza-virgen.js'
 import { santoDomingo } from './santo-domingo.js'
 import { plazaCazard } from './plaza-cazard.js'
 import { fondoCazard } from './tamayo-cazard.js'
-import { sanAnton } from './almedina.js'
+import { paseoSanAnton } from './paseo-san-anton.js'
 import { sanJuan } from './san-juan.js'
 import { sanSebastian } from './sebastian-portada.js'
 import { plazaSebastian } from './plaza-sebastian.js'
@@ -55,6 +55,7 @@ import { portalesPlaza } from './sebastian-portales.js'
 import { santiago } from './templos-centro.js'
 import { sanPedro, porticoPedro } from './san-pedro.js'
 import { plazaSanPedro } from './plaza-san-pedro.js'
+import { paseoEsclavas } from './paseo-esclavas.js'
 import { lasTiendas } from './las-tiendas.js'
 import { plazaFlores } from './plaza-flores.js'
 import { tenorIribarne } from './tenor-iribarne.js'
@@ -78,9 +79,7 @@ export function* centro(world){
   porticoSantiago(city,parroquia)
   yield
   yield* sanJuan(world)
-  edificio(city,{barrio:'La Hoya',key:'SanAnton',nombre:'Ermita de San Antón',
-    real:[-736.35,26.12,1,[-.03,7.74,-.146]],local:[-737.93,59.06,3,[-.03,9.64,-.126]],
-    alto:5.72,dibuja:sanAnton,hora:14.42})
+  yield* paseoSanAnton(world)
   yield
   if(casaPuche(world))plazaBendicho(world)
   direccionHotelCatedral(city)
@@ -158,6 +157,7 @@ export function* centro(world){
     yield* portalesPlaza(city,finca)
   }
   if(city.survey && pedro)yield* plazaSanPedro(world,fincasCentro(city))
+  yield* paseoEsclavas(world)
   yield* frentesCentro(city)
   paseosCentro(city)
   if(city.survey)yield* paseoMercado(city)

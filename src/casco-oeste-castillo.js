@@ -1,11 +1,9 @@
 import { M, UP } from './mesh.js'
-import { TAU, mix, nearest, offset, pose, smooth } from './math.js'
+import { TAU, offset, pose } from './math.js'
 import { masonry } from './architecture.js'
-import { forecourt } from './forecourt.js'
-import { paving, ribbon, surface } from './suelo.js'
-import { vistaBarrio } from './vistas-barrio.js'
-import { connectStreet } from './paseos.js'
-import { pasoVela } from './fortress-plan.js'
+import { forecourtSteps } from './forecourt.js'
+import { castilloCristiano } from './castillo-cristiano.js'
+import { paseoCastillo } from './paseo-castillo.js'
 
 const caliza=0xffeed4, roca=0xf5dfbd, sombra=0x9a714c, reja=0x392d23
 const torre=city=>city.survey?[-816.883,-164.382,.233]:[-784,-134,.131]
@@ -162,41 +160,16 @@ function pila(m){
   m.post(0,.465,0,.172,.676,0x594335,M.plaster,8)
 }
 
-function plaza(s){
-  const {m,p,city,a,tree,prop}=s,real=city.survey
-  const contorno=real?[[-.39,25.9],[-21.74,28.27],[-33.11,21.03],[-49.02,16.222],[-29.31,5.77],[-11.46,.125],[4.473,3.28],[7.464,13.07]]
-    :[[-15.72,22.991],[-19.511,5.34],[-12.117,1.525],[11.27,3.211],[12.371,21.43],[-4.691,24.534]]
-  // El relieve de la cartografía desciende hacia la muralla. Mantener el
-  // centro del patio horizontal y fundir su borde con el camino perimetral.
-  const h=(u,v)=>{
-    const base=s.h(u,v)
-    if(!real)return base
-    let d=5
-    for(let i=0;i<contorno.length;i++)d=Math.min(d,nearest(u,v,contorno[i],contorno[(i+1)%contorno.length]).d)
-    return mix(base,Math.max(1.34,base),smooth(0,5,d)*smooth(-47,-23,u))
-  }
-  const patio={...s,h,on:(u,v,t)=>[u,h(u,v)+t,v]}
-  paving(patio,contorno,0xf5ddb7,M.tile,.046,4.641,[],1.076)
-  surface(patio,contorno,.046)
-  ribbon(patio,contorno,.164,0xcdb492,M.marble,.071,true)
-  const [u,v]=real?[-16.117,12.198]:[-11.729,12.46]
-  if(city.site(...p(u,v),1.983,1.983,a,0)){
-    m.at(pose(u,h(u,v),v),()=>pila(m))
-    prop(u,v,.952,.84)
-  }
-  for(const [x,z,t] of (real?[[-16.51,2.567,3.317],[-21.157,5.12,3.591],[-30.94,12.413,4.298],[-41.31,16.73,3.643],[-23.796,24.74,4.172],[-6.409,10.21,3.117]]
-    :[[-14.229,7.711,3.437],[5.562,7.682,3.409],[-6.409,10.21,3.09]])){
-    const palma=tree(x,z,'palm',t)
-    if(palma)palma.y=s.y+h(x,z)
-  }
-}
-
-export function patioDeArmas(world){
+export function* patioDeArmas(world){
   const {city}=world,origen=torre(city)
-  const {p}=forecourt(world,origen,s=>{zaguán(s);plaza(s)},65,427)
-  const vista={key:'Homenaje',description:'Alcazaba · Torre del Homenaje',
-    access:city.survey?p(-11.821,23.818):p(-13.938,23.117),face:p(-2.01,5.113),pitch:city.survey?-.293:-.283,hour:11.441}
-  if(city.survey)connectStreet(city,vista,...pasoVela,[-748,-136],
-    [-773,-140],[-809,-135.724],[-816.611,-135.569],[-824.21,-138.467])
-  vistaBarrio(city,'Casco histórico',vista)
+  let plano
+  yield* forecourtSteps(world,origen,function*(s){
+    plano=yield* castilloCristiano(s)
+    const {suelo}=plano
+    zaguán(suelo)
+    const [u,v]=city.survey?[-16.117,12.198]:[-11.729,12.46]
+    s.m.at(pose(u,suelo.h(u,v),v),()=>pila(s.m))
+    s.prop(u,v,.952,.84)
+  },76,478)
+  yield* paseoCastillo(plano)
 }

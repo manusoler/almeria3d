@@ -41,6 +41,22 @@ function tapa(){
   return m
 }
 
+// Con la caja cerrada basta la misma tapa que en el mostrador y un
+// fondo opaco. La tapa se dibuja desde la bisagra, junto a la calle.
+export function cajaParaLlevar(renderer){
+  const m=tapa()
+  m.box(0,-.038,.222,.442,.065,.442,carton)
+  m.box(0,-.041,-.001,.438,.026,.004,rojo)
+  return renderer.upload(m)
+}
+
+// Las muñecas y la caja comparten el eje del pecho al girar y caminar.
+// Las palmas miran hacia arriba, con los pulgares al borde del cartón.
+export const manosPizza=[-1,1].map(s=>({
+  weight:1,pos:[s*.188,.144,-.318],pole:[s*.65,-1,.49],shape:'open',
+  up:[-.146*s,0,-1],across:[0,-s,0]
+}))
+
 // Una sola malla por sabor. Girarla media vuelta cubre el otro lado.
 function ingredientes(huerta){
   const m=new Mesh()

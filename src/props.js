@@ -12,7 +12,7 @@ import { M, UP, tint } from './mesh.js'
 import { clamp, offset, pick, pose, random, TAU, unit } from './math.js'
 
 const secas=[0xc0885c,0xcf9054,0xa78a60],verdes=[0xbfcf97,0xe6eac0,0xf6eeaf,0xc3ca90,0xaaca9c]
-function palm(m,h,r,detail) {
+export function palm(m,h,r,detail) {
   const rad=.17+r()*.115, lean=(r()-.5)*.8
   const bottom=[0,-.22,0], top=[lean,h,0]
   m.tube(bottom,top,rad*1.13,rad*.81,0xa78a69,M.palm,detail?11:6,false,h*.284)

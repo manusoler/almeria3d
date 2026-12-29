@@ -2,6 +2,8 @@ import { exposicion, vitrina } from './escaparate-moda.js'
 import { vuelo } from './escaparates-centro.js'
 import { pisosSobre } from './fincas.js'
 import { letters } from './lettering.js'
+import { gabinete } from './gabinete.js'
+import { districtRooms } from './rooms.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { alta, fincasCentro } from './locales-centro.js'
 import { offset, pose } from './math.js'
@@ -199,7 +201,8 @@ export function paseo27(city){
   llegada(moda,21.037,4.478,22.58,-.114)
   centro.detalleDireccion='3.ª planta, oficina 5'
   const ficha=centro.title+' · '+centro.detalleDireccion
-  vistaBarrio(city,'Centro',{...centro.arrival,key:'Neuroeducamos',description:ficha,hour:16.48})
+  const vista={...centro.arrival,key:'Neuroeducamos',description:ficha,hour:16.48,roomId:districtRooms.neuro}
+  if(vistaBarrio(city,'Centro',vista))gabinete(city,yaw,vista)
   for(const [u,v] of [[15.783,.729],[22.964,.674]]){
     const punto=p(u,v)
     city.fixture(punto,city.land.base(...punto)+2.689,.368)

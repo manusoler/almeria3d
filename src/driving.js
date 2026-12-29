@@ -155,6 +155,8 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
   const hit=collision(dx,dz,turn)
   const old=c.speed,heading=c.yaw
   if(hit){
+    // Un roce a paso de persona también cuenta, aunque no suene el golpe.
+    sim.roces=(sim.roces||0)+1
     const straight=turn && !c.work?.lane?collision(dx,dz,0):hit
     const kind=straight?.hit==='pedestrian'?'pedestrian':hit.hit
     if((kind==='edge' || kind==='water') && sim.time-sim.lastNotice>3){

@@ -1,8 +1,11 @@
 import { activities, beginActivity } from './actividades.js'
 import { Agenda, diaAlmeria } from './agenda.js'
+import { dentroHospital } from './aparcar-hospital.js'
 import { destination } from './almeria.js'
 import { alongBeach, beachU } from './carmen-plan.js'
+import { tieneBocado } from './desayuno.js'
 import { heading } from './math.js'
+import { revisarFoto, tiranArroz } from './foto-boda.js'
 import { puntoBano } from './paseo-mar.js'
 import { faceWalk, walkingPath } from './paseos.js'
 import { districtEntry } from './rincones.js'
@@ -55,7 +58,8 @@ export function pasosDelDia(sim,mision,planes){
   }
   for(const paso of pasos){
     const {lugar,tipo}=paso
-    if(tipo==='orilla')paso.destino=orilla(sim.city,lugar.goal)
+    if(tipo==='descenso')paso.destino=sim.city.bajadaGranada.meta
+    else if(tipo==='orilla')paso.destino=orilla(sim.city,lugar.goal)
     else if(tipo==='plantar')paso.destino={...lugar,goal:null,name:'Playa de las Tres Torres'}
     else if(!paso.plan && lugar.goal)paso.destino=lugar.goal
     else paso.destino=lugar
@@ -67,6 +71,9 @@ export function pasosDelDia(sim,mision,planes){
 // en «Qué hacer». En los recorridos se comienza a pie, junto al acceso.
 function viajar(sim,paso,salida,directa){
   const {lugar,tipo}=paso
+  // Al retomar el reparto se sigue llevando el pedido ya preparado.
+  // «Ir al paso» deja al jugador en la puerta de la pizzería.
+  if(paso.recogida)return sim.visit(districtEntry('Cortijo Grande',paso.recogida),false)
   if(directa)return beginActivity(sim,lugar)
   if(salida){
     if(!sim.visit(salida,tipo==='aparcar'))return false
@@ -91,7 +98,7 @@ function enMesa(b,lugar){
   const {seat}=lugar
   // Las dos sillas de una misma mesa quedan enfrentadas.
   return b.seat===seat || cerca(b.seat,[seat.x,seat.z],1.9) &&
-    ['churro','americano','zumo'].every(k=>!!b.seat.cafe[k]===!!seat.cafe[k])
+    ['churro','cherigan','americano','zumo'].every(k=>!!b.seat.cafe[k]===!!seat.cafe[k])
 }
 
 function cumplido(s,paso,evento,marca){
@@ -104,7 +111,7 @@ function cumplido(s,paso,evento,marca){
     case 'entrar':return enSala(s,lugar)
     case 'ficha':return evento==='ficha' && s.reading===lugar.start
     case 'banco':return b?.seat===lugar.seat && !b.rising && b.t>=1
-    case 'cafe':return enMesa(b,lugar) && b.cafe?.time>=(b.seat.cafe.churro?9:4.5)
+    case 'cafe':return enMesa(b,lugar) && b.cafe?.time>=(tieneBocado(b.seat.cafe)?9:4.5)
     case 'noria':return s.ride && s.walker.y>=s.city.wheel.y
     case 'penaltis':return !!s.penalties
     case 'gol':return s.penalties && (s.penalties.points>0 || s.penalties.phase==='finished')
@@ -128,12 +135,19 @@ function cumplido(s,paso,evento,marca){
   }
 }
 
-function accionCercana(sim,paso){
+function accionCercana(sim,paso,marca){
   const {tipo,lugar}=paso
+  if(tipo==='descenso' && marca?.bajada?.fallo && sim.drive && !sim.car.work)return 'Reintentar bajada'
+  // Salida y meta comparten la línea. Si ya completó la práctica,
+  // retomarla en ese punto permite corregir el parte sin dar otra vuelta.
+  if(paso.parte && sim.kart && (sim.kart.lane?.end ||
+    cerca(sim.walker,sim.city.parqueTrafico.vuelta.points[0],2.3)))return 'Corregir el parte'
+  if(paso.recogida && !aPie(sim))return ''
   if(tipo==='elegir' || tipo==='foto'){
     const aqui=lugar.start.indoor?(tipo==='foto'?enVisita(sim,lugar):enSala(sim,lugar)):
       !paso.plan && lugar.goal?alFinal(sim,lugar):
       (aPie(sim) || sim.walker.bench) && cerca(sim.walker,lugar.p,3)
+    if(aqui && paso.toma==='arroz')return tiranArroz(sim)?'¡Ahora! · Guardar foto':''
     if(aqui)return tipo==='foto'?'Guardar foto':paso.respuesta==null?'Elegir sombrilla':'Responder'
   }
   if(tipo==='plantar' && aPie(sim) && cerca(sim.walker,lugar.p,2.2))return 'Plantar sombrilla'
@@ -149,6 +163,9 @@ export class Diaria {
   get indice(){return Math.min(this.hoy.paso,this.mision.pasos.length-1)}
   get paso(){return this.itinerario?.pasos[this.indice]}
   get activa(){return this.seguir && this.hoy.activa && !this.agenda.completa && !!this.paso}
+  get reparto(){
+    return this.activa && this.mision.id==='reparto' && this.indice===1 && aPie(this.sim)
+  }
   get sombrilla(){
     if(!this.agenda.sombra)return
     const playa=this.catalogo.get('PaseoZapillo')
@@ -258,6 +275,8 @@ export class Diaria {
     const {sim:s,mision:m}=this
     if(ocupado(s))return true
     if(!m.directa)return false
+    if(m.id==='hospital')return dentroHospital(s)
+    if(this.paso.recogida && s.room)return true
     if(s.walker.bench || enSala(s,this.paso.lugar) || s.bike && m.id==='bici')return true
     const t=s.city.tunnel
     return !!(s.drive && m.id==='lavado' && t && Math.hypot(s.car.x-t.x,s.car.z-t.z)<22)
@@ -265,7 +284,7 @@ export class Diaria {
   guiar(mirar=false){
     if(!this.activa)return
     const {sim:s,paso}=this
-    this.accion=accionCercana(s,paso)
+    this.accion=accionCercana(s,paso,this.marca)
     // Marcar un destino durante una partida de penaltis, por ejemplo,
     // cerraría el minijuego. Esperar a que el jugador salga por su cuenta.
     this.pendiente=this.esperarGPS()
@@ -296,9 +315,11 @@ export class Diaria {
       this.avisar('salida')
     }
     if((paso.tipo!=='paseo' || this.hoy.salida) && cumplido(sim,paso,evento,this.marca))return this.avanzar()
-    const accion=accionCercana(sim,paso)
-    const espera=paso.tipo==='cafe' && enMesa(sim.walker.bench,paso.lugar)?
-      paso.lugar.seat.cafe.churro?'Espera al primer bocado':'Espera al primer sorbo':progresoReto(sim,paso.tipo,this.marca)
+    if(paso.tipo==='descenso' && this.marca.bajada?.fallo && sim.destinoDiario)this.soltarGPS()
+    const accion=accionCercana(sim,paso,this.marca)
+    const espera=paso.toma==='arroz' && !accion && aPie(sim) && cerca(sim.walker,paso.lugar.p,3)?
+      'Espera al arroz…':paso.tipo==='cafe' && enMesa(sim.walker.bench,paso.lugar)?
+      tieneBocado(paso.lugar.seat.cafe)?'Espera al primer bocado':'Espera al primer sorbo':progresoReto(sim,paso.tipo,this.marca)
     if(this.accion!==accion || this.espera!==espera){
       this.accion=accion
       this.espera=espera
@@ -307,16 +328,28 @@ export class Diaria {
   }
   // La codificación del JPG puede acabar cuando el jugador ya se ha
   // movido. Importa dónde disparó y que se haya guardado la foto.
-  fotografiar(){
-    const {paso}=this
-    if(!this.activa || paso.tipo!=='foto' || !accionCercana(this.sim,paso))return
+  fotografiar(camara,aspect){
+    this.avisoFoto=''
+    const {paso,sim}=this
+    if(!this.activa || paso.tipo!=='foto')return
+    if(!accionCercana(sim,paso)){
+      if(paso.toma==='arroz' && aPie(sim) && cerca(sim.walker,paso.lugar.p,3))
+        this.avisoFoto='Espera al próximo lanzamiento de arroz'
+      return
+    }
+    if(paso.toma){
+      const aspecto=aspect || sim.aspect || 16/9
+      this.avisoFoto=revisarFoto(sim,paso.toma,camara||sim.viewpoint(0,aspecto),aspecto)
+      if(this.avisoFoto)return
+    }
     return ()=>{if(this.activa && paso===this.paso)this.avanzar()}
   }
   // Volver a comprobar el lugar al pulsar. Abrir la ficha de otra
   // persona en el álbum o hacer una foto en otra calle no cuenta.
   resolver(opcion){
-    if(!this.activa || !accionCercana(this.sim,this.paso))return false
+    if(!this.activa || !accionCercana(this.sim,this.paso,this.marca))return false
     const {tipo,opciones,respuesta,lugar}=this.paso
+    if(tipo==='descenso' && opcion===tipo)return this.iniciar(true)
     if(tipo==='elegir'){
       if(!Number.isInteger(opcion) || !opciones[opcion] || respuesta!=null && opcion!==respuesta)return false
       this.avanzar(respuesta==null?{color:opcion}:{})

@@ -1,4 +1,5 @@
 import { descubrir } from './descubrir.js'
+import { encargos } from './encargos.js'
 
 // Cada encargo tiene un identificador permanente para el álbum y la agenda.
 // Los pasos apuntan a los mismos accesos y acciones que «Qué hacer».
@@ -236,12 +237,14 @@ const originales=[
   }
 ]
 
-export const misiones=[...originales,...descubrir]
+export const misiones=[...originales,...descubrir,...encargos]
 export const turnos=originales.flatMap((m,i)=>[m,descubrir[i]].filter(Boolean)).concat(descubrir.slice(originales.length))
+// El turno cambia sin mover las sesenta primeras fotos del álbum.
+for(const [i,m] of encargos.entries())turnos.splice(4+i*11,0,m)
 export const distintivos=[
   [7,'Almeriense de adopción'],[15,'De aquí de toda la vida'],
   [30,'Más de Almería que el Indalo'],[50,'Pita de oro']
 ]
 export const columnas=5
-export const laminas=['recuerdos','descubrir']
+export const laminas=['recuerdos','descubrir','encargos']
 export const porLamina=30

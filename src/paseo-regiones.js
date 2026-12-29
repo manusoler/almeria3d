@@ -118,7 +118,9 @@ export function* paseoRegiones(world){
     const llegada=city.survey?offset(centro,.132,1.874,giro):offset(centro,.372,1.458,giro)
     const saludo=offset(centro,city.survey?.431:.312,0,giro)
     zona.vista('BodaBurlo','La boda a la puerta de San Isidro Labrador',llegada,saludo,.073,atrio.slice(1),
-      {aliases:['Boda en Regiones','Novios y arroz','Iglesia de Regiones']})
+      {aliases:['Boda en Regiones','Novios y arroz','Iglesia de Regiones'],
+        activityInfo:{group:'culture',title:'Ver la salida de los novios',venue:'San Isidro Labrador',icon:'photo',
+          aliases:'Boda en Regiones fotos',hint:'Mira hacia la puerta y espera a que lancen el arroz.'}})
     ramales.push(['Puerta de la parroquia',llegada,puerta])
     const acera=city.survey?jardin.p(-7.17,.179):jardin.p(-21,0)
     const hasta=casas.streetWalk.points.slice(0,-2)
@@ -127,7 +129,9 @@ export function* paseoRegiones(world){
       ramales.push(['Paseo del campanario',casas.access,jardin.p(-7,0),acera])
     }
     zona.vista('TorreBurlo','La torre de San Isidro Labrador',acera,torre,city.survey?-.526:-.374,hasta,
-      {aliases:['Campanario de Regiones','Alta de la Iglesia']})
+      {aliases:['Campanario de Regiones','Alta de la Iglesia'],activityInfo:{
+        group:'culture',title:'Encuadrar el campanario de San Isidro',venue:'Plaza del Padre Burló',icon:'photo',
+        hint:'Mira hacia la esquina y sube la cámara para ver la torre de la iglesia.'}})
   }
   const coche=city.vistasBarrio.get(barrio).get('KartTrafico')
   if(coche && fin.streetWalk){

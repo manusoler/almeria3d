@@ -55,6 +55,8 @@ export function fruitStall({m,city,level,point,yaw,base},u,mercado=city.quemader
   const y=level(u,1.58)+.858
   const [x,z]=point(u,.728)
   mercado.scale={x,y:base+y,z,yaw,access:point(u,2.38),face:[x,z]}
+  city.scales??=[]
+  city.scales.push(mercado.scale)
   city.solid(...point(u,.656),4.208,1.222,yaw,1.1)
   m.at(pose(u,y,0),()=>{
     m.box(0,-.719,.63,4.14,1.32,1.15,pine,M.plaster)

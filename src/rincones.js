@@ -94,6 +94,7 @@ const rooms=[
   ['Centro','BarraPuga','Barra de Casa Puga','CasaPuga'],
   ['Centro','Bravas','Las bravas del Bonillo','Bonillo'],
   ['Centro','CafeAguja','La cafetera de La Cúpula','LaCupula'],
+  ['Centro','CastilloMesa','El castillo de madera de Neuroeducamos','Neuroeducamos'],
   ['Casco histórico','TeMoruno','El samovar de Almedina Baraka','PortalBaraka'],
   ['Centro','MiradorCIP','Terraza del Centro de Interpretación Patrimonial','PuertaCIP'],
   ['Nueva Andalucía','Ensayo','Ver el ensayo del cuarteto'],

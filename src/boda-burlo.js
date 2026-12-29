@@ -4,6 +4,7 @@ import { walkLevel } from './suelo.js'
 import { trajesBoda } from './trajes-boda.js'
 
 const ciclo=3.38
+export const faseBurlo=(tiempo,persona)=>(tiempo+.995-persona.retraso)%ciclo-.476
 
 // Dos filas cortas a los lados del portón. El centro queda libre para
 // la llegada desde el paso de peatones y para quien salga del atrio.
@@ -88,8 +89,8 @@ export function dibujarBoda(items,people,city,camera,tiempo){
   if(d>56**2)return
   const trajes=people.trajesBoda??=trajesBoda(people)
   for(const persona of actores){
-    const {x,z,yaw,talla,tipo,retraso}=persona
-    const t=(tiempo+.995-retraso)%ciclo-.476
+    const {x,z,yaw,talla,tipo}=persona
+    const t=faseBurlo(tiempo,persona)
     const base=pose(x,walkLevel(city,x,z),z,yaw)
     for(let i=0;i<12;i++)base[i]*=talla
     const cuerpo=gesto(persona,t,tiempo)
