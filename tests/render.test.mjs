@@ -247,6 +247,50 @@ test('El descarte por software distingue la altura de una valla y las piezas amp
     assert.ok(Math.abs(r.z[edge]-.1)<1e-6)
   }
 })
+test('La profundidad por software detecta un hueco de un píxel también al final de cada fila',()=>{
+  const r=cpu(),m=new Mesh()
+  r.beginFrame(cam,driver,2,13)
+  const x=u=>(u-r.hx)*4/r.focal
+  // 79 columnas de píxeles, con tres al final del último bloque de cuatro.
+  m.quad([x(40.2),-.8,-4],[x(119.1),-.8,-4],[x(119.1),.8,-4],[x(40.2),.8,-4],0x40b8ff)
+  for(let i=1;i<12;i++){m.index(0,1,2);m.index(0,2,3)}
+  const fondo={mesh:r.upload(m)}
+  r.z.fill(.5)
+  r.draw(fondo)
+  assert.notEqual(r.used[0],r.serial)
+  for(const u of [40,41,42,43,116,117,118]){
+    const i=40*r.width+u
+    r.z.fill(.5)
+    r.z[i]=0
+    r.draw(fondo)
+    assert.equal(r.z[i],.25)
+    assert.equal(r.z[i-1],.5)
+    assert.equal(r.z[i+1],.5)
+  }
+})
+test('Dos grupos por software pueden compartir el vértice que queda dentro de la cámara',()=>{
+  const r=cpu(),m=new Mesh()
+  // El primer grupo cabe entero en pantalla. El último triángulo se
+  // recorta por el plano cercano y solo comparte el vértice de la punta.
+  const v=p=>m.vertex(p,[0,0,1],0xcf6731)
+  const punta=v([0,0,-3]),a=v([-.58,-.34,-3]),b=v([-.58,.34,-3])
+  for(let i=0;i<24;i++)m.index(punta,a,b)
+  m.index(punta,v([.44,-.21,-.05]),v([.44,.21,-.09]))
+  const item={mesh:r.upload(m)}
+  const lado={...cam,eye:[0,0,-6],target:[0,0,-7]}
+  r.render([item],lado,driver,2,13)
+  assert.ok(r.z.every(d=>!d))
+  r.flags.fill(31)
+  r.render([item],cam,driver,2,13)
+  assert.ok(r.z[45*160+73]>0)
+  assert.ok(r.z[45*160+134]>0)
+  const color=r.buf.slice(),prof=r.z.slice()
+  // Forzar el recorte habitual incluso para el primer grupo.
+  item.mesh.bounds[5]=20
+  r.render([item],cam,driver,2,13)
+  assert.deepEqual(r.buf,color)
+  assert.deepEqual(r.z,prof)
+})
 test('El agua por software puede asomar por los dos bordes de un obstáculo al moverse',()=>{
   const r=cpu(),wall=quad(r,-2,0xeecc99)
   wall.model=pose(0,0,0)

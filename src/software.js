@@ -594,9 +594,12 @@ export class SoftwareRenderer {
       if(Math.abs(x)>sx*(depth+rz)+rx)continue
       const y=-(bx*yx+by*yy+bz*yz+yw),ry=dx*ayx+dy*ayy+dz*ayz
       if(Math.abs(y)>sy*(depth+rz)+ry)continue
-      // Si la caja ocupa poco en pantalla, consultar la profundidad
-      // de todo su rectángulo. El cristal no escribe profundidad.
-      if(depth>rz+near && Math.max(rx,ry)*focal<27*(depth-rz)){
+      // Por cada dos caras se admite la superficie de una caja de 27 px
+      // de semiancho, hasta 64 px. Solo se descarta al comprobar todos
+      // los píxeles. El cristal no escribe profundidad.
+      const limit=Math.min(idx.length,ix+groupSize)
+      const span=Math.min(64,27*Math.sqrt((limit-ix)/6))
+      if(depth>rz+near && Math.max(rx,ry)*focal<span*(depth-rz)){
         const closest=focal/(depth-rz),farthest=focal/(depth+rz)
         const left=Math.max(0,Math.ceil(hx+(x-rx)*(x<rx?closest:farthest)-.501))
         const right=Math.min(width,Math.ceil(hx+(x+rx)*(x< -rx?farthest:closest)-.499))
@@ -610,15 +613,25 @@ export class SoftwareRenderer {
           let covered=true
           scan:for(let row=top;row<bottom;row++){
             const end=row*width+right
-            for(let index=row*width+left;index<end;index++)if(depthBuffer[index]<=iz){
+            let index=row*width+left
+            for(;index+3<end;index+=4){
+              if(depthBuffer[index]<=iz || depthBuffer[index+1]<=iz ||
+                depthBuffer[index+2]<=iz || depthBuffer[index+3]<=iz){
+                covered=false;break scan
+              }
+            }
+            for(;index<end;index++)if(depthBuffer[index]<=iz){
               covered=false;break scan
             }
           }
           if(covered)continue
         }
       }
-      const end=Math.min(idx.length,ix+groupSize)
-      for(let j=ix;j<end;j+=3){
+      // Si la caja cabe entera en la vista, sus vértices también. Guardar
+      // igualmente un cero en flags por si otro grupo comparte el vértice.
+      const minDepth=depth-rz-.000001
+      const inside=minDepth>near && Math.abs(x)+rx<sx*minDepth && Math.abs(y)+ry<sy*minDepth
+      for(let j=ix;j<limit;j+=3){
         const a=idx[j],b=idx[j+1],c=idx[j+2]
         for(let l=j;l<j+3;l++){
           const index=idx[l]
@@ -634,7 +647,7 @@ export class SoftwareRenderer {
           const u=x*xx+y*xy+z*xz+xw, r=x*yx+y*yy+z*yz+yw
           // Guardar profundidad, posición en pantalla e inversa de profundidad.
           p[i]=d
-          const oc=(u<-sx*d?1:0)|(u>sx*d?2:0)|(r<-sy*d?4:0)|(r>sy*d?8:0)|(d<near?16:0)
+          const oc=inside?0:(u<-sx*d?1:0)|(u>sx*d?2:0)|(r<-sy*d?4:0)|(r>sy*d?8:0)|(d<near?16:0)
           flags[index]=oc
           if(d>=near){
             const iz=1/d
@@ -642,11 +655,13 @@ export class SoftwareRenderer {
             p[i+3]=iz
           }
         }
-        const fa=flags[a],fb=flags[b],fc=flags[c]
-        if(fa&fb&fc)continue
-        if((fa|fb|fc)&16){
-          this.clip(a,b,c,j)
-          continue
+        if(!inside){
+          const fa=flags[a],fb=flags[b],fc=flags[c]
+          if(fa&fb&fc)continue
+          if((fa|fb|fc)&16){
+            this.clip(a,b,c,j)
+            continue
+          }
         }
         // Si los tres puntos quedan entre dos filas o columnas de
         // centros de píxel, la cara no cubre ninguno. Usar el mismo
@@ -838,25 +853,6 @@ export class SoftwareRenderer {
     const lo=Math.max(0,Math.ceil(y0-.5)),hi=Math.min(h,Math.ceil(y2-.5))
     if(hi<=lo)return
     const x0=p[i+1],x1=p[j+1],x2=p[k+1]
-    // A subpixel sliver may span several scanlines without covering any
-    // pixel centres. For tiny faces, also test the existing depth buffer
-    // before calculating lighting, perspective gradients and texture LOD.
-    if(hi-lo<9){
-      const left=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5))
-      const right=Math.min(w,Math.ceil(Math.max(x0,x1,x2)-.5))
-      if(left>=right)return
-      if(right-left<=9 && !this.ownCar){
-        const maxDepth=Math.max(p[i+3],p[j+3],p[k+3])*1.00001
-        let hidden=true
-        scan:for(let y=lo;y<hi;y++){
-          const end=y*w+right
-          for(let index=y*w+left;index<end;index++)if(this.z[index]<=maxDepth){
-            hidden=false;break scan
-          }
-        }
-        if(hidden)return
-      }
-    }
     const short=y1-y0,long=y2-y0
     const det=(x1-x0)*long-(x2-x0)*short
     if(Math.abs(det)<.028)return
