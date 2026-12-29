@@ -234,6 +234,127 @@ test('Los apoyos mantienen la posición en el suelo y las rodillas respetan la l
   }
 })
 
+test('La pierna libre no tira de la cadera al extenderse y la mirada acompaña al paso',()=>{
+  const rig={look:buildLook(0,[0,0,0,0,0]),arm:'brazo',gripArm:'manga',
+    hands:{loose:['izq','der'],fist:['izq','der']}}
+  rig.shoulder=rig.look.shoulder
+  for(const speed of [1.4,2.08,2.75,3.55,4.14,5.89]){
+    const p={...actor(),style:0,speed,gait:1}
+    let antes
+    for(let i=0;i<=96;i++){
+      p.phase=i*TAU/96
+      const b=posture(p,1)
+      const torso=pose(b.sway,b.height,b.along,b.twist,b.pitch,b.roll)
+      const head=mul(torso,pose(0,.613,-.026,b.look,-.748*b.pitch,-.328*b.roll))
+      assert.ok(Math.abs(head[8])<.06,'la cabeza mantiene el rumbo al girar los hombros')
+      if(i)assert.ok(Math.abs(b.height-antes)<.006,'altura de la cadera entre dos fases consecutivas')
+      antes=b.height
+      for(const [j,lado] of [-1,1].entries()){
+        const f=b.feet[j],tobillo=[f.x,f.y,f.z]
+        const d=diff(tobillo,f.hip)
+        assert.ok(dot(d,d)<.892**2,'queda flexión en la rodilla')
+        const [rodilla]=joint(f.hip,tobillo,[Math.sin(f.yaw)+lado*.094,0,-Math.cos(f.yaw)],.451,.445)
+        const eje=unit(diff(rodilla,f.hip))
+        let mano
+        arms((mesh,m)=>{if(mesh===rig.hands.loose[j])mano=m},rig,torso,lado,p,1,b,torso)
+        // La mano y el puño pasan por fuera de la pernera en ambos sentidos.
+        for(const y of [0,-.074]){
+          const v=diff(point(mano,[0,y,0]),f.hip)
+          const t=Math.max(0,Math.min(.451,dot(eje,v)))
+          const radial=diff(v,eje.map(x=>t*x))
+          assert.ok(dot(radial,radial)>.116**2,[speed,i,lado,y].join(' '))
+        }
+      }
+    }
+  }
+})
+
+test('El tobillo sale de la huella progresivamente al acelerar, frenar, girar e invertir la marcha',()=>{
+  for(const [inicio,fin] of [[walk,sprint],[sprint,walk],[sprint,{...sprint,forward:0,right:1}],[sprint,{...sprint,forward:-1}]]){
+    for(let j=0;j<8;j++){
+      const p=actor(),last=[null,null]
+      p.phase=j*TAU/8
+      let salidas=0
+      for(let i=-150;i<125;i++){
+        const b=advance(p,i<0?inicio:fin)
+        if(i< -1)continue
+        for(const [k,f] of b.feet.entries()){
+          const [x,z]=offset([p.x,p.z],f.x,f.z,p.yaw)
+          const pos=[x,p.y+f.y,z]
+          if(last[k]?.apoyo && !f.contact){
+            assert.ok(Math.hypot(...diff(pos,last[k].pos))<.055,[j,i,k].join(' '))
+            salidas++
+          }
+          last[k]={apoyo:f.contact,pos}
+        }
+      }
+      assert.ok(salidas>=2)
+    }
+  }
+})
+
+test('Un toque suave del mando libera la postura de reposo y vuelve a apoyar los dos pies',()=>{
+  const p=actor(),suave={...walk,forward:.16}
+  for(let i=0;i<60;i++)advance(p,stop)
+  assert.ok(p.stance)
+  const inicio=p.z
+  for(let i=0;i<120;i++)advance(p,suave)
+  assert.ok(inicio-p.z>.28 && p.speed<.48)
+  assert.equal(p.stance,null)
+  let b
+  for(let i=0;i<120;i++)b=advance(p,stop)
+  assert.ok(p.stance && !p.stance.move)
+  assert.ok(b.feet.every(f=>f.contact && !f.clearance))
+})
+
+test('La carrera sigue la pendiente y conserva el apoyo al cambiar la rasante',()=>{
+  for(const grade of [-.16,.16]){
+    const p=actor(),dt=1/120
+    const suelo=(x,z)=>3+grade*Math.max(0,Math.min(3,-z-7))
+    let anterior,cuesta=0
+    for(let i=0;i<300;i++){
+      const b=advance(p,sprint,dt,0,undefined,suelo)
+      const y=p.y+b.height
+      if(i>132 && i<180){
+        assert.ok(Math.abs(y-anterior)<.024,'la cadera sigue la rampa')
+        if(Math.abs(b.along)>.09){
+          assert.equal(Math.sign(b.along),Math.sign(grade))
+          cuesta++
+        }
+      }else if(i>120)assert.ok(Math.abs(y-anterior)<.055,'enlace de la cuesta con el llano')
+      anterior=y
+    }
+    assert.ok(cuesta>15)
+    assert.ok(Math.abs(p.motion.pendiente)<.005)
+  }
+})
+
+test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera reparte el desnivel',()=>{
+  const secciones=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
+  for(const sentido of [-1,1]){
+    const suelo=(x,z)=>sentido*.158*Math.max(0,Math.min(4,Math.ceil(-z/.34)))
+    for(const input of [walk,sprint])for(let i=0;i<8;i++){
+      const p={...actor(),z:input.run?8.387:3.825,y:0,phase:TAU*i/8}
+      let altura
+      for(let j=0;j<420 && p.z> -2.35;j++){
+        const b=advance(p,input,1/120,0,undefined,suelo)
+        if(p.z>1)continue
+        const y=p.y+b.height
+        if(altura!=null)assert.ok(Math.abs(y-altura)<.08,'la cadera sube o baja en varios pasos de física')
+        altura=y
+        for(const f of b.feet){
+          const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)
+          for(const [z,h] of secciones){
+            const [u,v,w]=point(zapato,[0,h,z])
+            assert.ok(v>=suelo(u,w)-.022,'la suela salva el peldaño')
+          }
+        }
+      }
+      assert.equal(p.motion.ground,sentido*.632)
+    }
+  }
+})
+
 test('Un pie se eleva sobre el peldaño y el otro queda en la cota anterior',()=>{
   const p=actor()
   const b=posture(p,1.43,(x,z)=>3+(x>p.x?.174:0))
@@ -418,6 +539,32 @@ test('La tela mantiene el volumen al flexionarse y cada lado reutiliza su propio
     assert.deepEqual(initial,right)
   }
   assert.equal(updates,5)
+})
+
+test('Los vértices con el mismo peso conservan costuras, normales y orden al mover la ropa',()=>{
+  const renderer={
+    upload:m=>m.data().vertices.slice(),
+    updateVertices(g,m){g.set(m.data().vertices)}
+  }
+  const alturas=[-.52,0,-.31,-.42,-.31,-.58,0,-.31,-.42]
+  const crear=ids=>flexible(renderer,m=>{
+    for(const i of ids)m.vertex([.012*i,alturas[i],.054],[0,0,i%2?1:-1],0x772233+i,M.denim,i*.1,.6)
+  },.36,.1)
+  const indices=alturas.map((_,i)=>i),prenda=crear(indices)
+  const sueltos=indices.map(i=>crear([i]))
+  for(const a of [-2.397,-1.052,-.391,.02,.635,1.128,2.51]){
+    const giro=pose(0,-.36,0,0,a),tejido=prenda(1,pose(0,0,0),giro)
+    const normales=new Int8Array(tejido.buffer)
+    for(const i of indices){
+      const muestra=sueltos[i](1,pose(0,0,0),giro)
+      assert.deepEqual(tejido.subarray(i*STRIDE,(i+1)*STRIDE),muestra)
+      if(alturas[i]<-.46){
+        const z=i%2?127:-127
+        assert.equal(normales[i*STRIDE+13],Math.round(giro[9]*z)||0)
+        assert.equal(normales[i*STRIDE+14],Math.round(giro[10]*z)||0)
+      }
+    }
+  }
 })
 
 test('El vecino del Zapillo mira la esfera y la toca dos veces sin atravesarla',()=>{

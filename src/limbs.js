@@ -17,6 +17,39 @@ function relative(a,b){
   return q.map(v=>v*k)
 }
 
+// Las normales usan bytes con signo. Comparar la fracción evita que
+// una suma de 0,5 redondee antes de tiempo. Un empate va hacia +∞,
+// igual que en Math.round. El byte no distingue el signo del cero.
+function normalEntera(x){
+  const base=Math.floor(x)
+  return base+Number(x-base>=.5)
+}
+
+// Las costuras y los anillos repiten un peso. Agrupar una sola vez
+// permite compartir la rotación sin alterar el orden de los vértices.
+function segmentos(pos,vertices,length,span){
+  const groups=new Map()
+  let count=0
+  for(let i=0;i<vertices;i++){
+    const t=Math.fround(smooth(-span,span,-pos[i*7+1]-length))
+    if(!t)continue
+    let ids=groups.get(t)
+    if(!ids)groups.set(t,ids=[])
+    ids.push(i)
+    count++
+  }
+  const weights=new Float32Array(groups.size)
+  const indices=new (vertices>65535?Uint32Array:Uint16Array)(count+groups.size)
+  let g=0,write=0
+  for(const [t,ids] of groups){
+    weights[g++]=t
+    indices[write++]=ids.length
+    indices.set(ids,write)
+    write+=ids.length
+  }
+  return {weights,indices}
+}
+
 // A continuous garment in bind pose. Blend rotations about the joint,
 // preserving the radius of the sleeve even in a deeply flexed elbow.
 // Left and right have independent buffers. Topology and UVs never change.
@@ -26,31 +59,35 @@ export function flexible(renderer,build,length,span){
   const rest=mesh.data().vertices.slice()
   const pos=new Float32Array(rest.buffer),normal=new Int8Array(rest.buffer)
   const dst=new Int8Array(mesh.bytes.buffer),out=mesh.floats
-  const weights=new Float32Array(mesh.n)
-  for(let i=0;i<mesh.n;i++)weights[i]=smooth(-span,span,-pos[i*7+1]-length)
+  const {weights,indices}=segmentos(pos,mesh.n,length,span)
   const sides=[{},{}]
   return (s,upper,lower)=>{
     const part=sides[s>0?1:0]
     const q=relative(upper,lower)
     if(part.last && q.every((v,i)=>Math.abs(v-part.last[i])<.00014))return part.gpu
     part.last=q
-    for(let i=0;i<mesh.n;i++){
-      const t=weights[i]
-      if(!t)continue
+    // Cada grupo empieza con la cantidad de índices que le siguen.
+    let from=0
+    for(let group=0;group<weights.length;group++){
+      const t=weights[group]
       const x=t*q[0],y=t*q[1],z=t*q[2],w=1-t+t*q[3]
       const k=2/(x*x+y*y+z*z+w*w)
       const xx=1-k*(y*y+z*z),xy=k*(x*y-z*w),xz=k*(x*z+y*w)
       const yx=k*(x*y+z*w),yy=1-k*(x*x+z*z),yz=k*(y*z-x*w)
       const zx=k*(x*z-y*w),zy=k*(y*z+x*w),zz=1-k*(x*x+y*y)
-      const j=i*7,n=i*STRIDE+12
-      const u=pos[j],v=pos[j+1]+length,r=pos[j+2]
-      out[j]=xx*u+xy*v+xz*r
-      out[j+1]=yx*u+yy*v+yz*r-length
-      out[j+2]=zx*u+zy*v+zz*r
-      const a=normal[n],b=normal[n+1],c=normal[n+2]
-      dst[n]=Math.round(xx*a+xy*b+xz*c)
-      dst[n+1]=Math.round(yx*a+yy*b+yz*c)
-      dst[n+2]=Math.round(zx*a+zy*b+zz*c)
+      const end=from+1+indices[from]
+      for(from++;from<end;from++){
+        const i=indices[from]
+        const j=i*7,n=i*STRIDE+12
+        const u=pos[j],v=pos[j+1]+length,r=pos[j+2]
+        out[j]=xx*u+xy*v+xz*r
+        out[j+1]=yx*u+yy*v+yz*r-length
+        out[j+2]=zx*u+zy*v+zz*r
+        const a=normal[n],b=normal[n+1],c=normal[n+2]
+        dst[n]=normalEntera(xx*a+xy*b+xz*c)
+        dst[n+1]=normalEntera(yx*a+yy*b+yz*c)
+        dst[n+2]=normalEntera(zx*a+zy*b+zz*c)
+      }
     }
     if(!part.gpu)part.gpu=renderer.upload(mesh,true)
     else if(renderer.updateVertices)renderer.updateVertices(part.gpu,mesh)

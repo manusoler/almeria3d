@@ -261,7 +261,7 @@ export class People {
       body.hands=rest.hands
     }
     if(fallen)apoyarCaida(root,body,p)
-    const chest=pose(body.sway,body.height,0,
+    const chest=pose(body.sway,body.height,body.along,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     let torso=mul(root,chest)
     if(fallen){
