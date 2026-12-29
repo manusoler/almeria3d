@@ -9,7 +9,7 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
-import { caidaPose, caidaPostura } from './golpes.js'
+import { apoyarCaida, caidaPose, caidaPostura } from './golpes.js'
 import { hopFrame } from './rayuela.js'
 import { pilotoCometa } from './cometa.js'
 import { shotActor, shotPosture } from './lanzador.js'
@@ -251,7 +251,7 @@ export class People {
       if(fallen)for(let i=4;i<7;i++)root[i]*=height
       else root[5]=height
     }
-    const body=posture(p,time,ground,Number(seated))
+    const body=posture(p,time,fallen?null:ground,Number(seated))
     const {jump}=body
     const rest=fallen?caidaPostura(body,p,placeHips):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):
       p.seat?benchPosture(body,p.seat,time,this.hour):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
@@ -260,6 +260,7 @@ export class People {
       body.look+=rest.glance
       body.hands=rest.hands
     }
+    if(fallen)apoyarCaida(root,body,p)
     const chest=pose(body.sway,body.height,0,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     const torso=mul(root,chest)
@@ -289,8 +290,13 @@ export class People {
       const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
       const roll=(body.feet[0].roll+body.feet[1].roll)*.5
-      const model=scaled(pose(p.x,y,p.z,p.yaw,incline,roll),p.size)
-      items.push({mesh:jump>.27 || elevated && p.bench.t>1.17?this.high:this.shadow,model,blend:true})
+      const model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw,incline,roll),p.size)
+      if(fallen){
+        const largo=1+.64*Math.sin(p.golpe.ang)
+        for(let i=8;i<11;i++)model[i]*=largo
+      }
+      const alta=jump>.27 || elevated && p.bench.t>1.17 || fallen && p.golpe.alto>.18
+      items.push({mesh:alta?this.high:this.shadow,model,blend:true})
     }
     for(const s of [-1,1]) {
       const f=body.feet[s>0?1:0]

@@ -22,6 +22,33 @@ test('Los ejes y el origen de cada articulación ocupan columnas independientes'
   assert.deepEqual(point(m,[1,2,-3]),[6,-2,1.5])
 })
 
+test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse en la calzada',()=>{
+  const renderer={
+    upload:m=>m.floats.slice(0,m.n*STRIDE/4),
+    update:(gpu,m)=>gpu.set(m.floats.subarray(0,gpu.length))
+  }
+  const people=new People(renderer,true)
+  for(const _ of people.build())if(people.rigs[2])break
+  for(const style of [0,2])for(const sentido of [-1,1])for(const yaw of [-1.6,0,1.1,2.52]){
+    for(let i=0;i<=24;i++){
+      const sube=Math.max(0,(i-8)/16)
+      const ang=Math.PI*.5*(i<=8?i/8:1-smooth(.12,.94,sube))
+      const alto=Math.max(0,.27*Math.sin(i*Math.PI/8))*(i<8?1:0)
+      const p={...actor(),style,yaw,golpe:{rumbo:0,sentido,ang,alto,sube}}
+      if(!style)p.casco=people.scooters.helmet
+      const items=[]
+      people.draw(items,p,style,1.2)
+      let bajo=Infinity
+      for(const {model:m,mesh:v,blend} of items){
+        if(blend)continue
+        for(let j=0;j<v.length;j+=STRIDE/4)bajo=Math.min(bajo,m[13]+m[1]*v[j]+m[5]*v[j+1]+m[9]*v[j+2])
+      }
+      const error=bajo-(p.y+alto)
+      assert.ok(error>-.025 && error<.035,[style,sentido,yaw,i,error].join(' '))
+    }
+  }
+})
+
 test('Una postura inclina y gira los ejes locales sin mover el punto de apoyo',()=>{
   for(const [yaw,pitch,roll] of [[0,0,0],[TAU/4,0,-TAU/2],[-.65,.3,.76],[1.9,-1.23,-.33]]){
     const m=pose(15,-3,8,yaw,pitch,roll)

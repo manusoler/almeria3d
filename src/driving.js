@@ -1,5 +1,5 @@
 import { coupe,personal,roadBody } from './body-spec.js'
-import { chassis,movement,probe,slideContact } from './contactos.js'
+import { chassis,ejeTendido,movement,probe,slideContact } from './contactos.js'
 import { fitChassis,rollWheels } from './chassis.js'
 import { angle,clamp,damp,len2,mix,smooth } from './math.js'
 import { SURFACE } from './terrain.js'
@@ -141,8 +141,10 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
     }
     let speed=Math.abs(old),crash
     const sn=Math.sin(heading),cs=Math.cos(heading)
-    const kept=kind==='pedestrian' && straight &&
-      atropellar(sim,c,straight,sn*old+cs*s.side,cs*-old+sn*s.side,b)
+    // También puede alcanzar a alguien el barrido de una esquina al
+    // girar, aunque haya espacio para seguir en línea recta.
+    const persona=straight?.hit==='pedestrian'?straight:!straight && hit.hit==='pedestrian'?hit:null
+    const kept=persona && atropellar(sim,c,persona,sn*old+cs*s.side,cs*-old+sn*s.side,b,s.yawRate)
     if(kept){
       // El cuerpo cede y el coche apenas pierde velocidad. Esperar un
       // subpaso para que se aparte antes de seguir avanzando.
@@ -190,7 +192,15 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
         crash=!c.work?.lane && kind!=='pedestrian' && chocar(sim,c,s,b,straight,normal)
         if(crash)speed=crash
         else{
-          c.speed=c.work?.lane || kind==='pedestrian' || speed<1.6?0:-Math.sign(old)*Math.min(1.62,speed*.095)
+          const g=persona?.actor?.golpe
+          if(g?.rumbo!=null && !c.work?.lane){
+            // Si el cuerpo aún se aparta, frenar sólo hasta su velocidad
+            // de separación. Reservar sitio para el resto de la caída.
+            const {nx,nz}=persona
+            const salida=-(g.vx*nx+g.vz*nz)-ejeTendido*g.ritmo*Math.sin(2*g.ang)
+            const avance=Math.sign(old)*(cs*nz-sn*nx)
+            c.speed=avance>0?Math.sign(old)*clamp(salida/avance,0,speed):0
+          }else c.speed=c.work?.lane || kind==='pedestrian' || speed<1.6?0:-Math.sign(old)*Math.min(1.62,speed*.095)
           s.side=s.yawRate=0
         }
         c.brake=true

@@ -7,6 +7,7 @@ import { moveBus } from '../src/bus-control.js'
 import { bikeStep,newBike } from '../src/bicicleta.js'
 import { newScooter,scooterStep } from '../src/scooter.js'
 import { driveCar } from '../src/driving.js'
+import { fitChassis } from '../src/chassis.js'
 import { newDriver } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
 import { point } from '../src/math.js'
@@ -144,6 +145,72 @@ test('Una persona atropellada cae a un lado, se levanta y retoma la acera',()=>{
     assert.equal(p.golpe,null)
     assert.equal(s.traffic.golpes.length,0)
     for(const v of [p.x,p.z,p.yaw,p.dist])assert.ok(Number.isFinite(v))
+  }
+})
+
+test('Un solo impacto, aun acelerando, provoca una caída más larga cuanto mayor es el impulso',()=>{
+  let anterior=0,altura=0
+  for(const speed of [3,6,10,16,24,36]){
+    const s=escena({speed}),p=s.persona(0,-2.62)
+    const inicio=p.z
+    let alto=0,suelo=0
+    for(let i=0;i<120*8;i++){
+      s.tick(1/120,i<120?1:0,{brake:i>=120})
+      if(!p.golpe)continue
+      const cruce=contact(chassis(s.car),standing(p))
+      assert.ok(!cruce || cruce.gap>-.01,'solapamiento al caer a '+speed+' m/s')
+      alto=Math.max(alto,p.golpe.alto)
+      if(!p.golpe.alto && p.golpe.ang>1.55 && !p.golpe.sube)suelo++
+    }
+    const avance=inicio-p.z
+    assert.equal(s.events.filter(([tipo])=>tipo==='bump').length,1,'contacto a '+speed)
+    assert.ok(avance>anterior+.25 && avance<18,'avance a '+speed+' m/s = '+avance)
+    assert.ok(alto>altura && alto<.7,'altura a '+speed+' m/s = '+alto)
+    assert.ok(suelo>=60,'tiempo en el suelo '+suelo)
+    assert.equal(p.golpe,null)
+    anterior=avance
+    altura=alto
+  }
+})
+
+test('Al girar, la esquina delantera puede derribar a alguien aunque la trayectoria recta esté libre',()=>{
+  const s=escena({speed:12}),p=s.persona(1.26,-1.98)
+  fitChassis(s.car,s.sim.city).yawRate=2.1
+  s.car.steer=.21
+  s.tick(1/120,0,{right:1})
+  assert.ok(p.golpe && p.golpe.vx>0)
+  assert.ok(Math.abs(p.golpe.vz)<p.golpe.vx,'domina el empuje lateral')
+  s.tick(1,0,{brake:true})
+  assert.ok(p.x>1.55 && p.golpe.ang>1.5)
+})
+
+test('El roce del paragolpes desplaza menos que la parte central y la marcha atrás invierte la caída',()=>{
+  const medir=(speed,x)=>{
+    const s=escena({speed}),p=s.persona(x,-2.63*Math.sign(speed))
+    const z=p.z
+    s.tick(2,0,{brake:true})
+    assert.ok(p.golpe)
+    return {avance:z-p.z,lado:p.x-x}
+  }
+  const frente=medir(9,.02),esquina=medir(9,1.2),atras=medir(-9,.02)
+  assert.ok(esquina.lado>0 && esquina.avance<frente.avance*.6)
+  assert.ok(atras.avance<0)
+  cerca(frente.avance,-atras.avance,.25)
+})
+
+test('La caída cabe en la acera aunque haya una fachada detrás y permite volver a levantarse',()=>{
+  for(const muro of [-3.12,-4.2,-7]){
+    const s=escena({speed:12,muro}),p=s.persona(.18,-2.62)
+    let tendido=false
+    for(let i=0;i<120*8;i++){
+      s.tick(1/120,0,{brake:true})
+      if(!p.golpe)continue
+      const huella=standing(p)
+      assert.ok(huella.z-Math.abs(huella.u)*huella.n-huella.r>muro,'pared en '+muro)
+      if(p.golpe.ang>1.55 && !p.golpe.alto)tendido=true
+    }
+    assert.ok(tendido)
+    assert.equal(p.golpe,null)
   }
 })
 

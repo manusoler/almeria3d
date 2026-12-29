@@ -14,9 +14,15 @@ function box(p,w,start,end,r,hit){
   return {x:p.x-v*d,z:p.z+u*d,u,v,w:w-r,n:(end-start)*.5-r,r,hit}
 }
 export const person=(p,r=.285,hit='pedestrian')=>({x:p.x,z:p.z,u:1,v:0,w:0,n:0,r,hit})
-// Quien ha caído ocupa el largo del cuerpo sobre la calzada.
-const tendido=p=>p.golpe?.rumbo!=null && p.golpe.ang>.9
-export const standing=p=>tendido(p)?box({x:p.x,z:p.z,yaw:p.golpe.rumbo},.27,-.84,.84,.27,'pedestrian'):person(p)
+// Al inclinarse, la huella se alarga poco a poco hasta los 1,68 m.
+// Evita que, de un paso al siguiente, aparezca dentro del paragolpes.
+const tendido=p=>p.golpe?.rumbo!=null
+export const radioTendido=.27,ejeTendido=.57
+export function standing(p,r=.285,g=p.golpe){
+  if(g?.rumbo==null)return person(p,r)
+  const k=Math.sin(g.ang)**2,ancho=mix(r,radioTendido,k),largo=ancho+ejeTendido*k
+  return box({x:p.x,z:p.z,yaw:g.rumbo},ancho,-largo,largo,ancho,'pedestrian')
+}
 export function twoWheels(p,bike){
   return bike?box(p,.326,delantera-rueda,trasera+rueda,.326,'pedestrian'):
     box(p,.298,-.583,.583,.298,'pedestrian')
@@ -390,7 +396,7 @@ const coachReach=v=>v.articulated?13.14:6.16
 const reach=v=>v.bus?coachReach(v):2.52
 
 function agentParts(a,p,kind){
-  if(kind==='walker')return [person(p)]
+  if(kind==='walker')return [tendido(a)?standing(p,.285,a.golpe):person(p)]
   if(kind==='rider')return [twoWheels(p,a.cycle)]
   if(kind==='stroller')return strollerParts({...p,pushing:a.pushing})
   const v={x:p.x,z:p.z,yaw:p.yaw,style:a.style,modelId:a.modelId,bus:a.bus,
@@ -421,7 +427,7 @@ export function entersScenery({city,neighbours},a,next){
 }
 
 export function entersPlayer(traffic,a,next,kind,player,car,rider){
-  const radius=kind==='car'?reach(a):kind==='stroller'?1.36:kind==='rider'?.95:.285
+  const radius=kind==='car'?reach(a):kind==='stroller'?1.36:kind==='rider'?.95:tendido(a)?.85:.285
   const dx=next.x-a.x,dz=next.z-a.z
   const near=(p,r)=>Math.abs(a.x-p.x)<radius+r+Math.abs(dx)+.05 &&
     Math.abs(a.z-p.z)<radius+r+Math.abs(dz)+.05 && !distintoNivel(traffic?.city,a,p)
