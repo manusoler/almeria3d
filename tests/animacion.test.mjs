@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
+import { accelerate,finishStep,posture,settleFeet,stride,takeOff } from '../src/marcha.js'
 import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
 import { basis,cross,diff,dot,offset,len2,distance,mul,point,pose,smooth,TAU,unit } from '../src/math.js'
@@ -382,30 +382,60 @@ test('La cadera absorbe el bordillo y repetir el dibujo conserva el paso y la po
   }
 })
 
-test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera reparte el desnivel',()=>{
+test('La huella de llegada permanece fija durante el vuelo del pie en una carrera recta',()=>{
+  const speed=5.89
+  for(const yaw of [0,.82,-1.23]){
+    let inicial
+    for(let i=0;i<20;i++){
+      const ciclo=.55+i*.01
+      const [x,z]=offset([4,-2],0,-2*stride(speed)*(ciclo-.55),yaw)
+      const p={...actor(),x,z,yaw,speed,gait:1,phase:TAU*ciclo}
+      let destino
+      // En esta parte del ciclo sólo el pie derecho se dirige a
+      // una huella que está a más de un metro del cuerpo.
+      posture(p,0,(u,v)=>{
+        if((u-x)*Math.sin(yaw)-(v-z)*Math.cos(yaw)>1)destino=[u,v]
+        return p.y
+      })
+      assert.ok(destino)
+      inicial??=destino
+      assert.ok(distance(inicial,destino)<1e-8,'el ángulo de la puntera no desplaza la siguiente huella')
+    }
+  }
+})
+
+function recorrerEscalera(n,huella,peldaño,input,fases,limite,holgura){
   const secciones=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
   for(const sentido of [-1,1]){
-    const suelo=(x,z)=>sentido*.158*Math.max(0,Math.min(4,Math.ceil(-z/.34)))
-    for(const input of [walk,sprint])for(let i=0;i<8;i++){
-      const p={...actor(),z:input.run?8.387:3.825,y:0,phase:TAU*i/8}
+    const suelo=(x,z)=>sentido*peldaño*Math.max(0,Math.min(n,Math.ceil(-z/huella)))
+    for(let i=0;i<fases;i++){
+      const p={...actor(),z:input.run?8.387:3.825,y:0,phase:TAU*i/fases}
       let altura
-      for(let j=0;j<420 && p.z> -2.35;j++){
+      for(let j=0;j<680 && p.z> -n*huella-1;j++){
         const b=advance(p,input,1/120,0,undefined,suelo)
         if(p.z>1)continue
         const y=p.y+b.height
-        if(altura!=null)assert.ok(Math.abs(y-altura)<(sentido>0?.056:.076),'la cadera sube o baja en varios pasos de física')
+        if(altura!=null)assert.ok(Math.abs(y-altura)<limite(sentido),'la cadera sube o baja en varios pasos de física')
         altura=y
         for(const f of b.feet){
           const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)
           for(const [z,h] of secciones){
             const [u,v,w]=point(zapato,[0,h,z])
-            assert.ok(v>=suelo(u,w)-.022,'la suela salva el peldaño')
+            assert.ok(v>=suelo(u,w)-holgura,'la suela salva el peldaño')
           }
         }
       }
-      assert.equal(p.motion.ground,sentido*.632)
+      assert.equal(p.motion.ground,sentido*peldaño*n)
     }
   }
+}
+
+test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera reparte el desnivel',()=>{
+  for(const input of [walk,sprint])recorrerEscalera(4,.34,.158,input,8,s=>s>0?.056:.066,.022)
+})
+
+test('La puntera salva dos contrahuellas en los tramos largos de Puerto Sur',()=>{
+  recorrerEscalera(17,.314,5.986/34,sprint,12,()=>.078,.01)
 })
 
 test('Un pie se eleva sobre el peldaño y el otro queda en la cota anterior',()=>{

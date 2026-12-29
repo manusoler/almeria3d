@@ -157,11 +157,12 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
   const altura=p.y
   vertical(p,target,m,dt,event)
   // Una arista cambia la cota de los pies antes que la del tronco.
-  // Al bajar hay menos margen para estirar la rodilla de apoyo.
+  // Al bajar hay que absorber el cambio antes del siguiente apoyo.
   if(m.escalon || Math.abs(rise)>Math.max(.027,step*.34)){
     if(p.airY!=null || m.landing<.096 || conveyor || Math.abs(rise)>.28)m.escalon=0
     else{
-      m.escalon=clamp(damp(m.escalon+(altura-p.y)*.9,0,22,dt),-.117,.038)
+      const desnivel=m.escalon+(altura-p.y)*.9
+      m.escalon=clamp(damp(desnivel,0,desnivel>0?42:22,dt),-.117,.105)
       if(Math.abs(m.escalon)<.0001)m.escalon=0
     }
   }
@@ -336,7 +337,12 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
       // el pie en alto, sin sumarle otra vez toda la elevación del paso.
       const support=duty(run),progress=(u-support)/(1-support)
       const origin=2*length*u-reach(run)*length-step
-      const from=level(origin+toe),to=level(origin-2*length+toe)
+      // Proyectar los dos apoyos sobre la trayectoria del paso. El pie
+      // se abre hacia fuera, pero su puntera no cambia el rumbo.
+      const sy=sin*c-cos*sn,cy=cos*c+sin*sn
+      const dx=side*cy-ahead*sy,dz=side*sy+ahead*cy
+      const x0=X-toe*sin+origin*dx,z0=Z+toe*cos+origin*dz
+      const from=ground(x0,z0)-base,to=ground(x0-2*length*dx,z0-2*length*dz)-base
       const desnivel=Math.abs(from-to)
       if(desnivel>.068){
         const fin=.33+.08*run
@@ -350,16 +356,23 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
         offsetY=mix(offsetY,Math.max(offsetY-clearance*.88,objetivo),peso)
       }
     }
-    if(m && !rest && offsetY<0 && scale>.05){
+    if(m && !rest && scale>.05 && (offsetY<0 || !contact && m.escalon>.022)){
       // Repartir el desnivel al recibir y soltar el peso. En mitad
       // del apoyo, el pie descansa por completo sobre el escalón.
       const limite=Math.min(0,-z*(m.pendiente||0))-.014
       const support=duty(run),t=u/support,sostiene=contact?1-smooth(0,.4,t)+smooth(.58,.94,t):1
       // El pie libre acompaña la bajada hasta recibir el peso.
-      const libre=!contact && m.escalon>0?smooth(0,.068,Math.min(u-support,1-u))*Math.min(1,m.escalon/.022):0
+      const libre=!contact && m.escalon>0?
+        smooth(0,mix(.068,.05,run),Math.min(u-support,1-u))*Math.min(1,m.escalon/.022):0
       offsetY+=Math.max(0,limite-offsetY)*sostiene*smooth(.05,.87,scale)*(.74+.18*libre)
+      // En carrera el talón de delante aún puede tirar de la cadera.
+      // Acompañar el descenso hasta que el pie reciba el peso.
+      if(libre && run && z<0)offsetY+=Math.max(0,m.escalon-.022)*libre*run*smooth(0,.21,-z)*.36
     }
-    floor=clamp(offsetY,-.222,.32)*(1-jump)
+    // La puntera puede cruzar dos contrahuellas antes que el cuerpo.
+    // Descontar la altura que ya ha ganado al despegar.
+    const techo=offsetY>.32 && z<0?clamp(apoyo-clearance,.32,.32+.08*scale):.32
+    floor=clamp(offsetY,-.222,techo)*(1-jump)
     // Dejar la sombra en la huella al adelantar el despegue.
     relieve=Math.max(0,floor-apoyo*(1-jump))
     if(smoothFloor){
