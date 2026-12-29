@@ -176,9 +176,18 @@ Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barr
 
 ## 3. Controles y conducción
 
-- [ ] Probar con dos dedos girar y frenar, mirar y acelerar, y cambiar de cámara en una pantalla pequeña. Revisar botones que se solapan y pulsaciones involuntarias.
-- [ ] Recorrer una curva, una rotonda y una maniobra de aparcamiento con teclado, mando y pantalla táctil. Comparar a 15, 30 y 60 fps antes de ajustar la dirección.
-- [ ] Revisar transiciones a pie, en bicicleta, en patinete y en coche. Mantener la opción de cámara tranquila. Confirmar que al perder el foco o desconectar el mando se sueltan los controles.
+- [x] Probar con dos dedos girar y frenar, mirar y acelerar, y cambiar de cámara en una pantalla pequeña. Revisar botones que se solapan y pulsaciones involuntarias.
+- [x] Recorrer una curva, una rotonda y una maniobra de aparcamiento con teclado, mando y pantalla táctil. Comparar a 15, 30 y 60 fps antes de ajustar la dirección.
+- [x] Revisar transiciones a pie, en bicicleta, en patinete y en coche. Mantener la opción de cámara tranquila. Confirmar que al perder el foco o desconectar el mando se sueltan los controles.
+
+### Cómo repetir las pruebas de conducción
+
+1. Abrir `?real&offline&lugar=36&vista=Cien&coche` en horizontal. Con un dedo en la palanca, frenar con otro. Mantener el acelerador, arrastrar sobre la calle y cambiar de cámara. Al retirar un dedo, comprobar que el otro mantiene la dirección o el pedal.
+2. En la cabina, activar un intermitente al frenar. Abrir el GPS mientras se gira. Cerrar el mapa y comprobar que la palanca está centrada. Probar también en vertical y con marcha atrás, con la distancia al obstáculo y la velocidad visibles.
+3. En `?real&offline&lugar=4&vista=Bicicleta`, coger una bicicleta, devolverla, sacar el patinete y bajarse. En cada medio, pasar por las tres vistas con **Cámara estable** activada. Probar la entrada y salida del coche en el Anexo.
+4. Mientras se conduce con el mando, cambiar de ventana con el gatillo pulsado. Al volver, reanudar, soltar el gatillo y acelerar de nuevo. Comprobar la pausa al desconectar el mando en marcha. Probar el mismo recorrido por software con `&cpu` y con WebGL 2 mediante `&webgl`.
+
+Las [pruebas de entrada](../tests/controles.test.mjs) se pueden repetir con `node --test tests/controles.test.mjs tests/mando.test.mjs tests/menu-mando.test.mjs`. Las [maniobras](../tests/maniobras.mjs) se ejecutan con `node --test tests/simulation.test.mjs` para reutilizar la ciudad del resto de pruebas.
 
 ## 4. Gráficos
 
@@ -698,3 +707,28 @@ En `fff4d0a`, con Node.js 22.23.2, `npm test` terminó con **1985 pruebas supera
 
 1. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto.
 2. Revisar los cambios posteriores a `d0a1bc5` en `master`, en especial la guía y los recorridos de barrios. Al integrar, seguir el proceso de publicación atómica del proyecto.
+
+### Controles y conducción · 29 de diciembre de 2026
+
+Trabajo local en `controles-conduccion`, sobre `3a26d15` de `jugabilidad-zapillo`. Se han mantenido los parámetros de dirección, la física y las tres vistas. Se usaron el Core 7 240H, la gráfica Intel integrada, Node.js 22.23.2 y Chromium sin conexión. Las pulsaciones táctiles y el mando se emularon.
+
+#### Maniobras y entrada
+
+En `28fbd2f` cada pulsación se libera por separado. La palanca sigue al primer dedo hasta que se levanta. Al volver del segundo plano, el mando espera a que se suelten sus controles. Se comprobó la desconexión en marcha, la pausa automática, el cambio de mando y el cierre de un menú con L3 mantenido. Pasaron 22 pruebas de entrada y menús.
+
+En `961c984` se repitió cada maniobra del plano aproximado con teclado, tacto y mando a 15, 30 y 60 fps. El conductor decide 15 veces por segundo. En los instantes comunes coincidieron la posición, el rumbo del coche y la velocidad. Los 27 recorridos terminaron dentro de la calzada, sin colisión y con el coche detenido.
+
+| Maniobra | Distancia | Duración | Máxima diferencia en el giro de la cámara estable |
+| --- | ---: | ---: | ---: |
+| Curva de la plaza de Barcelona | 29,13 m | 3,60 s | 0,0172 rad |
+| Glorieta de Cabo de Gata | 115,04 m | 12,67 s | 0,0115 rad |
+| Aparcamiento en línea | 7,52 m | 3,60 s | 0,0151 rad |
+
+Al medir solo la lectura de entrada en Node.js, la mediana con teclado pasó de 0,091 a 0,071 µs, con tacto de 0,098 a 0,074 µs y con mando de 0,419 a 0,374 µs. Se alternaron 15 tandas de 25.000 lecturas por versión, después de tres de calentamiento. Esta medida excluye el envío de eventos, la simulación y el dibujo.
+
+#### Conducción en pantalla pequeña
+
+- Se comparó el centro y cuatro puntos interiores de cada botón con el elemento que recibía el toque. En la primera muestra, 83 de 416 combinaciones del diseño anterior tenían algún control tapado. En `61e2ef8` las 416 pasaron. También pasaron los cuatro grupos adicionales con textos largos, acciones cercanas, varias líneas de autobús y marcha atrás. En total fueron 2.080 distribuciones con la hoja de estilos del juego en 26 tamaños, entre ellos 320 × 520, 480 × 320 y 653 × 280.
+- En `6649bea` se reservaron los márgenes de pantalla indicados por el navegador. Se repitieron 576 casos en 12 tamaños con hasta 59 píxeles de margen superior o lateral y hasta 34 en la parte inferior. Todos quedaron dentro del área útil. Las actividades de pantalla completa conservan su propio encuadre.
+- En el juego con WebGL 2, la cartografía incluida y cámara estable se comprobó el uso simultáneo de la palanca, los pedales, la cámara y el GPS en el Anexo. Se entró y salió del coche con teclado y tacto. En el paseo marítimo se pasó de caminar a montar en bici, volver al aparcabicis, usar un patinete y seguir a pie. Se recorrieron las tres vistas. Los sensores de marcha atrás se comprobaron en cabina y desde fuera en cuatro tamaños.
+- Con dibujo por software y el mando emulado se probó la pérdida de foco al girar y acelerar. El coche se quedó en pausa. Al reanudar con el gatillo mantenido no se aplicó aceleración hasta soltarlo y volverlo a pulsar. También se frenó y se salió y volvió a entrar en el coche con el mando.
