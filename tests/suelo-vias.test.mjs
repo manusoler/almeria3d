@@ -84,6 +84,26 @@ test('Una avenida larga da tiempo a dibujar entre tramos sin cambiar las marcas 
   assert.deepEqual(partial.data(),whole.data())
 })
 
+test('Dos calles en pendiente conservan sus esquinas y sus UV al alternar los tramos',()=>{
+  const trabajos=[-1,1].map(s=>{
+    const e=via(0,[-50,0],[-50+s*12,-32],{width:7,major:true})
+    const city=ciudad([e],(x,z)=>s*Math.sin(x*.48)*Math.cos(z*.52))
+    e.crossings=[14]
+    const parts=[{e,start:0,end:e.len}],entera=new Mesh(),parcial=new Mesh()
+    roadMesh(city,parts,true,entera)
+    return {entera,parcial,it:roadSections(city,parts,true,parcial)}
+  })
+  let quedan=true
+  while(quedan){
+    quedan=false
+    for(const t of trabajos)if(!t.it.next().done)quedan=true
+  }
+  for(const {entera,parcial} of trabajos){
+    assert.ok(parcial.n>1000)
+    assert.deepEqual(parcial.data(),entera.data())
+  }
+})
+
 test('Las líneas de carril se interrumpen en los pasos de peatones y en la calzada que cruza',()=>{
   const e=via(0,[0,0],[0,-80],{width:12,major:true,lanes:4}),cruce=via(1,[-20,-60],[20,-60],{width:6})
   e.crossings=[25]

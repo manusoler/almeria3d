@@ -307,6 +307,9 @@ export function roadMesh(city,parts,detail,mesh) {
 export function* roadSections(city,parts,detail,mesh) {
   const {land}=city
   const white=0xe7e6d9
+  // Cada llamada a plane copia las cuatro esquinas a la malla o cede
+  // el trabajo a las dos mitades sin volver a leer sus esquinas.
+  const corners=Array.from({length:4},()=>[0,0,0])
   let first=true
   for (const {e,start,end} of parts) {
     if(!first)yield
@@ -350,29 +353,38 @@ export function* roadSections(city,parts,detail,mesh) {
     // Recursive subdivision, paint and kerbs share the same samples.
     // Keep only this edge's exact (distance, lateral offset) pairs.
     const samples=new Map()
-    const p=(d,u,dy=0)=>{
+    const sample=(d,u)=>{
       let row=samples.get(d)
       if(!row)samples.set(d,row=new Map())
       let pos=row.get(u)
       if(!pos)row.set(u,pos=edgePoint(e,d,u,land))
-      return [pos[0],pos[1]+dy+pos[3],pos[2]]
+      return pos
+    }
+    const p=(d,u,dy=0,out=[0,0,0])=>{
+      const pos=sample(d,u)
+      out[0]=pos[0];out[1]=pos[1]+dy+pos[3];out[2]=pos[2]
+      return out
+    }
+    const deviation=(a,b,d,u,h)=>{
+      const pos=sample(d,u)
+      return Math.abs(.5*(a[1]+b[1])-(pos[1]+h+pos[3]))
     }
     const steep=(e.a[0]<0 && e.a[1]<200) || e.a[0]<-1820
     const n=Math.max(1,Math.ceil((end-start)/(e.vado?2.68:steep?2.45:detail?7:17)))
     const terrace=d=>land.pads?.cells.has(land.pads.key(e.a[0]+e.dx*d,e.a[1]+e.dz*d))
     const adapt=e.vado||(detail && !!land.heights?.mdt)||steep||terrace(start)||terrace(end)||terrace((start+end)*.5)
     const plane=(u0,u1,d0,d1,height,col,mat,scale,ao,uv=null,depth=0)=>{
-      const a=p(d0,u0,height),b=p(d0,u1,height),c=p(d1,u1,height),d=p(d1,u0,height)
+      const a=p(d0,u0,height,corners[0]),b=p(d0,u1,height,corners[1])
+      const c=p(d1,u1,height,corners[2]),d=p(d1,u0,height,corners[3])
       // A street can skirt the level terrace of a school or a car park.
       // Split only across curved profiles. Otherwise the straight chord of
       // e.g. a sloping pedestrian spur can break through the carriageway.
       if(adapt && depth<5 && (Math.abs(u1-u0)>1.21 || d1-d0>1.21)){
         const u=(u0+u1)*.5,t=(d0+d1)*.5
-        const part=(x1,x2,i1,i2)=>Math.abs(.5*(x1[1]+x2[1])-p(i1,i2,height)[1])
-        const wide=Math.abs(u1-u0)>1.21?Math.max(part(a,b,d0,u),part(c,d,d1,u)):0
-        const long=d1-d0>1.21?Math.max(part(a,d,t,u0),part(b,c,t,u1)):0
+        const wide=Math.abs(u1-u0)>1.21?Math.max(deviation(a,b,d0,u,height),deviation(c,d,d1,u,height)):0
+        const long=d1-d0>1.21?Math.max(deviation(a,d,t,u0,height),deviation(b,c,t,u1,height)):0
         const limit=detail?.012:.086
-        if(Math.max(wide,long)>limit || part(a,c,t,u)>limit){
+        if(Math.max(wide,long)>limit || deviation(a,c,t,u,height)>limit){
           const lateral=wide===long?Math.abs(u1-u0)>d1-d0:wide>long
           const du=uv&&(uv[0]+uv[2])*.5,dv=uv&&(uv[1]+uv[3])*.5
           if(lateral){
@@ -392,7 +404,10 @@ export function* roadSections(city,parts,detail,mesh) {
       if(height>.084 && mat!==M.stripe && clip?.(a,b,c,d,col,mat,uv,normalVec,scale,height===.091?1:0))return
       if (!uv) {
         const k=mesh.n
-        for (const [j,pt] of [a,b,c,d].entries()) mesh.vertex(pt,normalVec,col,mat,pt[0]/scale,pt[2]/scale,ao?.[j])
+        for(let j=0;j<4;j++){
+          const pt=corners[j]
+          mesh.vertex(pt,normalVec,col,mat,pt[0]/scale,pt[2]/scale,ao?.[j])
+        }
         mesh.index(k,k+1,k+2);mesh.index(k,k+2,k+3)
       } else mesh.quad(a,b,c,d,col,mat,uv,normalVec,ao)
     }
