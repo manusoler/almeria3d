@@ -40,13 +40,14 @@ export const pick = (r, list) => list[Math.floor(r() * list.length)]
 export const len2 = (x, z) => Math.sqrt(x * x + z * z)
 export const distance = (a, b) => len2(a[0] - b[0], a[1] - b[1])
 export const along = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+function unit3(x,y,z){
+  const d=Math.hypot(x,y,z)||1
+  return [x/d,y/d,z/d]
+}
 export const unit = a => {
   // En las normales de las mallas hay millones de vectores de tres
   // componentes. Evitar el callback por punto sin cambiar la precisión.
-  if(a.length===3 && Array.isArray(a)){
-    const d=Math.hypot(a[0],a[1],a[2])||1
-    return [a[0]/d,a[1]/d,a[2]/d]
-  }
+  if(a.length===3 && Array.isArray(a))return unit3(a[0],a[1],a[2])
   const d = Math.hypot(...a) || 1
   return a.map(x => x / d)
 }
@@ -54,7 +55,14 @@ export const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b
 export const diff = (a, b) => a.length===3 && Array.isArray(a)?
   [a[0]-b[0],a[1]-b[1],a[2]-b[2]]:a.map((v,i)=>v-b[i])
 export const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
-export const normal = (a, b, c) => unit(cross(diff(b, a), diff(c, a)))
+export function normal(a,b,c){
+  // Con puntos ordinarios solo hace falta guardar el vector final. Los
+  // vectores tipados conservan el redondeo de cada resta en su formato.
+  if(!Array.isArray(b) || !Array.isArray(c))return unit(cross(diff(b,a),diff(c,a)))
+  const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2]
+  const u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2]
+  return unit3(y*w-z*v,z*u-x*w,x*v-y*u)
+}
 export const offset = (a, x, z, yaw) => [a[0] + x * Math.cos(yaw) - z * Math.sin(yaw), a[1] + x * Math.sin(yaw) + z * Math.cos(yaw)]
 export const heading = (a, b) => Math.atan2(b[0]-a[0], a[1]-b[1])
 // Un círculo queda fuera del campo de visión solo si lo está entero. `front`

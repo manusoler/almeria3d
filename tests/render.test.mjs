@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Writable } from 'node:stream'
 import { finished } from 'node:stream/promises'
 import { Mesh, M, STRIDE } from '../src/mesh.js'
-import { point, pose } from '../src/math.js'
+import { cross, diff, normal, point, pose, unit } from '../src/math.js'
 import { Renderer } from '../src/render.js'
 import { SoftwareRenderer } from '../src/software.js'
 import { breeze } from '../src/brisa.js'
@@ -41,6 +41,13 @@ const quad=(r,depth,color)=>{
   m.quad([-1,-1,depth],[1,-1,depth],[1,1,depth],[-1,1,depth],color)
   return {mesh:r.upload(m)}
 }
+test('La normal de cada cara respeta el orden, la precisión de los puntos y las caras degeneradas',()=>{
+  const a=[1718.61,-.0052,-1148.876],b=[1718.575,.076,-1148.2],c=[1717.314,-.057,-1147.551]
+  for(const p of [b,new Float32Array(b)])for(const q of [c,new Float32Array(c)]){
+    for(const [u,v] of [[p,q],[q,p],[p,p],[p,a]])assert.deepEqual(normal(a,u,v),unit(cross(diff(u,a),diff(v,a))))
+  }
+})
+
 test('Software path shades and depth-tests overlapping surfaces in either submission order',()=>{
   const r=cpu()
   const red=quad(r,-2,0xff1212),blue=quad(r,-4,0x1515ff)
