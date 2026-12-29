@@ -1041,3 +1041,35 @@ El JSON de la versión 1 conserva las series en ms en orden de captura. Las colu
 Se probó el HTML sin conexión en Chromium, con tráfico, Ahorro, mapa incluido y una visita a la pista del Anexo a las 17 h. Se mantuvo **W** 2,25 s y se pulsó **V** dos veces con unos 4,3 s de pausa. En Fluido por software se guardaron 887 intervalos en 74.682 bytes. En Equilibrado con WebGL 2 y pantalla táctil emulada, 900 intervalos en 72.942 bytes. Tras interrumpir una segunda medición, las descargas fueron idénticas a la primera en ambos motores. Se probó el visor con teclado y tacto a siete anchos entre 320 y 1.360 píxeles, incluyendo el rechazo de un JSON ajeno y la retirada de los dos informes.
 
 Los peores intervalos se dieron cerca del segundo cambio de cámara, en X = 2.443,4 y Z = 150,4. Por software duró 108,9 ms a los 9,41 s. El dibujo ocupó 65,5 ms y la preparación de la ciudad 4,9 ms. En WebGL 2 el máximo fue de 48,1 ms a los 9,12 s. Estas dos pasadas ilustran cómo localizar una pausa. Se usaron motores y resoluciones distintos. Conviene repetir la maniobra en frío y en caliente y contrastarla con un recorrido sin cambios de cámara.
+
+#### Cierre de los gráficos del paseo
+
+Se comparó `bf64e3a` con `772a328`, ya con las farolas activas, en los [dos recorridos en movimiento](#dos-recorridos-en-movimiento). Las ocho partidas de cada versión combinan el paseo y las Tiendas, a las 17 h y a las 21:30, con tráfico y límite de 30 fps. Se abrió el HTML de diagnóstico con el mapa incluido en un perfil temporal de Chromium sin conexión. El ordenador seguía siendo un Intel Core 7 240H con gráfica integrada. El dibujo por software usó un núcleo a 477 × 268 en Fluido y 648 × 364 en Equilibrado. WebGL 2 usó dos núcleos con un límite conjunto del 120 % de uno, a 812 × 375 con tacto emulado. El límite de memoria del navegador fue de 1.700 MiB sin intercambio. Una apertura de WebGL 2 en Fluido se detuvo por precaución al bajar la memoria disponible en el equipo. Se repitió la prueba completa al recuperar margen.
+
+En cada fila se agrupan todos los intervalos de los dos itinerarios y las dos horas. Los fps se obtienen dividiendo el número de intervalos entre la duración de los tramos. Las columnas finales son medias por fotograma. La última mide el envío de órdenes en WebGL 2 y el dibujo completo por software.
+
+| Motor · perfil | fps | Mediana (ms) | p95 (ms) | p99 (ms) | Mayor (ms) | >50 ms / total | Trabajo (ms) | Dibujo o envío (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Software · Fluido | 29,83 → 29,91 | 33,3 → 33,3 | 38,3 → 38,5 | 51,9 → 48,0 | 126,3 → 102,2 | 39/3117 → 26/3127 | 23,62 → 19,59 | 21,18 → 16,90 |
+| Software · Equilibrado | 27,29 → 29,64 | 35,8 → 33,2 | 43,3 → 38,7 | 55,9 → 55,1 | 143,2 → 126,3 | 51/2861 → 48/3103 | 32,51 → 27,16 | 29,98 → 24,65 |
+| Software · Ambos | 28,56 → 29,78 | 33,8 → 33,3 | 42,0 → 38,6 | 52,9 → 51,7 | 143,2 → 126,3 | 90/5978 → 74/6230 | 27,88 → 23,36 | 25,39 → 20,76 |
+| WebGL 2 · Fluido | 29,92 → 29,97 | 33,3 → 33,4 | 38,6 → 38,8 | 41,6 → 41,4 | 181,8 → 93,8 | 9/3131 → 8/3134 | 5,87 → 4,79 | 0,72 → 0,58 |
+| WebGL 2 · Equilibrado | 29,96 → 29,93 | 33,3 → 33,4 | 38,7 → 39,3 | 41,3 → 41,8 | 72,8 → 92,2 | 6/3131 → 7/3132 | 5,64 → 6,33 | 0,79 → 0,86 |
+| WebGL 2 · Ambos | 29,94 → 29,95 | 33,3 → 33,4 | 38,6 → 39,0 | 41,5 → 41,7 | 181,8 → 93,8 | 15/6262 → 15/6266 | 5,76 → 5,56 | 0,76 → 0,72 |
+
+La mejora más clara se ve por software en Equilibrado. El p95 bajó de 43,3 a 38,7 ms. En el conjunto de las dos calidades, el tiempo de dibujo bajó un 18 % y la proporción de intervalos largos pasó del 1,51 % al 1,19 %. Sigue habiendo pausas al entrar en las Tiendas.
+
+En WebGL 2 la media de fps y el número total de intervalos largos apenas variaron. En Fluido se redujo el tiempo de trabajo. En Equilibrado aumentó de 5,64 a 6,33 ms y el p95 de los intervalos pasó de 38,7 a 39,3 ms.
+
+Se repitió Equilibrado en WebGL 2 alternando el orden de las versiones entre el día y la noche. La última prueba fijó el navegador a un único núcleo para evitar pausas por el reparto del límite de CPU entre dos núcleos.
+
+| Límite del navegador | fps | Mediana (ms) | p95 (ms) | p99 (ms) | Mayor (ms) | >50 ms / total | Trabajo (ms) | Dibujo o envío (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dos núcleos · 120 % en total | 29,95 → 29,98 | 33,4 → 33,4 | 39,7 → 39,6 | 43,0 → 41,9 | 100,3 → 84,4 | 7/3135 → 9/3135 | 6,34 → 6,12 | 0,92 → 0,87 |
+| Un núcleo · 100 % | 29,99 → 29,98 | 33,2 → 33,2 | 40,7 → 41,1 | 44,3 → 44,4 | 57,7 → 65,5 | 5/3134 → 2/3135 | 5,55 → 6,69 | 1,50 → 1,76 |
+
+La diferencia en tiempo de trabajo cambió de signo en la segunda serie. En la tercera, en las Tiendas, también aumentó el tiempo de simulación de 0,86 a 1,28 ms y el de interfaz de 0,42 a 0,65 ms. Los fotogramas con preparación pendiente pasaron de 249 a 387 entre el día y la noche. Se mantuvo la cadencia con el limitador de 30 fps. Queda por comprobar cuánto margen hay en la gráfica de un móvil físico, sobre todo con Equilibrado al llegar desde Pelayo.
+
+La versión final del [comparador local](#comparador-local) usa las capturas de la primera serie de esta sección en **Partida**. El ZIP de 43,78 MiB contiene el HTML y 116 PNG. En Chromium sin conexión se abrieron las 58 parejas. Se comprobó el diseño en siete tamaños de ventana y se movió la separación entre imágenes con ratón, teclado y tacto emulado.
+
+En `19c06df`, `npm test` pasó las 2.041 pruebas en 377,43 s, sin fallos, cancelaciones ni omisiones. Se usó un máximo del 75 % de un núcleo y 3.400 MiB sin intercambio. La prueba de publicación usó sus propios repositorios temporales.
