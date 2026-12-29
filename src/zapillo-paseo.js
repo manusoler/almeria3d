@@ -33,7 +33,7 @@ export function toldo({m,h,prop,soffit},u,z,w,lona){
 
 // Cada pareja conserva las dos aproximaciones por el costado de la
 // mesa. El tablón nivelado solo afecta a la superficie entre las sillas.
-export function mesa({city,p,h,y,a,m,rect},u,v,color,k,order){
+export function mesa({city,p,h,y,a,m,rect,charla},u,v,color,k,order){
   const base=h(u,v)+.004
   m.at(pose(u,base,v),()=>{
     m.box(0,-.092,0,1.52,.184,2.216,0xe8dbc4,M.tile)
@@ -42,7 +42,7 @@ export function mesa({city,p,h,y,a,m,rect},u,v,color,k,order){
   })
   city.addStep(...p(u,v),1.52,2.216,a,y+base)
   rect(u,v,.934,2.068,k?1.54:1)
-  if(k)cafePair(city,p(u,v),y+base,a,k,2.08+k*.343)
+  if(k)cafePair(city,p(u,v),y+base,a,k,2.08+k*.343,charla)
   else return freeTable(city,p(u,v),y+base,a,{side:-1,order})
 }
 
@@ -80,9 +80,10 @@ export function terrazaPaseo(world){
       barra(site,[-142.14-u,-17.628-v])
     }
     toldo(site,0,0,8.648,0xe7d2ab)
-    mesa(site,-2.576,0,turquesa,7)
+    const terraza={...site,charla:true}
+    mesa(terraza,-2.576,0,turquesa,7)
     silla=mesa(site,0,0,turquesa,0)
-    mesa(site,2.576,0,amarillo,4)
+    mesa(terraza,2.576,0,amarillo,4)
   },real?38:9,284)
   const carAccess=city.entrances.get(4)?.carAccess
   const mar={key:'TerrazaSantaClara',description:'Café junto al mar · Santa Clara Playa-bar',

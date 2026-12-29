@@ -18,7 +18,15 @@ export function* paseoDelZapillo(city){
   const rampa=frente(puntoBano),boca=q(puntoBano,8.32),sombra=q(puntoBano,22.3)
   const tramo=walkingPath(torres.access)
   tramo.leg('Las Tres Torres',calle)
-  tramo.leg(paseo,cafe,frente(-103.41),frente(-46.2),frente(17.9),frente(85.4),frente(palmeral),rampa)
+  // En el plano local cuatro bocacalles llegan al paseo. Rodear sus
+  // extremos por el lado del mar y regresar entre las palmeras.
+  const arena=q(-136,5.4)
+  if(real)tramo.leg(paseo,cafe,frente(-103.41),frente(-46.2),frente(17.9),frente(85.4),frente(palmeral),rampa)
+  else tramo.leg(paseo,cafe,
+    q(-143,.87),arena,q(-121,5.4),q(-114,1.22),
+    frente(-66),q(-56,7.5),q(-48,7.5),frente(-38),
+    frente(14),q(23,9.3),q(33,9.3),frente(41),
+    frente(palmeral),q(101,10.7),q(108,10.7),frente(113),rampa)
   tramo.leg('El Palmeral',boca,sombra)
   const ruta={points:tramo.points,edges:tramo.edges,activity:'PaseoZapillo',
     from:'Las Tres Torres',to:'Playa accesible de El Palmeral',hour:12.15,
@@ -59,6 +67,13 @@ export function* paseoDelZapillo(city){
     directo.leg('Calle Isla Cristina',isla)
     acceso(acera,coche,directo)
     calles.push(['Calle Isla Cristina',isla,finIsla,cruce],[paseo,pasarela,cruce,calle])
+    // Desde la arena no se puede proyectar el inicio del GPS al otro
+    // lado del murete. Enlazar las tres pasarelas por detrás de las
+    // duchas. La de las Tres Torres cruza el tramo entre las otras dos.
+    const este=-92.54
+    calles.push(['Playa del Zapillo',q(-222.58,9.4),q(este,9.4),frente(este)])
+  }else{
+    calles.push([paseo,q(-242,5.4),arena],[paseo,q(-127,-4.2),q(-127,5.4)])
   }
   yield
   const parada=p(puntoBano,real?-16.6:-44.8)

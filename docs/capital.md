@@ -55,7 +55,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 
 | ID | P | Zona | ✓ Visitable | □ Siguiente tramo | Comprobación | X, Z |
 | --- | --- | --- | --- | --- | --- | --- |
-| S01 | 2 | El Zapillo y Carmen de Burgos | [Del Tahití a Playmar y las Tres Torres por las terrazas y pasarelas de Carmen de Burgos](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=PatioNaveros) | Seguir desde Antonio Atienza hasta Sorrento y las entradas de la playa de San Miguel | Probar los pasos entre las mesas, la fila de palmeras y el carril bici con la luz de la tarde | 1230, 1486 |
+| S01 | 2 | El Zapillo y Carmen de Burgos | [Del Tahití a Playmar y las Tres Torres por la terraza de Santa Clara y las pasarelas](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=PatioNaveros) | Seguir desde Antonio Atienza hasta Sorrento y las entradas de la playa de San Miguel | Volver desde la arena a Santa Clara y comparar la hora del desayuno con la tarde | 1230, 1486 |
 | S02 | 1 | El Zapillo interior | [Atrio de San Pío X, calle Tejar, puestos, juegos y terraza de la plaza](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=PlazaZapillo) | Llevar el recorrido desde la parada del Zapillo hasta Isla Cristina, con acceso a la playa | Enlazar el buzón y la pasarela por los pasos de la avenida y regresar por Costa del Sol | 1366, 1520 |
 | S03 | 2 | El Zapillo y El Palmeral | [Mercadillo, pasarela de baño y paseo](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=Mercadillo) | Continuar los corredores del mercadillo al Palmeral por la sombra | Ir desde la última fila de puestos hasta la pasarela con la playa a la vista | 1691, 1458 |
 | S04 | 2 | Ciudad Jardín y plaza de España | [Casas bajas, San Antonio y tres fuentes](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=CasasJardin) | Extender los jardines domésticos y tapias al camino del centro de salud | Salir desde la pérgola y volver entre las casas por una calle lateral | 895, 899 |
@@ -141,6 +141,8 @@ El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar es
 - [H02 · De la tetería de Almanzor a los jardines de la Alcazaba](http://127.0.0.1:4173/?real&offline&plan=PaseoAlmanzor)
 - [H08 · De Pavía al patio del Socorro por la calle del Ancla](http://127.0.0.1:4173/?real&offline&plan=PaseoSocorro)
 - [S01 · Del patio de Naveros al mar por Costa del Sol](http://127.0.0.1:4173/?real&offline&plan=PaseoCostaSol)
+- [S01 · De las Tres Torres a la sombra de El Palmeral](http://127.0.0.1:4173/?real&offline&plan=PaseoZapillo)
+- [S01 · Café frente al mar en Santa Clara](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-TerrazaSantaClara)
 - [S02 · De San Pío X a la plaza del Zapillo por Tejar](http://127.0.0.1:4173/?real&offline&plan=PaseoTejar)
 - [S05 · Del taller del Tagarete a la bodega de Lima](http://127.0.0.1:4173/?real&offline&plan=PaseoTagarete)
 - [S06 · Entre los patios de las 500 Viviendas y la plaza de la Infancia](http://127.0.0.1:4173/?real&offline&plan=PaseoInfancia)

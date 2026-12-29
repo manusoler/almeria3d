@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { vaso } from '../src/americano.js'
-import { benchPosture } from '../src/bancos.js'
+import { benchPosture, cupLift, drawNeighbours, sipPeriod } from '../src/bancos.js'
 import { pigeon, startle } from '../src/bandadas.js'
 import { breeze, flag, linen } from '../src/brisa.js'
 import { restPose, restStep } from '../src/descanso.js'
@@ -11,6 +11,7 @@ import { groupBounds } from '../src/frustum.js'
 import { locomotion, posture } from '../src/marcha.js'
 import { Grid, offset, point, pose } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
+import { cafePair } from '../src/merenderos.js'
 import { cafeTable, seatHeight } from '../src/mobiliario.js'
 import { People } from '../src/people.js'
 import { millDrive } from '../src/molienda.js'
@@ -223,6 +224,82 @@ test('La taza sale del plato, gira cerca de la boca y vuelve a apoyarse sin desp
     for(let j=12;j<15;j++)assert.ok(Math.abs(prev[j]-cup[j])<.009)
     prev=cup
   }
+})
+
+test('En la terraza se turnan al hablar y asienten sin perder el contacto con la taza',()=>{
+  const city={}
+  cafePair(city,[0,0],0,0,4,0,true)
+  const pareja=city.tables[0].residents.map(p=>p.seat)
+  const postura=(seat,t,h)=>benchPosture(posture({},t,null,1),seat,t,h)
+  const turnos=new Set(),gestos=new Set()
+  for(let i=0;i<Math.ceil(sipPeriod*60);i++){
+    const t=i/60
+    let voces=0
+    for(const seat of pareja){
+      const tarde=postura(seat,t,17),mañana=postura(seat,t,8)
+      assert.deepEqual(tarde.cup,mañana.cup)
+      assert.deepEqual(tarde.hands[1],mañana.hands[1])
+      if(cupLift(t+seat.delay)>0)assert.deepEqual(tarde,mañana)
+      if(tarde.speech){
+        voces++
+        if(tarde.hands[0].pos[1]>.95)turnos.add(seat.turno)
+      }
+      if(tarde.nod<mañana.nod-.11)gestos.add(seat.turno)
+    }
+    assert.ok(voces<=1)
+  }
+  assert.equal(turnos.size,2)
+  assert.equal(gestos.size,2)
+  for(const seat of pareja){
+    const t=8.6-seat.delay
+    const tarde=postura(seat,t,17)
+    assert.deepEqual(postura(seat,t,0),postura(seat,t,24))
+    assert.deepEqual(postura({...seat,turno:0},t,17),postura(seat,t,8))
+    assert.ok(postura(seat,t,11).speech<tarde.speech)
+    assert.ok(postura(seat,t,22).speech<tarde.speech)
+    assert.deepEqual(postura(seat,t,17),tarde)
+  }
+})
+
+test('La mano libre gira por encima del tablero al dibujar la terraza a distintas horas',()=>{
+  const people=new People({upload:m=>m},true)
+  people.build().next()
+  const rig=people.rigs[0],mano=rig.hands.loose[0]
+  const {chair,width,depth,surface}=cafeTable
+  const p={x:0,y:0,z:0,yaw:0,style:0,seat:{side:0,feet:[0,0],cafe:true,delay:0,turno:-1}}
+  const city={benches:new Grid(42)},view={people,r:{}}
+  city.benches.insert({x:0,z:0,residents:[p]},{x0:0,x1:0,z0:0,z1:0})
+  const palma=(t,hour)=>{
+    const items=[]
+    drawNeighbours(view,items,city,{eye:[1,1,1],yaw:0,hour},t)
+    return items.find(item=>item.mesh===mano).model
+  }
+  let anterior=palma(7,17),alzada=false
+  for(let i=1;i<=145;i++){
+    const t=7+i/30,m=palma(t,17)
+    alzada||=m[13]>.95
+    for(let j=0;j<mano.n;j++){
+      const k=j*STRIDE/4
+      const [x,y,z]=point(m,mano.floats.subarray(k,k+3))
+      if(Math.abs(x)<width/2 && Math.abs(z+chair)<depth/2)assert.ok(y>=surface)
+    }
+    let traza=0
+    for(let k=0;k<12;k++)traza+=m[k]*anterior[k]
+    assert.ok(traza>1+2*Math.cos(.16))
+    anterior=m
+  }
+  assert.ok(alzada)
+  const cerca=palma(8.7,17)
+  assert.ok(cerca[13]>palma(8.7,8)[13]+.1)
+  let voz
+  rig.head.animated=(t,speech)=>{voz=speech;return rig.head.basic}
+  people.eye=[2.6,1.3,0]
+  people.renderer.height=268
+  assert.deepEqual(palma(8.7,17),cerca)
+  assert.equal(voz,0)
+  people.renderer.height=720
+  assert.deepEqual(palma(8.7,17),cerca)
+  assert.ok(voz>.9)
 })
 
 test('El telón y los dieciséis compases completan juntos el ciclo del escenario',()=>{

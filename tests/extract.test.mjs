@@ -52,8 +52,8 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
         const key=params.get('plan'),ruta=activityEntry(s,key)
         assert.ok(ruta && beginActivity(s,ruta),f.id)
         if(tipo==='paseo')assert.ok(s.route?.guidedWalk,f.id)
-        else if(key==='CafeAbadia'){
-          const {seat}=city.vistasBarrio.get(f.barrio).get(key)
+        else if(ruta.seat?.cafe){
+          const {seat}=city.vistasBarrio.get(f.barrio).get(ruta.start.corner)
           assert.ok(seat.cafe && s.walker.bench?.seat===seat,f.id)
         }else if(key==='BarrasMar'){
           const seat=city.vistasBarrio.get(f.barrio).get(key).seat

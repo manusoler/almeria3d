@@ -207,9 +207,13 @@ Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles
 
 ## 5. Vida y realismo de la ciudad
 
-- [ ] Elegir una manzana piloto y recorrerla a pie desde dos accesos. Corregir primero cruces, entradas y escalones que impidan orientarse o llegar al destino.
-- [ ] Diferenciar la actividad de la calle según la hora con los personajes y objetos que ya se dibujan. Medir el coste en el cruce más concurrido.
-- [ ] Documentar las referencias y atribuciones de cada zona. Conservar la navegación sin conexión y la correspondencia entre lo que se ve y lo que se puede visitar.
+El piloto de [Santa Clara y las Tres Torres](#santa-clara-y-las-tres-torres--29-de-diciembre-de-2026) está en la rama local `vida-santa-clara`, dentro de `.cache/worktrees/vida-santa-clara`. Para comparar la terraza a distintas horas, sentarse en la silla central y mirar hacia las mesas de los lados a las 8 y a las 17 h.
+
+- [x] Elegir una manzana piloto y recorrerla a pie desde dos accesos. Corregir primero cruces, entradas y escalones que impidan orientarse o llegar al destino.
+- [x] Diferenciar la actividad de la calle según la hora con los personajes y objetos que ya se dibujan. Medir el coste en el cruce más concurrido.
+- [x] Documentar las referencias y atribuciones de cada zona. Conservar la navegación sin conexión y la correspondencia entre lo que se ve y lo que se puede visitar.
+
+Se midió el rendimiento [en la terraza y en el cruce de Isla Cristina](#en-la-terraza-y-en-el-cruce) y se repitieron [los mismos instantes con y sin conversación](#los-mismos-instantes-con-y-sin-conversación). Las visitas de la zona se pueden abrir desde [el plan de la capital](capital.md).
 
 ## Registro de mediciones
 
@@ -1073,3 +1077,84 @@ La diferencia en tiempo de trabajo cambió de signo en la segunda serie. En la t
 La versión final del [comparador local](#comparador-local) usa las capturas de la primera serie de esta sección en **Partida**. El ZIP de 43,78 MiB contiene el HTML y 116 PNG. En Chromium sin conexión se abrieron las 58 parejas. Se comprobó el diseño en siete tamaños de ventana y se movió la separación entre imágenes con ratón, teclado y tacto emulado.
 
 En `19c06df`, `npm test` pasó las 2.041 pruebas en 377,43 s, sin fallos, cancelaciones ni omisiones. Se usó un máximo del 75 % de un núcleo y 3.400 MiB sin intercambio. La prueba de publicación usó sus propios repositorios temporales.
+
+### Santa Clara y las Tres Torres · 29 de diciembre de 2026
+
+El piloto del paso 5 está en [S01 · El Zapillo](capital.md). Para probarlo sin descargas, abrir [el paseo](http://127.0.0.1:4173/?real&offline&plan=PaseoZapillo) o ir directamente al [café de Santa Clara](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-TerrazaSantaClara). En la copia portátil se pueden buscar las dos actividades en el mapa. El plan de la ciudad mantiene el acceso desde Naveros. Las [referencias de la manzana](referencias.md#el-zapillo-de-playmar-a-los-jardines-del-auditorio) distinguen los rasgos del lugar y las decisiones de juego.
+
+#### Volver desde la playa
+
+Al pedir un café desde la arena, el GPS podía colocar el comienzo de la ruta detrás del murete. En el mapa incluido se han conectado los tres pasos desde la arena por detrás de las duchas. En el plano aproximado hay una salida junto a las Tres Torres y otra a levante de la mesa. El paseo guiado bordea además las cuatro bocacalles que se acercan a la orilla. Se mantienen los puntos de partida y llegada, el recorrido de los coches y las colisiones.
+
+En Node.js 22.23.2 se simuló la ida, sentarse en la silla central, levantarse y volver a 30 fps. Para cada plano se probaron trece distancias a lo largo de la playa, desde 48 m a poniente hasta 48 m a levante de la mesa, en seis franjas transversales. Se añadieron cinco llegadas por las vistas y los accesos del paseo, más Playmar e Isla Cristina en el mapa incluido. Para lugares sin ficha de destino se desanduvieron los puntos del GPS. Se marcó como ocupado cualquier paso con un obstáculo a 34,6 cm del centro o con un salto de más de 22 cm entre muestras separadas como máximo 17,6 cm.
+
+| Plano | Fallos de ida o vuelta antes → ahora | Paseo completo, antes → ahora | Reanudaciones con tráfico |
+| --- | ---: | ---: | ---: |
+| Mapa incluido | 4 → 0 de 85 | 309 → 309 m | 60 de 60 |
+| Plano aproximado | 13 → 0 de 83 | 340 → 356 m | 126 de 126 |
+
+La reanudación se probó en ambos sentidos al 10 %, 50 % y 90 % de cada tramo entre las Tres Torres y El Palmeral. Tras guardar y recuperar la partida, el GPS siguió fuera de la calzada y la separación respecto a la posición del personaje al guardar fue inferior a 7 mm. Se mantienen casos representativos en [tests/zapillo-paseo.mjs](../tests/zapillo-paseo.mjs).
+
+Además se repitieron los accesos del paseo, la arena y las vistas de barrio a 15, 30 y 60 fps, esta vez con tráfico. Los 21 casos en el mapa incluido y los 15 del plano aproximado llegaron, se sentaron en la silla elegida y completaron la vuelta.
+
+#### Los gestos de las dos mesas
+
+Por la mañana las parejas beben y miran alrededor. A partir de las 9 h se anima la conversación de forma gradual. Entre las 15 y las 20:30 las dos personas de cada mesa se turnan para hablar, asienten y acompañan la frase con la mano izquierda. El gesto se apaga al llegar a las 23:30. Los horarios son ficticios. El jugador puede girar la cámara desde la mesa central. La escena usa los mismos cuatro personajes, tazas, sillas y sombras. La hora sigue el reloj de la partida. Repetir el dibujo desde otra cámara conserva la postura del mismo instante.
+
+Para comprobar la muñeca se probaron las cuatro figuras a las 8, 11:12, 17 y 21:30. Durante el gesto se siguió la mano a 30 fps. El mayor giro entre muestras fue de 3,62 grados y la velocidad máxima de 0,57 m/s. En fotogramas alternos se comprobaron 683.616 posiciones de vértices del lado izquierdo sobre el tablero. La menor separación fue de 2,3 mm. Las [pruebas de los gestos](../tests/barrios.test.mjs) verifican los turnos, la posición de la taza durante el sorbo y la transición entre dos horas de la partida.
+
+En `75f11cd` se conservan las coordenadas necesarias para los ojos y los labios. Cada cara usa de 155 a 167 puntos móviles de los 468 de la malla. Se compararon los búferes de los 16 rostros en 360 instantes a 30 fps y con tres intensidades de voz. Coincidieron los 17.280 estados byte a byte con los anteriores. La mediana de siete lotes de 111.328 llamadas con voz, incluida la copia de los vértices a un búfer local, pasó de 3,56 a 0,89 µs por llamada en el hilo de Node. En cuatro parejas de mediciones con recogida de memoria, seis juegos de 16 rostros por lote, la mediana de memoria retenida por juego pasó de 1.142 a 596 KiB. Se sumaron la memoria dinámica y los búferes de JavaScript. Quedaron fuera las copias del controlador gráfico.
+
+La boca se anima en función de la distancia y de la altura de la imagen. Si el desplazamiento de los labios ya es menor que un píxel se conserva el gesto de los brazos y el parpadeo. Para aislar el trabajo de los cuatro vecinos, ejecutar `node tools/medir-terraza.mjs`. La prueba usa el motor por software, una cámara en la mesa central y siete lotes de 1.380 fotogramas por hora y perfil, alternando el orden tras el calentamiento.
+
+| Perfil | Piezas por fotograma | Triángulos por fotograma | Actualizaciones por lote, 8 → 17 h | CPU de animación por fotograma, 8 → 17 h |
+| --- | ---: | ---: | ---: | ---: |
+| Fluido · 477 × 268 | 64 | 46.432 | 362 → 362 | 62,12 → 61,41 µs |
+| Equilibrado · 648 × 364 | 64 | 46.432 | 362 → 567 | 62,44 → 66,14 µs |
+
+Se midió el tiempo de CPU del hilo que prepara los personajes. En Equilibrado, el movimiento de los labios supuso unos 0,004 ms más por fotograma. Quedan fuera la rasterización y el resto de la escena.
+
+#### En la terraza y en el cruce
+
+Para elegir el cruce se contó el tráfico a menos de 30 m cada medio segundo durante 40 s a las 17 h, con calidad Equilibrado. En la cartografía incluida se probaron Playmar, Isla Cristina, las Tres Torres, Santa Clara, Dayma y la salida oriental. La mayor media se dio en la salida de Isla Cristina al paseo, con 6,1 personajes de media y un máximo de ocho entre peatones, ciclistas y usuarios de patinete, incluidos los que estaban parados. No pasaron coches dentro de ese radio durante la muestra. En el plano aproximado se probaron cuatro accesos y la mayor media fue de 1,89 en el extremo de poniente. Estos recuentos corresponden al tráfico generado por el juego.
+
+En el ordenador de desarrollo se abrió el café en Chromium sin conexión con la cartografía incluida, Ahorro a 30 fps, tráfico, cámara estable y vista en primera persona. Se comparó el mismo trazado de GPS antes y después de incorporar las conversaciones y el cambio en los rostros. La primera medición se hizo a las 17 h desde la silla central mirando hacia la mesa de poniente. Después se visitó el cruce de Isla Cristina en X = 1.322,82 y Z = 1.598,61, mirando hacia Santa Clara. En cada sitio se esperó a que se cargara la vista y se midieron 30 s de giro suave de cámara.
+
+Los tiempos se dan en ms. **Personajes** mide la preparación de la vista del tráfico, incluidos los vecinos. El tiempo de trabajo la incluye. **Dibujo o envío** mide lo que tarda la llamada de dibujo en volver al hilo de JavaScript. Por software se usó un núcleo y una ventana de 896 × 504, con dibujo a 477 × 268 o 648 × 364. WebGL 2 usó la gráfica integrada del PC con pantalla táctil emulada de 812 × 375 y dos núcleos con un tope conjunto del 120 % de uno. Se mantuvo una única instancia, con prioridad baja, un límite de 1.700 MiB para el navegador y sin intercambio.
+
+| Escena · motor · perfil | fps | Mediana | p95 | p99 | Máximo | >50 ms / total | Trabajo | Personajes | Dibujo o envío |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Terraza · software · Fluido | 30,00 → 30,00 | 33,3 → 33,3 | 36,1 → 36,1 | 44,1 → 45,5 | 58,7 → 54,4 | 4/900 → 3/900 | 18,46 → 18,68 | 0,26 → 0,28 | 16,51 → 16,72 |
+| Terraza · software · Equilibrado | 29,72 → 30,01 | 33,2 → 33,0 | 35,9 → 36,4 | 51,6 → 47,5 | 140,2 → 60,3 | 9/891 → 8/900 | 26,95 → 26,83 | 0,27 → 0,27 | 25,13 → 24,98 |
+| Terraza · WebGL 2 · Fluido | 29,98 → 29,98 | 33,2 → 33,2 | 37,5 → 37,8 | 38,9 → 39,2 | 51,6 → 50,2 | 1/900 → 1/899 | 3,63 → 3,86 | 0,48 → 0,53 | 0,60 → 0,73 |
+| Terraza · WebGL 2 · Equilibrado | 29,99 → 29,99 | 33,4 → 33,4 | 38,4 → 38,4 | 39,8 → 41,1 | 52,0 → 49,1 | 1/900 → 0/900 | 4,94 → 5,71 | 0,56 → 0,64 | 1,00 → 1,14 |
+| Cruce · software · Fluido | 29,81 → 29,84 | 33,4 → 33,3 | 36,9 → 36,0 | 45,9 → 47,3 | 92,8 → 88,1 | 6/894 → 5/895 | 17,30 → 16,97 | 0,26 → 0,25 | 14,83 → 14,65 |
+| Cruce · software · Equilibrado | 29,98 → 29,71 | 33,3 → 33,3 | 35,1 → 35,7 | 44,7 → 45,7 | 56,8 → 134,2 | 4/899 → 5/891 | 25,09 → 25,65 | 0,21 → 0,25 | 23,06 → 23,42 |
+| Cruce · WebGL 2 · Fluido | 30,00 → 30,00 | 33,3 → 33,2 | 35,0 → 37,7 | 36,4 → 39,0 | 39,5 → 43,2 | 0/900 → 0/900 | 2,53 → 3,89 | 0,29 → 0,46 | 0,39 → 0,69 |
+| Cruce · WebGL 2 · Equilibrado | 30,01 → 29,95 | 33,3 → 33,1 | 38,0 → 39,1 | 39,3 → 40,9 | 40,3 → 72,4 | 0/900 → 1/898 | 4,23 → 5,42 | 0,44 → 0,56 | 0,76 → 1,00 |
+
+En las cuatro partidas de la versión anterior por software se contaron 23 intervalos de más de 50 ms entre 3.584. Ahora se contaron 21 entre 3.586. En WebGL 2 fueron 2 de 3.600 y 2 de 3.597. El trabajo medio por fotograma pasó de 21,94 a 22,03 ms por software y de 3,83 a 4,72 ms en WebGL 2. Ni el tráfico ni la actividad del resto del equipo fueron idénticos entre partidas. En el cruce en Equilibrado por software, por ejemplo, se enviaron 353 piezas de media en la primera versión y 349 en la segunda.
+
+En Equilibrado por software hubo tres intervalos largos seguidos en ambas versiones. En la primera ocurrieron en la mesa, con un máximo de 140,2 ms, y en la segunda en el cruce, con un máximo de 134,2 ms. De esos picos, el dibujo ocupó 113,7 y 97,7 ms, y los personajes 0,6 y 0,4 ms. Parte de las mediciones coincidió con otra compilación del proyecto.
+
+#### Los mismos instantes con y sin conversación
+
+En la misma versión y a las 17 h se inmovilizó el tráfico y se repitió cada instante del giro de cámara, una vez con las conversaciones y otra solo con los sorbos. Se alternó qué dibujo iba primero. Se descartaron 55 parejas de calentamiento. De las 415 siguientes se compararon solo las parejas con la misma hora, posición, dirección de la mirada y cantidad de piezas y sin sectores pendientes de cargar en ninguno de los dos dibujos. La simulación se mantuvo detenida entre los dos dibujos. La tabla muestra tiempos de trabajo en ms, sin contar la espera entre fotogramas.
+
+| Equilibrado en la terraza | Parejas que cumplen las condiciones | Trabajo medio | Trabajo p95 | Personajes, media | Dibujo o envío, media |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Software | 414 | 26,651 → 26,252 | 27,8 → 27,9 | 0,284 → 0,243 | 25,579 → 25,161 |
+| WebGL 2 | 319 | 4,897 → 5,003 | 6,4 → 6,6 | 0,883 → 0,898 | 1,603 → 1,659 |
+
+Al activar los gestos, el trabajo medio con la gráfica integrada aumentó 0,106 ms. El aumento de 0,89 ms observado en el conjunto de las cuatro partidas con tráfico no se reprodujo en su totalidad. En el motor por software influyeron varios valores extremos. La mediana de la preparación de personajes se mantuvo en 0,2 ms por software y en 0,9 ms con WebGL 2. Falta repetir las mediciones en un teléfono físico y un PC de gama baja.
+
+#### Del paseo a la silla central y vuelta
+
+Se abrió el HTML de diagnóstico sin red en Chromium con tráfico y el perfil Fluido. Se siguieron los puntos del GPS con los controles de marcha y se usó la acción de la interfaz para sentarse y levantarse. Se regresó por los mismos puntos en sentido contrario.
+
+| Plano | Dibujo y acción en la terraza | Ida por cada acceso | Mayor separación al volver al origen | Pico de la prueba |
+| --- | --- | ---: | ---: | ---: |
+| Mapa incluido | WebGL 2, botón táctil emulado | 67,35 y 77,08 m | 10,8 cm | 1.258 MiB |
+| Plano aproximado | Software, tecla F | 82,86 y 65,79 m | 6,0 cm | 755 MiB |
+
+Se eligió la silla central en las cuatro llegadas, sin excepciones de JavaScript ni peticiones externas. El pico es el del grupo de procesos del navegador y su controlador. En ambas versiones también se cambió de cámara sentado, se dejó la mesa y se volvió a ocupar. Las pruebas de interacción automatizan la dirección de la marcha. Queda por comprobar la precisión de un dedo sobre una pantalla física.

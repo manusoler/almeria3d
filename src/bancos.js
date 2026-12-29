@@ -43,6 +43,7 @@ export function* seatNeighbours(city){
 
 export function drawNeighbours(view,items,city,camera,time,occupied){
   if(!city.benches)return
+  view.people.hour=camera.hour
   const [x,y,z]=camera.eye,r=view.r.gl?43:29
   const near=[]
   for(const group of city.benches.scan(x-r,z-r,x+r,z+r)){
@@ -102,7 +103,38 @@ export function sip(body,t,weight=1,{americano=false,zumo=false}={}){
   return {cup,americano,zumo,lean,nod,glance:look*.492*Math.sin(.636*t),twist:0,tilt:0,hands:[left,right]}
 }
 
-export function benchPosture(body,seat,time){
+// Las dos personas se turnan al dejar la taza. La otra empieza a
+// responder cuando su compañera puede levantar la vista de nuevo.
+function conversar(rest,t,turno,hour){
+  const tarde=smooth(9,15,hour)*(1-smooth(20.5,23.5,hour))
+  if(!tarde)return
+  const fase=t%sipPeriod
+  const gesto=turno>0?fase-7.15:fase-7.77
+  const hablar=tarde*smooth(0,.64,gesto)*(1-smooth(2.42,3.04,gesto))
+  const escucha=turno>0?fase-1.42:fase-7.21
+  const asentir=tarde*smooth(-.32,0,escucha)*(1-smooth(0,.37,escucha))
+  rest.glance*=1-.92*tarde
+  rest.nod-=.126*asentir
+  if(!hablar)return
+  const pulso=hablar*Math.sin(gesto*5.24)
+  rest.speech=hablar
+  rest.tilt=turno*(.053*hablar+.014*pulso)
+  // Abrir el codo y girar los dedos y la palma juntos. La mano
+  // derecha y el borde de la taza siguen el movimiento de sip.
+  const {pos,up,across,pole}=rest.hands[0]
+  pos[0]+=.058*hablar+.032*pulso
+  pos[1]+=.171*hablar+.032*pulso
+  pos[2]+=.047*hablar
+  pole[0]-=.329*hablar
+  const a=.631*hablar+.128*pulso,c=Math.cos(a),s=Math.sin(a)
+  for(const eje of [up,across]){
+    const y=eje[1]
+    eje[1]=y*c-eje[2]*s
+    eje[2]=y*s+eje[2]*c
+  }
+}
+
+export function benchPosture(body,seat,time,hour=0){
   const {feet,reader,side,delay}=seat,t=time+delay
   body.height=seatHeight+.114
   for(const [i,f] of body.feet.entries()){
@@ -112,7 +144,11 @@ export function benchPosture(body,seat,time){
     f.y=feet[i]+.087
     f.pitch=0
   }
-  if(seat.cafe)return sip(body,t)
+  if(seat.cafe){
+    const rest=sip(body,t)
+    if(seat.turno)conversar(rest,t,seat.turno,hour)
+    return rest
+  }
   const breathing=.011*Math.sin(t*2.15)
   if(reader){
     const phase=t%13.8

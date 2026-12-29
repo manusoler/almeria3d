@@ -7,7 +7,7 @@ import { dibujarKart, mallasKart } from './kart-malla.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
-import { mul, point, pose, TAU } from './math.js'
+import { mul, point, pose, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
 import { caidaPose, caidaPostura } from './golpes.js'
 import { hopFrame } from './rayuela.js'
@@ -251,7 +251,8 @@ export class People {
     }
     const body=posture(p,time,ground,Number(seated))
     const {jump}=body
-    const rest=fallen?caidaPostura(body,p,placeHips):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):p.seat?benchPosture(body,p.seat,time):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
+    const rest=fallen?caidaPostura(body,p,placeHips):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):
+      p.seat?benchPosture(body,p.seat,time,this.hour):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
     const [twist,lean,dip,tilt]=rest?[rest.twist,rest.lean,rest.nod,rest.tilt]:greetingPosture(p)
     if(rest){
       body.look+=rest.glance
@@ -271,7 +272,15 @@ export class People {
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
     if(rig.head.cap)draw(rig.head.cap,head)
-    draw(rig.head.animated(time,rest?.speech??p.speech),head)
+    let speech=rest?.speech??p.speech
+    // Los labios se separan como máximo 8,7 mm. En la terraza el gesto
+    // de la mano sigue siendo visible cuando esa separación ya es menor
+    // que un píxel. Evitar entonces la actualización de la malla de la cara.
+    if(speech && p.seat?.turno && this.eye && this.renderer.height){
+      const d=Math.hypot(head[12]-this.eye[0],head[13]-this.eye[1],head[14]-this.eye[2])
+      speech*=1-smooth(.005,.008,d/this.renderer.height)
+    }
+    draw(rig.head.animated(time,speech),head)
     if(p.casco)draw(p.casco,head)
     if(!hidden && !seated){
       const elevated=p.bench?.swing && ground

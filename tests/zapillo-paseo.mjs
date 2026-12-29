@@ -17,12 +17,13 @@ import { advance, follow } from './a-pie.mjs'
 
 const p=localBeach,q=alongBeach,zapillo='El Zapillo'
 
-function libre(city,a,b,r=.368){
+function libre(city,a,b,r=.368,acera=false){
   const n=Math.ceil(distance(a,b)/.19)
   let y=walkLevel(city,...a)
   for(let i=0;i<=n;i++){
     const pt=along(a,b,i/n)
     assert.ok(!city.collision(...pt,r) && !city.land.water(...pt),'Paso ocupado en '+pt)
+    if(acera)assert.ok(!city.net.surface(...pt,.33,true),'El paseo entra en la calzada en '+pt)
     const nivel=walkLevel(city,...pt)
     assert.ok(Math.abs(nivel-y)<.249,'Cambio de rasante en '+pt)
     y=nivel
@@ -43,14 +44,14 @@ function acercarse(sim,destino){
 export function paseoZapillo(check,city,plan){
   const titulo=plan+' · El Zapillo · '
   for(const [clave,metros,barrio,inicio,fin] of [
-    ['PaseoZapillo',city.survey?309:340,zapillo,'TresTorres','BanoPalmeral'],
+    ['PaseoZapillo',city.survey?309:356,zapillo,'TresTorres','BanoPalmeral'],
     ['PaseoAuditorio',city.survey?81:82,'Nueva Almería','ColumnataPadilla','PuertasPadilla']
   ])check(titulo+clave+' se puede reanudar y desandar sin abandonar la acera',()=>{
     const s=new Simulation(city),a=activityEntry(s,clave)
     assert.ok(a?.category==='walk' && beginActivity(s,a))
     const {points,total}=s.route
     assert.ok(s.route.guidedWalk && Math.round(total)===metros)
-    for(let i=1;i<points.length;i++)libre(city,points[i-1],points[i],.35)
+    for(let i=1;i<points.length;i++)libre(city,points[i-1],points[i],.35,clave==='PaseoZapillo')
     follow(s,points.slice(1,Math.floor(points.length/2)+1))
     s.resumeFrom(restorable(snapshot(s),city.map))
     assert.ok(s.route?.guidedWalk && s.route.total<total && s.goal.corner===fin)
@@ -121,6 +122,35 @@ export function paseoZapillo(check,city,plan){
       assert.ok(sim.travel(...seat.cafe.stand,false))
       assert.equal(sim.nearbyBench?.seat,seat)
       assert.ok(Math.abs(sim.walker.y-seat.y)<.184)
+    }
+  })
+  check(titulo+'Santa Clara · Desde los dos lados de la playa se llega a la mesa y se vuelve sin saltar el muro',()=>{
+    const sim=new Simulation(city),lugar=districtEntry(zapillo,'TerrazaSantaClara')
+    const destino=sim.resolve(lugar),u=city.survey?-146.641:-180.972
+    const mesas=city.tables.filter(m=>distance(at(m),destino.access)<4 && m.residents.some(p=>p.seat?.turno))
+    assert.equal(mesas.length,2)
+    for(const mesa of mesas){
+      assert.deepEqual(mesa.residents.map(p=>p.seat.turno),[-1,1])
+    }
+    for(const [du,dv] of [[-48,8],[48,8],[-48,city.survey?2:4],[48,-4]]){
+      const inicio=q(u+du,dv)
+      assert.ok(sim.travel(...inicio,false))
+      assert.ok(distance(inicio,at(sim.player))<.01)
+      sim.target(lugar)
+      const {points,total}=sim.route
+      assert.ok(distance(points[0],inicio)<.01)
+      assert.ok(distance(points.at(-1),destino.access)<.01 && total<90)
+      for(let j=1;j<points.length;j++)libre(city,points[j-1],points[j],.346)
+      follow(sim,points.slice(1))
+      assert.equal(sim.nearbyBench?.seat,destino.seat)
+      assert.ok(sim.interact())
+      advance(sim,2.4)
+      assert.equal(sim.walker.bench?.seat,destino.seat)
+      sim.interact()
+      advance(sim,3.8)
+      assert.ok(!sim.walker.bench)
+      follow(sim,points.slice(0,-1).reverse())
+      assert.ok(distance(at(sim.player),inicio)<.18)
     }
   })
   check(titulo+'Los cinco accesos del Auditorio siguen abiertos desde la plaza',()=>{

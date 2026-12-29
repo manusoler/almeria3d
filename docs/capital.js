@@ -4,7 +4,7 @@ export function leerPlan(markdown){
   const filas=[],destacados=new Map()
   for(const linea of markdown.split(/\r?\n/)){
     if(/^- \[[A-Z]\d\d · /.test(linea)){
-      const enlace=/^- \[([A-Z]\d\d) · ([^\]]+)\]\(http:\/\/127\.0\.0\.1:4173\/(\?real&offline&(?:plan=\w+|lugar=\d+))\)$/.exec(linea)
+      const enlace=/^- \[([A-Z]\d\d) · ([^\]]+)\]\(http:\/\/127\.0\.0\.1:4173\/(\?real&offline&(?:plan=\w+(?:-\w+)*|lugar=\d+))\)$/.exec(linea)
       if(!enlace)throw Error('Revisa el enlace destacado de '+linea.slice(3,6))
       const [,id,titulo,url]=enlace
       const visitas=destacados.get(id)||[]

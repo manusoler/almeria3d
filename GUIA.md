@@ -377,7 +377,9 @@ El paseo largo mide 598 m en el plano aproximado. En el parque puedes entrar en 
 
 ### Del Zapillo a la playa de El Palmeral
 
-Empieza [frente a las Tres Torres](https://almeria3d.es/?real&offline&plan=PaseoZapillo), vuelve desde la arena al paseo de Carmen de Burgos y sigue las flechas hasta la siguiente pasarela. Al fondo encontrarás un toldo junto al mar. Son 309 m en el mapa incluido y 340 m en el aproximado. Para parar a mitad de paseo, prueba [el café de Santa Clara](https://almeria3d.es/?real&offline&plan=El+Zapillo-TerrazaSantaClara). En la terraza, pulsa **F**, **A** en el mando o el botón de sentarte.
+Empieza [frente a las Tres Torres](https://almeria3d.es/?real&offline&plan=PaseoZapillo), vuelve desde la arena al paseo de Carmen de Burgos y sigue las flechas hasta la siguiente pasarela. Al fondo encontrarás un toldo junto al mar. Son 309 m en el mapa incluido. En el plano aproximado recorrerás 356 m porque el GPS bordea cuatro bocacalles por el lado del mar. Para parar a mitad de paseo, prueba [el café de Santa Clara](https://almeria3d.es/?real&offline&plan=El+Zapillo-TerrazaSantaClara). En la terraza, pulsa **F**, **A** en el mando o el botón de sentarte.
+
+Desde la silla central, mira a las dos mesas de al lado. Si pasas por la mañana verás a los vecinos tomar café. Vuelve por la tarde y fíjate en cómo se turnan para hablar y asentir.
 
 Desde [la columnata del Maestro Padilla](https://almeria3d.es/?real&offline&plan=PaseoAuditorio) hay 81 m hasta las puertas, 82 m en el plano aproximado. Cruza el patio de palmeras y bordea la plaza de Alfredo Kraus hasta la marquesina. Puedes entrar por cualquiera de las cinco puertas.
 

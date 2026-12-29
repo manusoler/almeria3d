@@ -21,6 +21,17 @@ test('Un paseo repetido o sin zona queda fuera del mapa',()=>{
   assert.throws(()=>leerPlan(sur),/Falta la zona E10/)
 })
 
+test('El plan de una terraza conserva el barrio y la vista en el mismo enlace',()=>{
+  const clave='El-Zapillo-TerrazaSantaClara'
+  const ficha='- [S01 · Café en la playa]('+origen+'plan='+clave+')'
+  const fila='| S01 | 2 | El Zapillo | [Playa]('+origen+'barrio=El%20Zapillo&vista=TresTorres) | Paseo | Volver | 1354, 1609 |'
+  const [f]=leerPlan([fila,ficha].join('\n'))
+  assert.equal(f.destacado.tipo,'actividad')
+  assert.equal(new URLSearchParams(f.destacado.url).get('plan'),clave)
+  for(const sufijo of ['&lugar=4','+','#ficha','/taza'])assert.throws(
+    ()=>leerPlan([fila,ficha.replace(clave,clave+sufijo)].join('\n')),/enlace destacado/)
+})
+
 test('El mapa distingue una parada para jugar de un paseo y de una ficha',()=>{
   const juego='- [E10 · Pedido]('+origen+'plan=PizzaMitades)'
   const ficha='- [E10 · Edificio]('+origen+'lugar=79)'
