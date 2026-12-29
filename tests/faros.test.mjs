@@ -5,6 +5,7 @@ import { catalogue } from '../src/body-spec.js'
 import { fleet } from '../src/fleet.js'
 import { Surbus } from '../src/surbus.js'
 import { articulated, electric, mini, trailer } from '../src/bus-types.js'
+import { StreetLights } from '../src/lights.js'
 import { lampPose, lampReach, lampSpots } from '../src/faros.js'
 
 // Vértices de las ópticas en las mallas que se dibujan.
@@ -47,4 +48,75 @@ test('Los pilotos del articulado siguen la altura y la inclinación del remolque
   assert.equal(lampPose(bus,true),bus)
   // El resplandor cae detrás del remolque, no debajo del autobús.
   assert.ok(Math.abs(lampReach(bus)[2]-(rear.z+lampSpots(bus).rear.d))<.01)
+})
+
+function calle(){
+  const data=new Map(),scene={
+    int(key,value){data.set(key,value)},
+    vec4(key,...v){data.set(key,v)}
+  }
+  const renderer={upload(){return {}},update(g,m){g.data=m.data()}}
+  const lights=new StreetLights(renderer)
+  function draw(quality,items=[],night=1){
+    data.clear()
+    renderer.quality=quality
+    return lights.prepare(scene,items,{eye:[0,0,0],inside:true},{x:0,z:0},night,[1,0,0],[0,1,0],4)
+  }
+  return {renderer,data,draw}
+}
+
+test('Los focos más próximos conservan el orden en los empates y los demás mantienen su halo',()=>{
+  const {renderer,data,draw}=calle()
+  const fijas=[153,9,7,-5,5,4,-4,6,-6,3,-3,8,7,12,10,13,16,19,154].map((x,i)=>[x,i+1,0,.7])
+  const boyas=[[1,.6,0,.81],[93,.5,0,.6],[215,.1,0,.9],[216,.5,0,.43]]
+  renderer.lightSources=()=>fijas
+  const fuentes=[...fijas.slice(0,-1),boyas[0]].sort((a,b)=>Math.abs(a[0])-Math.abs(b[0]))
+  for(const q of [3,0,2,1]){
+    const result=draw(q,[{lights:boyas}])
+    const n=4+q*4
+    assert.equal(data.get('uLampCount'),n)
+    for(let i=0;i<n;i++)assert.deepEqual(data.get('uLamp['+i+']'),fuentes[i])
+    assert.equal(data.get('uTrafficCount'),0)
+    assert.equal(data.size,n+2)
+    assert.ok(result.blend)
+    assert.equal(result.mesh.data.indices.length,6*(fijas.length-1+3))
+  }
+  assert.equal(draw(0,[{lights:boyas}],0),null)
+  assert.equal(data.get('uLampCount'),0)
+  renderer.lightSources=()=>[]
+  assert.equal(draw(0),null)
+  assert.equal(data.size,2)
+})
+
+test('El halo mira a la cámara y se adelanta hacia el ojo en cada esquina',()=>{
+  const {renderer,draw}=calle()
+  renderer.lightSources=()=>[[0,0,-10,1]]
+  const {vertices,indices}=draw(0).mesh.data
+  const v=new Float32Array(vertices.buffer,vertices.byteOffset,vertices.length/4)
+  assert.deepEqual([...indices],[0,1,2,0,2,3])
+  for(const [i,[x,y]] of [[-1,-1],[1,-1],[1,1],[-1,1]].entries()){
+    assert.equal(v[7*i],Math.fround(1.12*x))
+    assert.equal(v[7*i+1],Math.fround(1.12*y))
+    assert.equal(v[7*i+2],Math.fround(-9.86))
+    assert.equal(vertices[28*i+14],127)
+    assert.equal(vertices[28*i+15],M.lampGlow)
+  }
+})
+
+test('Las piezas de cada vehículo comparten un haz y una pareja de halos',()=>{
+  const {draw,data}=calle()
+  const cars=[72,15,12,140,11,73,9,7,141].map((z,i)=>({x:0,y:i,z,yaw:0,style:1}))
+  const items=cars.flatMap(vehicle=>[{vehicle},{vehicle},{vehicle}])
+  for(const q of [0,3,1]){
+    const result=draw(q,items),k=q+2
+    assert.equal(data.get('uTrafficCount'),k)
+    const queue=[...cars].sort((a,b)=>a.z-b.z)
+    for(let i=0;i<k;i++){
+      const c=queue[i]
+      assert.deepEqual(data.get('uTraffic['+i+']'),[0,c.y,c.z,0])
+    }
+    assert.equal(result.mesh.data.indices.length,(cars.length-1)*2*6)
+  }
+  assert.equal(draw(3,[]),null)
+  assert.equal(data.get('uTrafficCount'),0)
 })
