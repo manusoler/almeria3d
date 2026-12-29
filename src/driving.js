@@ -1,5 +1,5 @@
 import { coupe,personal,roadBody } from './body-spec.js'
-import { chassis,ejeTendido,movement,probe,slideContact } from './contactos.js'
+import { chassis,contact,ejeTendido,movement,probe,slideContact } from './contactos.js'
 import { fitChassis,rollWheels } from './chassis.js'
 import { angle,clamp,damp,len2,mix,smooth } from './math.js'
 import { SURFACE } from './terrain.js'
@@ -7,7 +7,7 @@ import { parkingSpeed } from './mall-plan.js'
 import { beltLimit } from './tunnel.js'
 import { leaveRank } from './taxista.js'
 import { marcar } from './huellas.js'
-import { atropellar,chocar,frenarDerrape,paredCercana } from './golpes.js'
+import { atropellar,chocar,frenarDerrape,paredCercana,umbralAtropello } from './golpes.js'
 
 const gravity=9.81
 
@@ -126,6 +126,28 @@ function cornering(c,s,b,v,force,grip,dt){
   return mix(target*v,lateral,amount)
 }
 
+// En una esquina redondeada la normal gira deprisa. Si se toma al final
+// del paso, un coche más rápido puede parecer que sólo roza a la persona.
+// Acotar el primer contacto de esas dos huellas, sin sondear otra vez toda
+// la calle. El resto del paso se resuelve con los obstáculos originales.
+function alcanzar(sim,c,b,hit,dx,dz,giro,vx,vz,w){
+  const {actor,obstacle}=hit
+  if(!actor || actor.golpe?.rumbo!=null || !w && vx*vx+vz*vz<umbralAtropello**2)return
+  if(!obstacle || obstacle.n || obstacle.w)
+    return atropellar(sim,c,hit,vx,vz,b,w)
+  let lo=0,hi=1,normal=hit
+  const p={x:c.x,z:c.z,yaw:c.yaw}
+  for(let i=0;i<9;i++){
+    const t=(lo+hi)*.5
+    p.x=c.x+t*dx;p.z=c.z+t*dz;p.yaw=c.yaw+t*giro
+    const q=contact(chassis(p,b),obstacle)
+    if(q){hi=t;normal=q}
+    else lo=t
+  }
+  p.x=c.x+hi*dx;p.z=c.z+hi*dz
+  return atropellar(sim,p,{actor,obstacle,nx:normal.nx,nz:normal.nz},vx,vz,b,w)
+}
+
 function move(sim,c,s,b,dx,dz,turn,ds,dt){
   const blocked=carMotion(sim,c,b,dt)
   if(!dx && !dz && !turn)return
@@ -143,8 +165,10 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
     const sn=Math.sin(heading),cs=Math.cos(heading)
     // También puede alcanzar a alguien el barrido de una esquina al
     // girar, aunque haya espacio para seguir en línea recta.
-    const persona=straight?.hit==='pedestrian'?straight:!straight && hit.hit==='pedestrian'?hit:null
-    const kept=persona && atropellar(sim,c,persona,sn*old+cs*s.side,cs*-old+sn*s.side,b,s.yawRate)
+    const persona=hit.hit==='pedestrian' && (!straight || straight.hit==='pedestrian')?hit:
+      straight?.hit==='pedestrian'?straight:null
+    const kept=persona && alcanzar(sim,c,b,persona,dx,dz,persona===hit?turn:0,
+      sn*old+cs*s.side,cs*-old+sn*s.side,s.yawRate)
     if(kept){
       // El cuerpo cede y el coche apenas pierde velocidad. Esperar un
       // subpaso para que se aparte antes de seguir avanzando.

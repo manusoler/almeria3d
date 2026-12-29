@@ -145,7 +145,7 @@ function orientarCaida(city,a,g,lado,contacto){
 // Derribar a un peatón o a quien va sobre dos ruedas. El cuerpo sale
 // hacia un costado para no quedar delante de las ruedas. No hay daños:
 // se levanta al cabo de unos segundos y sigue su camino.
-export function derribar(t,a,vx,vz,desde,contacto){
+export function derribar(t,a,vx,vz,desde,contacto,cambio){
   const v=len2(vx,vz)
   const lado=Math.sign((a.z-desde.z)*vx-(a.x-desde.x)*vz)||((a.id||0)%2?1:-1)
   const caido=a.golpe
@@ -166,9 +166,12 @@ export function derribar(t,a,vx,vz,desde,contacto){
     const k=1/Math.sqrt(1+(v/12)**2),velocidad=v*k
     const aparte=v?lado*Math.min(.51,(1.25+.14*velocidad)/v):0
     const x=vx*k-vz*aparte,z=vz*k+vx*aparte
-    anotar(t,a,{vx:x,vz:z,vy:.24*velocidad,alto:0,
-      rumbo:Math.atan2(x,-z),sentido:v<6?-1:1,
-      ritmo:3+.34*velocidad,ang:0,quieto:0,espera:1.18+.1*velocidad,sube:0})
+    // El desplazamiento conserva la marcha que llevaba. Para la
+    // elevación y el giro cuenta cuánto cambió su velocidad en el choque.
+    const delta=cambio??v,empuje=delta/Math.sqrt(1+(delta/12)**2)
+    anotar(t,a,{vx:x,vz:z,vy:.24*empuje,alto:0,
+      rumbo:Math.atan2(x,-z),sentido:delta<6?-1:1,
+      ritmo:3+.34*empuje,ang:0,quieto:0,espera:1.18+.1*empuje,sube:0})
     orientarCaida(t.city,a,a.golpe,lado,contacto)
     if(vecino(t,a)){
       a.regreso=true
@@ -224,17 +227,24 @@ export function atropellar(sim,p,contacto,vx,vz,b,giro=0){
   const cierre=-((vx-giro*dz)*nx+(vz+giro*dx)*nz)
   if(cierre<umbralAtropello)return
   const masa=b?inercia(b):{im:1/96,ii:0}
+  let queda=1/(1+masa.im*pesoPeaton)
   if(aPie){
     const vehiculo={x:p.x,z:p.z,vx,vz,w:giro,...masa}
     const paso=a.speed||0,rumbo=a.yaw||0
     const persona={x:a.x,z:a.z,vx:Math.sin(rumbo)*paso,vz:-Math.cos(rumbo)*paso,w:0,im:1/pesoPeaton,ii:0}
     const r=contacto.obstacle?.r??.285
-    if(!impulso(vehiculo,persona,nx,nz,a.x+r*nx,a.z+r*nz,0))return
-    derribar(t,a,persona.vx,persona.vz,p,contacto)
+    const x=persona.vx,z=persona.vz
+    // Al alcanzar a alguien por detrás, descontar su propio avance.
+    const relativo=impulso(vehiculo,persona,nx,nz,a.x+r*nx,a.z+r*nz,0)
+    if(relativo<umbralAtropello)return
+    derribar(t,a,persona.vx,persona.vz,p,contacto,len2(persona.vx-x,persona.vz-z))
+    // Reservar el giro y la dirección que controla el conductor.
+    const v2=vx*vx+vz*vz
+    if(b && v2>.01)queda=clamp((vehiculo.vx*vx+vehiculo.vz*vz)/v2,.01,1)
   }else derribar(t,a,vx,vz,p)
   avisar(sim,t)
   // Fracción de velocidad que conserva quien empuja a esa persona.
-  return 1/(1+masa.im*pesoPeaton)
+  return queda
 }
 
 // Neumáticos deslizando: cuesta más arrastrar el coche de lado que a lo

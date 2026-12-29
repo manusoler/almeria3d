@@ -200,6 +200,53 @@ test('El roce del paragolpes desplaza menos que la parte central y la marcha atr
   cerca(frente.avance,-atras.avance,.25)
 })
 
+test('Quien cruza por el centro del morro no cambia de acera por unos milímetros de diferencia',()=>{
+  for(const hz of [15,30,60])for(const x of [-.002,0,.002])for(const lado of [-1,1]){
+    const s=escena({speed:4}),p=s.persona(x,-2.77)
+    p.yaw=lado*Math.PI/2
+    s.traffic.updateAgent(p,1/hz,s.car,s.car,0,true)
+    cerca((p.x-x)*hz,lado*2.7,.001)
+    cerca(p.yaw,lado*Math.PI/2,.001)
+  }
+})
+
+test('A igual velocidad del coche el impulso distingue un alcance suave de un encuentro de frente',()=>{
+  const medir=(speed,paso)=>{
+    const s=escena({speed}),p=s.persona(.03,-2.62)
+    p.yaw=paso<0?Math.PI:0
+    p.speed=Math.abs(paso)
+    let alto=0,salida
+    for(let i=0;i<360;i++){
+      s.tick(1/120,0,{brake:i>=12})
+      if(!p.golpe)continue
+      alto=Math.max(alto,p.golpe.alto)
+      salida??=s.car.speed
+    }
+    return {alto,salida,avance:-2.62-p.z}
+  }
+  assert.equal(medir(2.4,1.65).alto,0)
+  assert.ok(medir(2.4,0).alto>0)
+  const sigue=medir(8,1.65),quieto=medir(8,0),viene=medir(8,-1.65)
+  assert.ok(sigue.alto>0 && sigue.alto<quieto.alto && quieto.alto<viene.alto)
+  assert.ok(sigue.avance<quieto.avance && quieto.avance<viene.avance)
+  assert.ok(sigue.salida>quieto.salida && quieto.salida>viene.salida)
+})
+
+test('El empuje de la esquina aumenta con la velocidad aunque el primer contacto caiga entre dos pasos',()=>{
+  let anterior=0
+  for(const speed of [8,9,12,16,24,32]){
+    const distancias=[]
+    for(const z of [-2.64,-2.7,-2.76]){
+      const s=escena({speed}),p=s.persona(1.2,z)
+      for(let i=0;i<320;i++)s.tick(1/120,0,{brake:i>=18})
+      distancias.push(Math.hypot(p.x-1.2,p.z-z))
+    }
+    const min=Math.min(...distancias),max=Math.max(...distancias)
+    assert.ok(min>anterior && max-min<.1,speed+' m/s · '+distancias.join(', '))
+    anterior=max
+  }
+})
+
 test('La caída cabe en la acera aunque haya una fachada detrás y permite volver a levantarse',()=>{
   for(const muro of [-3.12,-4.2,-7]){
     const s=escena({speed:12,muro}),p=s.persona(.18,-2.62)

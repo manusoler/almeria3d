@@ -710,7 +710,10 @@ export class Traffic {
       const ahead=(a.x-car.x)*rz-(a.z-car.z)*rx
       const range=3.45+Math.max(0,car.speed)*.86
       if(Math.abs(lateral)<1.86 && ahead> -3.1 && ahead<range){
-        const dir=lateral<0?-1:1
+        // En el centro del morro, continuar el cruce en el sentido de
+        // la marcha. Un redondeo de milímetros no debe invertir el paso.
+        const cruce=nx*rx+nz*rz
+        const dir=Math.abs(lateral)<.16 && Math.abs(cruce)>.35?Math.sign(cruce):lateral<0?-1:1
         a.evadeX=rx*dir;a.evadeZ=rz*dir;a.evade=.67
       }else if(a.rang>0){
         a.rang-=dt
