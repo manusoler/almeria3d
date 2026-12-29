@@ -390,7 +390,7 @@ export class Sound {
       set(this.water.gain,water.gain,.113)
     }else if(this.water && this.byWater)set(this.water.gain,0,.113)
     this.byWater=!!water
-    set(this.electric.gain,sim.scooter?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
+    set(this.electric.gain,sim.scooter || sim.kart?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
     set(this.rotor.frequency,122+v*63.1,.035)
     if(sim.skate){
       const {speed,air,turn,distance}=sim.skate

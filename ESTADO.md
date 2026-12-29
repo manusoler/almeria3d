@@ -1,5 +1,83 @@
 # Almería · A tu aire
 
+## La Abadía en Los Molinos · 29 de diciembre de 2026
+
+Desde la [rotonda de Manuel Azaña](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=LaAbadia) se distinguen los dos toldos de La Abadía. Al pasar entre ellos, las letras doradas quedan a la izquierda, bajo las vidrieras de color azul. Busca «Pub La Abadía» o «Cafetería La Abadía» para ir a la [puerta del local](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=PubAbadia). Las partidas guardadas conservan el destino. En la acera de [Instinción](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=Instincion), «Instinción 28» e «Instinción 30» llevan a los dos portales de las viviendas.
+
+Para sentarte, elige [Un café en La Abadía](http://127.0.0.1:4173/?real&offline&plan=CafeAbadia). Se puede volver a la calle Instinción entre los respaldos y la fachada. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=CafeAbadia) el lateral con el nombre mira a la rotonda. Desde el coche se cruza por el paso de peatones antes de rodear las mesas.
+
+## Coche de prácticas en la Merced · 29 de diciembre de 2026
+
+[Conduce el coche del parque](http://127.0.0.1:4173/?real&offline&plan=KartTrafico). Si vas andando desde el antiguo INEM, busca el letrero Coche junto a la salida. El patinete se sigue cogiendo sobre la línea de cuadros. El coche se limita a la pista, alcanza 10 km/h y tiene cámara a bordo.
+
+La vuelta guiada recorre 172 m en el mapa incluido y 88 m en el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=KartTrafico). Mantén el freno en las dos paradas. Si giras, pasas a la dirección manual y puedes tomar los ramales o dar marcha atrás. Pulsa U para cambiar de modo. Al bajar, el kart vuelve a la cochera y tu coche sigue donde lo dejaste. Al recuperar una partida guardada durante la vuelta, sigues a pie en la pista.
+
+## La Casa Sindical y el Celia Viñas · 29 de diciembre de 2026
+
+La [fachada de Javier Sanz](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CasaSindical) tiene once ejes de ventanas, un balcón de doble altura con dos pilares y las placas de los sindicatos hacia la esquina de Méndez Núñez. La reja del 14 queda bajo el balcón. La vista «Casa Sindical» enseña el frente desde la otra acera. La de la [escalinata](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EscalinataSindical) llega hasta la puerta.
+
+Desde los cuatro escalones del 14 hay unos 55 m hasta el Celia Viñas por la acera de Javier Sanz. Si partes de la panorámica, el GPS te guía por el paso de peatones. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&barrio=Centro&vista=CasaSindical) la Casa Sindical reúne las dos parcelas de la esquina y el instituto queda a unos 33 m de la escalinata.
+
+## Calistenia en las Almadrabillas · 29 de diciembre de 2026
+
+[Desde la parada 94, Terraza Almadrabillas](http://127.0.0.1:4173/?real&offline&plan=PaseoBarras), hay 120 m hasta las barras. Baja de la línea 7, cruza el vial del aparcamiento y sigue entre los árboles. La zona de césped queda a la derecha al llegar al paseo Carmen de Burgos. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoBarras) la salida es la parada del Club Náutico y el camino mide 111 m.
+
+[Sube a la barra central](http://127.0.0.1:4173/?real&offline&plan=BarrasMar) por el lado del mar. Avanza para aumentar el ritmo de las dominadas y pulsa de nuevo para bajar. A los lados hay anillas, una espaldera, barras bajas y paralelas. El GPS también llega desde la [piscina exterior](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=Piscina).
+
+## La calle de la Merced y el antiguo INEM · 29 de diciembre de 2026
+
+Desde el [Parque Infantil de Tráfico](http://127.0.0.1:4173/?real&offline&plan=PaseoMerced), cruza Cárcel Vieja y baja por la acera de los balcones. Las dos manzanas se abren a la calle Antonio Gaudí. En la segunda, gira al final del bloque para llegar a la [entrada de la oficina de empleo](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=OficinaMerced). La entrada queda entre las barandillas, junto a la jardinera. La persiana del garaje está retranqueada para dejar libre la vía de servicio. Es una visita de exterior.
+
+El tramo mide 153 m desde el parque. Para volver al mercado, marca el patio de Regiones. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoMerced), la pista queda al otro lado de la manzana y el camino recorre 208 m. La búsqueda admite «INEM», «SAE», «SEPE» y «La Merced 1».
+
+## La Cúpula en la calle Granada · 29 de diciembre de 2026
+
+El [salón de La Cúpula](http://127.0.0.1:4173/?real&offline&plan=sala-1018) abre al paseo que sube desde el Hotel Sevilla. Junto al piano hay tres mesas. La vitrina de pasteles queda a la izquierda y la de tartas llega casi a la altura de los retratos del aparador.
+
+En el lado derecho de la barra se puede [servir un café](http://127.0.0.1:4173/?real&offline&plan=CafeAguja). Pulsa una vez para arrancar y otra cuando la aguja llegue al verde. Si la dejas girar hasta el final, la máquina se detiene sola. Puedes volver a intentarlo o dar un paso atrás. La partida guarda la vuelta al portal.
+
+## Las dos aceras de Granada, del Hotel Sevilla al 41 · 29 de diciembre de 2026
+
+Desde el [Hotel Sevilla](http://127.0.0.1:4173/?real&offline&plan=PaseoCruz) se cruza la calle Cruz para ver el escaparate de D. Ventura, los balcones del 29 y los bajos de Capitol. El paseo recorre 75 m por la acera de los impares hasta [La Cúpula](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=LaCupula). Para volver por la otra acera, cruza Granada y baja hacia la calle Carmelo. El GPS comparte este tramo con el del Bonillo.
+
+El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoCruz) reúne los escaparates y los balcones en cinco edificios. El paseo mide 61 m. En el mapa incluido se conserva el destino de las partidas que señalaban la antigua tienda del 41.
+
+## Del campus al paseo de Ribera · 29 de diciembre de 2026
+
+El [paseo de la Universidad al mar](http://127.0.0.1:4173/?real&offline&plan=PaseoRiberaUAL) parte de la parada 144. Pasa por las velas y la fuente, recorre el patio del Edificio Central y se acerca al [Café entre naranjos](http://127.0.0.1:4173/?real&offline&barrio=Universidad&vista=CafeNaranjos). Al otro lado de la carretera sigue la escollera hasta un banco frente al mar. El recorrido mide 494 m.
+
+La mesa y el banco se pueden usar. Desde ambos se puede volver al [patio de la Biblioteca](http://127.0.0.1:4173/?real&offline&barrio=Universidad&vista=PatioBiblioteca). El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoRiberaUAL) tiene dos velas junto al poste, un patio más pequeño y una bajada arbolada hasta el paseo. El recorrido mide 319 m.
+
+## Pizza López en Argentinita, 82 · 29 de diciembre de 2026
+
+El [portal frente al parque](http://127.0.0.1:4173/?real&offline&barrio=Cortijo%20Grande&vista=PizzaLopez) abre al [comedor](http://127.0.0.1:4173/?real&offline&plan=sala-1017) en los dos planos. En la cocina se ven el horno doble y la mesa de preparación. Hay paso por el centro entre los bancos corridos, las mesas y el mostrador.
+
+En el [pedido por mitades](http://127.0.0.1:4173/?real&offline&plan=PizzaMitades) puedes combinar huerta y pepperoni en cualquier orden o elegir dos veces el mismo lado. Al recogerla se cierra la caja. Puedes repetir el pedido o salir por la misma puerta. Si recuperas la partida, el juego te deja en la acera, con el pedido pendiente descartado.
+
+## Los portales de Argentinita · 29 de diciembre de 2026
+
+El [paseo de Adolfo Marsillach a La Marquesina](http://127.0.0.1:4173/?real&offline&plan=PaseoArgentinita) enlaza los escaparates con el Parque de las Familias. Desde el número 82 se sigue la acera hasta Concha Mar y se cruza hacia los columpios. El paseo vuelve por el interior del parque hasta las mesas de la terraza, a 371 m de la salida.
+
+El camino corto entre la terraza y Pizza López pasa por la otra puerta. Son 89 m por el paso de peatones frente a la pizzería. En el plano aproximado las casas y la terraza se comunican por el paseo peatonal que viene desde la avenida de la Vega de Acá. Aquí la ruta mide 85 m.
+
+## Consultas de Torrecárdenas · 29 de diciembre de 2026
+
+El [camino al edificio Bahía de Almería](http://127.0.0.1:4173/?real&offline&plan=PaseoConsultas) sale de la parada 22, pasa junto a los taxis y atraviesa la zona de sombra hasta el porche de consultas. Mide 172 m en el plano real y 99 m en el aproximado. Se puede pasar entre los pilares y sentarse frente al cristal.
+
+En la cartografía incluida también se llega desde la [parada 426 del aparcamiento](http://127.0.0.1:4173/?real&offline&barrio=Torrec%C3%A1rdenas&vista=BusAparcamiento). El acceso de la calle Astrofísica y la antigua entrada del Hospital General se comunican a pie con el mismo porche. La entrada principal y la parada 21 siguen al sur.
+
+## Los patios de La Goleta · 29 de diciembre de 2026
+
+El [camino de Acebo a la ballena](http://127.0.0.1:4173/?real&offline&plan=PaseoGoleta) sale de Fondo Sur hacia la calle Árbol de la Seda, cruza entre los cuatro bloques de Galán de Noche y llega por Árbol del Amor al acceso oeste del parque. Son 621 m en la cartografía incluida y 654 m en el plano aproximado.
+
+El GPS enlaza los dos paseos. Al salir del túnel de Preferencia puedes marcar la ballena, visitar la cúpula o subir al columpio y volver a Fondo Norte. El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) ofrece los dos puntos de partida al elegir E10 y permite buscar cualquiera de los dos recorridos.
+
+## Día de partido en La Goleta · 29 de diciembre de 2026
+
+El [paseo de la parada 385 a Fondo Sur](http://127.0.0.1:4173/?real&offline&plan=PaseoEstadio) sigue la entrada del aparcamiento y bordea el estadio por Preferencia. En los 482 m del plano real pasa por la terraza, las puertas 5, 7, 8 y 6 y la boca del túnel. Se puede dejar la ruta para entrar a ver el césped y volver a la explanada.
+
+En el mapa incluido se puede bajar del autobús de la línea 19 y seguir el GPS hasta la [mesa de los zumos](http://127.0.0.1:4173/?real&offline&plan=ZumoNorte). En el aproximado se sale a pie junto al poste. Cada puesto, mesa y valla tiene su propia colisión. El desvío de Preferencia queda libre en los dos mapas.
+
 ## Del patio del mercado a la pista de tráfico · 29 de diciembre de 2026
 
 El [paseo de Regiones](http://127.0.0.1:4173/?real&offline&plan=PaseoRegiones) sale por el arco del mercado y sigue por San Francisco Javier hasta la plaza del Padre Burló. Desde las dos casas rojas se puede cruzar al atrio de San Isidro Labrador o descansar en el banco. Al final de la plaza, la cruz verde de la farmacia marca el giro por Santiago hacia la pista.

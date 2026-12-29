@@ -57,6 +57,7 @@ import { cycleAssist, trackNear } from './carril.js'
 import { distintoNivel, sueloVado } from './channel.js'
 import { bikeLamp, bikeStep, handlebarView, leaveBike, nearbyBike, nearestBike, resumeBike, stopBike, takeBike } from './bicicleta.js'
 import { nearbyRide, parkingPoints } from './patinetes.js'
+import { bajarKart, guiaKart, pasoKart, salidaKart, vistaKart } from './kart.js'
 import { mount, dismount, scooterStep, scooterLamp, empezarVuelta } from './scooter.js'
 import { riderPose } from './equilibrio.js'
 import { startWheel, leaveWheel, moveCabin, wheelView, recuperarEmbarque } from './wheel.js'
@@ -236,7 +237,7 @@ export class Simulation {
     }
     this.car=newDriver()
     this.walker={x:0,z:0,y:0,yaw:0,speed:0,phase:0,vx:0,vz:0,vy:0,jump:0,gait:0,onDeck:false}
-    this.taxiRank=this.passenger=this.ride=this.bike=this.parkedBike=this.scooter=this.parkedRide=null
+    this.taxiRank=this.passenger=this.ride=this.bike=this.parkedBike=this.kart=this.scooter=this.parkedRide=null
     this.room=null
     this.view=0
     this.drive=true
@@ -272,7 +273,7 @@ export class Simulation {
     if(traffic)traffic.sight=()=>({yaw:this.camera.yaw+(this.lookBack?Math.PI:0),length:this.view===2?0:this.camera.length})
     this.visit(carrefour,false)
   }
-  get rider(){return this.bike||this.scooter}
+  get rider(){return this.bike||this.scooter||this.kart}
   get player(){return this.drive?this.car:this.walker}
   // Un mirador puede compartir ascensor y colisiones con el museo de
   // abajo, pero se ve, se ilumina y tiene tráfico como el resto de la calle.
@@ -331,6 +332,10 @@ export class Simulation {
   get nearbyHarbour(){return nearbyHarbour(this)}
   get nearbyRink(){return nearbyRink(this)}
   get nearbyCourse(){return nearbyCourse(this)}
+  get nearbyKart(){
+    const kart=this.city.parqueTrafico?.kart
+    return !!kart && canApproach(this) && distance(at(this.walker),kart.access)<1.76
+  }
   get nearbySchool(){
     const pista=this.city.parqueTrafico
     if(!pista?.vuelta || !canApproach(this))return false
@@ -399,6 +404,7 @@ export class Simulation {
        action==='tren' && this.boarding?.train ||
        action==='scooter' && this.nearbyRide || action==='scope' && this.nearbyScope ||
        start.variant==='Penaltis' && this.nearbyPenalty ||
+       start.kart && this.nearbyKart ||
        start.practica && this.nearbySchool || start.rayuela && this.nearbyRayuela===start.rayuela ||
        start.scale && this.nearbyScale || start.skate && this.nearbyRink || start.course && this.nearbyCourse ||
        start.harbour && this.nearbyHarbour || start.variant==='Cabina' && this.canRide)return plan
@@ -423,6 +429,7 @@ export class Simulation {
     if(action==='scooter')return this.toggleScooter()
     if(action==='scope')return observe(this,this.nearbyScope)
     if(start.practica)return empezarVuelta(this)
+    if(start.kart)return salidaKart(this)
     if(start.variant==='Penaltis')return startPenalties(this)
     if(start.rayuela)return startRayuela(this)
     if(start.scale)return startWeighing(this)
@@ -535,6 +542,8 @@ export class Simulation {
   get canBoard(){return !this.rider && !this.drive && !this.room && !this.walker.onDeck && distance(at(this.walker),cablePath[0])<6}
   get canLeaveDeck(){return !this.drive && this.walker.onDeck && distance(at(this.walker),cablePath[0])<5}
   get location(){
+    if(this.kart || this.scooter?.lane?.practica || this.nearbyKart || this.nearbySchool)
+      return {name:'Parque Infantil de Tráfico',area:'Regiones Devastadas'}
     if(this.skate || this.nearbyRink)return {name:'El Ocho · Parque de San Isidro',area:'Nueva Andalucía'}
     if(this.voyage)return {name:'Faluca Almariya',area:'Bahía de Almería'}
     if(this.ride)return {name:'Noria de la Feria',area:'La Goleta'}
@@ -690,7 +699,7 @@ export class Simulation {
       this.fitCar()
     }
     releaseSeat(this)
-    this.taxiRank=this.chosenBus=this.ride=this.bike=this.parkedBike=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
+    this.taxiRank=this.chosenBus=this.ride=this.bike=this.parkedBike=this.kart=this.scooter=this.parkedRide=this.room=this.roomState=this.outside=null
     this.dockTarget=this.bikeTarget=this.planHere=this.reading=this.chicle=this.peonza=this.riego=null
     this.drive=drive
     if (!drive) {
@@ -886,7 +895,7 @@ export class Simulation {
     leaveTrack(this)
     this.walker.bench=null
     releaseSeat(this)
-    this.ride=this.bike=this.scooter=this.room=this.roomState=this.outside=null
+    this.ride=this.bike=this.kart=this.scooter=this.room=this.roomState=this.outside=null
     this.drive=true
     this.exitRequested=false
     this.resetCamera()
@@ -909,6 +918,7 @@ export class Simulation {
     leaveTrack(this)
     if(this.passenger)return leavePassenger(this,'Has bajado junto a la acera')
     if(this.bike)return leaveBike(this,true)
+    if(this.kart)return bajarKart(this,true)
     if(this.scooter){
       dismount(this,true)
       this.announce('Patinete guardado · R para recuperar el coche')
@@ -978,6 +988,7 @@ export class Simulation {
     return b
   }
   toggleScooter(){
+    if(this.kart)return bajarKart(this)
     if(this.bike)return stopBike(this)
     if(this.rayuela)return hop(this,2)
     if(this.skate)return skateJump(this.skate,true)
@@ -1003,8 +1014,9 @@ export class Simulation {
     if(this.car.work?.kind==='taxi')return taxiHint(this)
     return null
   }
-  get onCycleTrack(){return !!this.rider && (!!this.rider.lane || !!trackNear(this))}
+  get onCycleTrack(){return !!this.kart || !!this.rider && (!!this.rider.lane || !!trackNear(this))}
   switchAssist(){
+    if(this.kart)return guiaKart(this)
     if(this.weighing || this.cometa || this.damas || this.rayuela || this.penalties)return false
     if(this.skate)return skateAssist(this.skate)
     if(this.voyage)return toggleHelm(this.voyage)
@@ -1057,6 +1069,7 @@ export class Simulation {
     }
     if(this.nearbyPenalty)return startPenalties(this)
     if(this.nearbyRayuela)return startRayuela(this)
+    if(this.nearbyKart)return salidaKart(this)
     if(this.nearbySchool)return empezarVuelta(this)
     if(this.nearbyScale)return startWeighing(this)
     if(this.nearbyDamas)return empezarDamas(this)
@@ -1245,6 +1258,7 @@ export class Simulation {
   startTour(id,index=0) {
     const tour=tours[id]
     if(!tour || !Number.isInteger(index) || index<0 || index>=tour.ids.length)return false
+    if(this.kart)bajarKart(this,true)
     leaveSkate(this)
     this.agility=this.weighing=this.cometa=this.damas=this.rayuela=this.penalties=this.voyage=null
     this.tour={id,index}
@@ -1270,6 +1284,7 @@ export class Simulation {
     this.planHere=null
     this.lastMetres=false
     if(place){
+      if(this.kart)bajarKart(this,true)
       if(this.scooter?.lane?.practica)this.scooter.lane=null
       leaveSkate(this)
       this.agility=this.weighing=this.cometa=this.damas=this.rayuela=this.penalties=this.voyage=null
@@ -1596,6 +1611,7 @@ export class Simulation {
       else if (this.drive) this.updateCar(tick,input)
       else if(this.bike)bikeStep(this,tick,input)
       else if(this.scooter)scooterStep(this,tick,input)
+      else if(this.kart)pasoKart(this,tick,input)
       else this.updateWalk(tick,input)
       if(this.traffic?.golpes?.length){
         avanzarGolpes(this.traffic,tick,this.player,this.car,this.rider)
@@ -1651,6 +1667,11 @@ export class Simulation {
     }
     if(this.bike)camera.rider=bikeLamp(this.player,this.bike)
     if(this.scooter)camera.rider=scooterLamp(this.player,this.scooter)
+    if(this.kart){
+      const p=this.walker,[x,z]=offset(at(p),0,-.851,p.yaw)
+      camera.rider={x,y:p.y+.36,z,dx:Math.sin(p.yaw),dz:-Math.cos(p.yaw),
+        pitch:Math.tan(this.kart.pitch)-.057,on:this.kart.lights}
+    }
     const view=this.transfer?transferView(this,camera):camera
     view.emptyBike=this.bike?.home??this.parkedBike?.id
     view.parkedBike=this.parkedBike
@@ -1707,6 +1728,7 @@ export class Simulation {
     const slope=drive?this.car.pitch:(this.rider?.pitch||0)*.62
     pitch-=slope*.72
     const forward=[Math.sin(yaw),-Math.cos(yaw)]
+    if(first && this.kart)return vistaKart(p,this.kart,this.hour,yaw,pitch)
     if(first && this.bike)return handlebarView(p,this.bike,this.time,this.hour,yaw,pitch)
     if(first && this.scooter){
       const s=this.scooter

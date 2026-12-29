@@ -21,11 +21,11 @@ export function checkCostaSol(check,city,plan){
       assert.ok(ficha.premise?.modelo)
       assert.deepEqual(ficha.access,puntos.get(k).access)
     }
-    const sillas=city.cafeSeats.filter(s=>s.cafe?.zumo)
+    const sillas=city.cafeSeats.filter(s=>distance([s.x,s.z],mesa.access)<2.56)
     assert.equal(sillas.length,2)
     assert.ok(sillas.includes(mesa.seat))
     for(const s of sillas){
-      assert.ok(!s.cafe.americano && distance(s.cafe.stand,barra.access)<6)
+      assert.ok(s.cafe.zumo && !s.cafe.americano && distance(s.cafe.stand,barra.access)<6)
       paso(city,barra.access,s.cafe.stand,true)
     }
   })

@@ -774,13 +774,13 @@ function action(name,direct=false){
       if(name==='horn' && !sim.weighing && !sim.voyage && !sim.skate && !sim.rayuela){
         if(!sim.drive && !sim.rider && sim.neighbours.greet(sim,true))break
         if(sim.rider)sim.traffic?.riders.bell(sim.player,sim.car)
-        if(sim.drive||sim.rider)sound.effect(sim.rider?'bell':'horn')
+        if(sim.drive||sim.rider)sound.effect(sim.rider && !sim.kart?'bell':'horn')
         else if(sim.switchLine()){changed=true;hud.update(0,true)}
       }
       if(name==='lights' && !sim.voyage && !sim.skate && !sim.rayuela){
         const vehicle=sim.rider||sim.car
         vehicle.lights=!vehicle.lights
-        hud.note(sim.rider?((sim.bike?'Luz de la bici':'Luz del patinete')+(vehicle.lights?' encendida':' apagada')):(vehicle.lights?'Faros encendidos':'Faros apagados'))
+        hud.note(sim.rider && !sim.kart?((sim.bike?'Luz de la bici':'Luz del patinete')+(vehicle.lights?' encendida':' apagada')):(vehicle.lights?'Faros encendidos':'Faros apagados'))
         hud.update(0,true)
       }
       if(name==='hud')hud.toggle()

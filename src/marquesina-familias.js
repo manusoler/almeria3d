@@ -41,7 +41,7 @@ function pabellon(m,b,city,detalle){
 
 // Conservar el acceso comercial por Argentinita. Desde la puerta este
 // se llega directamente a las mesas del lado interior del pabellón.
-export function terrazaFamilias(world){
+export function terrazaFamilias(world,terraza){
   const {city}=world,b=fincasCentro(city)(1787.66,1039.48)
   const local=b?.facades?.get(1)?.find(t=>t.title==='La Marquesina')
   if(!local || b.minHeight || b.plinth || contorno(b).length!==4)return
@@ -60,7 +60,7 @@ export function terrazaFamilias(world){
     const vista={key:'MarquesinaFamilias',description:'La Marquesina · Terraza del Parque de las Familias',
       seat,access,face:p(.1,1.158),pitch:-.067,hour:11.42,aliases:'cafetería Calle Argentinita',
       carAccess:[1805,1043],continueOnFoot:true}
-    connectStreet(city,vista,[1793.02,1024.66],[1775.54,1026.64],p(-7.811,6.024),p(7.253,6.024))
+    connectStreet(city,vista,terraza[1],terraza[2],p(-7.811,6.024),p(7.253,6.024))
     vistaBarrio(city,'Cortijo Grande',vista)
   },26,302)
 }

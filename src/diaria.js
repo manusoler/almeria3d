@@ -10,7 +10,7 @@ import { enSala, enVisita, inicioReto, progresoReto, reto } from './retos.js'
 
 const cerca=(p,q,r)=>Math.hypot(p.x-q[0],p.z-q[1])<r
 const ocupado=s=>s.passenger || s.ride || s.car.work || s.voyage || s.penalties || s.agility ||
-  s.weighing || s.skate || s.rayuela || s.training || s.scooter?.lane?.practica
+  s.weighing || s.skate || s.rayuela || s.training || s.kart || s.scooter?.lane?.practica
 const aPie=s=>!s.drive && !s.room && !s.rider && !s.transfer && !s.walker.bench && !ocupado(s)
 const alFinal=(s,plan)=>plan.goal && aPie(s) && (plan.start.id!==1 || s.walker.onDeck) && cerca(s.walker,destination(s.resolve(plan.goal),false),3.2)
 const sitioSombrilla=lugar=>alongBeach(beachU(...lugar.p)+2.4,25)

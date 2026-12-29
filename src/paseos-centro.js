@@ -125,12 +125,13 @@ function paseoJavierSanz(city,vistas,oliveros){
     ruta.leg('Rambla del Obispo Orberá',[259.72,-97.864],[254.363,-97.797],acera(orbe,7.39,7.226),
       [212.526,-99.168],[202.198,-98.958])
     ruta.leg('Calle de Javier Sanz',acera(a,20.402,4.478),acera(a,32.167,5.996),acera(a,a.len-4,6.11),
-      acera(b,3.43,6.114),acera(b,b.len-4,6.114),acera(c,3.439,5.987),acera(c,51.25,5.981))
+      acera(b,3.43,6.114),acera(b,b.len-4,6.114),acera(c,3.439,5.987),
+      acera(c,16.3,4.879),acera(c,27.452,4.879),acera(c,51.25,5.632))
   }
   ruta.leg('IES Celia Viñas',fin.access)
   enlazar(inicio,fin,ruta,{activity:'PaseoJavierSanz',from:'Compañía de María',to:'Celia Viñas',
     hint:'Baja por Javier Sanz hasta ver la escalinata del instituto',
-    aliases:'colegios Javier Sanz Orberá instituto'+(city.survey?' Casa Sindical':'')})
+    aliases:'colegios Javier Sanz Orberá instituto Casa Sindical'})
 }
 
 function paseoClaustro(vistas){

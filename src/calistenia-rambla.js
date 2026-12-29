@@ -11,15 +11,15 @@ import { vistaBarrio } from './vistas-barrio.js'
 export const gimnasio=[...offset(altoRambla,-.122,44.047,altoRambla[2]),.104]
 const nivel=.007,metal=0x323d40,naranja=0xf49c33,goma=0x272c2e
 
-function estacion({m,h,prop,rect}){
+export function estacion({m,h,prop,rect},aro=naranja,tubo=naranja){
   const poste=(x,z,alto)=>{
     const y=h(x,z)
     m.post(x,y-.154,z,alto-y+.341,.078,metal,M.metal,9)
-    for(const t of [y+.031,alto-.064])m.post(x,t,z,.167,.097,naranja,M.metal,8)
+    for(const t of [y+.031,alto-.064])m.post(x,t,z,.167,.097,aro,M.metal,8)
     prop(x,z,.098,alto-y+.199)
   }
   const pasamanos=(x,z,u,v,alto,r=.03)=>{
-    m.tube([x,alto,z],[u,alto,v],r,r,naranja,M.metal,8)
+    m.tube([x,alto,z],[u,alto,v],r,r,tubo,M.metal,8)
   }
   const paralelas=(x,z,ancho,largo,t)=>{
     const alto=h(x,z)+nivel+t

@@ -423,6 +423,8 @@ export function fallbackMap() {
   }
   rng=random(1006995869)
   localStreets({way,walk,polygon,round,quarter,avenue})
+  data.stops.push([2041.15,-2399.436,'Hospital Universitario Torrecárdenas',22])
+  data.stops.push([5437.7,1308.39,'Universidad',144])
   plazasLocales(polygon)
   return data
 }

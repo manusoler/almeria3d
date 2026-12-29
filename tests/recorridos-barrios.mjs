@@ -29,12 +29,20 @@ import { checkCostaSol } from './paseo-costa-sol.mjs'
 import { checkPreventorio } from './paseo-preventorio.mjs'
 import { checkVilches } from './paseo-vilches.mjs'
 import { checkRegiones } from './paseo-regiones.mjs'
+import { checkMerced } from './paseo-merced.mjs'
+import { checkEstadioBus } from './paseo-estadio.mjs'
+import { checkConsultas } from './paseo-consultas.mjs'
+import { checkAbadia } from './instincion.mjs'
+import { checkGoletaParque } from './paseo-goleta.mjs'
 import { checkCisterna } from './paseo-cisterna.mjs'
 import { checkInfancia } from './paseo-infancia.mjs'
 import { checkSocorro } from './paseo-socorro.mjs'
 import { checkAlmanzor } from './paseo-almanzor.mjs'
 import { checkSoportales } from './paseo-soportales.mjs'
 import { checkGranada } from './paseo-granada.mjs'
+import { checkCruz } from './paseo-cruz.mjs'
+import { checkCupula } from './la-cupula.mjs'
+import { checkBarrasMar } from './barras-mar.mjs'
 import { checkInteriorNorte } from './interior-norte.mjs'
 import { checkAlcampo } from './alcampo.mjs'
 import { checkMolinosBarrio } from './molinos-barrio.mjs'
@@ -67,6 +75,7 @@ import { checkNorteEquipamientos } from './norte-equipamientos.mjs'
 import { checkCaridad } from './popular-caridad.mjs'
 import { checkCentroActual } from './centro-actual.mjs'
 import { checkCompania } from './lugar-compania.mjs'
+import { checkSindicatos } from './casa-sindical.mjs'
 import { checkPaseosCentro } from './paseos-centro.mjs'
 import { checkEstrellas } from './estrellas.mjs'
 import { checkAmalia } from './amalia.mjs'
@@ -80,6 +89,7 @@ import { checkCasetas } from './casetas-feria.mjs'
 import { checkPaseoFeria } from './paseo-feria.mjs'
 import { checkPuestosFeria } from './puestos-feria.mjs'
 import { checkAutoescuela } from './autoescuela.mjs'
+import { checkKart } from './kart.mjs'
 import { checkAndarax } from './andarax.mjs'
 import { checkParqueAndarax } from './parque-andarax.mjs'
 import { checkAthletes } from './paso-pista.mjs'
@@ -91,6 +101,9 @@ import { checkDepositos } from './depositos.mjs'
 import { checkCarAccess } from './accesos-coche.mjs'
 import { checkBiblioteca } from './biblioteca.mjs'
 import { checkFamilias } from './familias.mjs'
+import { checkArgentinita } from './paseo-argentinita.mjs'
+import { checkPizza } from './pizza-lopez.mjs'
+import { checkRiberaUAL } from './paseo-ribera-ual.mjs'
 import { checkVega } from './vega.mjs'
 import { checkPedro } from './san-pedro.mjs'
 
@@ -110,6 +123,9 @@ export function checkDistricts(check,city,world,plan){
   checkGalerias(check,city,plan)
   checkCubillas(check,city,plan)
   checkGranada(check,city,plan)
+  checkCruz(check,city,plan)
+  checkCupula(check,city,plan)
+  checkBarrasMar(check,city,plan)
   checkCostaSol(check,city,plan)
   checkPreventorio(check,city,plan)
   checkSoportales(check,city,plan)
@@ -119,6 +135,11 @@ export function checkDistricts(check,city,world,plan){
   checkCisterna(check,city,plan)
   checkVilches(check,city,plan)
   checkRegiones(check,city,plan)
+  checkMerced(check,city,plan)
+  checkEstadioBus(check,city,plan)
+  checkConsultas(check,city,plan)
+  checkAbadia(check,city,plan)
+  checkGoletaParque(check,city,plan)
   checkDepositos(check,city,plan)
   checkBiblioteca(check,city,plan)
   checkCarAccess(check,city,plan)
@@ -131,6 +152,7 @@ export function checkDistricts(check,city,world,plan){
   checkPaseoFeria(check,city,world,plan)
   checkPuestosFeria(check,city,world,plan)
   checkAutoescuela(check,city,plan)
+  checkKart(check,city,plan)
   checkAndarax(check,city,plan)
   checkParqueAndarax(check,city,plan)
   checkNueva(check,city,plan)
@@ -139,6 +161,9 @@ export function checkDistricts(check,city,world,plan){
   checkVega(check,city,plan)
   checkPedro(check,city,plan)
   checkFamilias(check,city,plan)
+  checkArgentinita(check,city,plan)
+  checkPizza(check,city,plan)
+  checkRiberaUAL(check,city,plan)
   checkShore(check,city,world,plan)
   checkRestoy(check,city,plan)
   checkNorte(check,plan,city,world)
@@ -174,6 +199,7 @@ export function checkDistricts(check,city,world,plan){
   checkComerciosNorte(check,city,world,plan)
   checkCentroActual(check,city,world,plan)
   checkCompania(check,city,plan)
+  checkSindicatos(check,city,plan)
   checkPaseosCentro(check,city,plan)
   checkEstrellas(check,city,plan)
   checkAmalia(check,city,plan)

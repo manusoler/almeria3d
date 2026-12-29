@@ -169,7 +169,7 @@ export function checkSebastian(check,city,world,plan){
 
   check(titulo+'Los sentidos de la plaza permiten cruzar con la furgoneta, el microbús y la bicicleta',()=>{
     const van=bodySpec(7),vias=city.net.edges.filter(e=>e.road.sebastian)
-    assert.equal(new Set(vias.map(e=>e.road)).size,8)
+    assert.equal(new Set(vias.map(e=>e.road)).size,9)
     assert.ok(vias.some(e=>e.ciclocalle && e.crossings?.length))
     for(const e of vias){
       assert.ok(e.road.oneway && e.road.width<3.8,e.road.name)

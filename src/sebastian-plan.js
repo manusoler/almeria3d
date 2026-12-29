@@ -15,7 +15,23 @@ export function callesSebastian(roads){
     ['Calle Alcalde Muñoz',121.15,-217.32,7,3.684]
   ]
   for(const [i,r] of roads.entries()){
+    // El tramo sin salida al fondo de Relámpago conserva la circulación
+    // en ambos sentidos. Su embocadura deja libre la acera del 41 de Granada.
+    if(r.name==='Calle Relámpago' && !r.foot && r.points.length===4 &&
+      distance(r.points[0],[165.16,-344.41])<.08 && distance(r.points.at(-1),[186.97,-323.37])<.08){
+      roads[i]={...r,width:4.447,kerbs:[-1,-1]}
+      continue
+    }
     if(!r.oneway || r.width!==6.68)continue
+    // En Cruz apenas hay siete metros entre las casas. Continuar la
+    // sección del Hotel Sevilla con dos aceras y un carril compartido
+    // con las bicis. La calle conserva sus nodos y el sentido de bajada.
+    if(r.name==='Calle Granada' && r.points.length===25 && distance(r.points.at(-5),[192.87,-375.74])<.08 &&
+      distance(r.points.at(-1),[128.01,-301.37])<.08){
+      roads.splice(i,1,{...r,points:r.points.slice(0,-4)},
+        {...r,points:r.points.slice(-5),width:3.491,lanes:1,kerbs:[-1,-1],sebastian:true})
+      continue
+    }
     const via=vias.find(([name,x,z,n])=>r.name===name && r.points.length===n && distance(r.points[0],[x,z])<.08)
     if(!via)continue
     const points=r.points.slice(),atrio=r.name===plaza && points.length===6

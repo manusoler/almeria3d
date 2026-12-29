@@ -1,5 +1,6 @@
 import { along, offset } from './math.js'
 import { paseoBarrio } from './paseo-barrio.js'
+import { paseoMerced } from './paseo-merced.js'
 import { walkingPath } from './paseos.js'
 import { plazaBurlo } from './plaza-burlo.js'
 import { fachadasRegiones } from './regiones-fachadas.js'
@@ -109,5 +110,13 @@ export function* paseoRegiones(world){
   const puerta=city.survey?[1183.32,-486.416]:[1178.32,-481.418]
   const ramal=['Atrio de San Isidro',casas.access,...atrio,puerta]
   zona.vista('AtrioBurlo','La plaza desde San Isidro Labrador',puerta,jardin.p(.532,2.4),-.021,atrio.slice(1))
-  yield* zona.enlazar(ruta,[...cruces,atrio],[ramal])
+  const ramales=[ramal]
+  const coche=city.vistasBarrio.get(barrio).get('KartTrafico')
+  if(coche && fin.streetWalk){
+    const pista=city.parqueTrafico
+    zona.llegar(coche,[...fin.streetWalk.points,...pista.hastaKart])
+    ramales.push(['Pista de tráfico',fin.access,...pista.hastaKart,coche.access])
+  }
+  const merced=yield* paseoMerced(world,zona,hour,fin,cruces,ramales)
+  yield* zona.enlazar(merced?[ruta,merced]:ruta,[...cruces,atrio],ramales)
 }

@@ -129,9 +129,24 @@ function* itinerario(city,portal,silla,casas,chicles){
   vistaBarrio(city,barrio,chicles)
   connectStreet(city,cafe,carAccess,acera,esquina,...tiendas.slice().reverse(),[204.1,144.908])
   vistaBarrio(city,barrio,cafe)
-  const cruzar=(x,z)=>nearest(x,z,carAccess,acera).d<1.642
-  yield* linkFootpaths(city,[paseo],[[calle,[204.1,144.908],cafe.access],[calle,tiendas[1],chicles.access],lateral],
-    [inicio.streetWalk,fin.streetWalk],cruzar)
+  const panoramica=vistas.get('CasaSindical'),pasos=[[carAccess,acera]]
+  const cruzar=(x,z)=>pasos.some(([a,b])=>nearest(x,z,a,b).d<1.32)
+  const accesos=[inicio.streetWalk,fin.streetWalk]
+  const ramas=[[calle,[204.1,144.908],cafe.access],[calle,tiendas[1],chicles.access],lateral]
+  if(panoramica){
+    // La parada de la puerta ocupa el eje de la calle. Cruzar por
+    // detrás del coche y dejar la llegada de la otra acera en Eguilior.
+    const eguilior=[249.437,154.728],pares=[232.664,165.49],impares=[242.54,165.718]
+    Object.assign(panoramica,{carAccess:eguilior,continueOnFoot:true})
+    connectStreet(city,panoramica,eguilior)
+    accesos.push(panoramica.streetWalk)
+    ramas.push([sanz,pie,pares,impares,panoramica.access])
+    pasos.push([pares,impares],[eguilior,panoramica.access])
+    city.net.assignCrossings([[237.28,165.59]])
+  }
+  const celia=city.vistasBarrio.get('Oliveros')?.get('CeliaVinas')
+  if(celia)ramas.push([sanz,pie,[227.14,219.42],celia.access])
+  yield* linkFootpaths(city,[paseo],ramas,accesos,cruzar)
 }
 
 export function* paseoMendez(world,finca){

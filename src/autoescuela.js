@@ -25,13 +25,24 @@ export function autoescuela(city){
     activityInfo:{group:'ride',title:'Aprender las señales en patinete',icon:'scooter',aliases,
       hint:'Acelera para dar una vuelta. Mantén el freno en los dos stop. Gira si prefieres seguir a tu aire.'}
   }))parque.vuelta={points,lengths,total,speeds,paradas}
+  if(parque.vuelta && parque.kart){
+    const {access,face}=parque.kart
+    const titulo='Coche de prácticas · Parque Infantil de Tráfico'
+    vistaBarrio(city,'Regiones Devastadas',{
+      key:'KartTrafico',description:titulo,aliases:'kart cochecillo coche pequeño parque de tráfico',
+      access,face,kart:true,hour:15.238,pitch:.233,
+      activityInfo:{group:'ride',title:'Conducir el coche del parque',venue:'Parque Infantil de Tráfico',
+        icon:'car',aliases:'kart cochecillo educación vial dos stop circuito La Merced Regiones',
+        hint:'Acelera y mantén el freno en los dos stop. Gira para conducir por los desvíos de la pista.'}
+    })
+  }
 }
 
 const espera=.8
 // La asistencia limita la velocidad antes de cada cruce. Soltar el
 // acelerador o quedarse quieto sin frenar no da por superado el stop.
 export function detenerse(sim,input,dt){
-  const {lane,speed}=sim.scooter,{paradas,practica:p,progress}=lane
+  const {lane,speed}=sim.rider,{paradas,practica:p,progress}=lane
   if(p.pasos===paradas.length)return Infinity
   const d=paradas[p.pasos]-progress
   const quieto=d<=2.28 && Math.abs(speed)<.036

@@ -1,9 +1,9 @@
 import { parkView } from './arrivals.js'
 import { mixedSwings } from './columpios.js'
-import { footAccess, linkedWalk, linkFootpaths } from './enlaces-pie.js'
+import { footAccess, linkedWalk } from './enlaces-pie.js'
 import { familiasMar } from './familias-mar.js'
 import { forecourt } from './forecourt.js'
-import { terrazaFamilias } from './marquesina-familias.js'
+import { paseoArgentinita } from './paseo-argentinita.js'
 import { offset } from './math.js'
 import { M } from './mesh.js'
 import { connectStreet, streetRoute, walkingPath } from './paseos.js'
@@ -67,22 +67,25 @@ function enlaces(real,entrada,plaza,nudo,asiento,roca){
   const {Colina,Cine,Reciclaje,Agua,Faro}=entrada.views
   if(real){
     const sur=[1704.788,1117.324]
-    return [
+    const cine=['Calle Argentinita',Cine.access,[1749.21,1004.55],[1761.42,1001.56],[1767.29,990.55],[1774.9,978.05]]
+    const terraza=['Calle Argentinita',[1793.02,1024.66],[1775.54,1026.64],[1753.24,1028.33],[1728.6,1029.48],[1729,1031.13]]
+    const ramales=[
       [parque,nudo,[1667.42,1120.11],sur,entrada.access,[1698.8,1072.848],Agua.access],
       ['Fuente iluminada',Agua.access,[1707.27,1071.2],[1715.1,1071.9],[1721.6,1085.15],Colina.access],
       ['Alcazaba',Colina.access,[1745.44,1115.7],sur],
       ['Antonio Muñoz Zamora',[1670.11,921.412],[1672,936.048],[1675.827,953.333],[1677.21,981.216],plaza],
       ['Parque Natural',Faro.access,[1672,1011.572],[1671.14,990.72],[1656.33,978.46],[1643,965.9],[1616.77,970.75]],
-      ['Calle Argentinita',Cine.access,[1749.21,1004.55],[1761.42,1001.56],[1767.29,990.55],[1774.9,978.05]],
-      ['Calle Argentinita',[1793.02,1024.66],[1775.54,1026.64],[1753.24,1028.33],[1728.6,1029.48],[1729,1031.13]],
+      cine,terraza,
       ['Columpios',Cine.access,[1747.677,990.67],[1750.764,987.216],[1750.524,977.355],[1747.32,969.6],roca.access],
       ['Columpios',[1750.524,977.355],asiento.access],
       ['Reciclaje',Reciclaje.access,[1688.508,1070.668],Agua.access]]
+    return {ramales,este:{cine,terraza},puertas:[ramales[3][1],ramales[4].at(-1),cine.at(-1),terraza[1]]}
   }
-  return [[parque,entrada.access,[1688,1090],plaza,[1723,1090],[1770.03,1090],[1805,1090]],
+  const ramales=[[parque,entrada.access,[1688,1090],plaza,[1723,1090],[1770.03,1090],[1805,1090]],
     ['Alcazaba',entrada.access,Colina.access],['Columpios',Cine.access,[1675,1115],[1673,1124],[1664.883,1124.775],[1664.679,1134.807],asiento.access],
     ['Rocódromo',Reciclaje.access,roca.access],['Cortijo Grande',[1736,960],[1723,1090],[1723,1197]],
     ['Cine',plaza,Cine.access],['Fuente iluminada',[1723,1090],[1729.413,1046.369]]]
+  return {ramales,puertas:[ramales[0].at(-1),ramales[4][1],ramales[4].at(-1)]}
 }
 
 // Al salir del coche en la avenida del Mediterráneo se entra por la
@@ -130,20 +133,18 @@ export function* paseoFamilias(world){
     access:real?[1732.34,970.5]:[1752.444,1126.84],face:real?[1730.672,959.3]:[1751,1138],aliases:'cine escalada paso'}
   const {salida,cima,nudo,plaza}=recorrido(real,entrada)
   const {parkWalk}=salida
-  const ramales=enlaces(real,entrada,plaza,nudo,asiento,roca)
+  const {ramales,puertas,este}=enlaces(real,entrada,plaza,nudo,asiento,roca)
   const vistas=[salida,cima,asiento,roca]
   yield
   yield* jardinesFamilias(world,real,parkWalk,ramales)
   connectStreet(city,salida)
-  const calles=[salida.streetWalk]
-  const puertas=real?[ramales[3][1],ramales[4].at(-1),ramales[5].at(-1),ramales[6][1]]:
-    [ramales[0].at(-1),ramales[4][1],ramales[4].at(-1)]
+  const calles=[salida.streetWalk].filter(Boolean)
   for(const access of puertas){
     const boca={access,description:parque}
     connectStreet(city,boca)
     if(boca.streetWalk)calles.push(boca.streetWalk)
   }
-  yield* linkFootpaths(city,[parkWalk],ramales,calles.filter(Boolean),()=>false)
+  yield* paseoArgentinita(world,parkWalk,ramales,calles,este)
   for(const vista of vistas){
     vista.streetWalk??=footAccess(city,{access:vista.access,district:true})
     vista.carAccess=entrada.carAccess
@@ -155,9 +156,6 @@ export function* paseoFamilias(world){
   const rincones=city.vistasBarrio.get(barrio)
   const llegadas=[entrada,...Object.values(entrada.views),...vistas.map(v=>rincones.get(v.key)),rincones.get('SalidaFamilias')]
   yield* desdeMediterraneo(city,entrada,salida,llegadas.filter(Boolean))
-  if(real){
-    vistasExteriores(city,entrada)
-    terrazaFamilias(world)
-  }
+  if(real)vistasExteriores(city,entrada)
   yield
 }

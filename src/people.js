@@ -3,6 +3,7 @@ import { coachPeople } from './coach-people.js'
 import { taxiClient } from './taxista.js'
 import { CycleView } from './ciclistas.js'
 import { cyclist } from './bicicleta.js'
+import { dibujarKart, mallasKart } from './kart-malla.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
@@ -208,6 +209,11 @@ export class People {
     if(sim.car.bus && !sim.room){
       coachPeople(this,items,sim,camera)
       if(sim.drive)return
+    }
+    const kart=sim.city.parqueTrafico?.kart
+    if(!sim.room && kart && (sim.kart || Math.hypot(camera.eye[0]-kart.x,camera.eye[2]-kart.z)<95)){
+      dibujarKart(items,this.kart??=mallasKart(this.renderer),this,sim,camera)
+      if(sim.kart)return
     }
     if(!sim.room && sim.city.penaltySpots)drawFootballs(items,this,sim,camera)
     if(sim.penalties)return this.draw(items,shotActor(sim.penalties),0,sim.time,!!camera.hideActor)

@@ -5,9 +5,14 @@ export function leerPlan(markdown){
   for(const linea of markdown.split(/\r?\n/)){
     if(/^- \[[A-Z]\d\d · /.test(linea)){
       const enlace=/^- \[([A-Z]\d\d) · ([^\]]+)\]\(http:\/\/127\.0\.0\.1:4173\/(\?real&offline&(?:plan=\w+|lugar=\d+))\)$/.exec(linea)
-      if(!enlace || destacados.has(enlace[1]))throw Error('Revisa el enlace destacado de '+linea.slice(3,6))
+      if(!enlace)throw Error('Revisa el enlace destacado de '+linea.slice(3,6))
       const [,id,titulo,url]=enlace
-      destacados.set(id,{titulo,url})
+      const visitas=destacados.get(id)||[]
+      if(visitas.some(t=>t.url===url))throw Error('Enlace repetido en '+id)
+      const plan=new URLSearchParams(url).get('plan')
+      const tipo=!plan?'ficha':plan.startsWith('Paseo')?'paseo':'actividad'
+      visitas.push({titulo,url,tipo})
+      destacados.set(id,visitas)
       continue
     }
     if(!linea.startsWith('| ') || linea.startsWith('| ID |') || linea.startsWith('| ---'))continue
@@ -22,7 +27,9 @@ export function leerPlan(markdown){
     filas.push({id,p,zona,barrio,x,z,hecho,query,trabajo,prueba})
   }
   for(const f of filas){
-    f.destacado=destacados.get(f.id)
+    f.destacados=destacados.get(f.id)||[]
+    // La guía portátil toma la primera visita como portada de la zona.
+    f.destacado=f.destacados[0]
     destacados.delete(f.id)
   }
   if(destacados.size)throw Error('Falta la zona '+destacados.keys().next().value+' en la tabla')
@@ -147,13 +154,18 @@ export async function mostrarPlan(){
     el('etiqueta').textContent=[f.id,f.p==='0'?'Revisada':'P'+f.p,f.barrio].join(' · ')
     for(const k of ['hecho','prueba','trabajo'])el(k).textContent=f[k]
     el('visita').href='../'+f.query
-    const acceso=el('destacado')
-    acceso.hidden=!f.destacado
-    if(f.destacado){
-      const {titulo,url}=f.destacado
-      acceso.textContent=(url.includes('&plan=')?'Iniciar paseo':'Abrir ficha')+' · '+titulo+' ↗'
+    const recorridos=el('recorridos')
+    recorridos.hidden=!f.destacados.length
+    recorridos.replaceChildren(...f.destacados.map(({titulo,url,tipo},i)=>{
+      const acceso=document.createElement('a')
+      if(i===0)acceso.id='destacado'
+      acceso.target='_blank'
+      acceso.rel='noopener'
+      const accion=tipo==='paseo'?'Iniciar paseo':tipo==='actividad'?'Jugar':'Abrir ficha'
+      acceso.textContent=accion+' · '+titulo+'\u00a0↗'
       acceso.href='../'+url
-    }
+      return acceso
+    }))
     lista.querySelector('[aria-current]')?.removeAttribute('aria-current')
     const boton=el(f.id)
     boton.setAttribute('aria-current','true')
@@ -168,7 +180,7 @@ export async function mostrarPlan(){
     zonas=todas.filter(f=>{
       if(prioridad.value && f.p!==prioridad.value)return false
       if(el('avances').checked && !f.destacado)return false
-      const texto=normalizar([f.id,f.zona,f.barrio,f.hecho,f.trabajo,f.prueba,f.destacado?.titulo].join(' '))
+      const texto=normalizar([f.id,f.zona,f.barrio,f.hecho,f.trabajo,f.prueba,...f.destacados.map(t=>t.titulo)].join(' '))
       return palabras.every(p=>texto.includes(p))
     })
     el('total').textContent=zonas.length+' de '+todas.length+' zonas'

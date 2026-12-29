@@ -204,7 +204,12 @@ export class Hud {
     const el=byId('activityHelp'),touch=this.touch?.matches
     const {voyage,roomState}=this.sim
     let text=''
-    if(this.sim.bike){
+    if(this.sim.kart){
+      text='En la vuelta guiada, frena en los dos stop. Gira para salir de la guía y tomar los desvíos del circuito. '+(
+        this.pad?'RT acelera, LT frena y A te deja bajar. Pulsa → para cambiar de modo.':
+        touch?'Pulsa gas para avanzar y mantén el freno en las paradas. Toca la guía para cambiar de modo.':
+        'W acelera, S o Espacio frenan. Pulsa U para cambiar de modo y F para bajar.')
+    }else if(this.sim.bike){
       text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
         touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
         'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
@@ -373,7 +378,7 @@ export class Hud {
       }
       this.miniWait=sim.voyage?1/15:1/25
     }
-    const display=passenger?'passenger':walking?'walk':rider?sim.bike?'bike':'scooter':sim.view===2?'cockpit':'drive'
+    const display=passenger?'passenger':walking?'walk':rider?sim.bike?'bike':sim.kart?'kart':'scooter':sim.view===2?'cockpit':'drive'
     document.body.classList.toggle('inside',sim.view===2)
     if (display!==this.last || force){
       this.last=display
@@ -384,6 +389,7 @@ export class Hud {
       byId('sprintBike').hidden=!sim.bike
       byId('handbrake').hidden=!sim.drive || car.bus
       byId('bellTouch').hidden=walking
+      byId('bellTouch').setAttribute('aria-label',rider && !sim.kart?'Timbre':'Claxon')
       byId('footStatus').hidden=!walking
       byId('meter').hidden=walking
       htmlIcon(byId('enterTouch'),walking?'car':'walk')
@@ -394,7 +400,7 @@ export class Hud {
       this.dialWait=1/30
       if(!rider)dial(byId('dial'),car.rev)
       write(byId('speed'),Math.round(speed*3.6))
-      write(byId('gear'),sim.bike?'BICI':rider?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
+      write(byId('gear'),sim.bike?'BICI':sim.kart?'KART':rider?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
     }
     const sensor=sim.drive && !car.bus && car.sonar
     const sonar=byId('sonar')
@@ -473,7 +479,7 @@ export class Hud {
       const rayuela=sim.nearbyRayuela,penalty=sim.nearbyPenalty
       const scale=sim.nearbyScale
       const damas=sim.nearbyDamas,cometa=sim.nearbyKite
-      const school=sim.nearbySchool
+      const school=sim.nearbySchool,kart=sim.nearbyKart
       const rink=free && sim.nearbyRink
       const course=free && sim.nearbyCourse
       const walk=free && !scope && !bench && !llave && !titeres && !peonza && sim.nearbyWalk
@@ -481,14 +487,14 @@ export class Hud {
       const plan=sim.nearbyPlan
       const portrait=plan?.start.person?plan.start:!plan && free && !scope && !bench && !walk && sim.nearbyEncounter
       byId('enterTouch').dataset.action=cycle && !plan && !this.accionDiaria?'bike':'enter'
-      const use=this.accionDiaria || (portrait?'Ver ficha · '+portrait.name:plan?plan.goal?'Empezar paseo':plan.name:school?'Practicar en patinete':penalty?'Jugar a los penaltis':rayuela?'Jugar a la rayuela':damas?'Jugar a las damas':cometa?'Volar la cometa':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever)
+      const use=this.accionDiaria || (portrait?'Ver ficha · '+portrait.name:plan?plan.goal?'Empezar paseo':plan.name:kart?'Conducir el coche de prácticas':school?'Practicar en patinete':penalty?'Jugar a los penaltis':rayuela?'Jugar a la rayuela':damas?'Jugar a las damas':cometa?'Volar la cometa':scale?'Pesar fruta':rink?'Patinar en El Ocho':harbour?'Navegar en la faluca':course?'Jugar con '+course.dog:walk?.label||scope||bench||lever)
       const light=byId('riderLight')
       const lamp=rider||(sim.drive?car:null)
       light.hidden=!lamp
-      light.classList.toggle('car',!rider)
+      light.classList.toggle('car',!rider || !!sim.kart)
       if(lamp){
         light.setAttribute('aria-pressed',String(!!lamp.lights))
-        const label=sim.bike?'Luz de la bici':rider?'Luz del patinete':'Faros'
+        const label=sim.bike?'Luz de la bici':rider && !sim.kart?'Luz del patinete':'Faros'
         if(light.title!==label+' (L)'){light.title=label+' (L)';light.setAttribute('aria-label',label)}
       }
       const line=byId('otherLine')
@@ -506,9 +512,11 @@ export class Hud {
       if(!assist.hidden){
         const on=rider?!!rider.lane:car.work.assist
         write(assist.lastElementChild,rider?.lane?.practica?indicacionVial(rider.lane):
-          rider?(rider.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
+          sim.kart?'Reiniciar vuelta':rider?(rider.lane?.end?'Fin del carril':on?'Siguiendo carril':'Seguir carril'):'L'+car.line+' · '+(on?'Asistida':'Manual'))
         assist.classList.toggle('free',!on)
         assist.setAttribute('aria-pressed',String(on))
+        assist.title=sim.kart?(on && !rider.lane.end?'Pasar a dirección manual (U)':'Reiniciar vuelta (U)'):
+          'Cambiar asistencia de dirección'
       }
       const service=sim.serviceHint
       door.dataset.action=service?'service':'enter'
@@ -527,7 +535,7 @@ export class Hud {
       else if(cycle && sim.nearCar)write(door.lastElementChild,'Subir al vehículo')
       else if(exit)write(door.lastElementChild,exit)
       else if(pickup)write(door.lastElementChild,pickName)
-      if(walking)htmlIcon(byId('enterTouch'),this.accionDiaria?'today':portrait?'album':plan?plan.icon:school?'scooter':penalty?'football':rayuela?'rayuela':damas?'damas':cometa?'kite':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':star?'star':scope?'scope':bench?seatIcon:titeres?sim.camera.titeres?.saltos.length===3?'back':'bell':lever?sim.room?.actionIcon||'valve':passenger?.train||offer?.train?'train':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
+      if(walking)htmlIcon(byId('enterTouch'),this.accionDiaria?'today':portrait?'album':plan?plan.icon:kart?'car':school?'scooter':penalty?'football':rayuela?'rayuela':damas?'damas':cometa?'kite':scale?'scale':rink?'skate':harbour?'sail':course?'paw':walk?'nav':star?'star':scope?'scope':bench?seatIcon:titeres?sim.camera.titeres?.saltos.length===3?'back':'bell':lever?sim.room?.actionIcon||'valve':passenger?.train||offer?.train?'train':passenger?.bus||offer?.stop?'bus':cycle?'bike':pickup?'scooter':sim.room||doorway||ride?'door':'car')
       if(walking)htmlIcon(byId('footStatus').firstElementChild,passenger?passenger.train?'train':passenger.bus?'bus':'car':reading?'star':looking?'scope':activity?seatIcon:'walk')
       byId('enterTouch').setAttribute('aria-label',use||(pickup?pickName:'Subir o bajar'))
       const main=rider?(rider.exit?'Cancelar':'Bajar'):ride?sim.ride?'Bajar':'Subir a la noria':walking?sim.room?'Salir':doorway?'Entrar':sim.canBoard?'Subir al mirador':sim.canLeaveDeck?'Bajar del mirador':pickup?pickName:sim.nearCar?'Subir':'Recuperar coche':sim.exitRequested?'Cancelar':'Bajar'
@@ -535,7 +543,7 @@ export class Hud {
       const hint=reading?controls('F','Volver al paseo','enter')+controls('V',sim.camera.scope.index?'Ver completa':'Ampliar','view'):
         passenger?controls('V','Cámara','view')+controls('M','Mapa','map')+'<span><kbd>Espacio</kbd> Mantén para avanzar ×6</span>':(sim.ride?'':move)+
         (use?controls('F',use,'enter'):walking && !ride && !doorway && !pickup && !sim.room && !sim.nearCar && !sim.canBoard && !sim.canLeaveDeck?(offer || sim.walker.onDeck?controls('R','Recuperar coche','reset'):controls('F','Opciones','enter')):controls('F',main,'enter'))+
-        (canUse?controls('G','Patinete','scooter'):rider?controls('B','Timbre','horn'):'')+
+        (canUse?controls('G','Patinete','scooter'):rider?controls('B',sim.kart?'Claxon':'Timbre','horn'):'')+
         controls('V',looking?'Aumentos':'Cámara','view')+controls('M','Mapa','map')
       if (hint!==this.hint) {this.hint=hint;byId('tips').innerHTML=hint;this.fitStreet()}
       byId('tips').classList.toggle('fade',!reading && (!!service || !!offer || !!pickup || ride || !!doorway || this.elapsed>3.5 && !passenger && (!walking || !sim.nearCar)))

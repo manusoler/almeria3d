@@ -68,3 +68,7 @@ export const coupe={w:.96,n:2.324,front:-1.394,rear:1.394,axles:[-1.394,1.394],
 const taxi=bodySpec(9)
 export const roadBody=c=>personal(c)?.b||(c.work?.kind==='taxi'?taxi:coupe)
 export const halfTrack=(b,front)=>b===coupe?(front?.832:.849):b.hubX??b.w-b.tyreWidth*.426
+
+// Coche de prácticas del recinto. El asiento, la dirección y los dos
+// ejes usan el origen en el centro de la batalla, a ras del suelo.
+export const kart={eje:.526,via:.418,radio:.166,largo:1.689,ancho:1.031,limite:10/3.6}

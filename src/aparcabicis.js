@@ -38,6 +38,9 @@ function allowed(city,p,yaw,anchors,margen=.557,desnivel=0){
 // Las distancias siguen el eje de la fila. Conservar la semilla del
 // nodo cartográfico, la orientación y el orden de los préstamos.
 function filaCentro(x,z){
+  // Las dos filas de Acebo siguen sobre la mediana, en los huecos
+  // entre parterres. Sólo se admite el espesor de las baldosas.
+  if(len2(x-2571.62,z-191.69)<.142 || len2(x-2611.41,z-208.64)<.142)return {u:0,v:0,desnivel:.02}
   // El nuevo solado de Villaespesa conserva la fila de Hermanos Machado.
   if(len2(x-327.85,z-463.38)<.142)return {u:0,v:0,desnivel:.132}
   // Las dos filas existentes descansan en el pavimento de los nuevos

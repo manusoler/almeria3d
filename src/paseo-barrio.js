@@ -20,7 +20,8 @@ export function paseoBarrio(city,barrio,hour){
   function* enlazar(paseo,cruces=[],ramales=[]){
     city.net.assignCrossings(cruces.map(t=>t[1]))
     const paso=(x,z)=>cruces.some(t=>nearest(x,z,t[0],t.at(-1)).d<1.239)
-    yield* linkFootpaths(city,[paseo],ramales,calles,paso)
+    const rutas=Array.isArray(paseo)?paseo:[paseo]
+    yield* linkFootpaths(city,rutas,ramales,calles,paso)
   }
   return {llegar,vista,enlazar,calles}
 }

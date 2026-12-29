@@ -4,6 +4,7 @@ import { parque, tolerancia } from './puerto-sur-parque.js'
 import { espera, galerias } from './puerto-sur-embarque.js'
 import { estacion } from './puerto-sur-estacion.js'
 import { piscina } from './puerto-sur-piscina.js'
+import { barrasMar } from './barras-mar.js'
 import { tinglado } from './puerto-sur-tinglado.js'
 import { ribera } from './puerto-sur-ribera.js'
 
@@ -26,4 +27,5 @@ export function* puertoSur(world){
   estanque(world)
   yield
   if(city.survey)yield* piscina(world)
+  yield* barrasMar(world)
 }

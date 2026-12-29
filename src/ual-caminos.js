@@ -4,10 +4,12 @@ import { footAccess, linkedWalk, linkFootpaths } from './enlaces-pie.js'
 import { connectStreet } from './paseos.js'
 import { onCampus as p } from './ual-plan.js'
 import { libraryFrame } from './ual-biblioteca.js'
+import { paseoRiberaUAL } from './paseo-ribera-ual.js'
 
 // Los paseos terminan en la calle. El tramo entre las dos escalinatas
 // se recorre por el eje libre de los vestíbulos, no por el perímetro.
-export function* paseosCampus(city){
+export function* paseosCampus(world,central){
+  const {city}=world
   const {access,views,carAccess}=city.entrances.get(19)
   if(!views?.Biblioteca || !views.Aulario)return
   const aula=views.Aulario.access,biblio=views.Biblioteca.access,real=city.survey
@@ -45,7 +47,8 @@ export function* paseosCampus(city){
       ['Aulario III',biblio,[5300,1241],[5290,1221],[5271,1221],aula]
     )
   }
-  yield* linkFootpaths(city,[],caminos,calles,()=>false)
+  if(central)yield* paseoRiberaUAL(world,caminos,calles,central)
+  else yield* linkFootpaths(city,[],caminos,calles,()=>false)
   const patio=q(0,0),ruta=linkedWalk(city,aula,patio,true)
   if(!ruta)return
   const parkWalk={points:ruta.points,edges:ruta.edges,activity:'PaseoCampus',hour:11.72,

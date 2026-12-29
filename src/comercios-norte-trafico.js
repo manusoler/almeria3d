@@ -1,13 +1,15 @@
+import { kart } from './body-spec.js'
 import { M } from './mesh.js'
 import { along, distance, offset, TAU } from './math.js'
 import { letters } from './lettering.js'
 import { parcela, paño, volumen } from './levante-arquitectura.js'
 import { ventana } from './ventanas.js'
 import { arboles, cartel, flores, isla, pergola, plaza, solado, visita } from './plazas.js'
-import { ribbon } from './suelo.js'
+import { ribbon, surface } from './suelo.js'
 
 // Recinto de educación vial junto a la calle de la Merced. Los ejes de
-// la pista son independientes del viario general y los coches no entran.
+// la pista son independientes del viario general. Sólo circulan el
+// patinete y el pequeño coche de prácticas del recinto.
 const recinto={real:[1356.98,-569.1,-.652],local:[1392.5,-602.5,.128]}
 const blanco=0xfff9df,azul=0x235975,teja=0xad5843,asfalto=0xc4c5c6
 
@@ -74,6 +76,31 @@ function salida(site,[x,z],ancho){
   prop(u,v,.091,2.097)
 }
 
+function cochera(site,trazado){
+  const {m,p,city,a,at,rect}=site
+  const {points,ancho}=trazado
+  const [x,z]=points[0],u=x+ancho/2+1.137,v=z-4.675
+  const pos=p(u,v)
+  site.patch(u,v,1.843,2.781,0x697778,M.road,-.013,1.97)
+  surface(site,[[u-.922,v-1.39],[u+.922,v-1.39],[u+.922,v+1.39],[u-.922,v+1.39]],-.013)
+  for(const s of [-1,1]){
+    marca(site,[u+s*.861,v-1.355],[u+s*.861,v+1.355],.076)
+    marca(site,[u-.861,v+1.332*s],[u+.861,v+1.332*s],.076)
+  }
+  rect(u,v,kart.ancho,kart.largo,.808)
+  at(u,v-1.349,0,()=>{
+    m.post(0,-.116,0,2.156,.044,0x5d6866,M.metal,7)
+    m.box(0,1.833,0,1.364,.534,.074,azul,M.metal)
+    letters(m,'COCHE',[0,1.839,.042],[1,0],1.242,.423)
+    letters(m,'COCHE',[0,1.839,-.042],[-1,0],1.242,.423)
+  })
+  site.prop(u,v-1.349,.06,2.096)
+  const parque=city.parqueTrafico
+  parque.kart={x:pos[0],z:pos[1],yaw:a,access:p(u-1.31,v),face:pos}
+  // En el plano local se entra por el lado opuesto de la pista.
+  parque.hastaKart=city.survey?[p(x,-8.315),p(x,v)]:[...parque.points.slice(-20),p(x,v)]
+}
+
 function pista(site,trazado){
   const {x,n,s,points,ramales,ancho,stops}=trazado
   const real=site.city.survey,w=real?24.914:9.518,d=real?4.637:2.654
@@ -82,6 +109,7 @@ function pista(site,trazado){
   solado(site,borde,0xe1ccb6,M.paving,-.042)
   // El mismo trazado alimenta la cinta de rodadura, la pintura y el recorrido.
   const lados=ribbon(site,points.slice(0,-1),ancho,asfalto,M.road,-.013,true)
+  surface(site,lados.map(row=>row[1]),-.013,[lados.map(row=>row[0])])
   ribbon(site,lados.map(row=>row[1]),.081,blanco,M.stripe,.013,true)
   for(let i=1;i<points.length;i++){
     const p=points[i-1],q=points[i],longitud=distance(p,q)
@@ -91,7 +119,9 @@ function pista(site,trazado){
   }
   for(let i=0;i<ramales.length;i++){
     const [p,q]=ramales[i],d=distance(p,q)
-    ribbon(site,[along(p,q,(ancho*.5-.066)/d),along(q,p,(ancho*.5-.066)/d)],ancho,asfalto,M.road,-.004+i*.008)
+    const nivel=-.004+i*.008
+    const [a,b]=ribbon(site,[along(p,q,(ancho*.5-.066)/d),along(q,p,(ancho*.5-.066)/d)],ancho,asfalto,M.road,nivel)
+    surface(site,[a[0],a[1],b[1],b[0]],nivel)
     for(let u=ancho;u<d-ancho;u+=1.644)marca(site,along(p,q,u/d),along(p,q,(u+.487)/d),.076)
   }
   cruce(site,stops[0],0,ancho)
@@ -113,6 +143,7 @@ function pista(site,trazado){
   const puntos=linea=>linea.map(q=>site.p(...q))
   site.city.parqueTrafico={points:puntos(points),ramales:ramales.map(puntos),ancho,
     stops:puntos(stops),access:site.p(...trazado.access)}
+  cochera(site,trazado)
 }
 
 function jardin(site,{x,n,s}){

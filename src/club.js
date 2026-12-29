@@ -18,42 +18,46 @@ function record(site,kind,u,v,w,d,options={}){
   site.city.courts.push({id:65,kind,x,z,w,d,yaw:site.a,s:site.s,...options})
 }
 
-export function padel(site,x,z,glass,id=65){
-  if(!site.part(x,z,10.48,20.44,0,m=>{
-    m.floor(0,.026,0,10.19,20.174,0x2366a3,M.plaster)
-    m.floor(0,.052,0,.052,14.01,ivory,M.stripe)
-    for(const s of [-1,1]){
-      m.floor(0,.051,s*6.95,10.032,.053,ivory,M.stripe)
-      m.post(s*4.953,0,0,.958,.041,mesh,M.metal,6)
-      const u=s*5.079
-      for(let j=0;j<=10;j++){
-        const v=j*2-10
-        m.post(u,0,v,Math.abs(v)>5?4.06:3.116,.053,mesh,M.metal,5)
-      }
-      for(const v of [-10.026,10.026]){
-        for(let j=-1;j<=1;j++){
-          m.post(u*.4+j,0,v,4.042,.044,mesh,M.metal,5)
-        }
-        m.box(u*.5,4.08,v,5.072,.106,.08,mesh,M.metal)
-        m.box(u*.5,3.019,v,5.072,.078,.073,mesh,M.metal)
-        m.box(u*.5,.221,v,5.072,.453,.083,blue,M.metal)
-        for(let j=1;j<=7;j++)sheet(m,u*.5,3+j*.128,v,5.072,.021,mesh)
-      }
-      for(const sign of [-1,1]){
-        for(const y of [.054,3.067])m.box(u,y,sign*6,.052,.113,8,mesh,M.metal)
-        m.box(u,4.026,sign*8,.06,.105,4,mesh,M.metal)
-        for(let j=1;j<=12;j++){
-          const h=j*.241
-          m.quad([u,h,sign*1.04],[u,h,sign*6],[u,h+.016,sign*6],[u,h+.016,sign*1.04],mesh)
-        }
-        m.post(u,0,sign*1.064,3.154,.079,mesh,M.metal)
-        m.box(u,2.334,sign*1.469,.067,.113,1.036,mesh,M.metal)
-      }
+// La geometría también sirve para las pistas de los patios privados.
+// Sólo el club registra el acceso, la red y el área de juego.
+export function pistaPadel(m,pavimento=0x2366a3){
+  m.floor(0,.026,0,10.19,20.174,pavimento,M.plaster)
+  m.floor(0,.052,0,.052,14.01,ivory,M.stripe)
+  for(const s of [-1,1]){
+    m.floor(0,.051,s*6.95,10.032,.053,ivory,M.stripe)
+    m.post(s*4.953,0,0,.958,.041,mesh,M.metal,6)
+    const u=s*5.079
+    for(let j=0;j<=10;j++){
+      const v=j*2-10
+      m.post(u,0,v,Math.abs(v)>5?4.06:3.116,.053,mesh,M.metal,5)
     }
-    for(let i=1;i<=9;i++)sheet(m,0,i*.085,0,9.842,.023,ink)
-    for(let j=-40;j<=40;j++)sheet(m,j*.123,0,0,.012,.882,ink)
-    sheet(m,0,.875,0,9.889,.065,ivory)
-  }))return
+    for(const v of [-10.026,10.026]){
+      for(let j=-1;j<=1;j++){
+        m.post(u*.4+j,0,v,4.042,.044,mesh,M.metal,5)
+      }
+      m.box(u*.5,4.08,v,5.072,.106,.08,mesh,M.metal)
+      m.box(u*.5,3.019,v,5.072,.078,.073,mesh,M.metal)
+      m.box(u*.5,.221,v,5.072,.453,.083,blue,M.metal)
+      for(let j=1;j<=7;j++)sheet(m,u*.5,3+j*.128,v,5.072,.021,mesh)
+    }
+    for(const sign of [-1,1]){
+      for(const y of [.054,3.067])m.box(u,y,sign*6,.052,.113,8,mesh,M.metal)
+      m.box(u,4.026,sign*8,.06,.105,4,mesh,M.metal)
+      for(let j=1;j<=12;j++){
+        const h=j*.241
+        m.quad([u,h,sign*1.04],[u,h,sign*6],[u,h+.016,sign*6],[u,h+.016,sign*1.04],mesh)
+      }
+      m.post(u,0,sign*1.064,3.154,.079,mesh,M.metal)
+      m.box(u,2.334,sign*1.469,.067,.113,1.036,mesh,M.metal)
+    }
+  }
+  for(let i=1;i<=9;i++)sheet(m,0,i*.085,0,9.842,.023,ink)
+  for(let j=-40;j<=40;j++)sheet(m,j*.123,0,0,.012,.882,ink)
+  sheet(m,0,.875,0,9.889,.065,ivory)
+}
+
+export function padel(site,x,z,glass,id=65){
+  if(!site.part(x,z,10.48,20.44,0,m=>pistaPadel(m)))return
   site.step(x,z,10.19,20.17,.029)
   record(site,'padel',x,z,5,10,{id})
   site.block(x,z,9.986,.079,.971)

@@ -333,21 +333,10 @@ function mainEntrance(site){
 function outpatient(site){
   const {m,tree,h}=site
   const base=h(-113,-65.416)+1.32
-  const top=base+20.442
-  volume(site,-148.151,-73.552,-65,-39.794,top,veneer,-12,true,(i,w)=>{
-    if(i===2){
-      panel(m,w,base-3.71,top)
-      curtain(m,0,base+7.481,.171,w-19.873,11.331,1.894,slate,true)
-      m.box(0,base+14.662,.279,w-17.246,3.456,.684,veneer,M.marble)
-      letters(m,'BAHÍA DE ALMERÍA',[0,base+14.746,.666],[1,0],34.225,2.677,ink)
-      for(const s of [-1,1])m.box(s*(w-19.84)*.5,base+6.301,.478,1.315,14.597,1.639,veneer,M.marble)
-    }else modernShell(m,w,base-3.618,top,base+2.432,5,3.692)
-  })
-  for(const u of [-136,-116,-96])ventilation(m,u,-53.058,top,11.094,7.757)
   volume(site,-112.74,-80.514,-40.87,-27.9,base+10.98,glass,base+6.281,false,(i,w)=>{
     if(i===1||i===3)curtain(m,0,base+8.616,.121,w,3.131,1.54)
   })
-  for(let i=0;i<7;i++)if(i<2 || i>4)tree(-133.382+i*8.371,-69.84,'tree',5.724+i%3)
+  for(const i of [0,1,2,5])tree(-133.382+i*8.371,-69.84,'tree',5.724+i%3)
   site.patch(-109.169,-69.644,43.663,7.838,0xcabda7,M.tile)
   site.patch(-27.379,-66.783,38.552,12.156,0x86a269,M.grass)
   site.patch(-50.7,-47.89,18.652,46.283,0x78914c,M.grass)

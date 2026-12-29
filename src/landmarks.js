@@ -59,6 +59,7 @@ import { shoppingPark } from './mediterraneo.js'
 import { generalifeResidences } from './generalife.js'
 import { torreCardenas } from './torrecardenas.js'
 import { hospitalDistrict } from './hospital.js'
+import { exteriorBahia } from './consultas-bahia.js'
 import { juanRojas } from './juan-rojas.js'
 import { northDistrict } from './north.js'
 import { M, UP, tint } from './mesh.js'
@@ -265,6 +266,7 @@ export function* addLandmarks(world){
   if(local)northDistrict(world)
   if(world.city.survey)yield* group(shoppingPark,juanRojas,hospitalDistrict,torreCardenas,
     generalifeResidences,villaPepita,meetingCorners)
+  if(local || world.city.survey)yield* group(exteriorBahia)
   yield [64,'Preparando la Universidad…']
   yield* group(campus,parks)
   yield [65,'Situando el centro histórico…']

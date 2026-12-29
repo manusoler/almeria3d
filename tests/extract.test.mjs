@@ -46,15 +46,32 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
   assert.equal(new Set(plan.map(f=>f.id)).size,plan.length)
   const s=new Simulation(city)
   for(const f of plan){
-    if(f.destacado){
-      const params=new URLSearchParams(f.destacado.url)
+    for(const {url,titulo,tipo} of f.destacados){
+      const params=new URLSearchParams(url)
       if(params.has('plan')){
-        const ruta=activityEntry(s,params.get('plan'))
-        assert.ok(ruta && beginActivity(s,ruta) && s.route?.guidedWalk,f.id)
+        const key=params.get('plan'),ruta=activityEntry(s,key)
+        assert.ok(ruta && beginActivity(s,ruta),f.id)
+        if(tipo==='paseo')assert.ok(s.route?.guidedWalk,f.id)
+        else if(key==='CafeAbadia'){
+          const {seat}=city.vistasBarrio.get(f.barrio).get(key)
+          assert.ok(seat.cafe && s.walker.bench?.seat===seat,f.id)
+        }else if(key==='BarrasMar'){
+          const seat=city.vistasBarrio.get(f.barrio).get(key).seat
+          assert.ok(seat.exercise && s.walker.bench?.seat===seat,f.id)
+        }else if(key==='KartTrafico'){
+          assert.ok(ruta.start.kart && s.kart?.lane?.practica,f.id)
+          assert.deepEqual(s.kart.lane.points[0],city.parqueTrafico.vuelta.points[0])
+        }else if(key==='Autoescuela'){
+          assert.ok(ruta.start.practica && s.scooter?.lane?.practica,f.id)
+          assert.deepEqual(s.scooter.lane.points[0],city.parqueTrafico.vuelta.points[0])
+        }else{
+          assert.equal(ruta.start.insideAt,key,f.id)
+          assert.ok(s.room?.arrivals?.[key] && s.roomAction,f.id)
+        }
       }else{
         const sitio=galleryEntry(params)
         assert.ok(sitio && s.visit(sitio,false),f.id)
-        assert.ok(f.destacado.titulo.includes(sitio.name),f.id)
+        assert.ok(titulo.includes(sitio.name),f.id)
       }
     }
     const key=new URLSearchParams(f.query).get('vista')

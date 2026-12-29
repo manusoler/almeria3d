@@ -38,6 +38,7 @@ function active(sim,item){
   if(key==='Titeres')return sim.camera.titeres
   if(action==='bike')return sim.bike
   if(key==='noria')return sim.ride
+  if(p.kart)return sim.kart?.lane?.practica
   if(item.category==='ride')return sim.scooter
   if(goal)return sim.route?.guidedWalk
   if(seat)return sim.walker.bench?.seat===seat
@@ -151,7 +152,7 @@ export function checkActivities(check,city,plan){
         const a=walk.points[i-1],b=walk.points[i],steps=Math.ceil(distance(a,b)/.1)
         for(let j=0;j<=steps;j++)assert.ok(!city.collision(...along(a,b,j/steps),.33),key)
       }
-      if(!(item.goal || item.seat || item.action || p.person || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || key==='noria' || key==='Penaltis'))continue
+      if(!(item.goal || item.seat || item.action || p.person || p.indoor || p.trial || p.scale || p.rayuela || p.skate || p.harbour || p.course || p.practica || p.kart || key==='noria' || key==='Penaltis'))continue
       assert.ok(s.travel(...item.p,false),key)
       const parked=at(s.car)
       s.target(item)

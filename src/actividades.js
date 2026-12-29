@@ -15,7 +15,7 @@ import { terms } from './search.js'
 export const categories={
   all:'Todos los planes',near:'Por cercanía',music:'Música y teatro',games:'Juegos y deporte',people:'Gente de Almería',
   cafe:'Café y descanso',sea:'Mar y playa',culture:'Cultura y miradores',walk:'Paseos con GPS',
-  ride:'Bici y patinete',travel:'Coche y transporte'
+  ride:'Bici, patinete y kart',travel:'Coche y transporte'
 }
 
 const highlights=['noria','Penaltis','Piano','Ensayo','Churros','TrenTuristico','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
@@ -57,10 +57,14 @@ const rooms={
   1014:['Entrar en Espacio 2','Recorre la exposición del juego La bahía en movimiento y busca la escultura de las tres velas.','door'],
   1015:['Visitar el Centro de Interpretación Patrimonial','Pasa por recepción y busca el ascensor a la derecha, junto a la maqueta.','door'],
   1016:['Entrar en Almedina Baraka','Pasa entre las galerías del patio y busca el samovar de la barra.','cafe'],
+  1017:['Entrar en Pizza López','Busca el mostrador entre las dos hileras de mesas de Argentinita.','cafe'],
+  1018:['Entrar en La Cúpula','Pasa junto al piano. A la derecha de la vitrina está la cafetera.','cafe'],
   TeMoruno:['Servir un té en la Almedina','Abre el grifo y ciérralo cuando el té llegue a la cenefa dorada del vaso.','cafe'],
   MiradorCIP:['Mirar la Alcazaba desde la Plaza Vieja','Acércate a los prismáticos del mirador. Al otro lado de la terraza está el ascensor.','door'],
   TresVientos:['Girar las velas de Tres vientos','La escultura se mueve. Acércate a la peana para frenarla y volver a darle impulso.','door'],
   Bravas:['Pedir bravas en el Bonillo','Aquí tienes las bravas. Vuelve a pedir en la barra para añadir una ración de las turbo.','cafe'],
+  PizzaMitades:['Pedir una pizza por mitades','A la izquierda, huerta. A la derecha, pepperoni. Elige dos veces y recoge la pizza en el mostrador.','cafe'],
+  CafeAguja:['Servir un café en La Cúpula','Pon en marcha la cafetera y para la aguja en el verde. Da un paso atrás para volver al salón.','cafe'],
   PortadaVoz:['Elegir la portada de La Voz','Cambia de portada junto al panel y lleva el tema elegido al estudio.','news'],
   RadioAlmeria:['Dar el boletín en SER Almería','Pulsa el botón de la mesa de mezclas para escuchar el boletín. Vuelve a pulsarlo para parar.','news'],
   TelonApolo:['Abrir el telón del Apolo','Descubre el decorado de La Chanca y vuelve a cerrar el telón desde el pasillo central.','door'],
@@ -386,6 +390,9 @@ export function beginActivity(sim,item,drive=false){
     sim.target(item)
     return true
   }
+  // La vista de barrio lleva al costado del kart en la cochera.
+  // Al iniciar el plan sí se sale en el coche sobre la línea de cuadros.
+  if(item.start.kart)return sim.startPlanHere(item)
   if(item.action==='tren' || item.activity==='Damas' || item.activity==='Cometa' || item.activity==='Titeres')return sim.interact()
   if(item.action==='bike')return takeBike(sim)
   if(item.action==='scooter')return sim.toggleScooter()

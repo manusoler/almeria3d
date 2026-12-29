@@ -6,6 +6,7 @@ import { students } from './ual-estudiante.js'
 import { library } from './ual-biblioteca.js'
 import { universityPlaza } from './ual-plaza.js'
 import { mainCollege } from './ual-central.js'
+import { college } from './ual-plan.js'
 import { M, tint } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { pose, random, TAU, offset } from './math.js'
@@ -111,12 +112,13 @@ export function* campus(world){
     yield
     yield* campusParking(world)
     yield
-    yield* paseosCampus(city)
+    yield* paseosCampus(world,college)
     return
   }
   if(city.map.source!=='local')return
   const rng=random(826)
   const views={}
+  let central
   for(const [x0,z0,w0,d0,l,name,v] of sites){
     const yaw=-.069
     for(const scale of [1,.92,.78,.62]){
@@ -136,6 +138,8 @@ export function* campus(world){
       city.solid(x,z,w,d,yaw,l*4+.56)
       const y=city.land.base(x,z)
       m.at(pose(x,y,z,yaw),()=>building(m,w,d,l,name,v,rng))
+      // El cuerpo central sobresale 1,29 m del resto del edificio.
+      if(name==='Edificio central')central=[...offset(site,0,d/2+1.29,yaw),yaw]
       for(const dir of [-1,1]){
         const [u,p]=offset(site,0,dir*(d/2+.63),yaw)
         if(city.site(u,p,14.6,.849,yaw,0))city.solid(u,p,14.57,.82,yaw,4.4)
@@ -158,5 +162,5 @@ export function* campus(world){
       if(city.site(a,b,1.94,.69,-.056,0))city.prop('bench',a,b,s>0?0:Math.PI,.574,.8)
     }
   }
-  yield* paseosCampus(city)
+  yield* paseosCampus(world,central)
 }

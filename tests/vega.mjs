@@ -44,7 +44,10 @@ export function checkVega(check,city,plan){
           const [u,v]=sim.room.arrivals[place.insideAt]||sim.room.entry
           assert.ok(distance(at(sim.player),sim.room.point(u,v))<.01,place.insideAt)
           if(place.corner==='PortalLaura')assert.equal(sim.room.id,districtRooms.voz)
-          else assert.ok(sim.roomState.practica,place.insideAt)
+          else if(place.corner==='PizzaLopez'){
+            assert.equal(sim.room.id,districtRooms.pizza)
+            if(place.insideAt)assert.equal(sim.roomAction,'Primera mitad de huerta')
+          }else assert.ok(sim.roomState.practica,place.insideAt)
         }else assert.ok(distance(at(sim.player),access)<.01,place.corner)
         assert.ok(!city.collision(...access,.34),place.corner)
         assert.equal(!!sim.agility,place.corner==='Agility')
@@ -59,7 +62,7 @@ export function checkVega(check,city,plan){
 
   check(title+'Las dos manos mantienen el agarre de la barra y los pies se recogen al subir',()=>{
     let reps
-    const barras=[['Cortijo Grande','Dominadas'],['Nueva Almería','BarraEnfermeria']]
+    const barras=[['Cortijo Grande','Dominadas'],['Nueva Almería','BarraEnfermeria'],['Las Almadrabillas','BarrasMar']]
     if(city.survey)barras.push(['Barrio Alto','Calistenia'])
     for(const [barrio,llave] of barras)
     for(const hz of [20,30,60,120]){

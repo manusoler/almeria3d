@@ -9,7 +9,7 @@ const blanco=0xf5f2e7,arena=0xcebba8,marco=0xbbc5c6
 
 // Cubierta tensada del acceso sur. Cuatro puntos de anclaje alternan
 // cotas en cada módulo y la lona se recoge hacia el centro de los bordes.
-function vela(site,a,b,k){
+export function vela(site,a,b,k){
   const {m,on}=site
   const p=(u,v)=>{
     const t=.071*Math.sin(v*Math.PI),s=.086*Math.sin(u*Math.PI)

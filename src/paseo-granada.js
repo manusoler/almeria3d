@@ -1,5 +1,6 @@
 import { barBonillo } from './bar-bonillo.js'
 import { casasGranada } from './granada-casas.js'
+import { paseoCruz } from './paseo-cruz.js'
 import { offset } from './math.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
@@ -19,7 +20,7 @@ export function* paseoGranada(city){
   const bar=yield* casasGranada(city)
   if(!bar)return
   const {pared,yaw,t}=bar
-  const {vista,enlazar}=paseoBarrio(city,'Centro',hora)
+  const red=paseoBarrio(city,'Centro',hora),{vista,enlazar}=red
   const real=city.survey,ruta=walkingPath(inicio.access),ramales=[]
   const cruces=real?[paso,plaza,hotel]:[bajo,alto,este],ultimo=cruces.at(-1)
   const puerta=offset(pared,.982,real?.715:1.182,yaw)
@@ -55,5 +56,6 @@ export function* paseoGranada(city){
     activity:'PaseoGranada',from:'Puerta de Purchena',to:'Bar Bonillo',icon:'cafe',
     aliases:'San Sebastián calle Granada balcones escaparates patatas bravas tapas',
     hint:'Sube por la acera de los impares, cruza al otro lado y busca el rótulo amarillo del Bonillo'}
-  yield* enlazar(paseo,cruces,ramales)
+  const cruz=yield* paseoCruz(city,red,hora,ultimo,cruces,ramales)
+  yield* enlazar(cruz?[paseo,cruz]:paseo,cruces,ramales)
 }

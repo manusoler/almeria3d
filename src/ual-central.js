@@ -9,7 +9,7 @@ import { promenade } from './paseantes.js'
 
 const stone=0xe6d9bb,beige=0xd6c198
 
-function orangeTree(m,seed){
+export function orangeTree(m,seed){
   const rand=random(seed),size=3.63+rand()*.63
   m.post(0,-.196,0,1.932,.126,0x645140,M.bark,8,.073)
   for(let i=0;i<6;i++){
@@ -34,6 +34,11 @@ function orangeTree(m,seed){
 function patio(site){
   const {m,p,prop,city,y,a}=site
   m.floor(-4,-.014,20,50,43,0xe3cead,M.tile,[-3,0,10,12])
+  // El solado llega bajo el porche. Pisar la baldosa al acercarse a
+  // las sillas, también en el último vano a la derecha del patio.
+  city.addStep(...p(-4,20),50,43,a,y-.014)
+  m.floor(22.43,-.014,6.937,2.86,13.874,0xe3cead,M.tile,[0,0,.744,3.872])
+  city.addStep(...p(22.43,6.937),2.86,13.874,a,y-.014)
   for(let i=0;i<8;i++)for(let j=0;j<6;j++){
     const u=-22.14+i*4.974,v=11.173+j*4.64
     m.at(pose(u,0,v),()=>{
@@ -107,7 +112,6 @@ function collegeBuilding(site){
       m.box(x,3.536,2.373,.145,.339,4.866,0xe2ddd1,M.metal)
     }
     for(let j=0;j<13;j++)m.box(0,3.65,.35*j+.346,16.371,.128,.26,chalk,M.metal)
-    nameplate(m,'CAFÉ CENTRAL',0,2.942,.212,9.44,.733)
     m.at(pose(0,0,.061),()=>glazing(m,15.73,3.473,10,-.1,grey,0x30424c,true))
   })
   for(let i=0;i<6;i++)site.prop(7.324+3.173*i,4.125,.121,3.678)

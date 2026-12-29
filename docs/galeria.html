@@ -722,6 +722,43 @@ const portales=[
 ]
 groups.push(['Ferrocarril, las esquinas de Jaén y el 27 del Paseo de Almería','Portales',portales])
 const capital=[
+  ['Los Molinos','La Abadía desde la rotonda de Manuel Azaña','LaAbadia'],
+  ['CafeAbadia','Una mesa bajo el toldo de La Abadía','CafeAbadia'],
+  ['KartTrafico','En el coche de prácticas del Parque Infantil de Tráfico','KartTrafico'],
+  ['Las Almadrabillas','La pista de calistenia en las Almadrabillas','ParalelasMar'],
+  ['Las Almadrabillas','Dominadas en el paseo Carmen de Burgos','BarrasMar'],
+  ['Regiones Devastadas','Los balcones de la calle de la Merced','BalconesMerced'],
+  ['Regiones Devastadas','Los patios de Antonio Gaudí','PatiosMerced'],
+  ['Regiones Devastadas','La esquina del antiguo INEM','EsquinaMerced'],
+  ['Regiones Devastadas','La entrada a la oficina de empleo de la Merced','OficinaMerced'],
+  ['Centro','El Hotel Sevilla y la bocacalle de Cruz','CruzGranada'],
+  ['Centro','Los balcones de los impares de Granada','PortalCruz'],
+  ['Centro','La acera de los pares frente al estudio de fotografía','ParesGranada'],
+  ['Centro','La Cúpula en Granada, 41','LaCupula'],
+  ['sala-1018','La barra y las vitrinas de La Cúpula','SalaCupula'],
+  ['CafeAguja','Un café servido en el punto verde','CafeAguja'],
+  ['Universidad','Las lonas blancas de la parada de la Universidad','VelasUniversidad'],
+  ['Universidad','Naranjos junto al Edificio Central','NaranjosUAL'],
+  ['Universidad','Café entre naranjos bajo el soportal','CafeNaranjos'],
+  ['Universidad','El paseo frente a la Universidad','RiberaUAL'],
+  ['Cortijo Grande','Los comercios de Adolfo Marsillach','AdolfoMarsillach'],
+  ['Cortijo Grande','Terrazas del 82 de Argentinita','PortalArgentinita'],
+  ['Cortijo Grande','Los balcones de Concha Mar','ConchaMar'],
+  ['Cortijo Grande','Pizza López frente al parque','PizzaLopez'],
+  ['sala-1017','El luminoso de Pizza López sobre los bancos del comedor','ComedorLopez'],
+  ['PizzaMitades','Mitad de huerta y mitad de pepperoni','PizzaMitades'],
+  ['Torrecárdenas','La parada del Hospital Torrecárdenas','BusHospital'],
+  ['Torrecárdenas','El paso cubierto frente a la fila de taxis','MarquesinasHospital'],
+  ['Torrecárdenas','La entrada de consultas de Bahía de Almería','PuertaBahia'],
+  ['Torrecárdenas','El banco del porche de consultas','BancoBahia'],
+  ['La Goleta','La salida del estadio hacia la calle Acebo','AceboGoleta'],
+  ['La Goleta','Los balcones de Árbol de la Seda','ArbolSeda'],
+  ['La Goleta','Los patios de Galán de Noche','GalanNoche'],
+  ['La Goleta','Los balcones junto al camino de la Goleta','ArbolAmor'],
+  ['La Goleta','La entrada de Fondo Norte el día del partido','ArcoNorte'],
+  ['ZumoNorte','Los puestos de la previa en Fondo Norte','ZumoNorte'],
+  ['La Goleta','La puerta 7 de Preferencia','PuertaSiete'],
+  ['La Goleta','El túnel por el que se ve el campo','BocaPreferencia'],
   ['Regiones Devastadas','El patio del antiguo mercado de Regiones','PatioRegiones'],
   ['Regiones Devastadas','La iglesia de San Isidro desde el banco de la plaza','BancoBurlo'],
   ['Regiones Devastadas','Las dos casas rojas de Baja de la Iglesia','BajaIglesia'],
@@ -1166,10 +1203,9 @@ const planes=new Map(tren.map(([key,,foto])=>[foto,key]))
 for(const [id,,foto] of list)if(typeof id==='string' &&
   (id==='Cometa' || id==='Titeres' || id==='CafeLagarto' || id==='CafeAmigos' || id===foto && (id.startsWith('Paseo') || id==='Damas')))
   planes.set(foto,id)
-for(const [id,,foto] of capital)if(id===foto)planes.set(foto,id)
+for(const [id,,foto] of capital)if(id===foto || /^sala-/.test(id))planes.set(foto,id)
 for(const key of ['Hipermercado','Frescos','Cajas','PortadaVoz','RadioAlmeria','Chicles','CafeMendez',
   'RiegoVillamaria','RiegoEsmeralda','RiegoAntoniaMerce'])planes.set(key,key)
-planes.set('PatioBaraka','sala-1016')
 planes.set('Redaccion','sala-1012')
 planes.set('PistaPuche','PartidoPuche')
 function href(id,image=id){

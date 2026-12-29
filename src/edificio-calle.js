@@ -45,7 +45,7 @@ export function edificio(b,h,color,caras,pintar,acera,azotea=h){
         panel(m,u,y+.104,.112,an,.192,c,M.metal)
         m.box(u-.089,y+1.079,.138,.047,.336,.067,0xd1bb93,M.metal)
         m.box(u+an/2+.102,y+1.414,.108,.122,.423,.058,acero,M.metal)
-        placa(u+an*.394,y+2.785,num)
+        if(num!=null)placa(u+an*.394,y+2.785,num)
       }
     }
     const cierre=(u,an,al=2.617,c=0xa9a7a3)=>{

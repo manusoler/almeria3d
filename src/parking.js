@@ -10,6 +10,7 @@ import { isPaseo } from './paseo.js'
 import { accesoCentro, paradasCentro } from './ejes-centro.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { filaDarrical } from './darrical.js'
+import { taxisHospital } from './hospital-plan.js'
 
 // A rank occupies the shoulder at road level, including the pull-out
 // at its head. Reserve the adjacent kerb even along short curved ways.
@@ -43,6 +44,10 @@ function taxiShoulder(city,car){
 export function addTaxiRanks(city){
   const ranks=city.map.taxis?.length?[...city.map.taxis]:[[715.21,577]]
   const fila=filaDarrical(city,ranks)
+  if(city.survey || city.map.source==='local'){
+    const p=taxisHospital(city.survey)
+    if(!ranks.some(([x,z])=>len2(x-p[0],z-p[1])<12))ranks.push(p)
+  }
   // Paradas tras la peatonalización del Paseo. En Orberá frente a la
   // Compañía de María y en General Tamayo junto al Teatro Cervantes.
   if(city.survey)for(const t of paradasCentro){

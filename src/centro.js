@@ -23,7 +23,7 @@ import { orberaNavarro } from './orbera-navarro.js'
 import { orberaSanLeonardo } from './orbera-san-leonardo.js'
 import { lucesGarbin } from './gonzalez-garbin.js'
 import { sanLeonardo } from './san-leonardo.js'
-import { casaSindical } from './casa-sindical.js'
+import { casaSindical, sindicalLocal } from './casa-sindical.js'
 import { tiendasJavierSanz } from './tiendas-javier-sanz.js'
 import { fincasCentro } from './locales-centro.js'
 import { orberaCentro } from './orbera.js'
@@ -114,6 +114,7 @@ export function* centro(world){
     yield
   }
   yield* colegiosCentro(world)
+  if(!city.survey)yield* sindicalLocal(city,fincasCentro(city))
   if(city.survey)yield* moscardo(world)
   if(city.survey)yield* sanLeonardo(world)
   yield* ramblaCentro(world)
