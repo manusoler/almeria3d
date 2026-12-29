@@ -1503,3 +1503,28 @@ Cada motor hizo cuatro pasadas en orden anterior, actual, actual y anterior. En 
 Por software se dibujó a 648 × 364 en un núcleo. Con los dos recorridos juntos hubo 2.173 intervalos por versión. El trabajo subió 0,23 ms de media y el tiempo del dibujo subió 0,28 ms. La preparación de la animación del tráfico pasó de 0,151 a 0,144 ms. El p99 del intervalo entre imágenes pasó de 47,2 a 45,9 ms.
 
 Con WebGL 2 se usó la gráfica integrada del mismo PC, una ventana de 812 × 375 con tacto emulado y dos núcleos con un tope conjunto del 120 % de un núcleo. Se midieron 2.172 intervalos por versión. La diferencia de trabajo por imagen cambió de signo al invertir el orden de las pruebas. El tiempo de dibujo mide el envío desde JavaScript. No incluye todo el trabajo de la gráfica. Sigue pendiente medir en un teléfono físico.
+
+### Paso corto con el mando y la palanca táctil · 29 de diciembre de 2026
+
+Con una entrada pequeña el cuerpo avanzaba más deprisa que el pie apoyado. En `4564b07` las zancadas se acortan y el ritmo de los pasos se adapta a la velocidad solicitada. El personaje se orienta hacia el movimiento también al avanzar despacio. Al parar, una corrección pequeña levanta menos el pie y desplaza menos el peso. Al acelerar en cuesta se descuenta el desnivel que ya recoge la inclinación del terreno. Se mantienen los umbrales de entrada de los controles, el avance del personaje y la velocidad máxima. La inversión de sentido con el teclado sigue teniendo su propia transición.
+
+`node tools/medir-marcha.mjs --mando` repite las mediciones siguientes con las mismas entradas normalizadas que recibe el personaje. Se comparó con `f493fc1`. En llano se dejaron dos segundos de margen y se midieron nueve segundos de marcha recta. La deriva es la mayor distancia entre la primera y las siguientes posiciones del tobillo en el mundo durante un mismo apoyo con la suela plana.
+
+| Velocidad | Pasos por segundo | Deriva máxima |
+| --- | ---: | ---: |
+| 0,105 m/s | 0,28 → 1,17 | 129,47 → 0,01 mm |
+| 0,25 m/s | 0,62 → 1,23 | 119,05 → 0,02 mm |
+| 0,45 m/s | 1,01 → 1,34 | 85,49 → 0,01 mm |
+| 0,74 m/s | 1,46 → 1,55 | 19,00 → 0,01 mm |
+| 2,08 m/s | 2,65 → 2,65 | 0,01 → 0,01 mm |
+
+En ocho pendientes se pasó del 16 % de la palanca a fondo. Se repitió desde 32 fases de la zancada por pendiente. Estos máximos son diferencias verticales entre dos pasos consecutivos de física a 120 Hz.
+
+| Pendiente | Tobillo | Cadera |
+| --- | ---: | ---: |
+| −16 % | 86,7 → 19,3 mm | 25,6 → 8,5 mm |
+| −6 % | 33,9 → 15,0 mm | 7,0 → 6,7 mm |
+| +6 % | 72,3 → 10,6 mm | 18,0 → 4,7 mm |
+| +16 % | 165,6 → 13,0 mm | 36,3 → 6,2 mm |
+
+En las 1.280 pasadas de `--escaleras` con marcha y carrera a fondo se conservaron los resultados de `28c66a5`, incluidas las consultas de altura. En los perfiles cortos se mantuvieron los 92 cambios de cadera mayores de 45 mm. En el fondo del valle a la carrera el máximo pasó de 22 a 25 mm. Los ensayos de palanca son de simulación. Queda revisar las sensaciones en pantalla táctil y con mando físico, los desplazamientos laterales y los bordillos a paso corto.

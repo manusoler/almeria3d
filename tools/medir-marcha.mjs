@@ -1,5 +1,6 @@
 // Ejecutar con node tools/medir-marcha.mjs. Sólo simula al jugador.
 // Añadir --escaleras para medir los tramos largos y los apoyos.
+// Usar --mando para el apoyo a paso corto y la transición en cuesta.
 // Un paso de física dura 1/120 s con independencia del dibujo.
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,stride } from '../src/marcha.js'
@@ -94,19 +95,86 @@ function medir(forma,run,signo){
   return datos
 }
 
-console.log('Movimiento vertical de la cadera en un ciclo completo')
-console.table({Andar:llano(2.08),Correr:llano(5.89)})
-const filas={},perfiles=escaleras?tramos:relieves
-for(const [nombre,forma] of perfiles)for(const correr of [false,true])for(const signo of [1,-1]){
-  // El signo invierte el perfil. Un valle invertido ya es una cresta.
-  const relieve=Array.isArray(nombre)?nombre[signo>0?0:1]:nombre+(signo>0?' +':' −')
-  const caso=relieve+(correr?' · correr':' · andar')
-  filas[caso]=medir(forma,correr,signo)
+// Se aplica la misma entrada normalizada que en Simulation.updateWalk.
+// La posición de la suela se sigue en el mundo, aunque se mueva la cadera.
+function palanca(velocidad,pendiente=0,fase=0){
+  const llano=pendiente===0
+  const p={x:0,z:0,y:0,yaw:0,speed:0,phase:fase,gait:0,vx:0,vy:0,vz:0,jump:0}
+  const lento={forward:velocidad/2.08,right:0},andar={forward:1,right:0}
+  const suelo=(x,z)=>-z*pendiente
+  const huellas=[null,null],anterior=[]
+  let deriva=0,apoyos=0,tobillo=0,cadera=0,altura,inicio
+  // En llano medimos nueve segundos a ritmo constante. En cuesta
+  // damos todo el recorrido de la palanca después de 1,25 s a paso corto.
+  const duracion=llano?9:1.28
+  for(let i=llano?-240:-150;i<Math.round(duracion/dt);i++){
+    const input=llano || i<0?lento:andar
+    const rumbo=accelerate(p,input,0,dt)
+    const dx=p.vx*dt,dz=p.vz*dt
+    p.x+=dx
+    p.z+=dz
+    finishStep(p,dt,dx,dz,suelo(p.x,p.z),rumbo,0,false,false,false,false,sinSonido)
+    if(i< -1)continue
+    if(i===-1)inicio=p.phase
+    const b=posture(p,i*dt,suelo)
+    for(const [j,f] of b.feet.entries()){
+      const y=p.y+f.y
+      if(i>=0)tobillo=Math.max(tobillo,Math.abs(y-anterior[j]))
+      anterior[j]=y
+      if(!llano || !f.contact || Math.abs(f.pitch)>.0001){
+        huellas[j]=null
+        continue
+      }
+      const x=p.x+f.x,z=p.z+f.z
+      if(!huellas[j]){
+        huellas[j]=[x,z]
+        apoyos++
+      }else deriva=Math.max(deriva,Math.hypot(x-huellas[j][0],z-huellas[j][1]))
+    }
+    const y=p.y+b.height
+    if(i>=0)cadera=Math.max(cadera,Math.abs(y-altura))
+    altura=y
+  }
+  assert.ok(Number.isFinite(tobillo+cadera+deriva))
+  if(!llano)return {tobillo,cadera}
+  return {pasos_s:+((p.phase-inicio)/Math.PI/duracion).toFixed(2),apoyos,deriva_mm:+(1000*deriva).toFixed(2)}
 }
-console.log('Perfil original (+) o invertido (−) · Consultas al suelo desde la postura')
-console.log(fases*Object.keys(filas).length,'pasadas · Máximo en mm por paso de física · Bruscos si superan 45 mm')
-if(escaleras)console.log('Mayor cambio vertical del tobillo y máxima penetración de la suela en mm')
-console.table(filas)
-for(const clave of ['bruscos','pasos','lecturas']){
-  console.log(clave,Object.values(filas).reduce((n,f)=>n+f[clave],0))
+
+function medirPalanca(){
+  const filas={},rampas={}
+  for(const v of [.105,.15,.25,.33,.45,.51,.74,.96,1.14,2.08])filas[v+' m/s']=palanca(v)
+  const n=32
+  for(const grado of [-24,-16,-10.1,-6,6,10.1,16,24]){
+    let pie=0,tronco=0
+    for(let i=0;i<n;i++){
+      const {tobillo,cadera}=palanca(.16*2.08,grado/100,TAU*i/n)
+      pie=Math.max(pie,tobillo)
+      tronco=Math.max(tronco,cadera)
+    }
+    rampas[grado+' %']={tobillo_mm:+(1000*pie).toFixed(1),cadera_mm:+(1000*tronco).toFixed(1)}
+  }
+  console.log('En llano · Ritmo medio y distancia máxima a la primera huella con la suela plana')
+  console.table(filas)
+  console.log('Al acelerar de 0,33 a 2,08 m/s · Máximo cambio vertical por paso de física en',n,'fases')
+  console.table(rampas)
+}
+
+if(process.argv.includes('--mando'))medirPalanca()
+else{
+  console.log('Movimiento vertical de la cadera en un ciclo completo')
+  console.table({Andar:llano(2.08),Correr:llano(5.89)})
+  const filas={},perfiles=escaleras?tramos:relieves
+  for(const [nombre,forma] of perfiles)for(const correr of [false,true])for(const signo of [1,-1]){
+    // El signo invierte el perfil. Un valle invertido ya es una cresta.
+    const relieve=Array.isArray(nombre)?nombre[signo>0?0:1]:nombre+(signo>0?' +':' −')
+    const caso=relieve+(correr?' · correr':' · andar')
+    filas[caso]=medir(forma,correr,signo)
+  }
+  console.log('Perfil original (+) o invertido (−) · Consultas al suelo desde la postura')
+  console.log(fases*Object.keys(filas).length,'pasadas · Máximo en mm por paso de física · Bruscos si superan 45 mm')
+  if(escaleras)console.log('Mayor cambio vertical del tobillo y máxima penetración de la suela en mm')
+  console.table(filas)
+  for(const clave of ['bruscos','pasos','lecturas']){
+    console.log(clave,Object.values(filas).reduce((n,f)=>n+f[clave],0))
+  }
 }
