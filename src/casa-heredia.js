@@ -43,6 +43,7 @@ function bajos({m,w,y,top,cota,detalle,filas},plaza,n){
   for(let k=0;k<n;k++){
     const x=(k+.5-n/2)*d
     if(plaza && k===(n-1)/2)continue
+    if(!plaza && filas?.some(t=>t.kind==='pub' && x+w/2>t.l && x+w/2<t.r))continue
     const base=cota(x),completo=plaza || k===0 || k===n-1
     const a=base+(completo?.027:.698),h=top-.607-a
     dintel(m,x,a+h,1.34,.116,false,detalle)

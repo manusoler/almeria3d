@@ -134,3 +134,5 @@ export function soportalVicario(city,finca){
     }
   }
 }
+
+export { vano as arcoVicario }

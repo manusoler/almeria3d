@@ -1,5 +1,6 @@
 import { casaHeredia, portadaHeredia } from './casa-heredia.js'
 import { pisosSobre, replantear, sobreZocalo } from './fincas.js'
+import { laClasica } from './la-clasica.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { alta, colocar, fincasCentro } from './locales-centro.js'
 import { along, bounds } from './math.js'
@@ -58,6 +59,7 @@ function casa8(city,b,alto,desfase){
     ;(b.frentesCentro??=[])[i]=casaHeredia
     ;(alto.frentesCentro??=[])[i+desfase]=casaHeredia
   }
+  laClasica(city,b)
   const eje=frente(contorno(b),1).w/2,d=desfase?1.005:.806
   return alta(city,b,1,eje-d,eje+d,'door','','8',portadaHeredia,'Plaza Marqués de Heredia')
 }

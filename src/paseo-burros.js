@@ -1,5 +1,6 @@
 import { linkFootpaths } from './enlaces-pie.js'
 import { nearest } from './math.js'
+import { paseoClasica } from './paseo-clasica.js'
 import { connectStreet, walkingPath } from './paseos.js'
 import { vistaBarrio } from './vistas-barrio.js'
 
@@ -56,5 +57,6 @@ export function* paseoBurros(city,p,local){
     pasos.push([plaza,entrada,mesa.streetWalk.points[0]])
   }
   const cruce=(x,z)=>nearest(x,z,carAccess,bordillo).d<1.6
-  yield* linkFootpaths(city,[ruta],pasos,aceras,cruce)
+  const noche=paseoClasica(city,p,local,kiosco,mesa,inicio,aceras)
+  yield* linkFootpaths(city,noche?[ruta,noche]:[ruta],pasos,aceras,cruce)
 }

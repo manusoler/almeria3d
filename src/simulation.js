@@ -4,7 +4,7 @@ import { penaltyView } from './camara-penaltis.js'
 import { hop, rayuelaStep, rayuelaView, startRayuela } from './rayuela.js'
 import { scaleView, startWeighing, weighStep } from './balanza.js'
 import { jugarPeonza, vistaPeonza } from './peonza.js'
-import { girarManivela, vistaChicles } from './chicles.js'
+import { girarManivela, maquinaCercana, vistaChicles } from './chicles.js'
 import { campanilla, juntoAlTeatro, pasoTiteres, vistaTiteres } from './titeres.js'
 import { accionarRiego, llaveCercana, vistaRiego } from './riego.js'
 import { empezarDamas, pasoDamas } from './damas.js'
@@ -322,10 +322,7 @@ export class Simulation {
     return (this.walker.x-m.x)**2+(this.walker.z-m.z)**2<1.787**2
   }
   get nearbyGumballs(){
-    const m=this.city.chicles
-    if(!m || !canApproach(this))return false
-    const x=this.walker.x-m.x,z=this.walker.z-m.z
-    return x*x+z*z<1.835**2 && z*Math.cos(m.giro)-x*Math.sin(m.giro)>.071
+    return !!this.city.urnas && canApproach(this) && maquinaCercana(this.city,this.walker)
   }
   get nearbyStar(){
     if(this.city.placas && canApproach(this))return placaCercana(this.city,this.walker.x,this.walker.z)
@@ -1708,7 +1705,7 @@ export class Simulation {
     if(this.cometa)return vistaCometa(this,aspect,height)
     if(this.camera.titeres && this.nearbyPuppets)return vistaTiteres(this.city.titeres,this.hour,aspect)
     if(this.camera.peonza && this.nearbyTop)return vistaPeonza(this.city.peonza,this.hour,aspect)
-    if(this.camera.chicles && this.nearbyGumballs)return vistaChicles(this.city.chicles,this.hour,aspect)
+    if(this.camera.chicles && this.nearbyGumballs)return vistaChicles(this.chicle.maquina,this.hour,aspect)
     if(this.camera.riego && this.nearbyValve)return vistaRiego(this.riego.toma,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
     if(this.roomState?.practica)return this.room.juego.camara(this.roomState.practica,this.room,this.hour,aspect)

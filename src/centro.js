@@ -2,6 +2,8 @@ import { edificio } from './fincas.js'
 import { circular } from './plaza-circular.js'
 import { colegiosCentro } from './colegios-centro.js'
 import { moscardo } from './moscardo.js'
+import { paseoArtes } from './paseo-artes.js'
+import { artesRonda } from './artes-ronda.js'
 import { diputacion } from './diputacion.js'
 import { reyesCatolicos } from './reyes-catolicos.js'
 import { motosCentro } from './motos-centro.js'
@@ -158,6 +160,13 @@ export function* centro(world){
   }
   if(city.survey && pedro)yield* plazaSanPedro(world,fincasCentro(city))
   yield* paseoEsclavas(world)
+  // Registrar los portales nuevos después del Paseo para conservar
+  // los identificadores de los comercios del número 27.
+  if(city.survey){
+    yield* paseoArtes(world)
+    yield
+    yield* artesRonda(world)
+  }
   yield* frentesCentro(city)
   paseosCentro(city)
   if(city.survey)yield* paseoMercado(city)

@@ -1,5 +1,25 @@
 # Almería · A tu aire
 
+## Artés de Arcos, por los soportales del Vicario a los Picos y la estación · 29 de diciembre de 2026
+
+Desde la [parada 293](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=AndenArtes), el [paseo de Artés de Arcos](http://127.0.0.1:4173/?real&offline&plan=PaseoArtes) recorre 257 m. Sigue la galería del Vicario. Al otro lado de Isla de Mallorca quedan Diló, Discos Fanzine, el portal del 1 y Labra bajo los arcos. La vuelta pasa por la acera de los pares y regresa al Vicario por la plaza del Doctor Antonio Villaespesa.
+
+El tramo está en la cartografía incluida. Se puede llegar a pie y en coche a la [tienda de discos](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=Fanzine) y al [soportal del 8](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=ArtesOcho). Las visitas a las tiendas son exteriores.
+
+Hacia el sur, [otro paseo](http://127.0.0.1:4173/?real&offline&plan=PaseoArtesRonda) recorre 362 m por el número 11, el Bar Don Paco y la ferretería JAMA. Cruza junto a la estación y pasa por la Torre Quevedo y los soportales del [Bar Iceberg](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=Iceberg). En la puerta del 30, gira la manivela de la [máquina de bolas](http://127.0.0.1:4173/?real&offline&plan=ChiclesArtes). Su bandeja funciona por separado de la de Méndez Núñez.
+
+## Del parque de las Tormentas a la academia Marbe · 29 de diciembre de 2026
+
+El [paseo de Villablanca](http://127.0.0.1:4173/?real&offline&plan=PaseoMarbe) une el parque, en 222 metros, con la [Academia de Inglés Marbe](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=Marbe). En Costa de la Luz, el bloque de ladrillo gira con la acera. Busca el rótulo dorado y los cristales de color verde en el 92. El [portal del 94](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=PortalLuz) queda a unos pasos.
+
+En la cartografía incluida se puede llegar a pie o en coche. «Marbe», «Marbe Villablanca» y «Costa de la Luz 92» llevan al mismo escaparate. El nombre con el barrio permite distinguirlo de la otra academia del plano. La visita es exterior.
+
+## Del quiosco a La Clásica por las terrazas · 29 de diciembre de 2026
+
+El [paseo de noche](http://127.0.0.1:4173/?real&offline&plan=PaseoClasica) empieza en la esquina de Trajano con Conde Ofalia. Entre la heladería y la antigua entrada a los Refugios se sale al quiosco. Esta vez se pasa junto al Colón para seguir [entre las terrazas](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=TerrazasBurros) del lado de poniente. Al llegar a Villaespesa se dobla por las estrellas hacia [La Clásica](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=LaClasica).
+
+Los 112 m se pueden completar de vuelta tras recuperar la partida. La puerta del pub se distingue entre las dos mesas altas y los toldos, enfrente del Cervantes. En el plano aproximado hay una variante de 28 m que arranca al lado del quiosco y llega al mismo rótulo. El paseo de día por la hilera de árboles sigue disponible.
+
 ## Del 18 de Julio al quiosco de la Concordia · 29 de diciembre de 2026
 
 El [paseo de Santa Rita](http://127.0.0.1:4173/?real&offline&plan=PaseoJulio) cruza San Leonardo, pasa junto a la [Policía Nacional](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PoliciaJulio) y baja por la Rambla hasta la plaza de la Concordia. Son 340 m en la cartografía incluida. En la fachada de Alcalde Muñoz se distinguen el zócalo de piedra, la puerta de medio punto con montante de reja y escudo, las ventanas recercadas y las jardineras.
