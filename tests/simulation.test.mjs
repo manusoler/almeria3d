@@ -1,4 +1,5 @@
 import { checkDistricts } from './recorridos-barrios.mjs'
+import { comprobarManiobras } from './maniobras.mjs'
 import { checkTrenTuristico } from './tren-turistico.mjs'
 import { checkCentrosComerciales } from './centros-comerciales.mjs'
 import test from 'node:test'
@@ -1486,6 +1487,7 @@ test('con movimiento reducido la cámara no se sacude ni se balancea', () => {
   assert.ok(Math.abs(moving.eye[1]-still.eye[1])>1e-4)
 })
 
+comprobarManiobras(test,city)
 checkDistricts(test,city,world,'Plano aproximado')
 checkTrenTuristico(test,city,'Plano aproximado')
 checkCentrosComerciales(test,city,world,'Plano aproximado')
