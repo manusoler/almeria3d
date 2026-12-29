@@ -9,7 +9,7 @@ import { signalColor } from './network.js'
 import { breeze } from './brisa.js'
 import { elevationFloors, elevationModules } from './balcones.js'
 
-const near=.115, levels=7, groupSize=64*3
+const near=.115, levels=7
 const opaque=(obj,mirror)=>!obj.blend && (!obj.hidden || mirror) && obj.mesh?.count
 const transparent=obj=>obj.blend && !obj.hidden && obj.mesh?.count
 const profiles=[
@@ -66,7 +66,11 @@ function seaNoise(values,x,z){
 
 // Coarse culling on small consecutive batches of triangles avoids processing
 // whole blocks of windows, railings and scenery behind the camera.
-function batchBounds(v,idx,colors) {
+// Las celdas de la sierra miden cerca de 100 m de lado. Con grupos
+// más cortos se pueden descartar las laderas que quedan detrás de la ciudad.
+const batchSize=mesh=>mesh.faceNormals?8*3:64*3
+function batchBounds(mesh) {
+  const {v,idx,c:colors}=mesh,groupSize=batchSize(mesh)
   const out=new Float32Array(Math.ceil(idx.length/groupSize)*4)
   let pos=0
   for(let i=0;i<idx.length;i+=groupSize){
@@ -231,12 +235,14 @@ export class SoftwareRenderer {
   update(gpu,mesh){
     const {vertices,indices}=mesh.data()
     gpu.idx=mesh.n<=65536?new Uint16Array(indices):indices.slice()
-    gpu.bytes=vertices.byteLength+gpu.idx.byteLength;gpu.count=indices.length
+    gpu.faceNormals=mesh.faceNormals||null
+    gpu.bytes=vertices.byteLength+gpu.idx.byteLength+(gpu.faceNormals?.byteLength||0)
+    gpu.count=indices.length
     const copy=vertices.slice().buffer
     gpu.v=new Float32Array(copy)
     gpu.s=new Int8Array(copy)
     gpu.c=new Uint8Array(copy)
-    gpu.bounds=batchBounds(gpu.v,gpu.idx,gpu.c)
+    gpu.bounds=batchBounds(gpu)
     const n=vertices.length/STRIDE+2
     if(n>this.flags.length){
       this.flags=new Uint8Array(n+1024)
@@ -247,7 +253,7 @@ export class SoftwareRenderer {
   free(){}
   updateVertices(gpu,mesh){
     gpu.c.set(mesh.data().vertices)
-    gpu.bounds=batchBounds(gpu.v,gpu.idx,gpu.c)
+    gpu.bounds=batchBounds(gpu)
   }
   render(items,camera,car,time,hour,cabin=camera.inside){
     this.prepareMirrors(items,camera,car,time,hour,cabin)
@@ -514,6 +520,7 @@ export class SoftwareRenderer {
     // redondeo de las matrices de precisión simple.
     const testDepth=m===id || xx*xx+xy*xy+xz*xz<=1.00001 && yx*yx+yy*yy+yz*yz<=1.00001 &&
       zx*zx+zy*zy+zz*zz<=1.00001
+    const groupSize=batchSize(mesh)
     for(let ix=0,bin=0;ix<idx.length;ix+=groupSize,bin+=4){
       const bx=bounds[bin],by=bounds[bin+1],bz=bounds[bin+2],rad=bounds[bin+3]
       const depth=bx*zx+by*zy+bz*zz+zw
@@ -579,7 +586,7 @@ export class SoftwareRenderer {
         const fa=flags[a],fb=flags[b],fc=flags[c]
         if(fa&fb&fc)continue
         if((fa|fb|fc)&16){
-          this.clip(a,b,c)
+          this.clip(a,b,c,j)
           continue
         }
         // Si las tres alturas caen entre los mismos centros de fila,
@@ -588,11 +595,11 @@ export class SoftwareRenderer {
         const i=a*8,h=b*8,k=c*8
         const row=Math.ceil(p[i+4]-.5)
         if(row===Math.ceil(p[h+4]-.5) && row===Math.ceil(p[k+4]-.5))continue
-        this.triangle(i,h,k,a,b,c)
+        this.triangle(i,h,k,a,b,c,j)
       }
     }
   }
-  clip(a,b,c){
+  clip(a,b,c,face){
     const {vertex:p,poly,mesh:{v}}=this
     let j=0,buf=v.length/7*8,prev=c
     for(let k=0;k<3;k++){
@@ -612,14 +619,19 @@ export class SoftwareRenderer {
       if(e>=near)poly[j++]=n
       prev=next
     }
-    if(j>=3)this.triangle(poly[0],poly[1],poly[2],a,b,c)
-    if(j===4)this.triangle(poly[0],poly[2],poly[3],a,b,c)
+    if(j>=3)this.triangle(poly[0],poly[1],poly[2],a,b,c,face)
+    if(j===4)this.triangle(poly[0],poly[2],poly[3],a,b,c,face)
   }
-  shade(a,b,c,dist){
+  shade(a,b,c,dist,face){
     const {mesh,tint,model:m,light,cam,color:out}=this
     const {s,c:col,v}=mesh
     const i=a*28,j=b*28,k=c*28,mat=col[i+15]
-    const x=(s[i+12]+s[j+12]+s[k+12])/381,y=(s[i+13]+s[j+13]+s[k+13])/381,z=(s[i+14]+s[j+14]+s[k+14])/381
+    // Los dos triángulos de una cara recortada conservan su normal
+    // original. En la sierra la normal se guarda una vez por cara.
+    const faces=mesh.faceNormals
+    const x=faces?faces[face]/127:(s[i+12]+s[j+12]+s[k+12])/381
+    const y=faces?faces[face+1]/127:(s[i+13]+s[j+13]+s[k+13])/381
+    const z=faces?faces[face+2]/127:(s[i+14]+s[j+14]+s[k+14])/381
     let nx=x*m[0]+y*m[4]+z*m[8],ny=x*m[1]+y*m[5]+z*m[9],nz=x*m[2]+y*m[6]+z*m[10]
     if(this.normalScale!==1){nx*=this.normalScale;ny*=this.normalScale;nz*=this.normalScale}
     const d=nx*cam[0]+ny*cam[1]+nz*cam[2]
@@ -746,7 +758,7 @@ export class SoftwareRenderer {
     out[4]=fog*haze[1]*255+shine
     out[5]=fog*haze[2]*255+shine
   }
-  triangle(i,j,k,a,b,c){
+  triangle(i,j,k,a,b,c,face){
     const {vertex:p,width:w,height:h}=this
     if(p[i+4]>p[j+4]){const n=i;i=j;j=n}
     if(p[j+4]>p[k+4]){const n=j;j=k;k=n}
@@ -831,7 +843,7 @@ export class SoftwareRenderer {
         continue
       }
       if(!ready){
-        this.shade(a,b,c,dist)
+        this.shade(a,b,c,dist,face)
         if(maps){
           const au=(u+p[j+6]+p[k+6])*dist/3,av=(v+p[j+7]+p[k+7])*dist/3
           const base=Math.sqrt(maps[0].length)

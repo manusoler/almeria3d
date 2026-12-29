@@ -700,45 +700,67 @@ export function* landscape(land,webgl=false) {
     const ridge=(241*west+655*north)*(1+n)
     return (ridge+14*rng()-13)*clamp((3200-z)/1310,0,1)
   }
-  const ridge=function*(x,z,dx,dz,w,h,nx,nz){
-    const v=[]
-    for(let i=0;i<=nz;i++){
-      const row=[]
-      for(let j=0;j<=nx;j++){
-        const a=x+dx*j/nx+w*i/nz,b=z+dz*j/nx+h*i/nz
-        row.push([a,hill(a,b)*Math.min(1,i*.45)-16*(i===0),b])
-      }
-      v.push(row)
-    }
-    for(let i=1;i<=nz;i++) for(let j=1;j<=nx;j++){
-      if(j===1 && i%18===1)yield
-      const a=v[i-1][j-1],b=v[i-1][j],c=v[i][j],d=v[i][j-1]
-      const color=0x9f846e
-      for (const tri of [[a,b,d],[b,c,d]]) {
-        let n=normal(...tri)
-        if (n[1]<0) n=n.map(q=>-q)
-        const k=m.n
-        for (const pt of tri) m.vertex(pt,n,color,M.cliff,(pt[0]+pt[2])*.044,pt[1]*.031)
-        m.index(k,k+1,k+2)
-      }
-    }
-    // Close the sides at sea level. They are visible from oblique views along the beach.
-    for (const j of [0,nx])for(let i=1;i<=nz;i++){
-      const a=v[i-1][j],b=v[i][j]
-      m.quad([a[0],-80,a[2]],[b[0],-80,b[2]],b,a,0x806950,M.cliff)
-    }
-  }
   // La sierra lejana se dibuja también desde la última calle. Su pie
   // y el cierre lateral deben quedar fuera del terreno transitable.
   const [west,north,east]=EXTENT
-  if(land?.heights){
-    yield* ridge(west-60,-12800,0,16900,-9100,0,187,86)
-    yield* ridge(-4300,north-60,13400,0,0,-8040,143,79)
-    yield* ridge(east+60,-13000,0,17000,7600,0,187,74)
-  }else{
-    yield* ridge(west-60,-6000,0,8190,-4200,1600,116,43)
-    yield* ridge(-4100,north-60,14500,0,-1030,-5200,144,36)
-    yield* ridge(east+250,-5500,0,7460,3300,0,82,13)
+  const ridges=land?.heights?[
+    [west-60,-12800,0,16900,-9100,0,187,86],
+    [-4300,north-60,13400,0,0,-8040,143,79],
+    [east+60,-13000,0,17000,7600,0,187,74]
+  ]:[
+    [west-60,-6000,0,8190,-4200,1600,116,43],
+    [-4100,north-60,14500,0,-1030,-5200,144,36],
+    [east+250,-5500,0,7460,3300,0,82,13]
+  ]
+  // Por software se ilumina cada triángulo una vez. Compartir los
+  // puntos de la cuadrícula y guardar aparte su normal por cara, con
+  // tres bytes por triángulo, también en los dos cierres laterales.
+  const faces=webgl?null:new Int8Array(ridges.reduce((n,[,,,,,,nx,nz])=>n+6*(nx+2)*nz,0))
+  if(faces)m.faceNormals=faces
+  const vertex=(p,n)=>m.vertex(p,n,0x9f846e,M.cliff,(p[0]+p[2])*.044,p[1]*.031)
+  function storeNormal(start,n){
+    for(let d=0;d<3;d++)faces[start+d]=Math.round(n[d]*127)
+  }
+  const face=(a,b,c,i,j,k)=>{
+    let n=normal(a,b,c)
+    if(n[1]<0)n=n.map(q=>-q)
+    if(faces){
+      storeNormal(m.count,n)
+      m.index(i,j,k)
+    }else m.index(vertex(a,n),vertex(b,n),vertex(c,n))
+  }
+  for(const [x,z,dx,dz,w,h,nx,nz] of ridges){
+    const v=[],base=m.n
+    for(let i=0;i<=nz;i++){
+      if(i && i%18===0)yield
+      const row=[]
+      for(let j=0;j<=nx;j++){
+        const a=x+dx*j/nx+w*i/nz,b=z+dz*j/nx+h*i/nz
+        const pt=[a,hill(a,b)*Math.min(1,i*.45)-16*(i===0),b]
+        if(faces)vertex(pt,UP)
+        row.push(pt)
+      }
+      v.push(row)
+    }
+    for(let i=1;i<=nz;i++){
+      if(i%18===1)yield
+      for(let j=1;j<=nx;j++){
+        const a=v[i-1][j-1],b=v[i-1][j],c=v[i][j],d=v[i][j-1]
+        const k=base+(i-1)*(nx+1)+j-1
+        face(a,b,d,k,k+1,k+nx+1)
+        face(b,c,d,k+1,k+nx+2,k+nx+1)
+      }
+    }
+    // Cerrar los costados hasta el nivel del mar. Se ven al mirar a lo largo de la playa.
+    for(const j of [0,nx])for(let i=1;i<=nz;i++){
+      const a=v[i-1][j],b=v[i][j],p=[a[0],-80,a[2]],q=[b[0],-80,b[2]]
+      const n=normal(p,q,a)
+      if(faces){
+        storeNormal(m.count,n)
+        storeNormal(m.count+3,n)
+      }
+      m.quad(p,q,b,a,0x806950,M.cliff,undefined,n)
+    }
   }
   // En WebGL dos triángulos de 24 km que atraviesan el plano cercano
   // pierden precisión al recortarse y pueden tapar una playa entera.

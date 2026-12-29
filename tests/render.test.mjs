@@ -6,6 +6,7 @@ import { Mesh, M, STRIDE } from '../src/mesh.js'
 import { point, pose } from '../src/math.js'
 import { Renderer } from '../src/render.js'
 import { SoftwareRenderer } from '../src/software.js'
+import { landscape } from '../src/ground.js'
 import { PlayerCar } from '../src/car.js'
 import { People, playerAppearance } from '../src/people.js'
 import { TrafficView } from '../src/traffic.js'
@@ -102,6 +103,40 @@ test('El horizonte por software lee el lienzo de la ortofoto sin hacer otra copi
   r.setOrtho(null)
   assert.equal(r.maps[M.ortho],null)
 })
+test('La sierra por software comparte puntos sin cambiar las caras ni la luz de sus laderas',()=>{
+  function sierra(webgl){
+    const it=landscape(null,webgl)
+    let step
+    do{step=it.next()}while(!step.done)
+    return step.value[0]
+  }
+  const r=cpu(),compacta=sierra(false),completa=sierra(true)
+  assert.equal(compacta.count,completa.count)
+  assert.ok(compacta.n<completa.n/4)
+  assert.equal(compacta.faceNormals.length,compacta.count)
+  const a=r.upload(compacta),b=r.upload(completa)
+  assert.ok(a.bytes<b.bytes*.3)
+  for(let i=0;i<b.idx.length;i++){
+    const u=a.idx[i],v=b.idx[i]
+    for(let k=0;k<3;k++){
+      assert.equal(a.v[u*7+k],b.v[v*7+k])
+      assert.equal(a.faceNormals[i-i%3+k],b.s[v*STRIDE+12+k])
+    }
+  }
+  r.resize(320,180)
+  let roca=0
+  for(const target of [[-4800,138,0],[0,318,-7900],[-2700,81,-5500]])for(const hour of [17,21.5]){
+    const camera={eye:[0,31,680],target,fov:.642}
+    r.drawFrame([{mesh:b}],camera,driver,2,hour)
+    const color=r.buf.slice(),z=r.z.slice()
+    for(const d of z)if(d)roca++
+    r.drawFrame([{mesh:a}],camera,driver,2,hour)
+    assert.deepEqual(r.z,z)
+    assert.deepEqual(r.buf,color)
+  }
+  assert.ok(roca>1000)
+})
+
 test('La primera imagen por software se presenta completa con sus transparencias y retrovisores',()=>{
   const r=cpu(),glass=new Mesh()
   glass.quad([-.5,-.5,-1.5],[.5,-.5,-1.5],[.5,.5,-1.5],[-.5,.5,-1.5],0x2466cc,M.autoGlass)
