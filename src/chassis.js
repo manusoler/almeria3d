@@ -1,4 +1,4 @@
-import { halfTrack,roadBody } from './body-spec.js'
+import { coupe,halfTrack,roadBody } from './body-spec.js'
 import { clamp,mix,mul,pose,smooth,spring } from './math.js'
 import { SURFACE } from './terrain.js'
 import { sueloVado } from './channel.js'
@@ -34,10 +34,34 @@ function suspension(b){
     bounce:axis(0),roll:axis(0),pitch:axis(0),side:0,yawRate:0,shift:0,derrape:0,deriva:false,mano:false,tirado:false}
 }
 
+// Sección del neumático en el plano vertical del bordillo. La banda de
+// rodadura termina en un bisel hasta el flanco (wheelMesh y roadWheel).
+// El giro cambia cuánto ancho y cuánto radio acercan la goma al canto.
+function kerbSupport(c,i,x,e,gap){
+  if(gap>.45)return .091
+  const b=c.chassis.body,r=b.r
+  const yaw=c.yaw+(i<2 && c.steer?wheelAngle(c.steer,b.rear-b.front,x):0)
+  const sn=Math.sin(yaw),cs=Math.cos(yaw)
+  const across=Math.abs(e.dx*sn-e.dz*cs),along=Math.abs(e.dx*cs+e.dz*sn)
+  const width=b.tyreWidth*across,tread=width*(b===coupe?.411:.39)
+  // Los últimos 3 mm del costado ceden al rozar la acera. Incluso en
+  // paralelo, el apoyo se reparte en una pequeña huella de contacto.
+  const k=Math.max(0,-gap-tread+.003*across)
+  const span=along*along+.022**2
+  const band=width*(b===coupe?.51:.5)-tread,drop=(b===coupe?.08:.10)*r
+  // Máximo de (r - drop*t)² - (k - band*t)²/span en el bisel 0..1.
+  const den=band*band-drop*drop*span
+  const t=den>0?clamp((k*band-drop*r*span)/den,0,1):0
+  const reach=k-band*t,radius=r-drop*t
+  const lip=.104-.005*(1-smooth(-.11,.02,gap))
+  const top=lip-.013*smooth(.21+tread,.21+tread+Math.max(.013,.09*along),gap)
+  return Math.max(0,top+Math.sqrt(Math.max(0,radius*radius-reach*reach/span))-r)
+}
+
 // Use the same kerb height and gaps (junctions, taxi ranks and parking
 // bays) as the street mesh. A round tyre starts climbing before its hub
 // reaches the kerb. Sample the contact patch, not the car's centre.
-function contact(city,x,z,radius,anterior){
+function contact(city,x,z,anterior,c,i,lateral){
   const {land,net}=city
   if(x>2080 && x<5260){
     const pista=sueloVado(city,x,z,anterior)
@@ -56,7 +80,7 @@ function contact(city,x,z,radius,anterior){
     return piso!=null && piso>h && piso<h+.55?piso:h
   }
   const h=land.base(x,z),{delta,e,t}=road
-  if(delta<-.26 || !e || e.road.parking || e.sanLeonardo)return h
+  if(delta<-.32 || !e || e.road.parking || e.sanLeonardo || e.road.enrasada)return h
   const d=e.len*t
   if(e.from.junction && d<e.from.radius+1 || e.to.junction && d>e.len-e.to.radius-1)return h
   const bays=city.parking?.get(e.id)
@@ -68,7 +92,13 @@ function contact(city,x,z,radius,anterior){
       break
     }
   }
-  return h+.093*smooth(-Math.sqrt(.093*(2*radius-.093)),.018,gap)
+  if(gap<-.32)return h
+  // Mantener la respuesta de los muelles al pasar sobre el canto. Solo
+  // el desplazamiento de la rueda sigue el perfil de la goma al girar.
+  const r=c.chassis.body.r
+  const rise=.093*smooth(-Math.sqrt(.093*(2*r-.093)),.018,gap)
+  c.chassis.offsets[i]=kerbSupport(c,i,lateral,e,gap)-rise
+  return h+rise
 }
 
 function follow(state,target,max,hz,damping,dt){
@@ -99,18 +129,28 @@ export function fitChassis(c,city,dt=0,longitudinal=0,lateral=0,anterior=dt?c.y:
   const front=halfTrack(b,true),rear=halfTrack(b,false)
   for(let i=0;i<4;i++){
     const x=(i%2?1:-1)*(i<2?front:rear),z=b.axles[i>>1]
-    h[i]=contact(city,c.x+x*cs-z*sn,c.z+x*sn+z*cs,b.r,anterior)+.008
+    s.offsets[i]=0
+    h[i]=contact(city,c.x+x*cs-z*sn,c.z+x*sn+z*cs,anterior,c,i,x)+.008
   }
   // Fit a plane to the axle midpoints and crossfall. The non-planar
   // residual belongs to the individual wheel, not the other three.
   const f=(h[0]+h[1])*.5,r=(h[2]+h[3])*.5
+  const acrossF=(h[1]-h[0])/front,acrossR=(h[3]-h[2])/rear
+  const grade=(f-r)/base,crossfall=(acrossF+acrossR)*.25
   c.y=mix(f,r,-b.front/base)
   c.pitch=Math.atan2(f-r,base)
-  c.roll=Math.atan(((h[1]-h[0])/front+(h[3]-h[2])/rear)*.25)
+  c.roll=Math.atan(crossfall)
   const cp=Math.cos(c.pitch),sp=Math.sin(c.pitch),cr=Math.cos(c.roll),sr=Math.sin(c.roll)
+  // En una rampa el giro del chasis desplaza el contacto también en X y Z.
+  // Proyectar el apoyo sobre el plano de la calzada. Si los dos ejes
+  // tienen distinto peralte (bordillo), manda la altura de cada rueda.
+  const plane=1-smooth(.012,.065,Math.abs(acrossF-acrossR))
+  const along=mix(sp,grade,plane)
+  const across=mix(cp*sr,crossfall+sr*(1/cp-1),plane)
+  const up=mix(cp*cr,cr/cp+sr*crossfall,plane)
   for(let i=0;i<4;i++){
     const x=(i%2?1:-1)*(i<2?front:rear),z=b.axles[i>>1]
-    s.offsets[i]=clamp((h[i]-c.y+sp*z-cp*sr*x)/(cp*cr),-.139,.119)
+    s.offsets[i]=clamp((h[i]-c.y+along*z-across*x+s.offsets[i])/up,-.139,.119)
   }
   // Sprung mass follows the ground with independent heave, pitch and
   // roll rates. A taller body carries more load across the outside tyres.

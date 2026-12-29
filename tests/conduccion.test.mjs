@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalogue,halfTrack,roadBody } from '../src/body-spec.js'
+import { PlayerCar } from '../src/car.js'
 import { fitChassis,rollWheels,wheelAngle } from '../src/chassis.js'
 import { driveCar } from '../src/driving.js'
 import { newDriver } from '../src/simulation.js'
@@ -61,6 +62,21 @@ test('Cuatro apoyos siguen el peralte y el desnivel de una sola rueda sin levant
   }
 })
 
+test('En las rampas cada neumático apoya en su posición una vez inclinado el coche',()=>{
+  for(const {id} of catalogue)for(const yaw of [0,.45,1.43,2.2,-1.14]){
+    const base=(x,z)=>12+.21*x-.091*z
+    const {car:c,city}=road({garage:id,base}),b=roadBody(c)
+    c.yaw=yaw
+    fitChassis(c,city)
+    const frame=pose(c.x,c.y,c.z,c.yaw,c.pitch,c.roll)
+    for(let i=0;i<4;i++){
+      const lateral=(i%2?1:-1)*halfTrack(b,i<2)
+      const [x,y,z]=point(frame,[lateral,c.chassis.offsets[i],b.axles[i>>1]])
+      close(y,base(x,z)+.008,1e-5)
+    }
+  }
+})
+
 test('Bordillos, vados de aparcamiento y cruces usan la posición de cada neumático',()=>{
   const {city,car}=road()
   const e={id:5,len:20,dx:1,dz:0,a:[-10,0],from:{},to:{},road:{}}
@@ -68,6 +84,11 @@ test('Bordillos, vados de aparcamiento y cruces usan la posición de cada neumá
   fitChassis(car,city)
   const {heights}=car.chassis
   assert.ok(heights[2]-heights[0]>.087 && car.pitch<0)
+  e.road.enrasada=true
+  fitChassis(car,city)
+  close(car.pitch,0)
+  assert.ok(car.chassis.heights.every(y=>Math.abs(y-.008)<1e-6))
+  e.road.enrasada=false
   city.parking=new Map([[5,[{s:1,start:8,end:12}]]])
   fitChassis(car,city)
   close(car.pitch,0)
@@ -75,6 +96,53 @@ test('Bordillos, vados de aparcamiento y cruces usan la posición de cada neumá
   e.to={junction:true,radius:12}
   fitChassis(car,city)
   close(car.pitch,0)
+})
+
+// Además de los vértices, una cara de la goma puede atravesar la esquina
+// de la acera. Intersectar cada arista con ese plano, sin aproximar el radio.
+function holgura({mesh,model}){
+  const y=[],z=[]
+  let min=Infinity
+  for(let i=0;i<mesh.n;i++){
+    const p=point(model,mesh.floats.subarray(i*7,i*7+3))
+    y.push(p[1]);z.push(p[2])
+    min=Math.min(min,p[1]-(p[2]>=0?.104:0))
+  }
+  for(let j=0;j<mesh.count;j+=3){
+    let a=mesh.indices[j+2]
+    for(let k=j;k<j+3;k++){
+      const b=mesh.indices[k]
+      if((z[a]>=0)!==(z[b]>=0))min=Math.min(min,y[a]-z[a]*(y[b]-y[a])/(z[b]-z[a])-.104)
+      a=b
+    }
+  }
+  return min
+}
+
+test('La goma apoya de frente, en oblicuo y en paralelo sin girar el chasis al mover el volante',()=>{
+  const vista=new PlayerCar({upload:m=>m,free(){}})
+  const e={id:3,dx:1,dz:0,len:30,from:{},to:{},road:{}}
+  for(const garage of [-1,0,7]){
+    const {car:c,city}=road({garage}),b=roadBody(c)
+    city.net.surface=(x,z)=>({delta:z,e,t:(x+15)/30})
+    for(const [yaw,gap] of [[0,-.16],[.45,-.14],[1.04,-.18],[Math.PI/2,-.08],[Math.PI/2,-.14],[0,-1]]){
+      c.yaw=yaw
+      c.z=gap+halfTrack(b,true)*Math.sin(yaw)-b.front*Math.cos(yaw)
+      c.steer=0
+      fitChassis(c,city)
+      const {pitch,roll,y}=c
+      for(const giro of [0,.36,-.45]){
+        c.steer=giro
+        fitChassis(c,city,1/120)
+        assert.deepEqual([c.pitch,c.roll,c.y],[pitch,roll,y])
+        const items=[]
+        vista.draw(items,c,false,false)
+        const rueda=garage<0?vista.wheel:vista.cab.wheels[garage]
+        const d=holgura(items.find(o=>o.mesh===rueda))
+        assert.ok(d>-.005 && d<.021,`coche ${garage}, giro ${giro}, ángulo ${yaw}, borde ${gap}, holgura ${d}`)
+      }
+    }
+  }
 })
 
 test('El eje trasero sigue la tangente al aparcar, también al dar marcha atrás',()=>{
