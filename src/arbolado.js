@@ -189,22 +189,32 @@ function ficusPodado(m,{height:h,garland,anchoCopa},r,detalle){
 function palmito(m,h,r,detalle){
   const y=h-1.397,verde=[0x4e692f,0x596f32,0x63793c,0x779142]
   m.post(0,-.144,0,y+.147,.186,0x826348,M.palm,8,.27)
-  const n=detalle?36:20,l=detalle?11:6,origen=TAU*r()
+  const n=36,l=detalle?11:6,origen=TAU*r()
   for(let i=0;i<n;i++){
+    const r0=.329+.237*r(),alto=.974+r()*.369,color=i<4?0x9a7848:pick(r,verde)
+    // De lejos, uno de cada dos abanicos, más una hoja seca en la
+    // base y la de mayor inclinación, sin cambiar el giro de las demás.
+    if(!detalle && i%2 && i!==3 && i!==n-1)continue
     const ang=origen+i*2.39996,u=Math.cos(ang),v=Math.sin(ang)
-    const a=2.372*i/n-1,r0=.329+.237*r(),alto=.974+r()*.369
+    const a=2.372*i/n-1
     const punto=(k,d)=>{
       const t=a-.041*d
       const radio=Math.cos(t)*k
       return [u*radio-v*d,y+k*Math.sin(t),v*radio+u*d]
     }
-    const base=punto(r0,0),color=i<4?0x9a7848:pick(r,verde)
+    const base=punto(r0,0)
     if(detalle)m.tube([0,y-.146,0],base,.04,.021,color,M.plaster,4,false)
+    const pie=m.vertex(base,UP,color,M.plaster,0,1)
     for(let j=0;j<l;j++){
       const d=(j+.5)/l-.5,borde=r0+alto*(1-.934*d*d)
       const p=punto(borde-.344,d-.556/l),q=punto(borde-.344,d+.556/l)
-      m.tri(base,p,q,color,M.plaster,UP)
-      m.tri(p,punto(borde,d),q,color,M.plaster,UP)
+      // Solo p cambia de coordenada de textura entre los dos triángulos.
+      const lado=m.vertex(p,UP,color,M.plaster,1,1)
+      const extremo=m.vertex(q,UP,color,M.plaster,.5,0)
+      const inicio=m.vertex(p,UP,color,M.plaster,0,1)
+      const punta=m.vertex(punto(borde,d),UP,color,M.plaster,1,1)
+      m.index(pie,lado,extremo)
+      m.index(inicio,punta,extremo)
     }
   }
 }

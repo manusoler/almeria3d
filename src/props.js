@@ -11,6 +11,7 @@ import { letters,streetLabel } from './lettering.js'
 import { M, UP, tint } from './mesh.js'
 import { clamp, offset, pick, pose, random, TAU, unit } from './math.js'
 
+const secas=[0xc0885c,0xcf9054,0xa78a60],verdes=[0xbfcf97,0xe6eac0,0xf6eeaf,0xc3ca90,0xaaca9c]
 function palm(m,h,r,detail) {
   const rad=.17+r()*.115, lean=(r()-.5)*.8
   const bottom=[0,-.22,0], top=[lean,h,0]
@@ -26,29 +27,32 @@ function palm(m,h,r,detail) {
       const c=i%4?0x9a734a:0xbf8f60
       m.tri(point(.261,-.23,-.328),tip,point(.297,-.21,.398),c,M.bark)
     }
-    for(let i=0;i<5;i++) {
-      const t=r()*TAU
-      m.ellipsoid(lean+Math.sin(t)*.32,h-.23-r()*.31,Math.cos(t)*.32,.11,.31,.11,0x996028,M.bark,4,3)
-    }
+  }
+  // Mantener la misma secuencia para la copa aunque no se dibujen los frutos.
+  for(let i=0;i<5;i++) {
+    const t=r()*TAU,y=h-.23-r()*.31
+    if(detail)m.ellipsoid(lean+Math.sin(t)*.32,y,Math.cos(t)*.32,.11,.31,.11,0x996028,M.bark,4,3)
   }
   const spread=.88+r()*.35, offset=r()*6
-  const count=detail?26:11, seg=detail?5:2
-  for (let j=0;j<count;j++) {
-    const t=j/count, ang=offset+j*2.399963, ca=Math.cos(ang),sa=Math.sin(ang)
-    const length=spread*(2.5+.82*Math.sin(t*3.1))*(.87+.28*r())
-    const width=length*(detail?.174:.25)
-    const elevation=t*2.1-.62, drop=1.15+.42*r()
-    const twist=(r()-.5)*.87
+  // De lejos, una de cada dos hojas de las 22 inferiores. Conservar su
+  // arranque, el tercer corte y la punta de la malla de cinco tramos.
+  const count=26,seg=detail?5:2
+  for (let j=0;j<(detail?count:22);j++) {
+    const t=j/count,size=.87+.28*r(),drop=1.15+.42*r(),twist=(r()-.5)*.87
+    const col=pick(r,t<.115?secas:verdes)
+    if(!detail && j%2===0)continue
+    const ang=offset+j*2.399963,ca=Math.cos(ang),sa=Math.sin(ang)
+    const length=spread*(2.5+.82*Math.sin(t*3.1))*size
+    const width=length*(detail?.174:.24),elevation=t*2.1-.62
     const base=m.n
-    const col=t<.115?pick(r,[0xc0885c,0xcf9054,0xa78a60]):pick(r,[0xbfcf97,0xe6eac0,0xf6eeaf,0xc3ca90,0xaaca9c])
     for (let i=0;i<=seg;i++){
-      const u=i/seg, a=elevation+(1-u)*drop*.69
+      const u=!detail && i===1?3/5:i/seg, a=elevation+(1-u)*drop*.69
       const d=length*u*Math.cos(a*.81)
       const y=h+length*u*Math.sin(a)-drop*u*u*.42
       const x=lean+d*ca,z=d*sa
       const n=unit([-ca*Math.sin(a)+sa*twist,Math.cos(a),-sa*Math.sin(a)-ca*twist])
       const w=width*(.69+.45*Math.sin(u*3.14))
-      for (let s of [-1,1]) m.vertex([x+s*sa*w,y+s*w*twist,z-s*ca*w],n,col,M.frond,u,s===1?1:0,.74+.26*u)
+      for (let s=-1;s<=1;s+=2) m.vertex([x+s*sa*w,y+s*w*twist,z-s*ca*w],n,col,M.frond,u,s===1?1:0,.74+.26*u)
       if (i) {
         const k=base+i*2
         m.index(k-2,k-1,k);m.index(k,k-1,k+1)

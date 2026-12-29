@@ -7,6 +7,7 @@ import { arriates } from '../src/jardineria.js'
 import { area, inside, random, seedAt } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { acabado, parcelasVerdes } from '../src/parterres.js'
+import { drawProp } from '../src/props.js'
 import { SURFACE, Terrain } from '../src/terrain.js'
 
 const park=[[.23,.52],[11.75,.63],[10.27,8.52],[7.38,7.47],[6,9],[7.28,11],[1.35,11.67]]
@@ -171,4 +172,58 @@ test('El arbolado conserva el pie, las copas principales y el color al pasar a p
     crowns.add(samples[0][0].join())
   }
   assert.ok(crowns.size>=3)
+})
+
+test('Palmeras · las once hojas lejanas coinciden con la copa de primer plano',()=>{
+  const city={land:{height:()=>0},net:{surface:()=>false}}
+  for(const seed of [0,19,seedAt(48,108),seedAt(-333,712)]){
+    const palma={type:'palm',height:11,yaw:1.75,seed,x:48,z:-12}
+    function cortes(detalle){
+      const m=new Mesh(),puntos=[]
+      drawProp(m,new Mesh(),city,palma,detalle)
+      // Los bordes se ensanchan de lejos. Entre ambos se conserva el eje
+      // de la hoja, su inclinación y la posición en la textura.
+      for(let i=0;i<m.n;i++)if(m.bytes[i*STRIDE+15]===M.frond){
+        const k=i*7
+        const eje=[0,1,2].map(j=>(m.floats[k+j]+m.floats[k+j+7])*.5)
+        const tono=m.bytes.slice(i*STRIDE+12,i*STRIDE+20)
+        const u=m.floats[k+5]
+        puntos.push({eje,tono,u})
+        i++
+      }
+      if(!detalle)assert.ok(m.n<=98 && m.count<=216)
+      return puntos
+    }
+    const cerca=cortes(true),lejos=cortes(false)
+    assert.equal(cerca.length,26*6)
+    assert.equal(lejos.length,11*3)
+    const elegidos=new Set()
+    for(const {eje,tono,u} of lejos){
+      const punto=cerca.find(p=>p.u===u && p.eje.every((v,i)=>Math.abs(eje[i]-v)<.00001) &&
+        p.tono.every((v,i)=>v===tono[i]))
+      assert.ok(punto,'Ha cambiado una hoja al acercarse')
+      elegidos.add(punto)
+    }
+    assert.equal(elegidos.size,lejos.length)
+  }
+})
+
+test('Palmitos · cada abanico comparte un arranque y conserva el color de lejos',()=>{
+  const obj={height:3.71,copa:'palmito',x:10,z:1}
+  function abanicos(detalle){
+    const m=new Mesh()
+    arbol(m,obj,random(435),detalle)
+    const usos=new Uint16Array(m.n),hojas=new Set()
+    for(const i of m.data().indices)usos[i]++
+    for(let i=0;i<m.n;i++){
+      const k=i*STRIDE
+      if(m.bytes[k+15]===M.plaster && usos[i]===(detalle?11:6))
+        hojas.add(m.bytes.subarray(k,k+STRIDE).join())
+    }
+    assert.equal(hojas.size,detalle?36:20)
+    assert.ok(m.n<=(detalle?2014:534))
+    return hojas
+  }
+  const cerca=abanicos(true)
+  for(const punto of abanicos(false))assert.ok(cerca.has(punto))
 })
