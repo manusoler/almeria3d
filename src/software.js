@@ -103,14 +103,17 @@ function seaNoise(values,x,z){
     mix(values[(k+37)&1023],values[(k+38)&1023],u),z-j)/128
 }
 
-// Coarse culling on small consecutive batches of triangles avoids processing
-// whole blocks of windows, railings and scenery behind the camera.
+// Agrupar caras consecutivas para saltar tramos enteros de una valla
+// o una fachada cuando quedan fuera de cámara o detrás de una pared.
 // Las celdas de la sierra miden cerca de 100 m de lado. Con grupos
 // más cortos se pueden descartar las laderas que quedan detrás de la ciudad.
-const batchSize=mesh=>mesh.faceNormals?8*3:64*3
+const batchSize=mesh=>mesh.faceNormals?8*3:24*3
 function batchBounds(mesh) {
   const {v,idx,c:colors}=mesh,groupSize=batchSize(mesh)
-  const out=new Float32Array(Math.ceil(idx.length/groupSize)*4)
+  // Al animar una extremidad o una cara se mueven los vértices sin
+  // cambiar los índices. Reutilizar el espacio de la pose anterior.
+  const size=Math.ceil(idx.length/groupSize)*6
+  const out=mesh.bounds?.length===size?mesh.bounds:new Float32Array(size)
   let pos=0
   for(let i=0;i<idx.length;i+=groupSize){
     let x0=1e7,x1=-1e7,y0=1e7,y1=-1e7,z0=1e7,z1=-1e7
@@ -119,13 +122,23 @@ function batchBounds(mesh) {
     for(let j=i;j<end;j++){
       const k=idx[j]*7,x=v[k],y=v[k+1],z=v[k+2]
       const mat=colors[k*4+15]
-      const floor=mat===M.fountain?y-Math.max(0,v[k+6])*.81:y
-      if(mat===M.pennant || mat===M.linen)extra=Math.max(extra,.17*v[k+(mat===M.pennant?5:6)])
-      x0=Math.min(x0,x);y0=Math.min(y0,floor);z0=Math.min(z0,z)
+      // Incluir los dos extremos del movimiento de position().
+      if(mat===M.fountain){
+        const endY=y-v[k+6]*.81
+        y0=Math.min(y0,endY);y1=Math.max(y1,endY)
+      }else if(mat===M.pennant || mat===M.linen){
+        extra=Math.max(extra,.17*Math.abs(v[k+(mat===M.pennant?5:6)]))
+      }
+      x0=Math.min(x0,x);y0=Math.min(y0,y);z0=Math.min(z0,z)
       x1=Math.max(x1,x);y1=Math.max(y1,y);z1=Math.max(z1,z)
     }
     out[pos++]=(x0+x1)/2;out[pos++]=(y0+y1)/2;out[pos++]=(z0+z1)/2
-    out[pos++]=Math.sqrt((x1-x0)**2+(y1-y0)**2+(z1-z0)**2)*.5+extra
+    // El centro ya se ha redondeado a precisión simple. Medir desde
+    // esa posición y redondear las semidimensiones hacia fuera.
+    const x=out[pos-3],y=out[pos-2],z=out[pos-1]
+    out[pos++]=Math.max(x1-x,x-x0)*1.000001+extra
+    out[pos++]=Math.max(y1-y,y-y0)*1.000001+extra
+    out[pos++]=Math.max(z1-z,z-z0)*1.000001+extra
   }
   return out
 }
@@ -388,7 +401,6 @@ export class SoftwareRenderer {
     this.focal=h*.5/Math.tan(fov*.5)
     this.hx=.5*w;this.hy=.5*h
     this.sx=this.hx/this.focal;this.sy=this.hy/this.focal
-    this.fx=Math.hypot(1,this.sx);this.fy=Math.hypot(1,this.sy)
     this.triangles=0
     this.z.fill(0)
     this.covered.fill(0)
@@ -564,34 +576,35 @@ export class SoftwareRenderer {
     const xx=t[0],xy=t[1],xz=t[2],xw=t[3]
     const yx=t[4],yy=t[5],yz=t[6],yw=t[7]
     const zx=t[8],zy=t[9],zz=t[10],zw=t[11]
-    const {sx,sy,fx,fy,hx,hy,focal,width,height,z:depthBuffer}=this
+    const {sx,sy,hx,hy,focal,width,height,z:depthBuffer}=this
     const maxDepth=this.far*1.3,serial=++this.serial
-    // Las poses de vehículos y peatones también pueden quedar detrás
-    // de una pared. El radio local sirve si la transformación no amplía
-    // el grupo en ninguno de los tres ejes de la cámara. Dar margen al
-    // redondeo de las matrices de precisión simple.
-    const testDepth=m===id || xx*xx+xy*xy+xz*xz<=1.00001 && yx*yx+yy*yy+yz*yz<=1.00001 &&
-      zx*zx+zy*zy+zz*zz<=1.00001
+    // Proyectar los tres semiejes de la caja sobre cada eje de la
+    // cámara. Así se conserva la altura de una valla estrecha y se
+    // tiene en cuenta también el escalado de cada modelo.
+    const axx=Math.abs(xx),axy=Math.abs(xy),axz=Math.abs(xz)
+    const ayx=Math.abs(yx),ayy=Math.abs(yy),ayz=Math.abs(yz)
+    const azx=Math.abs(zx),azy=Math.abs(zy),azz=Math.abs(zz)
     const groupSize=batchSize(mesh)
-    for(let ix=0,bin=0;ix<idx.length;ix+=groupSize,bin+=4){
-      const bx=bounds[bin],by=bounds[bin+1],bz=bounds[bin+2],rad=bounds[bin+3]
-      const depth=bx*zx+by*zy+bz*zz+zw
-      if(depth+rad<near || (m===id && depth-rad>maxDepth && depth+rad<2000) ||
-        Math.abs(bx*xx+by*xy+bz*xz+xw)>depth*sx+rad*fx ||
-        Math.abs(bx*yx+by*yy+bz*yz+yw)>depth*sy+rad*fy)continue
-      // Comprobar el rectángulo completo antes de transformar los vértices.
-      // El cristal se puede descartar, pero nunca escribe profundidad opaca.
-      if(testDepth && depth>rad+near && rad*focal<27*(depth-rad)){
-        const x=bx*xx+by*xy+bz*xz+xw
-        const y=-(bx*yx+by*yy+bz*yz+yw)
-        const closest=focal/(depth-rad),farthest=focal/(depth+rad)
-        const left=Math.max(0,Math.ceil(hx+(x-rad)*(x<rad?closest:farthest)-.501))
-        const right=Math.min(width,Math.ceil(hx+(x+rad)*(x< -rad?farthest:closest)-.499))
+    for(let ix=0,bin=0;ix<idx.length;ix+=groupSize,bin+=6){
+      const bx=bounds[bin],by=bounds[bin+1],bz=bounds[bin+2]
+      const dx=bounds[bin+3],dy=bounds[bin+4],dz=bounds[bin+5]
+      const depth=bx*zx+by*zy+bz*zz+zw,rz=dx*azx+dy*azy+dz*azz
+      if(depth+rz<near || (m===id && depth-rz>maxDepth && depth+rz<2000))continue
+      const x=bx*xx+by*xy+bz*xz+xw,rx=dx*axx+dy*axy+dz*axz
+      if(Math.abs(x)>sx*(depth+rz)+rx)continue
+      const y=-(bx*yx+by*yy+bz*yz+yw),ry=dx*ayx+dy*ayy+dz*ayz
+      if(Math.abs(y)>sy*(depth+rz)+ry)continue
+      // Si la caja ocupa poco en pantalla, consultar la profundidad
+      // de todo su rectángulo. El cristal no escribe profundidad.
+      if(depth>rz+near && Math.max(rx,ry)*focal<27*(depth-rz)){
+        const closest=focal/(depth-rz),farthest=focal/(depth+rz)
+        const left=Math.max(0,Math.ceil(hx+(x-rx)*(x<rx?closest:farthest)-.501))
+        const right=Math.min(width,Math.ceil(hx+(x+rx)*(x< -rx?farthest:closest)-.499))
         if(left>=right)continue
-        const top=Math.max(0,Math.ceil(hy+(y-rad)*(y<rad?closest:farthest)-.501))
-        const bottom=Math.min(height,Math.ceil(hy+(y+rad)*(y< -rad?farthest:closest)-.499))
+        const top=Math.max(0,Math.ceil(hy+(y-ry)*(y<ry?closest:farthest)-.501))
+        const bottom=Math.min(height,Math.ceil(hy+(y+ry)*(y< -ry?farthest:closest)-.499))
         if(top>=bottom)continue
-        const iz=1.00001/(depth-rad)
+        const iz=1.00001/(depth-rz)
         // Si el centro está a la vista no merece la pena recorrer el rectángulo.
         if(depthBuffer[((top+bottom)>>1)*width+((left+right)>>1)]>iz){
           let covered=true

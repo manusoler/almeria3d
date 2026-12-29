@@ -45,9 +45,15 @@ test('Software path shades and depth-tests overlapping surfaces in either submis
   const r=cpu()
   const red=quad(r,-2,0xff1212),blue=quad(r,-4,0x1515ff)
   const center=45*160+80
-  for(const order of [[blue,red],[red,blue]]){
+  // El fondo lejano cabe en la comprobación por grupos. El próximo
+  // ocupa más pantalla y todavía prueba la profundidad píxel a píxel.
+  const close=quad(r,-2.5,0x1515ff)
+  let pixels,depth
+  for(const order of [[blue,red],[red,blue],[close,red],[red,close]]){
     r.render(order,cam,driver,2,13)
-    assert.equal(r.triangles,4)
+    assert.equal(r.triangles,order[1]===blue?2:4)
+    if(!pixels){pixels=r.buf.slice();depth=r.z.slice()}
+    else {assert.deepEqual(r.buf,pixels);assert.deepEqual(r.z,depth)}
     assert.equal(r.z[center],.5)
     assert.ok(r.ctx.image.data[center*4]>r.ctx.image.data[center*4+2])
     assert.equal(r.z[0],0)
@@ -203,6 +209,53 @@ test('Una pared tapa el modelo completo solo desde el lado cubierto y sin perder
   part.model[5]=3
   r.render([wall,part],cam,driver,2,13)
   assert.ok(r.z.some(z=>Math.abs(z-.1)<1e-6))
+})
+test('El descarte por software distingue la altura de una valla y las piezas ampliadas en los bordes',()=>{
+  const r=cpu(),wall=quad(r,-4,0xff1212)
+  wall.model=pose(0,0,0)
+  wall.model[5]=.15
+  const mesh=new Mesh(2)
+  mesh.quad([-2,-.12,0],[2,-.12,0],[2,.12,0],[-2,.12,0],0x40b8ff)
+  const rail={mesh:r.upload(mesh),model:pose(0,0,-10)}
+  r.render([wall,rail],cam,driver,2,13)
+  // Una esfera de dos metros sobresaldría por encima y por debajo.
+  assert.notEqual(r.used[0],r.serial)
+  assert.ok(!r.z.some(z=>Math.abs(z-.1)<1e-6))
+  const bounds=rail.mesh.bounds
+  for(let i=0;i<mesh.n;i++)mesh.floats[i*7+1]+=.4
+  r.updateVertices(rail.mesh,mesh)
+  assert.equal(rail.mesh.bounds,bounds)
+  r.render([wall,rail],cam,driver,2,13)
+  assert.equal(r.used[0],r.serial)
+  assert.ok(r.z.some(z=>Math.abs(z-.1)<1e-6))
+  // El centro queda fuera de campo. Al ampliar la valla por un solo
+  // eje aparece un extremo en el borde, incluso al reflejar el modelo.
+  for(const sign of [-1,1]){
+    rail.model=pose(sign*14,-.4,-10)
+    r.render([rail],cam,driver,2,13)
+    assert.notEqual(r.used[0],r.serial)
+    rail.model[0]=sign*3
+    r.render([rail],cam,driver,2,13)
+    const edge=45*160+(sign>0?159:0)
+    assert.ok(Math.abs(r.z[edge]-.1)<1e-6)
+  }
+})
+test('El agua por software puede asomar por los dos bordes de un obstáculo al moverse',()=>{
+  const r=cpu(),wall=quad(r,-2,0xeecc99)
+  wall.model=pose(0,0,0)
+  wall.model[5]=.2
+  for(const sign of [-1,1]){
+    const water=new Mesh(2)
+    water.quad([-.2,-.12,-6],[.2,-.12,-6],[.2,.12,-6],[-.2,.12,-6],
+      0x4488ee,M.fountain,[0,sign,0,sign])
+    const items=[wall,{mesh:r.upload(water)}]
+    // Los dos extremos de la oscilación del chorro, con U = 0.
+    r.render(items,cam,driver,.5*Math.PI/2.08,13)
+    assert.ok(!r.z.some(z=>Math.abs(z-1/6)<1e-6))
+    r.render(items,cam,driver,1.5*Math.PI/2.08,13)
+    const row=45+sign*11
+    assert.ok(Math.abs(r.z[row*160+80]-1/6)<1e-6)
+  }
 })
 test('Al recuperar Equilibrado vuelven el alcance, la imagen y la profundidad por software',()=>{
   const r=cpu(),sign=new Mesh(2)
