@@ -156,7 +156,7 @@ El manejo del jugador, la interfaz, el sonido y la espera hasta el siguiente fot
 
 **Estado a 29 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
 
-Al retomar, empezar por [las comprobaciones pendientes](#antes-de-integrar-la-crónica). Después de cerrar la jugabilidad, seguir con el [paso 3, controles y conducción](#3-controles-y-conducción).
+La rama `controles-conduccion` incorpora la crónica y las comprobaciones del [paso 3](#3-controles-y-conducción). La rama `graficos-paseo` se creó sobre ella. Antes de publicar, repasar [las comprobaciones pendientes](#antes-de-integrar-la-crónica).
 
 - [x] **Planes encadenados.** Probar un recorrido corto que empiece en tierra y termine en la faluca del Zapillo. Ofrecer el paso siguiente al acabar cada tramo, sin obligar a abrir el mapa. Permitir abandonar el plan y seguir explorando.
 - [x] **Progresión.** Conectar el álbum, los lugares descubiertos y las marcas personales. Probar una recompensa opcional por completar la ruta y comprobar que no se concede dos veces al recargar.
@@ -191,8 +191,10 @@ Las [pruebas de entrada](../tests/controles.test.mjs) se pueden repetir con `nod
 
 ## 4. Gráficos
 
+Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la rama local `graficos-paseo`, dentro de `.cache/worktrees/graficos-paseo`.
+
 - [ ] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
-- [ ] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
+- [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
 - [ ] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
 
 ## 5. Vida y realismo de la ciudad
@@ -753,3 +755,98 @@ La interfaz consumió menos de 0,4 ms de media en las cuatro combinaciones. El d
 En `8146eed`, con Node.js 22.23.2, `npm test` terminó con **2.000 pruebas superadas, ninguna fallida y ninguna omitida**. Tardó 381 s con el 75 % de un núcleo, prioridad baja, un límite de 3.400 MiB y sin intercambio. Se generaron la web y las versiones portátiles. Se verificaron los 84 archivos del manifiesto y que el medidor se activa solo en `Almeria-fluidez.html`.
 
 Queda repetir las maniobras con un mando físico y en un móvil de gama media. En un PC modesto conviene comprobar en especial la vista exterior con dibujo por software, tráfico y el GPS abierto. Las mediciones por fotograma y las de entrada se hicieron por separado.
+
+### Gráficos del paseo · 29 de diciembre de 2026
+
+Trabajo local en `graficos-paseo`, a partir de `controles-conduccion`. Se mantienen la distancia de dibujo, la resolución y las texturas del juego.
+
+#### Qué cambia al acercarse
+
+En `a73160d` las once hojas de la palmera lejana siguen los ejes de once hojas de la copa cercana. Los veinte abanicos del palmito lejano salen de las mismas posiciones y con los mismos colores que en primer plano. Se comparten los vértices del abanico que tienen idénticas coordenadas de textura. En una comparación de 48 ejemplares por especie, al recorrer los triángulos cercanos en orden coincidieron todos sus datos con los anteriores. La variante ensayada para los cipreses aumentaba el cambio de imagen y se descartó.
+
+| Modelo | Vértices lejos | Vértices cerca | Diferencia RGB | Intersección / unión |
+| --- | ---: | ---: | ---: | ---: |
+| Palmera | 98 → 98 | 505 → 505 | 85,25 → 63,07 | 0,5426 → 0,6422 |
+| Palmito | 754 → 534 | 2.770 → 2.014 | 56,51 → 40,39 | 0,6309 → 0,7167 |
+
+Para repetirlo, ejecutar `node tools/medir-copas.mjs`. Por software se comparan las dos mallas en el mismo encuadre y sobre fondo uniforme. Se usan las texturas incluidas, las 17 h o las 21:30, ocho orientaciones y distancias de 34, 52, 71, 90 y 134 m. Son 1.920 vistas por especie. Se suman las diferencias absolutas de rojo, verde y azul y se divide entre tres y el número de píxeles cubiertos por el modelo detallado. Cuanto menor es el resultado, menor es el cambio de imagen. La última columna mide cuánto coinciden las siluetas y mejora al acercarse a 1.
+
+En `d2e2053` se conservó la misma secuencia para elegir los escaparates en las dos mallas, incluso cuando a distancia se omiten los pilares y el toldo. Se ensayaron 256 fincas rectangulares con distintos anchos y fondos en cuatro zonas. Antes cambiaba la textura de 326 de los 1.728 escaparates, repartidos entre 200 fincas. Después coincidieron todos. El conjunto lejano se mantuvo en 17.696 vértices y 26.544 índices. Se comprobó la igualdad de las mallas cercanas originales y nuevas, byte a byte. La [prueba de las esquinas](../tests/render.test.mjs) cubre también un edificio en L.
+
+Se cronometró la creación de mallas con Node.js 22.23.2 en un núcleo, alternando el orden de las versiones. Son medianas por objeto en microsegundos. Para la vegetación se usaron 128 ejemplares, 12 tandas de calentamiento y 21 medidas. Para los edificios se usaron las 256 fincas, 6 tandas de calentamiento, 13 de medida de cerca y 25 de lejos. Aquí se mide el coste al preparar una calle. No incluye el dibujo de cada fotograma.
+
+| Modelo | Lejos (µs) | Cerca (µs) |
+| --- | ---: | ---: |
+| Palmera | 8,62 → 8,65 | 47,74 → 45,72 |
+| Palmito | 26,23 → 22,33 | 101,17 → 83,34 |
+| Finca | 5,64 → 5,43 | 247,72 → 242,43 |
+
+El mayor ahorro se dio en los palmitos. En las palmeras lejanas las diferencias entre versiones fueron menores que la variación entre tandas.
+
+#### Tiempo y memoria del relieve
+
+En `2402b0b` los triángulos de la sierra comparten los puntos de la cuadrícula por software. Cada triángulo guarda su normal para conservar la iluminación plana. El dibujo por WebGL 2 conserva sus vértices e índices originales. También se comparte la evaluación de la altura de puntos vecinos durante la carga.
+
+En el mapa incluido se pasó de 249.214 a 43.888 vértices por software, con 250.170 índices en ambos casos. Los datos de la malla de la sierra, incluidas las normales, bajaron de 7.978.672 a 1.979.374 bytes. Los límites para descartar grupos fuera del campo de visión ocupan 166.784 bytes en vez de 20.848. El ahorro conjunto es de 5,58 MiB. El mar se dibuja con otra malla cuyo tamaño se mantiene.
+
+Se prepararon el relieve y el mar de ambas versiones en un núcleo con Node.js 22.23.2, alternando el orden, con tres repeticiones de calentamiento y once medidas. Se comprobó la igualdad de los datos de las mallas WebGL 2 en los dos mapas. La última columna mide el tramo más largo entre dos cesiones al navegador.
+
+| Mapa incluido | Mediana de preparación (ms) | Tramo máximo (ms) |
+| --- | ---: | ---: |
+| Software | 70,93 → 29,45 | 29,86 → 16,27 |
+| WebGL 2 | 73,61 → 32,44 | 30,06 → 16,31 |
+
+#### Dibujo por software
+
+En `9b79076` y `cef9c01` se descartan los triángulos que caen por completo entre dos filas o dos columnas de centros de píxel. Las caras que cruzan el plano cercano se recortan antes. Se mantiene la misma regla de redondeo que al dibujar.
+
+Se recogieron tres escenas en el mapa incluido y se repitieron con la misma cámara en movimiento. Se giró la vista alrededor de su posición, con las mismas mallas de la calle, luces y reloj. Tras 21 fotogramas de calentamiento se midieron 58 por escena en Node.js, alternando el orden de los motores en cada fotograma. Coincidieron todos los píxeles y valores de profundidad. Esta prueba aísla el dibujo y deja fuera la simulación y la interfaz.
+
+| Escena | Tamaño | Mediana (ms) | p95 (ms) | p99 (ms) | Media (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Anexo, coche, 17 h | 477 × 268 | 38,59 → 30,93 | 41,98 → 33,85 | 42,35 → 34,45 | 39,15 → 31,41 |
+| Claustro, 16 h | 477 × 268 | 32,23 → 27,93 | 33,45 → 29,70 | 35,89 → 31,63 | 32,33 → 27,97 |
+| Paseo marítimo, 21:30 | 648 × 364 | 32,25 → 28,06 | 38,41 → 33,50 | 46,76 → 44,54 | 33,89 → 29,45 |
+
+#### Suelas, neumáticos y volante
+
+- **Pies y sombras de contacto** (`984cddd`). Se ajusta la inclinación lateral a la pendiente usando las consultas al suelo que ya se hacían. Un escalón entre los pies no se interpreta como una rampa. En seis orientaciones y cinco pendientes se midió la distancia vertical de cuatro puntos de la suela al suelo en cada apoyo completo. En 43.200 puntos en reposo, 9.000 en marcha y 5.640 en carrera, el error medio anterior era de 4,36 a 4,37 mm. El máximo nuevo fue inferior a 0,006 mm en esos planos. En 21 tandas de 10.000 posturas, la mediana por postura en cuesta pasó de 1,086 a 1,089 µs.
+- **Ruedas** (`3a7e52f`). Se proyectan los apoyos sobre el plano inclinado y se respeta la acera enrasada. En llano, la goma ya quedaba entre 3,16 y 8,59 mm del suelo. En cuesta, con los doce coches y el taxi, las 3.120 medidas pasaron del intervalo de −9,58 a 20,74 mm al de 2,71 a 8,50 mm. En 3.780 posiciones junto a aceras a ras del asfalto, la separación mediana bajó de 91,30 a 4,34 mm.
+- **Bordillo alto** (`3a7e52f`). Se tiene en cuenta la dirección de cada rueda y el perfil del neumático al dibujar, sin alterar la respuesta de los muelles al girar en parado. Se midieron los vértices y los cortes de sus aristas con los dos cantos de un bordillo de 10,4 cm de alto y 21 cm de ancho. En 3.780 posiciones, los hundimientos de más de 5 mm pasaron de 1.322 a 0. En otra muestra de 9.600 posiciones con las cuatro ruedas, el giro del volante y la rotación de la llanta, bajaron de 3.696 a 7. Las separaciones de más de 20 mm bajaron de 282 a 10. Al aparcar casi en paralelo quedan extremos de −16,65 y 34,75 mm. En una calzada sintética, ajustar todo el chasis junto al bordillo pasó de 0,208 a 0,343 µs por paso, unos 0,00054 ms más por fotograma a 30 fps con cuatro pasos.
+- **Manos y puertas** (`6e0f281`). Las muñecas y la dirección de los dedos siguen el aro del volante. Al usar la puerta derecha se cruza la consola desde el asiento de conducción. Antes la cadera se desplazaba 78,6 cm en el primer fotograma. Se ensayaron cinco ángulos de volante, dos manos, dos lados de salida y trece vehículos. En las 260 posiciones sentadas la separación entre la muñeca y el extremo de la manga quedó por debajo de 0,01 mm. Se midieron 21 tandas de 2.300 posturas con las mismas articulaciones y sin subir mallas a la gráfica. La mediana por postura bajó de 10,16 a 7,99 µs al conducir y de 10,61 a 9,23 µs durante la salida.
+
+Para revisar las tres animaciones, ejecutar `node --test --test-concurrency=1 tests/animacion.test.mjs tests/conduccion.test.mjs tests/volante.test.mjs`. Las pruebas de volante comprueban también que se puede invertir la salida en cuatro puntos del recorrido.
+
+#### Conducción con tráfico y el GPS en pantalla
+
+Se repitió la [prueba del Anexo](#3-controles-y-conducción) con el mapa incluido en Chromium sin conexión. Se activó la Crónica del Zapillo y la cámara estable a las 17 h. El coche se mantuvo parado 30 s por cámara con el freno y la dirección pulsados. Se usó **Fluido** a 30 fps. No había sectores pendientes de construir durante las medidas.
+
+- Con teclado y un núcleo se dibujó por software a 477 × 268 en una ventana de 960 × 540. Se comparó `bf64e3a` con `cef9c01` y la corrección de las rampas y las aceras enrasadas, antes de añadir el perfil del neumático.
+- Con tacto emulado y la gráfica Intel integrada se dibujó con WebGL 2 a 812 × 375, con el 120 % de un núcleo repartido entre dos. Se comparó `bf64e3a` con `6e0f281`.
+
+Cada fila compara la versión anterior con la nueva. En la primera pasada se abrió primero la versión anterior y en la segunda se invirtió el orden. Se indican los percentiles de los intervalos entre imágenes. El trabajo medio va de la entrada al final del dibujo. Para WebGL 2 la última columna mide el envío de las órdenes a la gráfica en el hilo principal.
+
+| Motor, pasada y cámara | fps | Mediana (ms) | p95 (ms) | p99 (ms) | >50 ms | Trabajo (ms) | Dibujo (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Software, 1.ª · Exterior | 27,01 → 29,66 | 36,4 → 33,1 | 42,0 → 37,3 | 49,1 → 45,1 | 8 → 5 | 32,57 → 28,65 | 31,01 → 27,27 |
+| Software, 1.ª · Cabina | 29,98 → 29,98 | 30,6 → 33,3 | 42,1 → 39,9 | 46,7 → 45,2 | 7 → 3 | 27,26 → 23,84 | 26,07 → 22,58 |
+| Software, 2.ª · Exterior | 27,31 → 29,34 | 36,0 → 33,4 | 40,8 → 38,9 | 47,2 → 47,6 | 4 → 7 | 32,16 → 29,25 | 30,67 → 27,76 |
+| Software, 2.ª · Cabina | 30,01 → 29,73 | 31,1 → 33,3 | 41,5 → 40,1 | 45,3 → 48,5 | 6 → 7 | 27,05 → 24,33 | 25,82 → 22,92 |
+| WebGL 2, 1.ª · Exterior | 29,98 → 29,99 | 33,3 → 33,4 | 37,0 → 36,2 | 39,2 → 38,3 | 0 → 0 | 4,16 → 4,63 | 0,85 → 0,99 |
+| WebGL 2, 1.ª · Cabina | 30,00 → 30,00 | 33,2 → 33,3 | 37,3 → 37,0 | 38,3 → 38,3 | 0 → 0 | 3,66 → 3,54 | 0,92 → 0,94 |
+| WebGL 2, 2.ª · Exterior | 29,99 → 29,98 | 33,3 → 33,4 | 36,3 → 37,0 | 37,5 → 38,3 | 0 → 1 | 3,60 → 3,21 | 0,69 → 0,68 |
+| WebGL 2, 2.ª · Cabina | 30,00 → 30,00 | 33,3 → 33,4 | 36,5 → 36,8 | 37,6 → 37,8 | 0 → 0 | 2,84 → 2,75 | 0,68 → 0,67 |
+
+En exterior por software la ganancia fue de 2,03 a 2,65 fps, todavía por debajo de los 30 de referencia. El percentil 95 bajó en ambas cámaras. Los picos aislados varían entre pasadas. En la segunda hubo tres intervalos seguidos de 109,5, 139,7 y 110,3 ms en cabina. En otra sesión con trazas de Chromium y la versión `6e0f281` el máximo de cabina fue de 64,6 ms en el tramo medido. Dos intervalos de exterior de 50,5 y 52,1 ms coincidieron con llamadas de 44,4 y 47,8 ms, de las que solo 26,7 y 29,3 ms fueron tiempo de CPU del hilo. Falta aislar la causa del pico de 139,7 ms.
+
+En WebGL 2 las dos versiones se mantuvieron cerca de 30 fps. En la primera pasada el coste del hilo principal subió en exterior y en la segunda bajó. Hubo un intervalo de más de 50 ms entre las 3.600 muestras nuevas. Es una prueba con tacto emulado en PC. Queda la comprobación en un teléfono físico.
+
+#### Portales y gestos cercanos
+
+En `e9e0c98` los bajos estrechos recortan la lámina de `locales.webp` para dejar sitio a una puerta, los buzones o la reja. El marco de los portales grandes deja visible el interior iluminado al acercarse. El toldo de una cafetería termina antes del siguiente portal. En fachadas largas, los huecos sin portal en relieve pueden mostrar otro tipo de escaparate. Se conservan las entradas y los negocios registrados en el mapa.
+
+En la muestra de 256 fincas se comprobaron de nuevo los 1.728 paños de cerca y de lejos. Coincidieron todos. De las 768 parejas de bajos contiguos, las que repetían la misma fila de la textura pasaron de 600 a 424. Se mantuvieron los 17.696 vértices y 26.544 índices de lejos. Los de cerca bajaron de 1.279.154 a 1.269.338 vértices y de 1.926.990 a 1.912.266 índices.
+
+Con `node tools/medir-bajos.mjs` se puede volver a medir el cambio de imagen al acercarse. Se dibujan 64 fincas de frente en software con idéntica cámara en los dos niveles de detalle, a 23, 45, 79, 98 y 132 m. Se calcula la diferencia absoluta media por canal de color en la planta baja de la fachada. Se midieron 320 vistas y 584.896 píxeles por hora del día. A las 17 h la diferencia pasó de 11,415 a 7,878 y a las 21:30, de 7,397 a 5,673.
+
+En `512738d` la mano describe un arco al levantarse antes de orientar la palma. El vecino del reloj del Zapillo mira a la esfera y la toca dos veces. En la [prueba de animación](../tests/animacion.test.mjs) se comprueba la separación entre la piel y la esfera durante los toques y al retirar el dedo, la dirección de la mirada y la continuidad de las manos. Se recorrieron los saludos de los cuatro vecinos y la respuesta a pie. En seis instantes de inicio, el mayor giro de mano observado entre pasos de 1/120 s entre los cuatro vecinos bajó de 169° a 17°.
