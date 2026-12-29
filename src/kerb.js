@@ -83,7 +83,7 @@ function losas(q,parking){
   pavimentos.set(q,lista)
   return lista
 }
-const dist=([x,z,k],p)=>x*p[0]+z*p[2]-k
+const dist=(line,p)=>line[0]*p[0]+line[1]*p[2]-line[2]
 function subtract(poly,lines,result){
   for(const l of lines){
     let outside=true
@@ -91,7 +91,12 @@ function subtract(poly,lines,result){
     if(outside){result.push(poly);return}
   }
   for(const l of lines){
-    let outer=null,inner=null,a=poly.at(-1),d=dist(l,a)
+    // La mayoría de los lados del cruce dejan la pieza entera dentro.
+    // Conservar sus vértices y sus UV hasta que un lado la corte.
+    let j=0
+    while(j<poly.length && dist(l,poly[j])<0)j++
+    if(j===poly.length)continue
+    let outer=null,inner=null,a=poly[poly.length-1],d=dist(l,a)
     for(const b of poly){
       const t=dist(l,b)
       if((d<0)!==(t<0)){
@@ -154,9 +159,9 @@ export function clipKerbs(mesh,net,e,start,end,reach,parking=null,restos=null){
     let pieces
     const recorta=road=>{
       if(x0>road.x1 || z0>road.z1 || x1<road.x0 || z1<road.z0)return false
-      if(road.lines.some(l=>dist(l,a)>=0 && dist(l,b)>=0 && dist(l,c)>=0 && dist(l,d)>=0))return false
+      for(const l of road.lines)if(dist(l,a)>=0 && dist(l,b)>=0 && dist(l,c)>=0 && dist(l,d)>=0)return false
       if(!pieces){
-        const uvp=(p,i,j)=>[...p,uv?uv[i]:p[0]/scale,uv?uv[j]:p[2]/scale]
+        const uvp=(p,i,j)=>[p[0],p[1],p[2],uv?uv[i]:p[0]/scale,uv?uv[j]:p[2]/scale]
         pieces=[[uvp(a,0,3),uvp(b,2,3),uvp(c,2,1),uvp(d,0,1)]]
       }
       const result=[]

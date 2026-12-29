@@ -29,6 +29,29 @@ test('Los bordillos se cortan en la calzada que cruza y la textura conserva la e
   assert.equal(mesh.count,12)
 })
 
+test('Dos cruces en pendiente conservan las tres piezas de acera con sus cotas y sus juntas',()=>{
+  const mesh=new Mesh(),net={grid:new Grid(8)}
+  const e={a:[0,0],b:[0,-30],dx:0,dz:-1,road:{width:8}}
+  for(const z of [-8,-18]){
+    const q={a:[-15,z],b:[15,z],dx:1,dz:0,road:{width:4}}
+    net.grid.insert(q,bounds([q.a,q.b]),10)
+  }
+  const clip=clipKerbs(mesh,net,e,0,30,7)
+  const p=(x,z)=>[x,x*.03+z*.01,z]
+  assert.ok(clip(p(4,-2),p(6,-2),p(6,-26),p(4,-26),0xeeeeee,M.paving,[2,-13,3,-1]))
+  assert.equal(mesh.count,18)
+  const spans=new Set()
+  for(let i=0;i<mesh.n;i++){
+    const [x,y,z,,,u,v]=mesh.floats.subarray(i*7,i*7+7)
+    assert.ok(Math.abs(y-(x*.03+z*.01))<1e-6)
+    assert.equal(u,x/2)
+    assert.equal(v,z/2)
+    assert.ok(Math.abs(z+8)>2 && Math.abs(z+18)>2)
+    spans.add(z>-8?0:z>-18?1:2)
+  }
+  assert.equal(spans.size,3)
+})
+
 test('El enlosado de la Rambla llega sin solapes al cruce y deja sitio a la calle transversal',()=>{
   const mesh=new Mesh(),net={grid:new Grid(8)}
   const from={junction:true,radius:3.34},to={junction:false}
