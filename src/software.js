@@ -252,6 +252,10 @@ export class SoftwareRenderer {
     this.poly=new Int32Array(4)
     this.color=new Float32Array(6)
     this.tint=new Float64Array(4)
+    // triangle y shade comparten la misma profundidad, también en las
+    // caras recortadas. El paso como argumento decimal creaba un objeto
+    // temporal por cara en V8. Conservar aquí la doble precisión.
+    this.faceDepth=new Float64Array(1)
     this.point=new Float64Array(3)
     this.corners=new Float64Array(6)
     this.mat=new Float64Array(12)
@@ -722,7 +726,7 @@ export class SoftwareRenderer {
     if(j>=3)this.triangle(poly[0],poly[1],poly[2],a,b,c,face)
     if(j===4)this.triangle(poly[0],poly[2],poly[3],a,b,c,face)
   }
-  shade(a,b,c,dist,face){
+  shade(a,b,c,face){
     const {mesh,tint,model:m,light,cam,color:out}=this
     const {s,c:col,v}=mesh
     const i=a*28,j=b*28,k=c*28,mat=col[i+15]
@@ -845,6 +849,7 @@ export class SoftwareRenderer {
     const hemi=.94+.15*ny
     // La misma curva que en WebGL. El horizonte continúa la niebla de las
     // calles próximas y sólo se cierra al final de su propio alcance.
+    const dist=this.faceDepth[0]
     let fog=mat===M.cliff?.48:1-Math.exp(-dist*(.00034+.00045*warm))
     if(mat!==M.cliff){
       if(this.distant)fog+=(1-fog)*smooth(this.far*.72,this.far,dist)
@@ -935,7 +940,8 @@ export class SoftwareRenderer {
         continue
       }
       if(!ready){
-        this.shade(a,b,c,dist,face)
+        this.faceDepth[0]=dist
+        this.shade(a,b,c,face)
         if(maps){
           const au=(u+uj+uk)*dist/3,av=(v+vj+vk)*dist/3
           const base=Math.sqrt(maps[0].length)

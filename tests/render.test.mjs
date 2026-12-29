@@ -71,6 +71,27 @@ test('Software path shades and depth-tests overlapping surfaces in either submis
   assert.notEqual(r.buf[0],day)
   assert.ok(r.buf.every(c=>c>>>24===255))
 })
+test('Dos caras del mismo material reciben niebla según su propia distancia y en cualquier orden',()=>{
+  const r=cpu(),cerca=4,lejos=128
+  const pared=(m,s,d)=>{
+    const x=(s*.5-.25)*d,t=(s*.5+.25)*d,y=.25*d
+    m.quad([x,-y,-d],[t,-y,-d],[t,y,-d],[x,y,-d],0x8e190d,M.paint)
+  }
+  function imagen(orden,tint){
+    const m=new Mesh()
+    for(const [s,d] of orden)pared(m,s,d)
+    r.render([{mesh:r.upload(m),tint}],cam,driver,2,13)
+    const i=45*r.width
+    assert.equal(r.z[i+40],1/cerca)
+    assert.equal(r.z[i+120],1/lejos)
+    return [r.buf[i+40],r.buf[i+120]]
+  }
+  const orden=[[-1,cerca],[1,lejos]],rojo=[1,1,1,0],oscuro=[.35,.8,.8,0]
+  const colores=imagen(orden,rojo)
+  assert.notEqual(colores[0],colores[1])
+  assert.notEqual(imagen(orden,oscuro)[0],colores[0])
+  assert.deepEqual(imagen(orden.slice().reverse(),rojo),colores)
+})
 test('El destello del faro por software sigue al reloj desde el primer fotograma',()=>{
   const r=cpu(),m=new Mesh()
   m.quad([-1,-1,-2],[1,-1,-2],[1,1,-2],[-1,1,-2],0x995522,M.beacon)
