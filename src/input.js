@@ -45,8 +45,19 @@ const padByMode={damas:damasPad,crossfit:fuerza,escalada:{...fuerza,scooter:'pre
 export const padActions=[[0,'enter'],[1,'jump'],[2,'reset'],[3,'view'],[8,'map'],[9,'pause'],
   [10,'hazards'],[11,'lights'],[12,'scooter'],[13,'horn'],[14,'service'],[15,'assist']]
 export const firstPad=pads=>{
-  const live=[...(pads||[])].filter(p=>p?.connected)
-  return live.find(p=>p.mapping==='standard')||live[0]
+  if(!pads?.length)return
+  let first
+  for(let i=0;i<pads.length;i++){
+    const pad=pads[i]
+    if(!pad?.connected)continue
+    if(pad.mapping==='standard')return pad
+    first??=pad
+  }
+  return first
+}
+function sticks(pad,umbral){
+  if(pad.mapping==='standard')for(let i=0;i<4;i++)if(Math.abs(pad.axes[i])>umbral)return true
+  return false
 }
 // Milliseconds a stick click must last to count as a press.
 export const heldPress=350
@@ -74,6 +85,9 @@ export function rumbleFor(name,value){
 export class Input {
   constructor({act,look,unlock,active,drive,menu,device,scroll,playing}) {
     this.keys=new Set()
+    // Combinar teclado y tacto al recibir el evento. Al dibujar basta
+    // con consultar una vez el estado de cada acción.
+    const teclado=this.keyboard=new Set(),holds=this.holds=new Map()
     this.stick=[0,0]
     this.padState=[]
     this.act=act;this.active=active;this.drive=drive
@@ -106,14 +120,21 @@ export class Input {
       if(e.isTrusted)unlock()
       // En el zigzag sirven tanto una pulsación corta entre dos cuadros
       // como mantener la dirección hasta la siguiente señal.
-      if(!command || mode==='agility')this.keys.add(e.code)
+      if(!command || mode==='agility'){
+        teclado.add(e.code)
+        this.keys.add(e.code)
+      }
       const action=command||actions[e.code]
       if(action)act(action)
     })
     document.addEventListener('keyup',e=>{
-      this.keys.delete(e.code)
+      teclado.delete(e.code)
+      if(!holds.get(e.code)?.size)this.keys.delete(e.code)
       // macOS no avisa de las teclas que se sueltan mientras se mantiene Cmd.
-      if(e.key==='Meta')this.keys.clear()
+      if(e.key==='Meta'){
+        for(const k of teclado)if(!holds.get(k)?.size)this.keys.delete(k)
+        teclado.clear()
+      }
       if(playing?.()==='penaltis'){
         if(e.key==='Meta')act({penalty:'key',cancel:true})
         if(e.code==='Space')act({penalty:'key',pressed:false})
@@ -151,7 +172,7 @@ export class Input {
     // El navegador sólo genera el clic del primer dedo. Con la palanca o el
     // acelerador pulsados, darlo también al soltar el segundo sobre un botón.
     // Los instrumentos ya atienden por su cuenta a todos los dedos.
-    const taps=new Map(),target=e=>e.target.closest?.('button,[role="button"]')
+    const taps=this.taps=new Map(),target=e=>e.target.closest?.('button,[role="button"]')
     document.addEventListener('pointerdown',e=>{
       const btn=target(e)
       if(e.pointerType!=='touch' || e.isPrimary || !active() || !btn || btn.disabled ||
@@ -162,12 +183,13 @@ export class Input {
       const tap=taps.get(e.pointerId)
       taps.delete(e.pointerId)
       if(tap && active() && tap.btn.isConnected && !tap.btn.disabled &&
-        Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<24)tap.btn.click()
+        Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<24 &&
+        tap.btn.contains(document.elementFromPoint(e.clientX,e.clientY)))tap.btn.click()
     })
     document.addEventListener('pointercancel',e=>taps.delete(e.pointerId))
     for(const scene of document.querySelectorAll('#scene,#planB')){
       scene.addEventListener('pointerdown',e=>{
-        if(!active())return
+        if(!active() || this.gesture)return
         this.gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
         scene.setPointerCapture(e.pointerId)
       })
@@ -180,15 +202,26 @@ export class Input {
       })
       const stop=e=>{if(this.gesture?.id===e.pointerId)this.gesture=null}
       scene.addEventListener('pointerup',stop);scene.addEventListener('pointercancel',stop)
+      scene.addEventListener('lostpointercapture',stop)
       scene.addEventListener('contextmenu',e=>e.preventDefault())
     }
+    // Un pedal puede tener dos dedos encima o compartir acción con una
+    // tecla física. Cada liberación afecta solo al apoyo que la originó.
     for (const b of document.querySelectorAll('[data-hold]')) {
       const k=b.dataset.hold
+      const ids=holds.get(k)||new Set()
+      holds.set(k,ids)
       b.addEventListener('pointerdown',e=>{
-        e.preventDefault();b.setPointerCapture(e.pointerId);this.keys.add(k);b.classList.add('held')
-        if (k==='Space')act('jump')
+        if(b.disabled || e.button!==0 || !active())return
+        e.preventDefault();b.setPointerCapture(e.pointerId)
+        ids.add(e.pointerId);this.keys.add(k);b.classList.add('held')
+        if(k==='Space' && ids.size===1)act('jump')
       })
-      const stop=()=>{this.keys.delete(k);b.classList.remove('held')}
+      const stop=e=>{
+        if(!ids.delete(e.pointerId) || ids.size)return
+        if(!teclado.has(k))this.keys.delete(k)
+        b.classList.remove('held')
+      }
       b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop)
     }
     const joy=document.getElementById('joystick'),knob=joy.firstElementChild
@@ -200,12 +233,21 @@ export class Input {
       this.stick=[x/d,z/d]
       knob.style.transform='translate('+x*r/d+'px,'+z*r/d+'px)'
     }
-    joy.addEventListener('pointerdown',e=>{this.joyId=e.pointerId;joy.setPointerCapture(e.pointerId);move(e)})
+    joy.addEventListener('pointerdown',e=>{
+      if(this.joyId!=null || e.button!==0 || !active())return
+      this.joyId=e.pointerId;joy.setPointerCapture(e.pointerId);move(e)
+    })
     joy.addEventListener('pointermove',move)
-    const stop=()=>{this.joyId=null;this.stick=[0,0];knob.style.transform=''}
+    const stop=e=>{
+      if(e && this.joyId!==e.pointerId)return
+      this.joyId=null;this.stick=[0,0];knob.style.transform=''
+    }
     joy.addEventListener('pointerup',stop);joy.addEventListener('pointercancel',stop);joy.addEventListener('lostpointercapture',stop)
     this.stopJoystick=stop
+    window.addEventListener('focus',()=>{this.blurred=false})
     window.addEventListener('blur',()=>{
+      this.blurred=true
+      this.waitPad=true
       this.clear()
       if(playing?.()==='piano')act('releasePiano')
       if(playing?.()==='penaltis')act({penalty:'all',cancel:true})
@@ -227,16 +269,32 @@ export class Input {
     }catch{}
   }
   clear(){
-    this.keys.clear();this.gesture=null;this.stopJoystick()
+    this.keys.clear();this.keyboard.clear();this.taps.clear();this.gesture=null;this.stopJoystick()
+    for(const ids of this.holds.values())ids.clear()
     document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))
   }
   sample(){
     const down=k=>this.keys.has(k), drive=this.drive()
     let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
     let pad
-    try {pad=firstPad(navigator.getGamepads?.())}catch{}
+    if(!this.blurred)try {pad=firstPad(navigator.getGamepads?.())}catch{}
+    // El navegador sigue leyendo el mando de una ventana en segundo
+    // plano. Al volver, esperar a que el jugador suelte los controles.
+    if(this.waitPad && !this.blurred){
+      if(pad && (sticks(pad,.17) || pad.buttons.some(b=>b?.pressed) ||
+        pad.buttons[6]?.value>.05 || pad.buttons[7]?.value>.05))pad=null
+      else this.waitPad=false
+    }
+    if(this.padState.length && (!pad || this.padIndex!==pad.index)){
+      const held=this.padState[0]
+      this.padState.length=0
+      this.padMenu.reset()
+      if(held && this.playing?.()==='piano')this.act({piano:'pad'})
+      if(held && this.playing?.()==='penaltis')this.act({penalty:'pad',cancel:true})
+    }
+    this.padIndex=pad?.index
     // Only the four stick axes count: other layouts rest a trigger at −1.
-    if(pad && (pad.buttons.some(b=>b?.pressed) || pad.mapping==='standard' && pad.axes.slice(0,4).some(v=>Math.abs(v)>.5)))this.usePad()
+    if(pad && (pad.buttons.some(b=>b?.pressed) || sticks(pad,.5)))this.usePad()
     const root=pad && this.menu?.()
     if(root){
       // An open panel takes the pad: move the focus, A activates, B closes.
@@ -252,6 +310,9 @@ export class Input {
         }
       }
       for(const [i] of padActions)this.padState[i]=press(i)
+      // L3 usa una marca de tiempo durante la partida. Si ya estaba
+      // pulsado en el menú, esperar a soltarlo antes de empezar a contar.
+      if(this.padState[10])this.padState[10]=-1
     }else if (pad) {
       this.padMenu.reset()
       const press=i=>!!pad.buttons[i]?.pressed
@@ -284,11 +345,6 @@ export class Input {
         }
         this.padState[i]=press(i)
       }
-    }
-    if(!pad && this.padState[0]){
-      this.padState=[]
-      if(this.playing?.()==='piano')this.act({piano:'pad'})
-      if(this.playing?.()==='penaltis')this.act({penalty:'pad',cancel:true})
     }
     const [sx,sy]=this.stick
     const arrows=axis(down('ArrowRight'),down('ArrowLeft'))
