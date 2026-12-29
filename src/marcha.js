@@ -334,7 +334,10 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
         const recta=clamp(origin/(2*length),0,1)
         // En una cuesta larga seguir el avance horizontal del pie.
         const objetivo=mix(from,to,mix(recta,t,Math.min(1,(.22-.085*run)/desnivel)))
-        offsetY=Math.max(offsetY-clearance*.88,objetivo)
+        // Al despegar y al posar el talón manda la huella bajo la suela.
+        // Enlazar la trayectoria prevista sin saltar a la cota de la punta.
+        const peso=smooth(0,.085,Math.min(progress,1-progress))
+        offsetY=mix(offsetY,Math.max(offsetY-clearance*.88,objetivo),peso)
       }
     }
     if(m && !rest && offsetY<0 && scale>.05){

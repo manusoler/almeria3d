@@ -329,6 +329,27 @@ test('La carrera sigue la pendiente y conserva el apoyo al cambiar la rasante',(
   }
 })
 
+test('En una cuesta continua el talón no salta al recibir el peso ni al soltarlo',()=>{
+  for(const grado of [-.16,.16]){
+    const p=actor(),anterior=[null,null]
+    const suelo=(x,z)=>3-(z+2)*grado
+    let apoyos=0
+    for(let i=0;i<300;i++){
+      const b=advance(p,sprint,1/120,0,undefined,suelo)
+      for(const [j,f] of b.feet.entries()){
+        const pos=[p.x+f.x,p.y+f.y,p.z+f.z],a=anterior[j]
+        if(i>135 && a.contact!==f.contact){
+          const salto=Math.hypot(...diff(pos,a.pos))
+          assert.ok(salto<(f.contact?.015:.045),[grado,i,j,salto].join(' '))
+          if(f.contact)apoyos++
+        }
+        anterior[j]={pos,contact:f.contact}
+      }
+    }
+    assert.ok(apoyos>=4)
+  }
+})
+
 test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera reparte el desnivel',()=>{
   const secciones=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
   for(const sentido of [-1,1]){
