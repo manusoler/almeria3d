@@ -589,12 +589,14 @@ export class SoftwareRenderer {
           this.clip(a,b,c,j)
           continue
         }
-        // Si las tres alturas caen entre los mismos centros de fila,
-        // no hay nada que rasterizar. Las caras que cortan el plano
-        // cercano necesitan proyectar primero los puntos del recorte.
+        // Si los tres puntos quedan entre dos filas o columnas de
+        // centros de píxel, la cara no cubre ninguno. Usar el mismo
+        // redondeo que en triangle y hacerlo después del recorte.
         const i=a*8,h=b*8,k=c*8
         const row=Math.ceil(p[i+4]-.5)
         if(row===Math.ceil(p[h+4]-.5) && row===Math.ceil(p[k+4]-.5))continue
+        const col=Math.ceil(p[i+3]-.5)
+        if(col===Math.ceil(p[h+3]-.5) && col===Math.ceil(p[k+3]-.5))continue
         this.triangle(i,h,k,a,b,c,j)
       }
     }

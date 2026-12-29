@@ -338,21 +338,24 @@ test('WebGL conserva el reflejo de la pintura y reserva los espejos para la cabi
   assert.equal(targets.length,3)
 })
 
-test('Por software se omiten las caras entre dos filas y se conserva la que toca el centro del píxel',()=>{
+test('El dibujo por software conserva las caras finas que cubren centros de píxel',()=>{
   const r=cpu(),m=new Mesh(),triangle=r.triangle
   r.resize(161,91)
-  // El eje Y de la cámara pasa justo por el centro de la fila 45.
+  // El origen se proyecta en el centro exacto de la fila 45 y la columna 80.
   m.tri([-.48,.004,-1],[.48,.004,-1],[0,.001,-1],0xff0000)
   m.tri([-.48,0,-1],[.48,0,-1],[0,-.004,-1],0x00ff00)
+  m.tri([.004,-.48,-1],[.004,.48,-1],[.001,0,-1],0xff0000)
+  m.tri([0,-.48,-1],[0,.48,-1],[.004,0,-1],0x00ff00)
   let caras=0
   r.triangle=function(...args){
     caras++
     triangle.apply(this,args)
   }
   r.drawFrame([{mesh:r.upload(m)}],cam,driver,2,17)
-  assert.equal(caras,1)
+  assert.equal(caras,2)
   assert.ok(r.z[45*161+80]>0)
-  assert.ok(r.z.every((d,i)=>!d || Math.floor(i/161)===45))
+  assert.ok(r.z[45*161+90]>0 && r.z[55*161+80]>0)
+  assert.ok(r.z.every((d,i)=>!d || Math.floor(i/161)===45 || i%161===80))
 })
 
 test('Software path clips a triangle at the camera and can update the rear view independently',()=>{
