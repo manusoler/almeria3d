@@ -1,11 +1,11 @@
 import { activityEntry } from './actividades.js'
 import { places } from './almeria.js'
-import { alongBeach, beachU } from './carmen-plan.js'
+import { accesoColombine, alongBeach, beachU } from './carmen-plan.js'
 import { trialTime } from './cronometro.js'
 import { readGame, writeGame } from './guardado.js'
 import { offset } from './math.js'
 import { faceWalk, walkingPath } from './paseos.js'
-import { palmeral } from './paseo-mar.js'
+import { palmeral, pasoColombine } from './paseo-mar.js'
 import { villaOrigin } from './villa-plan.js'
 
 export const claveCronica='almeria.cronica.v1'
@@ -29,13 +29,14 @@ function leer(env){
 function itinerario(s){
   const ficha=activityEntry(s,'Colombine'),barco=activityEntry(s,'El Zapillo-Travesia')
   if(!ficha || !barco)return
-  const paseo=u=>alongBeach(u,s.city.survey?1.353:3.546)
-  const playa=s.resolve(places[4]),p=s.city.survey?playa.access:paseo(17.9)
+  const real=!!s.city.survey
+  const paseo=u=>alongBeach(u,real?1.353:3.546)
+  const playa=s.resolve(places[4]),p=real?playa.access:paseo(17.9)
   const salida={name:playa.name,description:playa.name,p,access:p,face:paseo(85.4),carAccess:playa.carAccess,
     continueOnFoot:true,icon:playa.icon}
   const frente=paseo(beachU(...ficha.p)-4),calle='Paseo Marítimo Carmen de Burgos'
   const ida=walkingPath(p),vuelta=walkingPath(ficha.p)
-  if(s.city.survey){
+  if(real){
     // Salir del saludo por cualquiera de los lados del vecino. La línea
     // recta al paseo atravesaría el banco largo de Villa Pepita.
     const plaza=(x,z)=>offset(villaOrigin,x,z,villaOrigin[2])
@@ -47,8 +48,25 @@ function itinerario(s){
     ida.leg(calle,paseo(-46.2),paseo(17.9))
   }
   ida.leg(calle,paseo(85.4),paseo(146.2),frente,ficha.p)
-  vuelta.leg(calle,frente,paseo(146.2),paseo(palmeral))
-  vuelta.leg('Pasarela de El Palmeral',alongBeach(palmeral,8.32),barco.p)
+  const alMuelle=camino=>{
+    camino.leg(calle,paseo(146.2),paseo(palmeral))
+    camino.leg('Pasarela de El Palmeral',alongBeach(palmeral,8.32),barco.p)
+  }
+  vuelta.leg(calle,frente)
+  alMuelle(vuelta)
+  // El retrato cambia de sitio al cambiar de plano. Si la acera queda
+  // fuera de alcance, entrar por la abertura del murete o bordear los
+  // coches de la bocacalle sin cambiar la posición del jugador.
+  const anterior=accesoColombine(!real)
+  const enlace=real?[alongBeach(pasoColombine,5.55),paseo(pasoColombine)]:
+    [alongBeach(beachU(...anterior)-4,1.353),alongBeach(pasoColombine,1.353)]
+  for(const camino of [ida,vuelta]){
+    camino.leadIn=walkingPath(anterior)
+    camino.leadIn.leg(calle,...enlace)
+  }
+  if(real)ida.leadIn.leg(calle,frente)
+  ida.leadIn.leg(calle,ficha.p)
+  alMuelle(vuelta.leadIn)
   return [salida,{...ficha,parkWalk:ida},{...barco,parkWalk:vuelta}]
 }
 

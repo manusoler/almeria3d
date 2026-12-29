@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { activities, activityEntry, beginActivity } from '../src/actividades.js'
 import { Agenda, claveAgenda, diaAlmeria } from '../src/agenda.js'
 import { places } from '../src/almeria.js'
+import { accesoColombine } from '../src/carmen-plan.js'
 import { stopChoices } from '../src/choices.js'
 import { Cronica, claveCronica, titulares } from '../src/cronica.js'
 import { Diaria } from '../src/diaria.js'
@@ -155,6 +156,25 @@ export function checkCronica(check,city,plano){
     vuelta.dejar(true)
     assert.ok(!vuelta.sim.goal && !vuelta.sim.planHere)
     assert.ok(!partida(city,store).activa)
+  })
+
+  check(nombre+'al cambiar de plano junto al retrato se llega a pie a la ficha o al muelle',()=>{
+    const origen=accesoColombine(!city.survey)
+    for(const etapa of [1,2]){
+      const store=memoria(),c=partida(city,store),s=c.sim
+      assert.ok(s.travel(...origen,false))
+      assert.ok(distance(at(s.walker),origen)<.01)
+      assert.ok(c.guardar({paso:etapa,activa:true}))
+      const previo=store[claveCronica]
+      c.vincular(s)
+      assert.equal(c.etapa,etapa)
+      assert.equal(s.goal,s.destinoCronica)
+      assert.ok(s.route.guidedWalk)
+      assert.equal(store[claveCronica],previo)
+      andar(c,30)
+      if(etapa===1)assert.equal(s.nearbyEncounter.person.key,'Colombine')
+      else zarpar(c)
+    }
   })
 
   check(nombre+'el vecino del reloj invita por la tarde durante el saludo, sin seguir al jugador',()=>{

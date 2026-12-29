@@ -1,4 +1,4 @@
-import { clamp, mix, offset, smooth } from './math.js'
+import { along, clamp, mix, offset, smooth } from './math.js'
 import { heightAt } from './elevation.js'
 
 // Chainage along the waterfront. U increases towards Nueva Almería,
@@ -25,6 +25,10 @@ export function promenadeV(u){
   return mix(b,z,clamp((u-a)/(x-a),0,1))
 }
 export const alongBeach=(u,v=0)=>localBeach(u,promenadeV(u)+v)
+
+// En el plano aproximado hay una bocacalle donde se sitúa el retrato
+// en el callejero incluido. Mantener el acceso a la lámina en la acera.
+export const accesoColombine=real=>real?alongBeach(201.95,3.256):along([1480,1721],[1737,1937],.434)
 
 export function beachWalk(x,z,extend=0){
   if(x<650 || x>2415 || z<1065 || z>2616)return false

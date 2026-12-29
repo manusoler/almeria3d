@@ -1,11 +1,11 @@
 import { accessWalk,pathToStreet } from './acceso-pie.js'
-import { alongBeach } from './carmen-plan.js'
+import { accesoColombine } from './carmen-plan.js'
 import { forecourt } from './forecourt.js'
 import { figuraFerial } from './figura-ferial.js'
 import { gente,retrato } from './gente.js'
 import { letters } from './lettering.js'
 import { paño } from './levante-arquitectura.js'
-import { along,heading,offset,pose } from './math.js'
+import { heading,offset,pose } from './math.js'
 import { M } from './mesh.js'
 import { accesoEscenario } from './recinto-conciertos.js'
 import { registerDeparture } from './salidas-pie.js'
@@ -119,8 +119,7 @@ export function* encuentros(world){
     })
     yield
   }
-  // En el plano local dejar libre la bocacalle que cruza el paseo.
-  const mar=real?alongBeach(201.95,3.256):along([1480,1721],[1737,1937],.434)
+  const mar=accesoColombine(real)
   const fondoMar=real?-2.181:-3.833
   encuentro(world,'Colombine',mar,Math.PI+.69,-1.176,fondoMar,{face:offset(mar,-2.793,fondoMar,Math.PI+.69)})
   yield
