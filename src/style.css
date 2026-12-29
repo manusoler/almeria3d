@@ -56,6 +56,15 @@ a:hover { color:var(--accent) }
   background:linear-gradient(to bottom,#0d182d4a 0%,transparent 16%,transparent 65%,#060b1221 80%,#04091469 100%);
 }
 #hud button,#hud a { pointer-events:auto }
+@media (pointer:coarse) {
+  /* El borde deja los mandos dentro de la zona útil sin recortar la escena
+     ni su degradado. Las actividades de pantalla completa tienen su propio encuadre. */
+  body:not(.playing,.cometa,.canine,.skating,.sailing) #hud {
+    border:solid transparent;background-origin:border-box;
+    border-width:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)
+  }
+  body:not(.playing,.cometa,.canine,.skating,.sailing) #byline {left:var(--edge);right:var(--edge)}
+}
 body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 #optics {
   position:absolute;inset:0;pointer-events:none;
@@ -2439,7 +2448,7 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
   #todayChip>span:nth-child(2) {font-size:12px}
   #todayChip>span:last-child {display:none}
   #routeInfo:has(:where(#todayChip:not([hidden]))) #navigation {top:calc(var(--edge) + 142px);max-width:52%}
-  body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:max(25%,242px)}
+  body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:max(25%,242px + env(safe-area-inset-top,0px))}
 }
 @media (max-height:550px) and (min-width:580px){
   #todayChip {top:64px;left:auto;right:var(--edge);max-width:30%;padding:7px 9px}
