@@ -33,17 +33,43 @@ export class Horizon {
         this.sectors.push({x,z,buildings,ready:false,mesh:null})
       }
   }
-  setMosaic(images){
-    // Reuse the same IGN tiles as the street map. Only distant terrain
-    // receives this material. Streets and buildings remain real meshes.
-    if(this.images===images)return
+  // El motor se comparte al cambiar de plano. Solo el plano activo
+  // puede sustituir la textura o descartar los sectores del fondo.
+  async setMosaic(images,pause,current){
+    if(this.images===images){this.loading=null;return false}
+    if(this.loading?.images===images)return false
+    const job=this.loading={images}
+    try{
+      for(const _ of this.composeMosaic(images)){
+        await pause()
+        if(this.loading!==job || !current())return false
+      }
+      return true
+    }finally{
+      if(this.loading===job)this.loading=null
+    }
+  }
+  *composeMosaic(images){
+    // Usar las mismas teselas que el callejero. Solo el suelo lejano
+    // lleva esta textura. Se instala al final, junto con sus niveles.
     let image=null
     if(images){
       image=document.createElement('canvas')
       image.width=this.simple?2048:3072;image.height=2048
-      const g=image.getContext('2d',{alpha:false})
+      const g=image.getContext('2d',{alpha:false,willReadFrequently:this.simple})
       const w=image.width/2,h=image.height/2
-      for(let i=0;i<4;i++)g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
+      for(let i=0;i<4;i++){
+        g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
+        if(this.simple && i%2)yield
+      }
+      if(this.simple){
+        // El navegador puede terminar de escalar las fotos antes de
+        // leer los píxeles. Liberar el lienzo antes de crear los niveles.
+        const {data}=g.getImageData(0,0,image.width,image.height)
+        image.width=1
+        image={bytes:data}
+        yield
+      }
     }
     this.renderer.setOrtho(image)
     this.images=images

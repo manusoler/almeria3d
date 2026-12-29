@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Horizon } from '../src/horizon.js'
+
+const fotos=['noroeste','noreste','suroeste','sureste']
+const activo=()=>true
+function escena(t,simple=true){
+  const previo=Object.getOwnPropertyDescriptor(globalThis,'document')
+  t.after(()=>{
+    if(previo)Object.defineProperty(globalThis,'document',previo)
+    else delete globalThis.document
+  })
+  const datos=new Uint8ClampedArray([40,90,120,255])
+  const capas=[],dibujos=[],libres=[]
+  const ctx={
+    drawImage(...args){dibujos.push(args)},
+    getImageData(...args){
+      assert.deepEqual(args,[0,0,2048,2048])
+      return {data:datos}
+    }
+  }
+  const canvas={getContext(tipo,options){
+    assert.equal(tipo,'2d')
+    assert.equal(options.willReadFrequently,simple)
+    return ctx
+  }}
+  globalThis.document={createElement(tag){
+    assert.equal(tag,'canvas')
+    return canvas
+  }}
+  const h=new Horizon({buildings:[]},{ctx:simple,setOrtho:image=>capas.push(image),free:m=>libres.push(m)})
+  h.sectors[0].mesh='sector anterior'
+  return {h,ctx,canvas,datos,capas,dibujos,libres}
+}
+
+test('El horizonte por software compone la ortofoto en dos filas y conserva los mismos píxeles',async t=>{
+  const {h,capas,canvas,datos,dibujos,libres}=escena(t)
+  const turnos=[]
+  const pausa=async()=>{
+    turnos.push(dibujos.length)
+    assert.equal(capas.length,0)
+    assert.equal(libres.length,0)
+  }
+  const preparando=h.setMosaic(fotos,pausa,activo)
+  assert.equal(await h.setMosaic(fotos,pausa,activo),false)
+  assert.ok(await preparando)
+  assert.deepEqual(turnos,[2,4,4])
+  assert.deepEqual(dibujos,fotos.map((f,i)=>[f,i%2*1024,(i>>1)*1024,1024,1024]))
+  assert.equal(capas[0].bytes,datos)
+  assert.equal(canvas.width,1)
+  assert.equal(h.images,fotos)
+  assert.deepEqual(libres,['sector anterior'])
+  assert.equal(await h.setMosaic(fotos,pausa,activo),false)
+  assert.ok(await h.setMosaic(null,pausa,activo))
+  assert.equal(capas[1],null)
+})
+
+test('Un cambio de plano o un error de lectura mantienen los sectores y permiten volver a intentar la carga',async t=>{
+  const {h,capas,ctx,dibujos,libres}=escena(t)
+  assert.equal(await h.setMosaic(fotos,async()=>{},()=>false),false)
+  assert.equal(dibujos.length,2)
+  const leer=ctx.getImageData
+  ctx.getImageData=()=>{throw Error('No hay lienzo')}
+  await assert.rejects(h.setMosaic(fotos,async()=>{},activo),/No hay lienzo/)
+  assert.equal(capas.length,0)
+  assert.equal(libres.length,0)
+  ctx.getImageData=leer
+  assert.ok(await h.setMosaic(fotos,async()=>{},activo))
+  assert.equal(capas.length,1)
+})
+
+test('Al sustituir las fotos durante la preparación solo se instala el último mosaico',async t=>{
+  const {h,capas}=escena(t)
+  const otras=fotos.slice()
+  const primera=h.setMosaic(fotos,async()=>{},activo)
+  const segunda=h.setMosaic(otras,async()=>{},activo)
+  assert.deepEqual(await Promise.all([primera,segunda]),[false,true])
+  assert.equal(h.images,otras)
+  assert.equal(capas.length,1)
+})
+
+test('WebGL recibe el lienzo completo sin leer los píxeles en JavaScript',async t=>{
+  const {h,capas,canvas,dibujos}=escena(t,false)
+  assert.ok(await h.setMosaic(fotos,()=>assert.fail('Pausa innecesaria'),activo))
+  assert.equal(capas[0],canvas)
+  assert.deepEqual([canvas.width,canvas.height],[3072,2048])
+  assert.deepEqual(dibujos,fotos.map((f,i)=>[f,i%2*1536,(i>>1)*1024,1536,1024]))
+})

@@ -1048,8 +1048,11 @@ async function openWebView(plan,toggle){
 }
 function aerialUI(){
   if(atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
-    world.horizon.setMosaic(atlas.aerial)
-    dirty=true
+    const plan=atlas,images=plan.aerial
+    world.horizon.setMosaic(images,pause,()=>atlas===plan && plan.aerial===images)
+      .then(ready=>{if(ready)dirty=true})
+      // El callejero conserva las fotos aunque falle la lectura del lienzo.
+      .catch(error=>console.warn(error))
   }
   const active=!!(atlas.aerial && atlas.showAerial)
   byId('aerialToggle').hidden=!atlas.aerial && !webView(atlas)
