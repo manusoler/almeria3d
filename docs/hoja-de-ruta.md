@@ -1438,3 +1438,18 @@ Se midió el tiempo de CPU del hilo principal en Node.js con una secuencia de nu
 | Jugador y peatones | 251 | 154 | 153 | 217 |
 
 El tiempo de los peatones por separado depende del orden de la prueba. En el conjunto se redujo en ambas parejas. En el jugador se contaron dos consultas más de suelo por imagen en la secuencia. Para medir el efecto en el juego completo se necesita también el navegador.
+
+#### Sobre el bordillo y los peldaños
+
+En `9ce300d` la cadera tarda algo más que el pie en cambiar de altura al cruzar el canto. Al bajar, la pierna libre acompaña la caída del tronco hasta que vuelve a cargar peso. El ajuste sigue el tiempo de simulación. No se conserva en un salto, un aterrizaje o una cinta transportadora.
+
+Para repetir la prueba, ejecutar `node tools/medir-marcha.mjs`. El [medidor](../tools/medir-marcha.mjs) calcula primero el arco de la cadera en llano y después atraviesa diez perfiles andando y corriendo con 64 fases iniciales. El signo menos invierte la altura del perfil. Se cuenta una sola vez cada cresta y valle, ya que invertir uno da el otro. Se completaron 1.280 pasadas en cada versión, con 213.760 intervalos de 1/120 s y 1.744.618 consultas al suelo desde la postura. La comparación con `ba5fe87` mide el cambio vertical máximo en un intervalo.
+
+| Desnivel | Andar antes | Andar ahora | Correr antes | Correr ahora |
+| --- | ---: | ---: | ---: | ---: |
+| Subir al bordillo | 53 mm | 18 mm | 58 mm | 23 mm |
+| Bajar del bordillo | 55 mm | 40 mm | 60 mm | 48 mm |
+| Subir cuatro peldaños | 79 mm | 54 mm | 67 mm | 32 mm |
+| Bajar cuatro peldaños | 59 mm | 51 mm | 77 mm | 74 mm |
+
+Los cambios de más de 45 mm pasaron de 732 a 136. De los 136 que quedan, 118 se dan al bajar corriendo los peldaños. La prueba mide el desplazamiento del personaje en la simulación. Para valorar cómo se ve en pantalla hace falta revisar también el intervalo entre imágenes del juego.
