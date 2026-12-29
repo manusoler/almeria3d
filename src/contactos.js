@@ -150,6 +150,10 @@ export function slideContact(hit,dx,dz,limit=1){
   return {x:out*nx-tangent*nz,z:out*nz+tangent*nx,loss}
 }
 
+// Sólo si hay carrito hay que reservar 1,35 m por delante. A pie se
+// comprueba el disco o, durante una caída, el cuerpo entero.
+const alcancePaseante=p=>p.pushing?1.36:tendido(p)?.85:radioPaseante
+
 export function strollerParts(p){
   const parts=[standing(p,radioPaseante)]
   if(p.pushing)parts.push(box(p,.249,-1.304,-.479,.092,'pedestrian'))
@@ -245,7 +249,7 @@ function addPeople(list,traffic,locals,near){
     const add=(a,b)=>{b.actor=a;list.push(b)}
     for(const a of traffic.peds||[])if(near(a,tendido(a)?.85:.285))add(a,standing(a))
     for(const a of traffic.riders?.list||[])if(near(a,.96))add(a,twoWheels(a,a.cycle))
-    for(const a of traffic.strollers?.list||[])if(near(a,1.35)){
+    for(const a of traffic.strollers?.list||[])if(near(a,alcancePaseante(a))){
       if(a.pushing)list.push(...strollerParts(a))
       else add(a,standing(a,radioPaseante))
     }
@@ -435,7 +439,7 @@ const onFootOrRiding=(p,rider)=>rider?twoWheels(p,rider.cycle):person(p,.318)
 // que se dejó en otra manzana al ir andando o tomar una bicicleta.
 export function canSpawn(traffic,a,kind,player,car,rider){
   const {city,parkedBike,parkedRide}=traffic
-  const span=kind==='car'?reach(a):kind==='stroller'?1.36:kind==='rider'?.96:.285
+  const span=kind==='car'?reach(a):kind==='stroller'?alcancePaseante(a):kind==='rider'?.96:.285
   const list=nearbySolids({city,traffic,car,parkedBike,parkedRide},a,span+.03)
   if(traffic.tren)list.push(...traffic.tren.paso)
   if(player && player!==car && !player.onDeck)list.push(onFootOrRiding(player,rider))
@@ -450,7 +454,7 @@ export function entersScenery({city,neighbours},a,next){
 }
 
 export function entersPlayer(traffic,a,next,kind,player,car,rider){
-  const radius=kind==='car'?reach(a):kind==='stroller'?1.36:kind==='rider'?.95:
+  const radius=kind==='car'?reach(a):kind==='stroller'?alcancePaseante(a):kind==='rider'?.95:
     tendido(a)?.85:a.regreso?radioVecino:.285
   const dx=next.x-a.x,dz=next.z-a.z
   const near=(p,r)=>Math.abs(a.x-p.x)<radius+r+Math.abs(dx)+.05 &&
@@ -515,7 +519,7 @@ export function trafficConflict(traffic,a,next,coach,queue){
   parkedCars(list,traffic.city,a,near)
   if(coach && near(coach,reach(coach)))add(coach,vehicleParts(coach))
   for(const p of traffic.peds||[])if(near(p,tendido(p)?.85:.285))add(p,[standing(p)])
-  for(const p of traffic.strollers?.list||[])if(near(p,1.35))add(p,strollerParts(p))
+  for(const p of traffic.strollers?.list||[])if(near(p,alcancePaseante(p)))add(p,strollerParts(p))
   for(const p of traffic.riders?.list||[])if(near(p,.96))add(p,[twoWheels(p,p.cycle)])
   if(list.length)return sweep(a,next,'car',radius,list,queue?2:1)
 }

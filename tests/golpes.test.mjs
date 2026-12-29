@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { avanzarGolpes,caidaPose,impulso,inercia,jinete,puntoContacto } from '../src/golpes.js'
-import { chassis,contact,entersPlayer,standing,strollerParts } from '../src/contactos.js'
+import { canSpawn,chassis,contact,entersPlayer,standing,strollerParts } from '../src/contactos.js'
 import { bodySpec,coupe,trafficSpec } from '../src/body-spec.js'
 import { moveBus } from '../src/bus-control.js'
 import { bikeStep,newBike } from '../src/bicicleta.js'
@@ -364,6 +364,18 @@ test('Al bajar de un vehículo se reserva sitio para los dos extremos del cuerpo
       assert.ok(!t.hitPerson(x,z+lado*.52,.15))
     }
   }
+})
+
+test('El sondeo del paseo reserva el largo de la persona al caer y el de las ruedas si lleva carrito',()=>{
+  const {traffic,a,car}=paseante(0,0,12)
+  car.x=10
+  const libre=()=>canSpawn(traffic,{x:a.x+1,z:a.z,yaw:0},'walker',car,car)
+  assert.ok(libre())
+  a.golpe={rumbo:Math.PI*.5,ang:Math.PI*.5}
+  assert.ok(!libre())
+  a.golpe=null
+  a.pushing=true
+  assert.ok(!libre())
 })
 
 test('El carrito y quien lo empuja mantienen su huella y detienen el coche',()=>{

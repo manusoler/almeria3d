@@ -459,9 +459,13 @@ export class Traffic {
     if(this.neighbours?.blocks(x,z,radius,from))return true
     if(!this.enabled)return false
     const r2=(radius+.285)**2
-    return this.strollers.hit(x,z,radius,from) ||
-      this.peds.some(p=>p.golpe?tocaTendido(p,x,z,radius,.285,from):(p.x-x)**2+(p.z-z)**2<r2) ||
-      this.riders.list.some(p=>(p.x-x)**2+(p.z-z)**2<(radius+.373)**2)
+    if(this.strollers.hit(x,z,radius,from))return true
+    for(const p of this.peds){
+      if(p.golpe?tocaTendido(p,x,z,radius,.285,from):(p.x-x)**2+(p.z-z)**2<r2)return true
+    }
+    const rueda=(radius+.373)**2
+    for(const p of this.riders.list)if((p.x-x)**2+(p.z-z)**2<rueda)return true
+    return false
   }
   updateAgent(a,dt,player,car,time,walk,scooter) {
     const near=len2(a.x-player.x,a.z-player.z)
