@@ -23,7 +23,8 @@ const ready=new MutationObserver(()=>{
   const stats=document.getElementById('planB').hidden?webgl:software
   new MutationObserver(()=>{
     if(!pause.hidden)summary.textContent='Carga inicial · '+seconds+' s\nMallas · '+mib(stats.bytes)+' · Pico '+mib(stats.peak)+
-      (stats.projection?'\nProyección por software · '+mib(stats.projection):'')
+      (stats.projection?'\nProyección por software · '+mib(stats.projection):'')+
+      (stats.bounds.bytes?'\nLímites de visibilidad · '+mib(stats.bounds.bytes):'')
   }).observe(pause,{attributes:true,attributeFilter:['hidden']})
 })
 ready.observe(loading,{attributes:true,attributeFilter:['hidden']})

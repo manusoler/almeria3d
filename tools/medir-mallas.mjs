@@ -7,10 +7,10 @@ function contador(){
   const sizes=new WeakMap()
   return {
     bytes:0,peak:0,
-    registrar(mesh){
-      this.bytes+=mesh.bytes-(sizes.get(mesh)||0)
+    registrar(mesh,bytes=mesh.bytes){
+      this.bytes+=bytes-(sizes.get(mesh)||0)
       this.peak=Math.max(this.peak,this.bytes)
-      sizes.set(mesh,mesh.bytes)
+      sizes.set(mesh,bytes)
     },
     retirar(mesh){
       if(!sizes.has(mesh))return false
@@ -25,9 +25,15 @@ function contador(){
 export function observarMallas(engine){
   const stats=contador(),{update,free}=engine
   stats.projection=0
+  stats.bounds=contador()
   engine.update=function(mesh,...args){
     const result=update.call(this,mesh,...args)
     stats.registrar(mesh)
+    // Los límites de los grupos de triángulos se guardan aparte de
+    // los vértices e índices. Al moverlos sin cambiar el número de
+    // caras, updateVertices mantiene el mismo tamaño de los límites.
+    if(mesh.bounds)stats.bounds.registrar(mesh,mesh.bounds.byteLength)
+    else if(stats.bounds.bytes)stats.bounds.retirar(mesh)
     // El motor por software reutiliza un único búfer para todas las mallas.
     // Se conserva al liberar una de ellas. Anotar sólo el tamaño.
     stats.projection=this.vertex?.byteLength||0
@@ -36,6 +42,7 @@ export function observarMallas(engine){
   engine.free=function(mesh){
     const result=free.call(this,mesh)
     stats.retirar(mesh)
+    stats.bounds.retirar(mesh)
     return result
   }
   return stats

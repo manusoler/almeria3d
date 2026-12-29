@@ -101,6 +101,8 @@ En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar 
 
 **Proyección por software** indica por separado el espacio reservado para proyectar los vértices en la pantalla. Se reutiliza entre dibujos y cámaras. Puede crecer al llegar a un edificio grande y mantenerse aunque se abandone la zona. Se mide en MiB y queda fuera de **Mallas** y **Pico**.
 
+**Límites de visibilidad** suma los MiB que ocupa en ese momento la información de los grupos de triángulos del motor por software. Permite saltarse grupos tapados o fuera de cámara antes de proyectarlos. Es un dato aparte. Al comparar dos versiones en la misma parada, se pueden sumar **Mallas**, **Proyección por software** y **Límites de visibilidad**. Estos tres datos cubren parte de la memoria de dibujo y excluyen el resto de la partida y el navegador.
+
 ### 1.3. Entrar antes en la partida
 
 - [x] Medir el tiempo hasta que se puede mover el personaje en la primera apertura y al repetir con caché. Separar descarga, lectura del mapa, texturas, construcción de la ciudad y primera vista.
