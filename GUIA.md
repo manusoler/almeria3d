@@ -679,6 +679,8 @@ Si sigues a bordo volverás al punto de partida. En el mapa incluido la vuelta d
 
 **Si rozas otro vehículo**, suelta el acelerador y gira hacia el hueco libre. Un roce lateral permite seguir avanzando. Ante un obstáculo de frente, mantén **S**, **LT** o **↓** para frenar y retroceder. Si un coche está pegado detrás, mantén pulsado el control de marcha atrás. El conductor puede dejarte unos dos metros de margen si tiene sitio. Los peatones y quienes van en bici, en patinete o con un carrito también buscan un hueco a un lado. Funciona en coche, en bici y en patinete.
 
+**Deja espacio a los peatones.** Al maniobrar despacio, el coche se detiene si encuentra a alguien de frente. Si lo alcanza con más fuerza, la persona pierde el equilibrio, cae y se levanta al cabo de unos segundos. Frena y deja libre el paso para que pueda regresar a la acera. Nadie sufre daños.
+
 Si al aparecer dos vehículos ya se solapan, el juego los separa poco a poco por el lado libre. Esa corrección no suma distancia al recorrido.
 
 - **Patinete eléctrico.** Pulsa **G** a pie en el exterior o elige **Patinete · Avenida del Mediterráneo → En patinete**. Acelera con **W**, gira con **A** y **D**, frena con **S** o **Espacio** y toca el timbre con **B** para avisar a los peatones que tienes delante. Pulsa **G** o **F** para detenerte y bajar. Con **L** o el botón del faro puedes iluminar el carril. El GPS da preferencia al carril bici. Hay otros patinetes circulando.

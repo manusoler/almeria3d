@@ -18,13 +18,13 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 
 ## 1. Rendimiento
 
-### Estado al 28 de diciembre de 2026
+### Estado al 29 de diciembre de 2026
 
 | Comprobación | Resultado | Qué falta |
 | --- | --- | --- |
 | [Memoria al volver al mismo sitio](#santa-rita-la-plaza-del-zapillo-y-el-patio-de-altamira) | En WebGL, 40,85 MiB menos de búferes de JavaScript y 8,02 MiB menos de mallas. Ambas cifras se estabilizaron tras dos vueltas. | Contrastar el consumo total en un teléfono físico. |
-| [Entrada en la partida](#primera-imagen-del-html-por-software) | La pausa más larga durante la primera llegada al Anexo por software bajó de 355 a 96 ms. | Reducir la espera total y las pausas de más de 50 ms, también [en la web con caché](#entrada-con-los-cambios-de-texturas-y-modelos). |
-| [Partidas de 30 segundos](#comprobación-con-baraka-y-el-tren-turístico) | En el [Anexo por software](#dibujo-por-software-en-la-pista-del-anexo), la mediana subió de 26,7 a 28,9 fps. En el Paseo Marítimo, WebGL sostuvo 30 fps de media con pantalla táctil emulada. | Probar el mismo recorrido en un móvil físico. |
+| [Entrada en la partida](#aperturas-del-juego-con-el-mapa-incluido) | En frío, la lectura JSON más larga del HTML portátil pasó de 142,3 a 28,6 ms y la de la web de 78,0 a 21,6 ms. | Repetir el primer metro del HTML con caché. Una reapertura tuvo una pausa de 329 ms tras pulsar **W**. |
+| [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
 
@@ -112,11 +112,13 @@ En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar 
 - [x] Aislar el primer paso de simulación y dibujo por software en [la pista del Anexo](#dibujo-por-software-en-la-pista-del-anexo) y comprobar el resultado al abrir el HTML.
 - [x] Validar el HTML portátil y la versión web, el mapa incluido y el plano aproximado. Comprobar que se puede actuar en cuanto desaparece la pantalla de carga.
 - [ ] Seguir reduciendo los bloqueos de más de 50 ms. Medir por separado la lectura del mapa, el trabajo de los generadores y la primera vista, con el navegador en frío y con caché.
-- [ ] Probar la preparación de la ortofoto por partes y medir el primer dibujo tras retirar la pantalla de carga. Descartar cambios que retrasen la respuesta al primer movimiento.
+- [x] Probar [la ortofoto por partes](#ortofoto-de-la-partida-sin-conexión) y añadir el [desglose de la carga](#cómo-leer-el-desglose-de-la-carga) a los informes de fluidez. Se descartó adelantar la apertura de las fotos al escenario porque aumentó el tiempo hasta el primer metro.
 
 Para medir la entrada, usar un perfil nuevo del navegador y abrir dos veces la misma dirección con `?real&offline&inicio`. Mantener pulsada **W** en cuanto desaparezca la pantalla de carga. Apuntar cuándo desaparece y cuándo el contador llega al primer metro. En coche, anotar cuándo el velocímetro deja el cero. Alternar el orden de las versiones entre pasadas. Repetir con `?local&offline&inicio` y comprobar aparte la recuperación de una partida.
 
 En la copia de diagnóstico, **Carga inicial** indica los segundos desde que se abre la página hasta que desaparece la primera pantalla de carga. Para medir ese tiempo basta con abrir la pausa. No hace falta activar la prueba de 30 segundos. Mantener el navegador en primer plano durante la carga.
+
+El [desglose de la carga](#cómo-leer-el-desglose-de-la-carga) permite separar la preparación inicial, la ciudad, el escenario y la primera vista. Si se juega una prueba de 30 segundos y se guarda el JSON, el visor muestra el desglose al desplegarlo bajo el resumen. Se pueden comparar archivos anteriores con los nuevos.
 
 La tabla de preparación de `npm run memoria` permite localizar el coste de cada generador. `máximo` mide el paso más largo entre dos cesiones al navegador y `>50` cuenta los que rebasan 50 ms. Los descansos de la prueba quedan fuera. En el navegador se suman otras tareas, como leer el HTML, analizar el JSON, preparar los sombreadores y dibujar la primera imagen. Parte de la carga del mapa y de las texturas ocurre a la vez.
 
@@ -185,6 +187,7 @@ Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barr
 - [x] Probar con dos dedos girar y frenar, mirar y acelerar, y cambiar de cámara en una pantalla pequeña. Revisar botones que se solapan y pulsaciones involuntarias.
 - [x] Recorrer una curva, una rotonda y una maniobra de aparcamiento con teclado, mando y pantalla táctil. Comparar a 15, 30 y 60 fps antes de ajustar la dirección.
 - [x] Revisar transiciones a pie, en bicicleta, en patinete y en coche. Mantener la opción de cámara tranquila. Confirmar que al perder el foco o desconectar el mando se sueltan los controles.
+- [x] Resolver el [contacto del coche con los peatones](#contacto-del-coche-con-los-peatones--29-de-diciembre-de-2026). Probar velocidad, giro, marcha atrás, recuperación y vuelta a la acera a distintas tasas de fotogramas.
 
 ### Cómo repetir las pruebas de conducción
 
@@ -194,6 +197,8 @@ Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barr
 4. Mientras se conduce con el mando, cambiar de ventana con el gatillo pulsado. Al volver, reanudar, soltar el gatillo y acelerar de nuevo. Comprobar la pausa al desconectar el mando en marcha. Probar el mismo recorrido por software con `&cpu` y con WebGL 2 mediante `&webgl`.
 
 Las [pruebas de entrada](../tests/controles.test.mjs) se pueden repetir con `node --test tests/controles.test.mjs tests/mando.test.mjs tests/menu-mando.test.mjs`. Las [maniobras](../tests/maniobras.mjs) se ejecutan con `node --test tests/simulation.test.mjs` para reutilizar la ciudad del resto de pruebas.
+
+Para [repetir las caídas y recuperaciones](#cómo-repetir-los-choques-en-la-calle) a 15, 30 y 60 fps, ejecutar `node tools/medir-caidas.mjs` y, al terminar, `node tools/medir-caidas.mjs --local`.
 
 ## 4. Gráficos
 
@@ -1158,3 +1163,174 @@ Se abrió el HTML de diagnóstico sin red en Chromium con tráfico y el perfil F
 | Plano aproximado | Software, tecla F | 82,86 y 65,79 m | 6,0 cm | 755 MiB |
 
 Se eligió la silla central en las cuatro llegadas, sin excepciones de JavaScript ni peticiones externas. El pico es el del grupo de procesos del navegador y su controlador. En ambas versiones también se cambió de cámara sentado, se dejó la mesa y se volvió a ocupar. Las pruebas de interacción automatizan la dirección de la marcha. Queda por comprobar la precisión de un dedo sobre una pantalla física.
+
+#### Qué pasó durante los picos del cruce
+
+Se repitieron los dos giros de 30 s por software en Equilibrado con el registro de V8 activado. El navegador, la página y el controlador compartieron el límite de CPU. Se mantuvo la misma versión en las dos pruebas.
+
+| CPU disponible para todos los procesos | Lugar | fps | Intervalos de más de 50 ms | De más de 75 ms | Máximo |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Un núcleo | Terraza | 29,50 | 12 de 885 | 6 | 139,2 ms |
+| Un núcleo | Isla Cristina | 29,73 | 7 de 892 | 3 | 138,0 ms |
+| Dos núcleos con un tope conjunto del 120 % de uno | Terraza | 29,06 | 38 de 871 | 0 | 73,3 ms |
+| Dos núcleos con el mismo tope | Isla Cristina | 29,24 | 21 de 877 | 0 | 69,7 ms |
+
+Con un núcleo, en los dos intervalos más largos hubo tres hilos de V8 buscando objetos que seguían en uso. Sumaron unos 93 y 95 ms de CPU dentro de esos intervalos. En el de la terraza, el trabajo del fotograma duró 128,85 ms de reloj y consumió 27,88 ms de CPU en el hilo del juego. Atribuir toda la demora al dibujo sobreestimaría el tiempo que pasó ejecutándose.
+
+Al poder usar dos núcleos desaparecieron los picos de más de 75 ms, pero hubo más intervalos de 50 a 75 ms. El reparto de los hilos influye en la prueba. Para comparar cambios del juego hay que mantener la misma configuración y contar también los intervalos largos. Estas pruebas no fijan los núcleos ni alteran la gestión de memoria en el juego que se distribuye.
+
+También se ensayó otra prueba de visibilidad en el motor por software, sin incorporarla al juego. Se comparó el descarte de una malla completa y el descarte por bloques de ocho grupos de triángulos. En 126 fotogramas de giro del Anexo, Pelayo y la playa por la noche, los colores y la profundidad coincidieron. Con la primera variante el tiempo medio de CPU pasó de 29,99 a 29,07 ms en el Anexo, de 20,01 a 20,38 ms en Pelayo y de 23,88 a 24,40 ms en la playa. La segunda añadió alrededor del 12,5 % a los límites almacenados y tampoco ahorró tiempo en la playa. Se conserva el descarte por grupos actual.
+
+#### Matrices de las articulaciones
+
+En `4ebd6ab`, cada postura escribe los giros y el punto de apoyo en la matriz que se entrega al motor. La cometa, las manos y el resto de las articulaciones reutilizan la función `basis` para escribir los tres ejes y el origen en sus columnas. Cada matriz sigue teniendo sus propios datos, por lo que un movimiento de la mano no mueve el codo que ya se ha dibujado.
+
+Se compararon los 64 bytes de cada matriz con los de `60a49ab`. Coincidieron 16.384 posturas y 16.384 articulaciones, con giros positivos y negativos, vectores de precisión simple, puntos coincidentes y ejes paralelos. La semilla fue 29122026. Las [pruebas de animación](../tests/animacion.test.mjs) comprueban además el sentido de los giros, la posición del origen y la independencia de dos matrices.
+
+| Operación | CPU anterior | CPU actual | Memoria asignada por el ensayo antes | Ahora |
+| --- | ---: | ---: | ---: | ---: |
+| Postura | 233 ns | 122 ns | 834 B | 421 B |
+| Articulación | 522 ns | 244 ns | 2.354 B | 1.117 B |
+
+Medianas de ocho series alternadas de 32.768 llamadas en Node.js 22.23.2. Se midió el tiempo de CPU del hilo principal en un núcleo limitado al 35 %. La memoria se estimó en otra pasada con el muestreador del inspector de V8, con un intervalo de 8 KiB e incluyendo objetos ya recogidos. Las cifras incluyen el recorrido de los datos de prueba. Miden las asignaciones por llamada y no equivalen a la memoria que queda ocupada ni al tiempo de un fotograma.
+
+#### Distancia a cada cara en el motor por software
+
+Se reprodujeron tres giros de cámara a partir de las mismas mallas y texturas. El ensayo mantuvo el orden en que se envían las caras, la hora, las luces y el tráfico. En cada imagen se compararon tanto el color como la profundidad de todos los píxeles. En el Anexo y Pelayo la resolución fue de 477 × 268. En la playa, de 648 × 364. Las 27.566.064 posiciones comparadas coincidieron en ambos valores.
+
+En `37921e5`, el motor conserva la profundidad en un número de doble precisión que reutiliza para iluminar la siguiente cara. En las caras recortadas se sigue usando la distancia de los puntos visibles. Esto evita que V8 tenga que crear objetos al pasar el valor de una función a la otra. Se mantiene la niebla por distancia y no cambia la resolución ni el alcance de la vista.
+
+| Escena | Imágenes | CPU por imagen antes → después | Asignaciones por imagen antes → después |
+| --- | ---: | ---: | ---: |
+| Anexo | 54 | 32,124 → 31,371 ms | 342,4 → 27,3 KiB |
+| Pelayo | 62 | 19,157 → 19,299 ms | 279,8 → 116,6 KiB |
+| Playa de noche | 54 | 24,289 → 24,275 ms | 485,4 → 261,4 KiB |
+
+Son medias de CPU del hilo de Node.js con el 35 % de un núcleo. Se prepararon las mismas vistas en cada motor y se alternó el orden de dibujo. En otra tanda se muestreó la memoria con un intervalo de 8 KiB. En Pelayo el tiempo medio aumentó 0,142 ms. La mejora que se repite en los tres lugares es la reducción de las asignaciones temporales.
+
+**Con tráfico en el navegador.** Se repitió el giro en la silla central y después en Isla Cristina, con el plano incluido a las 17 h y el perfil Equilibrado por software a 648 × 364. Chromium tuvo un solo núcleo y 1.700 MiB de memoria sin intercambio. Tras un calentamiento se muestrearon las asignaciones de JavaScript durante 16,1 s en cada lugar, con un intervalo de 32 KiB e incluyendo objetos ya recogidos.
+
+| Escena | MiB/s antes → después | Imágenes antes → después | Memoria de JavaScript al final antes → después |
+| --- | ---: | ---: | ---: |
+| Terraza | 28,6 → 20,2 | 482 → 482 | 211 → 211 MiB |
+| Isla Cristina | 24,5 → 18,2 | 482 → 483 | 211 → 211 MiB |
+
+La segunda versión incluye también las matrices de `4ebd6ab` y la carga por etapas. No quedó trabajo de construcción pendiente en las muestras. El pico del grupo de procesos pasó de 1.191 a 1.202 MiB. La bajada de las asignaciones no redujo el pico ni la memoria de JavaScript al final de las dos escenas.
+
+### Entrada en la partida · 29 de diciembre de 2026
+
+#### Lectura del plano sin bloquear la pantalla
+
+La versión portátil lleva el mapa de `assets/almeria.json.gz`. Las calles y los edificios ocupan dos listas consecutivas dentro del archivo. En `5a7f080`, el lector descomprime el plano en bytes y cede el hilo entre grupos de objetos completos de unos 896 KiB. Lee por separado el resto del callejero, el relieve y la ortofoto. Tampoco hace falta guardar todos los datos descomprimidos en un segundo archivo temporal en memoria. La versión web sigue leyendo el relieve por separado y pidiendo la ortofoto solo cuando se usa.
+
+Si el orden de los datos es diferente o un nombre contiene el separador entre objetos y se corta a mitad de una cadena, sigue disponible el lector general. La validación del resultado es común a ambos caminos. Las [pruebas del lector](../tests/leer-plano.test.mjs) incluyen caracteres acentuados y multibyte, una lista anidada, campos fuera de rango y un fichero truncado.
+
+Para repetir la prueba, ejecutar `npm run web` y después `node --expose-gc --v8-pool-size=1 tools/medir-lectura.mjs`. Se abre un plano cada vez y se comprueba que al volver a escribir el JSON se obtienen los mismos bytes. El ensayo empieza con los bytes descomprimidos. Deja fuera el tiempo de descomprimir, las esperas, la validación y la construcción de la ciudad.
+
+En Node.js 22.23.2, con un núcleo limitado al 50 % y 500 MiB sin intercambio, se alternaron cinco lecturas de cada tipo. Se dan las medianas de tiempo de CPU del hilo lector. La última columna es el mayor tiempo individual de los cinco intentos.
+
+| Plano | Lectura | Tramos | Total | Mayor tramo | Máximo observado |
+| --- | --- | ---: | ---: | ---: | ---: |
+| HTML | Completa | 1 | 190,03 ms | 190,03 ms | 191,68 ms |
+| HTML | Por tramos | 20 | 184,14 ms | 27,91 ms | 29,25 ms |
+| Web | Completa | 1 | 87,74 ms | 87,74 ms | 88,29 ms |
+| Web | Por tramos | 13 | 77,86 ms | 8,57 ms | 9,02 ms |
+
+#### Cómo leer el desglose de la carga
+
+Solo se mide en `Almeria-fluidez.html`. Desde la raíz, `npm run medir` genera esa copia y `Almeria-informes.html`. Para comparar dos sesiones en el mismo aparato, usar el mismo plano, perfil gráfico, hora, tráfico y punto de partida. Si se quiere evaluar la primera apertura, comenzar en un perfil del navegador sin caché del juego. Volver a abrir el mismo archivo para repetir con la caché preparada.
+
+| Medida | Intervalo de tiempo |
+| --- | --- |
+| Preparación | Desde que se abre la página hasta que empieza a trazarse la red de calles. Incluye la lectura de la página, el plano y las texturas. |
+| Ciudad | Desde la red de calles hasta que empieza a prepararse el escenario. Incluye el relieve, los edificios, los árboles y las señales. |
+| Escenario | Hasta llegar al barrio inicial. Incluye los lugares singulares, el mobiliario y la preparación del tráfico. |
+| Primera vista | Desde la llegada al barrio hasta que desaparece la pantalla de carga. |
+| Hasta el siguiente dibujo | Desde que desaparece esa pantalla hasta que se envía la imagen siguiente. Incluye la espera del navegador y la simulación. La gráfica puede seguir trabajando después del envío. |
+
+Las cuatro primeras cifras suman el tiempo de apertura antes de redondear. El siguiente dibujo se mide aparte. Para observarlo, esperar a que el juego se mueva antes de abrir un panel. Abrir la pausa de inmediato, empezar en un menú o cambiar de aplicación antes de ese dibujo puede dejar la casilla vacía. Para medir la respuesta a **W**, consultar también el primer metro. La espera del siguiente dibujo por sí sola no indica cuándo se pulsó una tecla.
+
+Si el navegador ofrece el recuento de tareas largas, se indica cuántas ocuparon más de 50 ms durante la carga y cuánto duró la mayor. Un guion indica que falta la medición. El [lector](../tools/leer-fluidez.mjs) admite archivos anteriores y comprueba la suma de las fases. Se conservan las duraciones, sin las direcciones ni el historial de tareas que devuelve el navegador.
+
+#### Consultas a fachadas y patios
+
+Desde `308d043`, al consultar un punto de la calle, `City.buildingAt` comprueba primero los límites horizontales del edificio. Si hay que medir la distancia al perímetro, descarta los lados que están por completo fuera del alcance. La proyección sigue usando los mismos extremos, el mismo orden y el radio original. El descarte previo deja un margen de una cienmillonésima de metro para respetar el redondeo en una esquina.
+
+Durante la construcción se comparó cada respuesta con la de la versión anterior en ese mismo instante. Las 755.178 consultas del mapa incluido y las 226.448 del plano aproximado coincidieron, incluida la identidad del edificio devuelto si había varias paredes. En una segunda prueba se repitieron esas coordenadas, radios y alturas sobre la ciudad ya terminada. La ocupación puede cambiar entre el arranque y el final porque se añaden fachadas y monumentos.
+
+| Plano | Antes | Solo cambiar el orden de las comprobaciones | Con descarte de lados | Ahorro de CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Mapa incluido | 483,33 ms | 403,17 ms | 364,78 ms | 24,5 % |
+| Aproximado | 65,50 ms | 57,19 ms | 51,76 ms | 21,0 % |
+
+Medianas de siete pasadas con orden rotatorio en Node.js 22.23.2. Se midió el tiempo de CPU del hilo que consulta los edificios, limitado al 70 % de un núcleo. El límite de memoria fue de 1.050 MiB sin intercambio. La tabla excluye la construcción de la ciudad y la preparación del ensayo.
+
+Con esquinas de coordenadas redondeadas al centímetro se probaron radios iguales a la distancia calculada y los dos números representables inmediatamente a cada lado. En 1.215.000 consultas, el primer descarte sin margen produjo diferencias en 10.818 de ellas. Con el margen coincidieron todas. Las [pruebas de pasajes](../tests/pasajes.test.mjs) cubren un retranqueo, la distancia exacta a un patio, el ancho de un paso y la altura del edificio.
+
+#### Ortofoto de la partida sin conexión
+
+En `6ddc6b5`, el motor por software prepara el mosaico de 2.048 × 2.048 en dos filas de fotos y devuelve el control al navegador antes de leer el lienzo y de generar las versiones pequeñas. El horizonte cambia cuando la textura está completa y si el plano sigue activo. Una petición repetida de las mismas fotos no inicia otro mosaico. Si falla la lectura se puede reintentar. WebGL 2 mantiene la subida del lienzo de 3.072 × 2.048 directamente a la gráfica.
+
+En Chromium se compuso la misma imagen con el procedimiento anterior y se recalcularon sus seis niveles reducidos. Coincidieron los 5.592.064 píxeles de los siete tamaños. En la llegada a Carrefour había 33 sectores del horizonte en software y 45 con WebGL 2. Desde el mapa se alternó dos veces la vista aérea y se volvió a la partida sin conexión. Las [pruebas de ortofoto](../tests/ortofoto.test.mjs) cubren la sustitución de un mosaico en curso, la petición repetida y el error del lienzo.
+
+Se ensayó adelantar la apertura de las cuatro fotos del IGN antes de preparar el tráfico o de construir el escenario. Se realizaron dos parejas de aperturas en frío y con caché por variante. La prueba comenzó en Carrefour con el plano incluido, el motor por software, calidad Fluido, controles de teclado y tráfico. Resolución de dibujo de 477 × 268 en una ventana de 896 × 504. Chromium estaba limitado a un núcleo y 1.700 MiB sin intercambio. La copia de diagnóstico llevaba marcas de tiempo adicionales en el código de carga.
+
+| Inicio de la lectura de fotos | Primera vista | Primer dibujo tras retirar la carga | Primer metro desde W | Pico del grupo de procesos |
+| --- | ---: | ---: | ---: | ---: |
+| Al vincular el mapa, como en la versión anterior | 1.160,5 ms | 129,1 ms | 467,9 ms | 1.351 MiB |
+| Antes del tráfico | 1.094,5 ms | 120,4 ms | 528,7 ms | 1.347,5 MiB |
+| Antes de construir el escenario | 974,5 ms | 120,0 ms | 529,9 ms | 1.361,5 MiB |
+
+Son medianas de cuatro aperturas y, para la última columna, de dos parejas. En las doce aperturas la textura se instaló antes de crear el primer sector del horizonte. Adelantar la lectura acortó la primera vista pero desplazó parte del trabajo a la etapa anterior. En estas pruebas aumentó la mediana de tiempo hasta el primer metro. Se mantiene la lectura al vincular el mapa.
+
+#### Aperturas del juego con el mapa incluido
+
+Se compararon las compilaciones de producción de `60a49ab` y `5787927` antes de cambiar las colisiones. Se usó Chromium sin conexión exterior, limitado a un núcleo y 1.700 MiB sin intercambio. La versión web se sirvió desde el propio equipo. El HTML portátil se abrió como archivo. En ambos casos se entró a pie en Carrefour con `?real&offline&inicio&cpu`, tráfico, las 17 h y calidad Fluido. Se dibujaron 477 × 268 píxeles en una ventana de 896 × 504. Se midió hasta que desapareció la carga y, manteniendo **W** desde ese instante, hasta completar el primer metro.
+
+Cada fila indica la mediana de dos ensayos por versión. En cada pareja se abrió un perfil nuevo de navegador y se repitió la misma dirección con la caché preparada. Se alternó el orden de las dos versiones. Los tiempos se expresan en milisegundos.
+
+| Soporte y apertura | Hasta poder jugar | Lectura JSON más larga | Primer dibujo tras W | Primer metro tras W |
+| --- | ---: | ---: | ---: | ---: |
+| HTML en frío | 14.220 → 14.081 | 142,3 → 28,6 | 129,4 → 123,7 | 526,7 → 534,2 |
+| HTML con caché | 13.473 → 13.145 | 94,6 → 23,7 | 120,0 → 233,3 | 536,3 → 580,3 |
+| Web en frío | 13.974 → 13.645 | 78,0 → 21,6 | 127,2 → 126,6 | 519,1 → 521,5 |
+| Web con caché | 10.712 → 10.624 | 47,1 → 10,6 | 121,8 → 126,2 | 546,8 → 543,7 |
+
+La lectura más larga de la ortofoto del HTML pasó de 59,9 a 9,9 ms en frío y de 92,4 a 8,4 ms con caché. Los tiempos de entrada mejoran en estas cuatro muestras, pero la primera respuesta del HTML con caché varía mucho. En una reapertura hubo una tarea de 329 ms justo después de pulsar **W**. Los dos tiempos hasta completar el siguiente dibujo fueron 339,1 y 127,4 ms. Hace falta repetir esta condición antes de atribuir el cambio a una fase concreta.
+
+En `5787927`, se guardaron dos veces los mismos informes de 30 segundos y se compararon en el visor sin conexión. El de software tenía 891 intervalos y el de WebGL 2 con pantalla táctil emulada, 900. Se probó también una pareja con un informe antiguo. El desglose aparece solo en la columna que lo contiene. Se comprobaron siete tamaños de ventana, la lectura con las flechas y el tacto, la retirada de archivos y la interrupción de una sesión.
+
+### Contacto del coche con los peatones · 29 de diciembre de 2026
+
+#### Del primer contacto a la vuelta a la acera
+
+La rama local `arranque-mapa` contiene esta prueba. Al entrar en contacto, el giro puede llevar una de las esquinas de la carrocería contra una persona aunque se pueda avanzar en línea recta. Antes se descartaba ese caso. Los vecinos que saludan tampoco recibían el impulso. Y al mantener el acelerador, una sola caída podía provocar hasta 17 eventos de choque en el ensayo de la explanada.
+
+- **Coche y peatón.** Desde `c4c39ff`, se usa la velocidad en el punto de contacto junto con la normal, el movimiento a pie, la masa y la inercia del coche. El roce de una esquina y el golpe de frente producen desplazamientos distintos. Por debajo de 2,2 m/s de acercamiento de la carrocería se conserva la maniobra lenta sin derribo.
+- **Caída.** El cuerpo gira sobre la cadera, recibe parte del impulso hacia un lado, sube, cae y pierde velocidad al deslizar. La huella se alarga con la inclinación. Un contacto sostenido deja que termine la caída. El coche frena si vuelve a alcanzar a la persona. Junto a una pared se busca espacio para la cabeza y los pies. Se conservan los obstáculos fijos, incluidos los carritos.
+- **Vuelta al paseo.** La persona se incorpora sin sufrir daños y retoma su camino. En `91600ca` los vecinos dejan de hablar durante la caída y vuelven andando al punto de saludo cuando queda libre. Cambiar el ajuste de tráfico durante la caída conserva al vecino. Las figuras de las pistas deportivas mantienen sus actividades propias.
+- **Coches aparcados.** En el plano aproximado, a 60 fps, un peatón de la avenida Federico García Lorca se detenía a 88 cm de donde se había levantado. Al intentar rodear la puerta se usaba el ancho general de 1,88 m pese a que el coche medía 1,686 m. Desde `f96c73d` se comprueba la carrocería de cada modelo en el barrido del paso. Se mantienen los sondeos de los otros obstáculos.
+
+#### Cómo repetir los choques en la calle
+
+Desde la raíz, ejecutar cada plano por separado. [La prueba](../tools/medir-caidas.mjs) de `c10ef38` busca cinco calles con espacio para el coche y una salida a pie. El jugador conduce el mismo coche y frena en la aproximación. Se conserva el viandante que cruza y se retira el tráfico de paso para evitar interferencias entre ensayos. La física usa los subpasos del juego. En cada calle se prueban cuatro velocidades a 15, 30 y 60 fps. El alcance se mide desde el punto de contacto, descontando el paso que el peatón haya podido dar para apartarse.
+
+```bash
+node tools/medir-caidas.mjs
+node tools/medir-caidas.mjs --local
+```
+
+| Velocidad de partida | Alcance horizontal | Mayor diferencia por tasa en la misma calle | Mínimo recorrido tras levantarse |
+| --- | ---: | ---: | ---: |
+| 4 m/s | 1,54–1,62 m | 6 cm | 10,56 m |
+| 8 m/s | 5,39–5,42 m | 3 cm | 9,16 m |
+| 14 m/s | 10,57–10,58 m | < 1 cm | 9,45 m |
+| 24 m/s | 13,16–15,00 m | < 1 cm | 8,69 m |
+
+Resultados redondeados al centímetro, con Node.js 22.23.2. Los 120 ensayos duraron 13 segundos simulados cada uno. Hubo un impacto por ensayo, apoyo en el suelo, recuperación y vuelta a la marcha. Los obstáculos acortan el recorrido. La prueba incluye Mediterráneo, Manuel Azaña y Federico García Lorca en ambos planos. También se ensayaron Sierra de Cabo de Gata y Madre María Aznar en la cartografía incluida, la carretera de Cabo de Gata y Padre Méndez en el plano aproximado.
+
+Con los vecinos se probaron 45 contactos en el mapa incluido y 36 en el aproximado. Se eligieron solo los accesos por los que cabía el coche. Si el coche se queda encima del destino de la vuelta, la persona espera fuera de la carrocería. Al dejar libre el paso, todos los vecinos pudieron volver a su sitio. En Chromium se repitió la escena del vecino del reloj del Zapillo en WebGL 2 con tacto emulado y por software, en el mismo PC. A 8 m/s se registró un único contacto en cada motor y 5,55 m de desplazamiento máximo. A los 12 segundos había vuelto a su posición y al saludo.
+
+En `98c6971` las manos se abren al caer de frente y las palmas se orientan al suelo al empujar. Se comprobaron los vértices de 17.640 posturas de 15 modelos y 11.760 con casco. En suelo llano, el punto más bajo quedó entre 19 mm por debajo y 16 mm por encima del apoyo previsto. Las [pruebas de animación](../tests/animacion.test.mjs) incluyen también el vuelo y la orientación de la muñeca. Las [pruebas de golpes](../tests/golpes.test.mjs) cubren marcha atrás, giro, frenada, aceleración sostenida y pared. La [prueba del lateral del compacto](../tests/colisiones.test.mjs) conserva el caso de la plaza estrecha.
+
+La batería completa en `c10ef38` pasó las 2.201 pruebas, sin fallos ni omisiones, en 416 segundos con un límite del 75 % de un núcleo e intercambio desactivado para la prueba.
