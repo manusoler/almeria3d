@@ -4,6 +4,8 @@ import { M } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { arcadeTop, masonry } from './architecture.js'
 import { letters } from './lettering.js'
+import { torreBurlo } from './torre-burlo.js'
+import { bodaBurlo } from './boda-burlo.js'
 import { pose, TAU } from './math.js'
 import { bars, precinct, sheet } from './precinct.js'
 import { iglesiaIsidro, mercadoRegiones } from './regiones-plan.js'
@@ -150,31 +152,6 @@ function gate(m,w,base,top){
   arcadeTop(m,0,spring,.413,w*.5,top,.298,.369,lime,butter,22)
 }
 
-function bellTower(m,x,z){
-  m.at(pose(x,0,z),()=>{
-    const r=2.312
-    m.box(0,7.856,0,4.646,17.334,4.619,lime,M.plaster)
-    for(const h of [.46,9.744,13.977,16.528])m.box(0,h,0,4.848,.222,4.818,h<1?plinth:butter,M.plaster)
-    for(const s of [-1,1])for(const t of [-1,1])m.box(2.034*s,18.127,t*2.035,.584,3.346,.587,lime,M.plaster)
-    for(let i=0;i<4;i++)m.at(pose(0,0,0,i*Math.PI/2),()=>{
-      arcadeTop(m,0,18.048,r,1.741,20.176,.566,.11,lime,white,16)
-      for(let j=0;j<2;j++) {
-        const u=(j-.5)*1.31
-        sheet(m,u,12.026,r+.021,.452,1.629,0x605447)
-        sheet(m,u,14.495,r+.028,.549,1.637,butter,M.plaster)
-      }
-      m.box(0,20.189,r-.114,5.19,.224,.729,butter,M.plaster)
-    })
-    m.box(0,18.569,0,3.821,.173,.242,wood,M.plaster)
-    m.post(0,17.154,0,1.476,.879,0x7d6142,M.metal,13,.29)
-    m.post(0,17.098,0,.122,.946,brass,M.metal,14)
-    m.post(0,16.828,0,.425,.107,iron,M.metal,6)
-    m.box(0,20.449,0,4.592,.559,4.61,lime,M.plaster)
-    cap(m,0,20.726,0,2.053,1.799)
-    cross(m,0,22.335,0,2.446)
-  })
-}
-
 function isidro(site){
   if(site.survey)return parroquia(site,cap,cross)
   const {m,block,part,tree}=site
@@ -218,7 +195,10 @@ function isidro(site){
     }
     letters(m,'SAN ISIDRO LABRADOR',[0,7.216,.127],[1,0],9.678,.659,0x825c40)
   })
-  part(14.03,5.524,4.695,4.69,23,m=>bellTower(m,0,0))
+  // Mantener la torre a la izquierda según se llega desde la plaza.
+  const x=-14.81,z=5.413
+  if(part(x,z,4.586,4.586,19.83,m=>torreBurlo(m,cross)))
+    bodaBurlo(site,site.point(x,z))
 }
 
 function ermita(site){

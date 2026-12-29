@@ -107,10 +107,28 @@ export function* paseoRegiones(world){
   // atrio por delante de la iglesia y regresar al mismo banco.
   const atrio=city.survey?paso([1184.893,-475.911],[1183.503,-484.857]):
     paso([1179.817,-472.956],[1178.32,-481.193])
-  const puerta=city.survey?[1183.32,-486.416]:[1178.32,-481.418]
+  const puerta=city.survey?[1183.32,-486.416]:[1178.32,-481.218]
   const ramal=['Atrio de San Isidro',casas.access,...atrio,puerta]
   zona.vista('AtrioBurlo','La plaza desde San Isidro Labrador',puerta,jardin.p(.532,2.4),-.021,atrio.slice(1))
   const ramales=[ramal]
+  if(city.bodaBurlo){
+    const {centro,torre,giro}=city.bodaBurlo
+    // Compensar el hombro de la cámara para que, al llegar, el
+    // personaje quede entre los novios sin taparles las caras.
+    const llegada=city.survey?offset(centro,.132,1.874,giro):offset(centro,.372,1.458,giro)
+    const saludo=offset(centro,city.survey?.431:.312,0,giro)
+    zona.vista('BodaBurlo','La boda a la puerta de San Isidro Labrador',llegada,saludo,.073,atrio.slice(1),
+      {aliases:['Boda en Regiones','Novios y arroz','Iglesia de Regiones']})
+    ramales.push(['Puerta de la parroquia',llegada,puerta])
+    const acera=city.survey?jardin.p(-7.17,.179):jardin.p(-21,0)
+    const hasta=casas.streetWalk.points.slice(0,-2)
+    if(!city.survey){
+      hasta.push(jardin.p(-4.351,2.4),jardin.p(-7,0))
+      ramales.push(['Paseo del campanario',casas.access,jardin.p(-7,0),acera])
+    }
+    zona.vista('TorreBurlo','La torre de San Isidro Labrador',acera,torre,city.survey?-.526:-.374,hasta,
+      {aliases:['Campanario de Regiones','Alta de la Iglesia']})
+  }
   const coche=city.vistasBarrio.get(barrio).get('KartTrafico')
   if(coche && fin.streetWalk){
     const pista=city.parqueTrafico

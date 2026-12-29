@@ -576,6 +576,8 @@ export class City {
       // Llevar los alcorques que caían en los accesos del Katiuska y de
       // San Pedro al extremo del paño antes de reservar las tres rejillas.
       if(this.survey){
+        // La copa del extracto coincide con el cuerpo del campanario.
+        if(Math.abs(x-1164.58)<.02 && Math.abs(z+482.745)<.02)return
         if(Math.abs(x+986.6693)<.01 && Math.abs(z-210.0802)<.01){
           x=-989.73
           z=210.73
@@ -677,6 +679,9 @@ export class City {
       for (const s of [-1,1]) {
         if(road.vilches && s<0)continue
         const otherSide=!both && s<0
+        // En Gregorio Marañón los alcorques y las farolas van en la
+        // misma franja, dejando libre la acera de los pares del 32 al 42.
+        const paresAltamira=e.andenAltamira && s<0 && e.len>52
         if(otherSide && (road.oneway || road.foot || !e.from.junction)) continue
         const cycle=road.cycle?.[s<0?0:1]
         const base=(alongM,extra=0)=>offset(e.a,(cycle?Math.max(verge,road.width/2+3.46):verge+extra)*s,-alongM,e.yaw)
@@ -684,7 +689,7 @@ export class City {
           !this.net.surface(x,z,margen) && !this.objectAt(x,z,.85) && !onCrossing(x,z)
         const interval=palms?14:road.major?18:26
         if(!otherSide)for (let d=7+rng()*4;d<e.len-4;d+=interval) {
-          const p=base(d)
+          const p=base(d,paresAltamira?.371:0)
           if (pedestrian || palms || (road.width>5 && rng()<.49)) {
             const isPalm=palms || (p[1]>530 && rng()<.59)
             const altura=isPalm?7.2+rng()*4:5.7+rng()*3
@@ -700,7 +705,7 @@ export class City {
         }
         // En estas calles las farolas se alinean con los alcorques.
         if(!otherSide && !e.rueda && !e.reyes && !e.sanLeonardo && !e.luzEnFachada)for (let d=12;d<e.len-6;d+=road.major?30:37) {
-          let p=base(d,e.north===s?4.669:-.38)
+          let p=base(d,e.north===s?4.669:paresAltamira?.371:-.38)
           if(onCrossing(...p))p=base(d-2.91,e.north===s?4.669:-.38)
           if (sidewalkFree(p) && !(this.survey && approachSpace(...p)) && !inTaxiQueue(...p) && !(this.survey && len2(p[0]-4097,p[1]-10)<4.1) && !(this.survey && ((Math.abs(p[0]-991)<5.4 || Math.abs(p[0]-1002)<5.3) && Math.abs(p[1]-39)<11))) this.prop('lamp',...p,e.yaw-s*Math.PI/2,.12,road.major?7.5:5.3)
         }
@@ -757,7 +762,7 @@ export class City {
               return sidewalkFree(v) && !this.objectAt(...v,1.52) && !this.buildingAt(...v,1.41)
             }))continue
             const style=Math.floor(rng()*12)
-            if(this.survey && approachSpace(...p))continue
+            if(paresAltamira || this.survey && approachSpace(...p))continue
             if(this.litoral?.entrances?.some(q=>distance(p,q)<7.16))continue
             if(this.inclinado(...p,e.yaw))continue
             this.prop('parked',...p,e.yaw+(s<0?Math.PI:0),1.26,1.53,style)

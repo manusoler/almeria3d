@@ -13,7 +13,7 @@ const barrio='Regiones Devastadas',baja='Calle Baja de la Iglesia',javier='Calle
 export function checkRegiones(check,city,plan){
   const titulo=plan+' · Del mercado de Regiones al Parque Infantil de Tráfico · ',real=city.survey
   const zona=city.vistasBarrio.get(barrio),fin='ParqueTrafico'
-  const vistas=['PatioRegiones','BancoBurlo','BajaIglesia','AtrioBurlo','BoticaRegiones',fin]
+  const vistas=['PatioRegiones','BancoBurlo','BajaIglesia','AtrioBurlo','TorreBurlo','BodaBurlo','BoticaRegiones',fin]
   const cruces=[baja,'Calle Alta de la Iglesia','Calle Santiago','Calle Dama','Calle de la Merced']
   if(real)cruces.unshift('San Francisco Javier','Calle Nuestra Señora del Mar')
   else{

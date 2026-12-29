@@ -19,6 +19,7 @@ import { checkNorte } from './barrios-norte.mjs'
 import { checkSantaRita } from './santa-rita.mjs'
 import { checkPlazaZapillo } from './plaza-zapillo.mjs'
 import { checkPatioAltamira } from './patio-altamira.mjs'
+import { checkMaranon } from './paseo-maranon.mjs'
 import { checkLlano } from './llano-amarillo.mjs'
 import { checkTagarete } from './tagarete.mjs'
 import { checkPaseoOliveros } from './paseo-oliveros.mjs'
@@ -29,6 +30,7 @@ import { checkCostaSol } from './paseo-costa-sol.mjs'
 import { checkPreventorio } from './paseo-preventorio.mjs'
 import { checkVilches } from './paseo-vilches.mjs'
 import { checkRegiones } from './paseo-regiones.mjs'
+import { checkBoda } from './boda-burlo.mjs'
 import { checkMerced } from './paseo-merced.mjs'
 import { checkEstadioBus } from './paseo-estadio.mjs'
 import { checkConsultas } from './paseo-consultas.mjs'
@@ -116,6 +118,7 @@ export function checkDistricts(check,city,world,plan){
   checkSantaRita(check,city,plan)
   checkPlazaZapillo(check,city,plan)
   checkPatioAltamira(check,city,plan)
+  checkMaranon(check,city,plan)
   checkLlano(check,city,plan)
   checkTagarete(check,city,plan)
   checkPaseoOliveros(check,city,plan)
@@ -135,6 +138,7 @@ export function checkDistricts(check,city,world,plan){
   checkCisterna(check,city,plan)
   checkVilches(check,city,plan)
   checkRegiones(check,city,plan)
+  checkBoda(check,city,plan)
   checkMerced(check,city,plan)
   checkEstadioBus(check,city,plan)
   checkConsultas(check,city,plan)

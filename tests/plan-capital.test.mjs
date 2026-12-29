@@ -38,3 +38,14 @@ test('El mapa distingue una parada para jugar de un paseo y de una ficha',()=>{
   const [f]=leerPlan([zona,norte,juego,ficha].join('\n'))
   assert.deepEqual(f.destacados.map(t=>t.tipo),['paseo','actividad','ficha'])
 })
+
+test('El quiosco y la terraza de la plaza de los Burros comparten zona y tienen destinos propios',()=>{
+  const plaza=zona.replace('E10','C11')
+  const paseo='- [C11 · Quiosco]('+origen+'plan=PaseoBurros)'
+  const terraza='- [C11 · Terraza del Colón]('+origen+'plan=Centro-ChurrosColon)'
+  const [f]=leerPlan([plaza,paseo,terraza].join('\n'))
+  assert.deepEqual(f.destacados.map(t=>t.tipo),['paseo','actividad'])
+  assert.equal(new URLSearchParams(f.destacados[1].url).get('plan'),'Centro-ChurrosColon')
+  for(const texto of ['Centro-','-ChurrosColon','Centro--ChurrosColon','Centro&coche'])
+    assert.throws(()=>leerPlan([plaza,terraza.replace('Centro-ChurrosColon',texto)].join('\n')),/enlace destacado/)
+})

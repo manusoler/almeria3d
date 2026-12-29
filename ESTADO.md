@@ -1,5 +1,17 @@
 # Almería · A tu aire
 
+## Una boda en la plaza del Padre Burló · 29 de diciembre de 2026
+
+Desde las casas bajas se ve la [torre de San Isidro Labrador](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=TorreBurlo) en la esquina de San Francisco Javier. Sobre la cornisa asoma la campana entre los cuatro arcos. La iglesia conserva también la espadaña de la entrada.
+
+Al cruzar hacia el [atrio](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=BodaBurlo), cuatro invitados alzan los brazos por turnos y lanzan arroz. La novia lleva el ramo y el novio saluda. Queda un paso entre los dos para entrar y regresar a la plaza. Se puede buscar «Boda en Regiones» o «Campanario de Regiones» en ambos planos.
+
+## Las dos aceras de Gregorio Marañón · 29 de diciembre de 2026
+
+El [paseo de Gregorio Marañón](http://127.0.0.1:4173/?real&offline&plan=PaseoMaranon) arranca en la parada 32, junto a la salida del Centro Comercial Altamira. Se puede llegar desde el pasaje o bajar del autobús, seguir los escaparates de la farmacia y de Gayva y entrar en el [patio del 35](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=PortalMaranon). En el cruce con Hermanos Pinzón se cambia de acera. La vuelta sigue los pares hacia Ronda y enlaza con la [salida del pasaje](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=SalidaAltamira).
+
+En el 32 hay un solo restaurante con dos accesos. «LaMarca» y «La Bellota y el Buey» llevan al asador. Los destinos guardados mantienen la puerta por la que se entraba. El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoMaranon) conecta el pasaje con la cancela del 35 por Juan de la Cosa, Doctor Antonio Villaespesa y Artés de Arcos.
+
 ## La Abadía en Los Molinos · 29 de diciembre de 2026
 
 Desde la [rotonda de Manuel Azaña](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=LaAbadia) se distinguen los dos toldos de La Abadía. Al pasar entre ellos, las letras doradas quedan a la izquierda, bajo las vidrieras de color azul. Busca «Pub La Abadía» o «Cafetería La Abadía» para ir a la [puerta del local](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=PubAbadia). Las partidas guardadas conservan el destino. En la acera de [Instinción](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=Instincion), «Instinción 28» e «Instinción 30» llevan a los dos portales de las viviendas.

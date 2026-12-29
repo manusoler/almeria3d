@@ -29,6 +29,7 @@ import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
 import { lightRig } from './peatones.js'
 import { drawQuartet } from './interpretes.js'
+import { dibujarBoda } from './boda-burlo.js'
 import { stringMeshes } from './violines.js'
 import { drawSkater, skateMeshes } from './patinador.js'
 import { drawHelm, drawPianist } from './posturas-litoral.js'
@@ -201,6 +202,7 @@ export class People {
       }
     }
     if(!sim.room && sim.sports)this.drawSports(items,sim.sports,camera,sim.time)
+    if(!sim.room && sim.city.bodaBurlo)dibujarBoda(items,this,sim.city,camera,sim.time)
     if(!sim.room)for(const a of sim.neighbours?.cast||[]){
       const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
       if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null)

@@ -1,5 +1,7 @@
 import { M } from './mesh.js'
 import { letters } from './lettering.js'
+import { torreBurlo } from './torre-burlo.js'
+import { bodaBurlo } from './boda-burlo.js'
 import { pose, TAU } from './math.js'
 import { bars, sheet } from './precinct.js'
 import { arcadeTop } from './architecture.js'
@@ -133,6 +135,12 @@ export function parroquia(site,cap,cross){
     })
   }
   porch(site)
+  // La torre comparte el zócalo del ala de San Francisco Javier.
+  // La espadaña y la linterna de la nave quedan en su propio eje.
+  const u=-19.179,v=10.176
+  m.at(pose(u,0,v),()=>torreBurlo(m,cross))
+  block(u,v,4.576,4.576,19.83)
+  bodaBurlo(site,point(u,v))
   const p=city.entrances.get(55)
   Object.assign(p,{access:point(1.616,26.399),face:point(.156,7.346),
     pitch:-.111,carAccess:point(-7.015,16.076),roadside:[...point(0,6.872),-.247]})

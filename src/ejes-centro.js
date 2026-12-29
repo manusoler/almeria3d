@@ -306,6 +306,12 @@ export function aceraCentro(e,real){
       if(!este && z< -342)e.pavement[1]=z< -426?8.923:7.638
       if(este && v>0 && v<104)e.losaSalle=true
     }
+  }else if(real && name==='Calle Doctor Gregorio Marañón' && e.a[0]>633 && e.a[0]<737){
+    // Frente del centro comercial y salida a Hermanos Pinzón. El eje
+    // de la calle discurre hacia poniente. Los pares están a la izquierda.
+    e.andenAltamira=true
+    e.pavement=[3.278,5.336]
+    e.terrazo=0xd49d91
   }else if(real && name==='Calle Doctor Gregorio Marañón' && lateral(...e.a)<119){
     // Desde la marquesina hasta la tapia del colegio.
     e.pavement=[4.1,5.386]

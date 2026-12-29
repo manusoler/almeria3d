@@ -4,6 +4,7 @@ import { lugar } from './galeria-altamira.js'
 import { letters } from './lettering.js'
 import { distance, nearest, pose } from './math.js'
 import { M } from './mesh.js'
+import { paseoMaranon } from './paseo-maranon.js'
 import { connectStreet, walkingPath } from './paseos.js'
 import { plaza, solado } from './plazas.js'
 import { ribbon } from './suelo.js'
@@ -178,6 +179,13 @@ export function* patioAltamira(world){
     hint:real?'Sigue Azorín hasta Los Pacos y entra desde Ronda al patio del centro comercial':
       'Pasa bajo el luminoso, cruza el patio de la palmera y sal a Juan de la Cosa'}
   city.net.assignCrossings(cruces.map(t=>t.length===3?t[1]:t[0]))
+  const maranon=yield* paseoMaranon(world,fin)
+  const rutas=[paseo]
+  if(maranon){
+    rutas.push(maranon.ruta)
+    cruces.push(...maranon.cruces)
+    calles.push(...maranon.calles)
+  }
   const paso=(x,z)=>cruces.some(t=>nearest(x,z,t[0],t.at(-1)).d<1.244)
-  yield* linkFootpaths(city,[paseo],[],calles,paso)
+  yield* linkFootpaths(city,rutas,maranon?.ramales||[],calles,paso)
 }
