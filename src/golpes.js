@@ -581,7 +581,8 @@ export function caidaPose(p){
   // Al rodar, los hombros terminan paralelos al suelo. Tomar el giro
   // más corto desde la orientación que llevaba al caminar.
   const delta=p.yaw-g.rumbo
-  const giro=delta-angle(2*delta)*.5*smooth(0,.92,k)
+  // Al levantarse, esperar a que el peso vuelva a los pies para girar.
+  const giro=delta-angle(2*delta)*.5*smooth(0,g.sube?.66:.92,k)
   const altura=.93*Math.cos(g.ang)+.17*k
   const base=pose(p.x,p.y+g.alto+altura,p.z,g.rumbo,g.sentido*g.ang)
   const raiz=mul(base,mul(pose(0,0,0,giro),pose(0,-.93,0)))
@@ -590,36 +591,54 @@ export function caidaPose(p){
   return mul(girarSuelo(p,g.cuesta,g.pendiente*(smooth(0,.84,g.ang)-1)),raiz)
 }
 
-export function caidaPostura(body,p,placeHips){
+export function caidaPostura(body,p,placeHips,root){
   const g=p.golpe,k=Math.sin(g.ang),vuelo=smooth(0,.25,g.alto)
   const bocaAbajo=g.sentido*Math.cos(p.yaw-g.rumbo)<0
   const manos=[],sube=Math.sin(Math.PI*g.sube)
   const suelo=smooth(.74,.99,k)*(1-vuelo)*(1-smooth(.09,.38,g.sube))
+  // De espaldas, empujar el suelo, recoger los talones y llevar el peso
+  // hacia delante antes de extender las piernas.
+  const plantar=bocaAbajo?0:smooth(.1,.36,g.sube)*(1-smooth(.72,.94,g.sube))
+  const brazos=bocaAbajo?0:smooth(.21,.50,g.sube)*(1-smooth(.61,.93,g.sube))
+  const alzar=bocaAbajo?0:smooth(.16,.48,g.sube)*(1-smooth(.52,.91,g.sube))
   const empuje=smooth(.04,.31,g.sube)*(1-smooth(.32,.54,g.sube))
   for(const [i,f] of body.feet.entries()){
     const s=i?1:-1
     f.x=s*(.12+.09*k)
     // Recoger una rodilla en el aire y estirar las piernas al apoyar.
     const recogido=bocaAbajo?.14:i?-.16:.01
-    const extendido=bocaAbajo?(i?-.018:-.043):(i?-.12:.049)
+    const extendido=bocaAbajo?(i?-.018:-.043):(i?.028:.049)
     f.z=mix(recogido,extendido,suelo)*k
     f.y=.087+mix(i?.18:.066,i?.047:.018,suelo)*k
     f.yaw=s*(bocaAbajo?1.31+.22*suelo:.68)*k
     f.pitch=-.4*k
     f.roll=0
+    if(plantar){
+      f.y=mix(f.y,.54-.21*smooth(.4,.61,g.sube),plantar)
+      f.z=mix(f.z,.107+.078*smooth(.34,.61,g.sube),plantar)
+      f.yaw=mix(f.yaw,s*.18,plantar)
+      // Nivelar las dos suelas durante el giro para ponerse de pie.
+      const c=Math.cos(f.yaw),r=Math.sin(f.yaw)
+      const x=root[1]*c+root[9]*r,z=root[9]*c-root[1]*r
+      f.pitch=mix(f.pitch,Math.atan2(z,root[5]),plantar)
+      f.roll=-Math.atan2(x,Math.hypot(root[5],z))*plantar
+      f.y-=plantar*f.x*root[1]/Math.max(.4,root[5])
+    }
     f.clearance=1
     const delante=bocaAbajo && i
-    const y=delante?.45:.203
-    manos.push({weight:k,shape:bocaAbajo?'open':'loose',pole:[s*.89,delante?-.73:-.18,bocaAbajo?.08:-.145],
-      pos:[s*(.403+.121*vuelo),mix(y,.28,empuje)+.18*vuelo,
-        bocaAbajo?-.081-.24*empuje-.05*vuelo:.028-.18*vuelo],
-      up:[s*.28,delante?1:-1,0],across:[1,0,0]})
+    const y=bocaAbajo?mix(delante?.45:.203,.28,empuje):.203-.2*empuje
+    const z=bocaAbajo?-.081-.24*empuje-.05*vuelo:.062-.18*vuelo-.55*brazos+.163*empuje
+    // Mantener el codo separado del eje hombro-muñeca incluso en vuelo.
+    const pole=bocaAbajo?[s*.89,delante?-.73:-.18,.08]:[s*.89,-.09-.74*brazos,-.92]
+    manos.push({weight:Math.max(k,brazos),shape:'open',pole,
+      pos:[s*(.403+.121*vuelo-.092*brazos),y+.18*vuelo,z],
+      up:[s*.28,delante?1:-1,-brazos],across:[1,0,0]})
   }
   body.sway*=1-k
   body.height=placeHips(body.feet,mix(body.height,.93,k)-.17*sube,body.sway)
   const apoyo=bocaAbajo?(p.casco?.065:.048):.008
-  return {hands:manos,twist:.04*k,lean:apoyo*k+(bocaAbajo?.053:-.48)*sube,
-    tilt:.04*k,nod:p.casco && bocaAbajo?.31*k:0,glance:.75*suelo*(bocaAbajo?1:-.5)}
+  return {hands:manos,twist:.04*k,lean:apoyo*k+(bocaAbajo?.053:-.48)*sube-.72*alzar,
+    tilt:.04*k,nod:p.casco && bocaAbajo?.31*k:-.18*alzar,glance:.75*suelo*(bocaAbajo?1:-.5)}
 }
 
 // El apoyo pasa de la zapatilla al costado. Proyectar el talón, la
@@ -641,14 +660,16 @@ export function apoyarCaida(root,body,p){
 // sobre el suelo, también cuando el cuerpo ha girado al caer.
 export function apoyarManos(torso,body,p){
   const z=torso[9]
-  if(z<=.61)return
+  const inicio=p.golpe.sube?.17:.375
+  if(z<=.61 && z>=-inicio)return
   const x=torso[1],y=torso[5],g=p.golpe
-  const apoyo=smooth(.61,.91,z)*(1-smooth(.03,.24,g.alto))
+  const apoyo=(z>0?smooth(.61,.91,z):smooth(inicio,.9,-z))*(1-smooth(.03,.24,g.alto))
   for(const {pos,up,across} of body.hands){
     const lado=Math.sign(pos[0])
     const altura=torso[13]-p.y-g.alto+x*pos[0]+y*pos[1]+z*pos[2]
-    pos[2]+=(.048-altura)*apoyo/z
-    up[2]=-apoyo*(x*up[0]+y*up[1])/z
+    // Si aún está lejos, no tirar del brazo más allá de su alcance.
+    pos[2]+=clamp((.048-altura)/z,-.34,.235)*apoyo
+    up[2]=mix(up[2],-(x*up[0]+y*up[1])/z,apoyo)
     // En cada mano el eje X apunta hacia fuera. Al apoyar, hacia arriba.
     across[0]=mix(1,lado*x,apoyo)
     across[1]=apoyo*lado*y

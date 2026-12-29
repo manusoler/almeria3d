@@ -41,7 +41,9 @@ test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse
       if(!style)p.casco=people.scooters.helmet
       const items=[]
       people.draw(items,p,style,1.2)
-      let bajo=Infinity
+      const deEspaldas=sentido*Math.cos(yaw)>=0
+      const enCuclillas=deEspaldas && sube>=.36 && sube<=.72
+      let bajo=Infinity,pies=0
       for(const {model:m,mesh:v,blend} of items){
         const x=m[1]-sx*m[0]-sz*m[2],y=m[5]-sx*m[4]-sz*m[6],z=m[9]-sx*m[8]-sz*m[10]
         const base=m[13]-suelo(m[12],m[14])
@@ -49,16 +51,49 @@ test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse
           assert.ok(Math.max(Math.abs(x),Math.abs(z),Math.abs(base))<.001,'sombra en el plano del suelo')
           continue
         }
-        for(let j=0;j<v.length;j+=STRIDE/4)bajo=Math.min(bajo,base+x*v[j]+y*v[j+1]+z*v[j+2])
+        let apoyo=Infinity
+        for(let j=0;j<v.length;j+=STRIDE/4)apoyo=Math.min(apoyo,base+x*v[j]+y*v[j+1]+z*v[j+2])
+        bajo=Math.min(bajo,apoyo)
+        if(enCuclillas && v===people.rigs[style].foot){
+          assert.ok(Math.abs(apoyo)<.012,'ambos pies sobre el suelo al recoger las rodillas')
+          assert.ok(Math.max(Math.abs(x),Math.abs(z))<.01,'suela plana durante el giro')
+          pies++
+        }
       }
+      if(enCuclillas)assert.equal(pies,2)
       const error=bajo-alto
       assert.ok(error>-.025 && error<.035,[style,sentido,yaw,i,error].join(' '))
-      if(sentido*Math.cos(yaw)<0 && (i===8 || i===12)){
+      if(i===8 || i===(deEspaldas?11:12)){
         for(const [lado,mesh] of people.rigs[style].hands.open.entries()){
           const mano=items.find(obj=>obj.mesh===mesh).model
           assert.ok(Math.abs(mano[13]-suelo(mano[12],mano[14])-.048)<.023,'altura de la muñeca')
           assert.ok((lado?1:-1)*(mano[1]-sx*mano[0]-sz*mano[2])>.95,'palma hacia la calzada')
         }
+      }
+    }
+  }
+})
+
+test('Al caer de espaldas los codos conservan el lado de flexión al acercarse al suelo',()=>{
+  const people=new People({upload:()=>({})},true)
+  for(const _ of people.build())if(people.rigs[3])break
+  const rig=people.rigs[3]
+  for(const impulso of [3.8,6.6,10.72]){
+    const p={...actor(),style:3,yaw:1.55},previos=[]
+    for(let i=0;i<=72;i++){
+      const t=i/120,ang=Math.min(Math.PI*.5,(3+.34*impulso)*t)
+      p.golpe={ang,alto:Math.max(0,.24*impulso*t-4.905*t*t),rumbo:0,sentido:1,sube:0}
+      const items=[]
+      people.draw(items,p,3,t)
+      const brazos=items.filter(o=>o.mesh===rig.arm || o.mesh===rig.gripArm)
+      assert.equal(brazos.length,4)
+      for(const [j,{model:m}] of brazos.entries()){
+        const antes=previos[j]
+        if(antes){
+          const a=unit([m[4],m[5],m[6]]),b=unit([antes[4],antes[5],antes[6]])
+          assert.ok(dot(a,b)>Math.cos(.58),[impulso,i,j].join(' '))
+        }
+        previos[j]=m
       }
     }
   }

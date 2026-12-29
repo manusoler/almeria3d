@@ -253,7 +253,7 @@ export class People {
     }
     const body=posture(p,time,fallen?null:ground,Number(seated))
     const {jump}=body
-    const rest=fallen?caidaPostura(body,p,placeHips):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):
+    const rest=fallen?caidaPostura(body,p,placeHips,root):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):
       p.seat?benchPosture(body,p.seat,time,this.hour):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
     const [twist,lean,dip,tilt]=rest?[rest.twist,rest.lean,rest.nod,rest.tilt]:greetingPosture(p)
     if(rest){
@@ -299,8 +299,10 @@ export class People {
     if(!hidden && !seated){
       const elevated=p.bench?.swing && ground
       const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
-      const incline=(body.feet[0].incline+body.feet[1].incline)*.5
-      const roll=(body.feet[0].roll+body.feet[1].roll)*.5
+      // Durante una caída la pendiente ya está en golpe.plano. La
+      // rotación de los tobillos al levantarse es relativa al cuerpo.
+      const incline=fallen?0:(body.feet[0].incline+body.feet[1].incline)*.5
+      const roll=fallen?0:(body.feet[0].roll+body.feet[1].roll)*.5
       let model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw,incline,roll),p.size)
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
