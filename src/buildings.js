@@ -25,6 +25,11 @@ const pastels=[0xffd69a,0xfffbee,0xdbe4df,0xacf1ee,0x72b9dc,0xf7b997,0xe6c2a9,0x
 const walls=[0xefe9d7,0xf5ebde,0xdcc4a5,0xf4e6d1,0xe6e1d8]
 const shopsLively=[0,1,1,1,2,3,1,3],shopsQuiet=[0,1,1,1,1,1,3,1,1]
 const shopUV=[0,1,2,3].map(i=>[.003,i*.25+.003,.997,(i+1)*.25-.003])
+// Entre las dos persianas de locales.webp quedan la reja, la entrada y
+// los buzones. Conservar su proporción en los paños sin sitio para garajes.
+const portalUV=[.27,.253,.738,.497]
+const puertaRejaUV=[.27,.253,.632,.497],puertaBuzonUV=[.418,.253,.738,.497]
+const secondaryShops=[0,3,2,3]
 const shopShade=[.68,.68,.94,.94]
 
 function pitchedRoof(mesh,pts,b,y,trim){
@@ -215,13 +220,24 @@ export function drawBuilding(mesh,b,city,detail) {
     if (reps) {
       const base=u=>bottomA+(bottomB-bottomA)*u/length
       for(let j=0;j<reps;j++){
-        const shop=j===0 && length>6?shopType:1
         const l=j*length/reps,r=(j+1)*length/reps
+        let shop=j===0 && length>6?shopType:1
+        // Alternar usos solo en tramos sin portal en relieve. Reservar
+        // una entrada para la finca y respetar los locales cartografiados.
+        const entrance=(seed+j)%3!==0
+        if(j && !entrance && (shopType===1 || reps>2) &&
+            (shopTypes===shopsLively || (seed>>>4)%4===0)){
+          shop=secondaryShops[((seed>>>7)+j)%4]
+          if(j===1 && shop===shopType)shop=shop===3?2:3
+        }
+        let panelUV=shopUV[shop]
+        if(shop===1 && r-l<6.56)
+          panelUV=r-l>=4.8?portalUV:seed%2?puertaRejaUV:puertaBuzonUV
         mesh.quad(pos(l,base(l),0),pos(r,base(r),0),pos(r,y1,0),pos(l,y0,0),
-          shade,M.shops,shopUV[shop],n,shopShade)
-        if(street && shop===1 && (seed+j)%3!==0 && Math.abs(ya-yb)<.74)
+          shade,M.shops,panelUV,n,shopShade)
+        if(street && shop===1 && entrance && Math.abs(ya-yb)<.74)
           lobby(mesh,pos,l,r,base((l+r)*.5)+.277,y0,finish.paint,seed+j)
-        if(detail && (shop===3 || shop===2 && b.seed%2===0)){
+        if(detail && !j && (shop===3 || shop===2 && b.seed%2===0)){
           const names=shop===3?['AZAHAR','LINO','MAR DE ALBORÁN','ÍNDALO','LAS CONCHAS','MODA SUR','MIRADOR']:
             ['LA ESPIGA','PAN Y DULCE','EL HORNO','LA TAHONA','MIGA']
           const name=names[Math.abs(b.seed+i*3)%names.length]
@@ -246,9 +262,10 @@ export function drawBuilding(mesh,b,city,detail) {
       }
       const fill=shopType===0 && length>8 && length<28 && pick(rand,[0x417e62,0x315e51,0xb36a45,0x34646a])
       if (detail && fill) {
-        const strips=Math.floor(length/.3)
+        // El toldo de la cafetería termina antes del siguiente portal.
+        const span=length/reps,strips=Math.floor(span/.3)
         for(let j=0;j<strips;j++) {
-          const left=.4+j*(length-.8)/strips,right=.4+(j+1)*(length-.8)/strips
+          const left=.4+j*(span-.8)/strips,right=.4+(j+1)*(span-.8)/strips
           const color=j%2?0xf9eece:fill
           mesh.quad(pos(left,y0-.75,1.33),pos(right,y0-.75,1.33),pos(right,y0-.21,.06),pos(left,y0-.21,.06),color,M.cloth)
           panel(left,right,y0-.93,y0-.748,1.33,color)

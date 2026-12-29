@@ -1,26 +1,12 @@
 // Ejecutar con node tools/medir-copas.mjs. Aísla el cambio de detalle sin
 // cargar el mapa, instalar un navegador ni tener que alinear dos partidas.
-import { fileURLToPath } from 'node:url'
-import sharp from 'sharp'
 import { seedAt } from '../src/math.js'
-import { M, Mesh } from '../src/mesh.js'
+import { Mesh } from '../src/mesh.js'
 import { drawProp } from '../src/props.js'
-import { SoftwareRenderer } from '../src/software.js'
+import { diferenciaRGB, motorDetalle } from './motor-detalle.mjs'
 
-sharp.concurrency(1)
-sharp.cache(false)
-const size=256,lado=96
-const layers=Array(9).fill(new Uint8ClampedArray(size*size*4).fill(255))
-for(const [mat,nombre] of [[M.frond,'palma'],[M.tree,'arbol']]){
-  const url=new URL(`../assets/${nombre}.webp`,import.meta.url)
-  const bytes=await sharp(fileURLToPath(url)).ensureAlpha().resize(size,size,{fit:'fill'}).raw().toBuffer()
-  layers[mat-1]=new Uint8ClampedArray(bytes.buffer,bytes.byteOffset,bytes.byteLength)
-}
-const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})}
-const sky={width:1,height:1,bytes:new Uint8Array(4)},decal={bytes:new Uint8Array(1024*1024*4)}
-const motor=new SoftwareRenderer({getContext:()=>ctx},{size,layers,sky,decal},0)
-motor.resize(lado,lado)
-motor.drawSky=()=>{}
+const lado=96
+const motor=await motorDetalle(lado,lado,256,['palma','arbol'])
 const ciudad={land:{height:()=>0},net:{surface:()=>false}},coche={yaw:0,lights:false,speed:0}
 const m=new Mesh(),sombra=new Mesh()
 function arbol(p,detalle){
@@ -53,8 +39,7 @@ function medir(tipo,altura){
         union++
         if(z[k])referencia++
         if(z[k] && motor.z[k])ambos++
-        const x=color[k],y=motor.buf[k]
-        error+=Math.abs((x&255)-(y&255))+Math.abs((x>>>8&255)-(y>>>8&255))+Math.abs((x>>>16&255)-(y>>>16&255))
+        error+=diferenciaRGB(color[k],motor.buf[k])
       }
     }
   }

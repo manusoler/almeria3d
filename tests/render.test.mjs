@@ -761,6 +761,49 @@ test('El escaparate de cada paño conserva la misma textura al acercarse a una e
   }
 })
 
+test('El toldo acaba en la cafetería y el zaguán sigue a la vista al acercarse',()=>{
+  const m=new Mesh(240),city={land:{base:()=>0}}
+  function frente(seed,ancho,detalle,facades){
+    m.clear()
+    const puntos=[[1027,1320],[1027+ancho,1320],[1027+ancho,1308],[1027,1308]]
+    drawBuilding(m,{cx:1027+ancho/2,cz:1314,x0:1027,x1:1027+ancho,z0:1308,z1:1320,
+      height:15.9,type:'house',points:puntos,outer:puntos,seed,facades},city,detalle)
+    const paños=[],toldo=[]
+    let opaco=0,tienda=0
+    for(let i=0;i<m.n;i++){
+      const j=i*7,mat=m.bytes[i*STRIDE+15],[x,y,z]=m.floats.subarray(j,j+3)
+      if(z<1319.999)continue
+      if(mat===M.shops && m.bytes[i*STRIDE+14]===127)
+        paños.push([m.floats[j+5],Math.floor(m.floats[j+6]*4)])
+      if(mat===M.cloth && z>1321.3 && y>2 && y<3.2)toldo.push(x)
+      if(mat===M.window && x>1045 && x<1049 && y<3.2)opaco++
+      if(mat===M.grocers)tienda++
+    }
+    return {paños,toldo,opaco,tienda}
+  }
+  const cafe=frente(6,26,true)
+  assert.equal(cafe.paños.length,8)
+  assert.equal(cafe.paños[0][1],0)
+  assert.equal(cafe.paños[4][1],1)
+  assert.equal(cafe.opaco,0)
+  assert.ok(cafe.toldo.length && Math.max(...cafe.toldo)<1040)
+  const ropa=frente(8,26,true)
+  assert.deepEqual(ropa.paños,frente(8,26,false).paños)
+  assert.equal(ropa.paños[0][1],1)
+  assert.equal(ropa.paños[4][1],3)
+  for(const w of [3.5,4.2,6]){
+    const {paños}=frente(8,w,false)
+    assert.equal(paños.length,4)
+    assert.ok(paños.every(([u,fila])=>u>.26 && u<.74 && fila===1))
+  }
+  const local={kind:'grocery',title:'ALIMENTACIÓN',wall:[1033,1320],dx:1,dz:0,l:1,r:11,seed:8}
+  for(const cerca of [false,true]){
+    const registrado=frente(8,26,cerca,new Map([[0,[local]]]))
+    assert.equal(registrado.paños.length,0)
+    assert.ok(registrado.tienda>0)
+  }
+})
+
 test('Las instalaciones de una azotea cóncava se asientan fuera de los patios',()=>{
   const shape=[[0,0],[36,0],[36,16],[22,16],[22,32],[0,32]]
   const patio=[[5,6],[5,18],[17,18],[17,6]]

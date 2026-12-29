@@ -1,6 +1,6 @@
 import { M, tint } from './mesh.js'
 import { mix, pose } from './math.js'
-import { panel, windowFrame } from './viviendas.js'
+import { panel } from './viviendas.js'
 import { planter } from './balcones.js'
 
 const ivory=0xf9f3e7,limestone=0xe6d7bb,iron=0x323937,steel=0x7d817f,glass=0x405467
@@ -212,7 +212,7 @@ export function mirador(m,pos,x,y,span,h,paint,seed){
 export function lobby(m,pos,left,right,y,top,paint,seed){
   const x=(left+right)*.5,w=right-left,h=top-y
   if(w<6.56 || h<2.368 || h>5.1)return
-  const p=pos(x,y,0),q=pos(x+1,y,0),door=Math.min(w*.198,2.629)
+  const p=pos(x,y,0),q=pos(x+1,y,0)
   m.at(pose(...p,Math.atan2(q[2]-p[2],q[0]-p[0])),()=>{
     for(const s of [-1,1]){
       const u=w*.332*s,span=w*.207
@@ -221,12 +221,18 @@ export function lobby(m,pos,left,right,y,top,paint,seed){
       panel(m,u,-.116,.046,span,h*.917,col,M.shutter,[0,0,span,h*.772])
       panel(m,u,.113,.053,span,.058,iron,M.metal)
     }
-    const lintel=Math.min(3.27,h*.904)
-    panel(m,0,-.17,.064,door+.225,lintel+.212,paint,M.metal)
-    windowFrame(m,0,-.106,.084,door,lintel,seed,false,tint(paint,1.25))
-    ledge(m,0,lintel+.036,door+.416,.274,ivory)
-    for(const s of [-1,1])m.box(.106*s,1.143,.161,.026,.474,.048,0xc0ad81,M.metal)
-    panel(m,door*.5+.227,1.31,.068,.181,.364,steel,M.metal)
-    for(let j=0;j<4;j++)panel(m,door*.5+.227,1.343+j*.051,.082,.084,.026,iron)
+    // La puerta de locales.webp ocupa del 44 % al 59 % del paño.
+    // Dar relieve a las jambas sin tapar la luz del zaguán al acercarse.
+    const door=w*.15,mid=w*.016,lintel=h*.952
+    for(const s of [-1,1]){
+      panel(m,mid+door*.5*s,-.17,.064,.073,lintel+.212,paint,M.metal)
+      m.box(mid+.106*s,1.143,.119,.026,.474,.048,0xc0ad81,M.metal)
+    }
+    panel(m,mid,-.106,.084,.052,lintel*.873,paint,M.metal)
+    panel(m,mid,lintel*.816,.071,door,.061,paint,M.metal)
+    ledge(m,mid,lintel,door+.31,.274,ivory)
+    m.box(mid,.027,.077,door+.146,.067,.196,ivory,M.marble)
+    panel(m,w*.113,1.31,.068,.181,.364,steel,M.metal)
+    for(let j=0;j<4;j++)panel(m,w*.113,1.343+j*.051,.082,.084,.026,iron)
   })
 }
