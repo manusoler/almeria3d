@@ -24,9 +24,13 @@ function contador(){
 // update tanto al crear la malla como al cambiar su tamaño.
 export function observarMallas(engine){
   const stats=contador(),{update,free}=engine
+  stats.projection=0
   engine.update=function(mesh,...args){
     const result=update.call(this,mesh,...args)
     stats.registrar(mesh)
+    // El motor por software reutiliza un único búfer para todas las mallas.
+    // Se conserva al liberar una de ellas. Anotar sólo el tamaño.
+    stats.projection=this.vertex?.byteLength||0
     return result
   }
   engine.free=function(mesh){

@@ -97,7 +97,9 @@ npm run --silent memoria -- --json
 
 El medidor de Node omite el dibujo, las texturas y las copias del controlador. Para contrastarlo en el navegador, comprobar por separado el espacio reservado con `bufferData`, lo liberado con `deleteBuffer` y las capas del atlas de texturas. En una gráfica integrada estas cifras pueden compartir memoria física. **No se deben sumar como si fueran mediciones de RAM independientes.**
 
-En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar **Mallas** y **Pico**. El primer valor recoge los vértices e índices activos al abrir el menú. El segundo conserva el máximo desde el arranque, también si se cambia de mapa. Ambos funcionan en WebGL y por software. Las cifras excluyen texturas, memorias de trabajo y copias del controlador.
+En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar **Mallas** y **Pico**. El primer valor recoge los vértices e índices activos al abrir el menú, además de las normales de la sierra por software. El segundo conserva el máximo desde el arranque, también si se cambia de mapa. Ambos funcionan en WebGL y por software. Las cifras excluyen texturas, memorias de trabajo y copias del controlador.
+
+**Proyección por software** indica por separado el espacio reservado para proyectar los vértices en la pantalla. Se reutiliza entre dibujos y cámaras. Puede crecer al llegar a un edificio grande y mantenerse aunque se abandone la zona. Se mide en MiB y queda fuera de **Mallas** y **Pico**.
 
 ### 1.3. Entrar antes en la partida
 
@@ -850,3 +852,23 @@ En la muestra de 256 fincas se comprobaron de nuevo los 1.728 paños de cerca y 
 Con `node tools/medir-bajos.mjs` se puede volver a medir el cambio de imagen al acercarse. Se dibujan 64 fincas de frente en software con idéntica cámara en los dos niveles de detalle, a 23, 45, 79, 98 y 132 m. Se calcula la diferencia absoluta media por canal de color en la planta baja de la fachada. Se midieron 320 vistas y 584.896 píxeles por hora del día. A las 17 h la diferencia pasó de 11,415 a 7,878 y a las 21:30, de 7,397 a 5,673.
 
 En `512738d` la mano describe un arco al levantarse antes de orientar la palma. El vecino del reloj del Zapillo mira a la esfera y la toca dos veces. En la [prueba de animación](../tests/animacion.test.mjs) se comprueba la separación entre la piel y la esfera durante los toques y al retirar el dedo, la dirección de la mirada y la continuidad de las manos. Se recorrieron los saludos de los cuatro vecinos y la respuesta a pie. En seis instantes de inicio, el mayor giro de mano observado entre pasos de 1/120 s entre los cuatro vecinos bajó de 169° a 17°.
+
+#### Proyección y baldosas del paseo
+
+En `383d9cf` cada vértice proyectado conserva la profundidad, las dos coordenadas en pantalla y la inversa de la profundidad. Las coordenadas de textura se leen al encontrar el primer píxel visible de una cara que las necesite. Al cruzar el plano cercano se recuperan las posiciones de los tres puntos con el movimiento del agua y de las telas. Quedan dos huecos adicionales para las intersecciones. Las [pruebas de dibujo](../tests/render.test.mjs) comparan los colores y las profundidades con una malla ya recortada y prueban una bandera agitada por el viento.
+
+La proyección pasó de 64 a 32 bytes por vértice de capacidad. En la primera vuelta por software con tráfico en Fluido se reservaron 4,13 MiB en el paseo y 5,32 MiB al llegar al centro. En la pausa de `npm run medir` se puede consultar el tamaño reservado para la proyección por separado.
+
+Se repitieron las tres escenas de [dibujo por software](#dibujo-por-software), esta vez con 26 fotogramas de calentamiento y 81 medidos por escena. Se alternaron el motor de `dc69398`, una variante intermedia y el elegido para `383d9cf`. Antes de modificar el pavimento se conservaron el color y la profundidad de todos los píxeles en los 243 fotogramas. El ahorro principal es de memoria. El p99 en el paseo subió 0,29 ms.
+
+| Escena | Mediana (ms) | p95 (ms) | p99 (ms) | Media (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Anexo, coche, 17 h | 31,005 → 30,819 | 34,157 → 33,763 | 34,493 → 34,052 | 31,694 → 31,242 |
+| Claustro, 16 h | 27,893 → 27,624 | 29,366 → 29,174 | 32,689 → 32,494 | 27,958 → 27,730 |
+| Paseo marítimo, 21:30 | 27,040 → 26,760 | 32,487 → 32,132 | 35,251 → 35,537 | 28,268 → 27,973 |
+
+En `57a8fe9` el paseo marítimo recupera el zigzag rojo y crema al dibujar por software. El motor calcula una tira de 32 × 128 texeles y la repite en la textura de 256 × 256 durante el arranque. Suaviza el contraste de los niveles pequeños para que las losas se fundan a distancia. Se conservan las dimensiones y la cantidad de lecturas de textura por píxel.
+
+En Node.js se alternaron las dos versiones del constructor por software con el cielo y los rótulos de prueba, sin capas de fotografías. Tras cinco pares de calentamiento se midieron 27 pares. La mediana pasó de 34,58 a 30,03 ms y el p95 de 48,46 a 47,03 ms. El máximo pasó de 53,05 a 67,33 ms. Son tiempos de creación del motor con sus texturas generadas por código en un núcleo de baja prioridad, con otra publicación del proyecto en curso. Falta medir los bloqueos del arranque completo en el navegador.
+
+Con `node tools/medir-paseo.mjs` se dibujan 24 vistas al avanzar y girar a 477 × 268. Se estima la proporción de rojo con luz blanca y se compara con el patrón matemático de WebGL 2 en el suelo plano. La referencia aproxima las derivadas del shader con los píxeles vecinos. El error absoluto medio, de 0 a 1, bajó de 0,4370 a 0,0591 en 1.272.514 píxeles de suelo. En los 1.209.331 pares que muestran suelo en dos imágenes seguidas, el cambio absoluto medio del error bajó de 0,7176 a 0,0881. La prueba aísla la textura. El tráfico y el tiempo del dibujo se miden en la partida.

@@ -19,14 +19,18 @@ test('El medidor de la pausa sustituye la memoria de una malla al actualizarla',
   engine.size=10
   const a=engine.update({},3),b=engine.update({},2)
   assert.equal(stats.bytes,50)
+  assert.equal(stats.projection,0)
+  engine.vertex=new Float64Array(4*6)
   engine.update(a,1)
   assert.equal(stats.bytes,30)
+  assert.equal(stats.projection,192)
   assert.equal(stats.peak,50)
   engine.free(b)
   assert.equal(engine.last,b)
   engine.free(a)
   engine.free(null)
   assert.equal(stats.bytes,0)
+  assert.equal(stats.projection,192)
 })
 
 test('La medida recoge el pico, distingue los índices dinámicos y detecta liberaciones dobles',()=>{
