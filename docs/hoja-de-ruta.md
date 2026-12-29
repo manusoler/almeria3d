@@ -154,7 +154,7 @@ El manejo del jugador, la interfaz, el sonido y la espera hasta el siguiente fot
 
 ## 2. Jugabilidad
 
-**Punto de pausa · 28 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
+**Estado a 29 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
 
 Al retomar, empezar por [las comprobaciones pendientes](#antes-de-integrar-la-crónica). Después de cerrar la jugabilidad, seguir con el [paso 3, controles y conducción](#3-controles-y-conducción).
 
@@ -645,8 +645,39 @@ Dos pasadas de 30 s por versión en WebGL 2 con tacto emulado, y dos de 30 s y d
 
 En software bajaron los percentiles, pero aumentaron los intervalos de más de 50 ms. En las pasadas de un minuto hubo una pausa cerca del segundo dos de la muestra en ambas versiones. Falta aislar la causa. Esta escena fija sirve para comparar el coste del objetivo visible. Queda por comprobar el comportamiento en movimiento en dispositivos físicos.
 
+### Reanudación y cambio de plano · 29 de diciembre de 2026
+
+Se incorporaron Vilches y la calle Jaén en `44a8963`. En `ca9510f`, al continuar la crónica, el GPS consulta directamente el retrato y la faluca. Abrir **Qué hacer** sigue ofreciendo el catálogo entero. Se comparó cada retrato y cada travesía de los dos planos con la ficha que aparece en el mapa.
+
+Medición de `Cronica.preparar()` en Node.js 22.23.2, con la ciudad ya construida, sin incluir el cálculo de la ruta del GPS. Se compara `44a8963` con `42d0244`, que también incorpora los accesos del cambio de plano. En cada mapa se midieron una primera llamada y la mediana de otras 13 con instancias nuevas. La memoria es una estimación por recorrido a partir de seis instancias conservadas, con recogida de memoria antes y después.
+
+| Plano | Fichas del catálogo | Primera llamada (ms) | Mediana posterior (ms) | Memoria retenida (KiB) |
+| --- | ---: | ---: | ---: | ---: |
+| Callejero incluido | 341 | 111,78 → 0,51 | 8,74 → 0,07 | 280 → 6 |
+| Aproximado | 270 | 15,23 → 0,48 | 8,24 → 0,06 | 221 → 3 |
+
+#### Pausas junto al retrato
+
+Se repitió la escena fija por software con `ca9510f` en la misma partida, con las sugerencias diarias desactivadas. Chromium sin conexión, un único núcleo fijo del mismo PC, plano aproximado, tráfico, 17 h, cámara tranquila, **Fluido** y **Ahorro**. Imagen de 477 × 268 en una ventana de 896 × 504. Cada pasada duró 40 s tras otros cinco de preparación.
+
+| Crónica | FPS | p50 (ms) | p95 (ms) | p99 (ms) | Máximo (ms) | Más de 50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Inactiva | 29,99 | 33,3 | 35,2 | 42,8 | 52,0 | 2 de 1199 |
+| Activa | 29,99 | 33,3 | 35,3 | 42,9 | 51,0 | 2 de 1199 |
+
+El p95 del dibujo fue de 19,3 y 19,4 ms respectivamente. El de preparación de la ciudad fue de 0,3 ms en ambas pasadas y el de simulación del tráfico de 0,4 y 0,5 ms. La actualización de la crónica llegó a 0,3 ms como máximo. En otras pasadas de diagnóstico hubo picos de dibujo también sin tráfico. Una pausa coincidió con la recogida de memoria del navegador. La muestra no permite atribuir todas las pausas a una sola causa.
+
+#### Llegar al muelle al cambiar de plano
+
+El retrato está junto a una bocacalle distinta en cada plano. En `42d0244`, al activar el callejero junto al retrato, la ruta cruza por la abertura del murete. En sentido contrario evita el coche de la bocacalle. El GPS usa esos accesos si el personaje no puede incorporarse directamente a la acera habitual.
+
+Para repetir la prueba, abrir el plano aproximado, leer a Carmen de Burgos, pulsar **Al muelle** y después **Calles reales listas · Activar**. Volver mediante **Pausa → Cartografía → Usar plano aproximado**. Comprobar que sigue el tramo 3 de 4 y que al recargar se conserva el retrato. En [las pruebas de recorrido](../tests/cronica.mjs) se camina desde la posición del otro plano antes y después de leer la ficha. También se ensayaron 324 salidas desde el acceso y sus alrededores. Se llegó en todos los casos, 28 de ellos tras recolocar al personaje al recuperar la partida.
+
+#### Elegir el titular más tarde
+
+En `42d0244` se completó el viaje en la copia portátil sin conexión, con el callejero incluido, WebGL 2 y tacto emulado. Al desembarcar se pulsó **Seguir**, se recargó el juego y se abrió **Pausa → Crónica del Zapillo**. El titular seguía pendiente. Se eligió **Ocho pasos entre boyas hasta el Auditorio**. Al volver a cargar se mantuvieron un solo recorte, la marca de 1:55,65 y la misma revisión de la partida. Se comprobaron las vistas de 760 × 360, 684 × 336 y 342 × 680.
+
 #### Antes de integrar la crónica
 
-1. Repetir la medición por software con la misma partida y la crónica activada y desactivada. Separar carga de la ciudad, tráfico y trabajo del navegador. Si crear el catálogo completo de actividades al retomar el plan resulta costoso, medir el efecto de preparar solo los dos destinos necesarios.
-2. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto. Probar también el cambio de plano durante el paseo y elegir el titular después de posponerlo al desembarcar.
-3. Revisar lo que haya avanzado `master`, en especial la guía y los recorridos de barrios. Ejecutar `npm test` completo y comprobar las omisiones. Al integrar, seguir el proceso de publicación atómica del proyecto.
+1. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto.
+2. Revisar lo que haya avanzado `master`, en especial la guía y los recorridos de barrios. Ejecutar `npm test` completo y comprobar las omisiones. Al integrar, seguir el proceso de publicación atómica del proyecto.
