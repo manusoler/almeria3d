@@ -1,8 +1,15 @@
 // La tabla también se lee sin servidor, desde el repositorio. La página de
 // trabajo nunca arranca el juego ni necesita abrir una partida.
 export function leerPlan(markdown){
-  const filas=[]
+  const filas=[],destacados=new Map()
   for(const linea of markdown.split(/\r?\n/)){
+    if(/^- \[[A-Z]\d\d · /.test(linea)){
+      const enlace=/^- \[([A-Z]\d\d) · ([^\]]+)\]\(http:\/\/127\.0\.0\.1:4173\/(\?real&offline&(?:plan=\w+|lugar=\d+))\)$/.exec(linea)
+      if(!enlace || destacados.has(enlace[1]))throw Error('Revisa el enlace destacado de '+linea.slice(3,6))
+      const [,id,titulo,url]=enlace
+      destacados.set(id,{titulo,url})
+      continue
+    }
     if(!linea.startsWith('| ') || linea.startsWith('| ID |') || linea.startsWith('| ---'))continue
     const [id,p,zona,visita,trabajo,prueba,pos]=linea.slice(1,-1).split('|').map(s=>s.trim())
     const enlace=/^\[([^\]]+)\]\(http:\/\/127\.0\.0\.1:4173\/(\?real&offline&barrio=[^&]+&vista=\w+)\)$/.exec(visita)
@@ -14,6 +21,11 @@ export function leerPlan(markdown){
     const barrio=new URLSearchParams(query).get('barrio')
     filas.push({id,p,zona,barrio,x,z,hecho,query,trabajo,prueba})
   }
+  for(const f of filas){
+    f.destacado=destacados.get(f.id)
+    destacados.delete(f.id)
+  }
+  if(destacados.size)throw Error('Falta la zona '+destacados.keys().next().value+' en la tabla')
   return filas
 }
 
@@ -135,6 +147,13 @@ export async function mostrarPlan(){
     el('etiqueta').textContent=[f.id,f.p==='0'?'Revisada':'P'+f.p,f.barrio].join(' · ')
     for(const k of ['hecho','prueba','trabajo'])el(k).textContent=f[k]
     el('visita').href='../'+f.query
+    const acceso=el('destacado')
+    acceso.hidden=!f.destacado
+    if(f.destacado){
+      const {titulo,url}=f.destacado
+      acceso.textContent=(url.includes('&plan=')?'Iniciar paseo':'Abrir ficha')+' · '+titulo+' ↗'
+      acceso.href='../'+url
+    }
     lista.querySelector('[aria-current]')?.removeAttribute('aria-current')
     const boton=el(f.id)
     boton.setAttribute('aria-current','true')
@@ -148,7 +167,8 @@ export async function mostrarPlan(){
     const palabras=normalizar(buscar.value).trim().split(/\s+/)
     zonas=todas.filter(f=>{
       if(prioridad.value && f.p!==prioridad.value)return false
-      const texto=normalizar([f.id,f.zona,f.barrio,f.hecho,f.trabajo,f.prueba].join(' '))
+      if(el('avances').checked && !f.destacado)return false
+      const texto=normalizar([f.id,f.zona,f.barrio,f.hecho,f.trabajo,f.prueba,f.destacado?.titulo].join(' '))
       return palabras.every(p=>texto.includes(p))
     })
     el('total').textContent=zonas.length+' de '+todas.length+' zonas'
@@ -167,7 +187,7 @@ export async function mostrarPlan(){
     ajustar()
     seleccionar(zonas[0])
   }
-  buscar.oninput=prioridad.onchange=filtrar
+  buscar.oninput=prioridad.onchange=el('avances').onchange=filtrar
   el('ajustar').onclick=ajustar
   el('mas').onclick=()=>{
     if(actual){cx=actual.x;cz=actual.z}

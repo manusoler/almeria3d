@@ -661,6 +661,7 @@ export class City {
       const both=road.major || pedestrian
       const verge=road.width/2+(pedestrian?.6:road.major?1.56:1.03)
       for (const s of [-1,1]) {
+        if(road.vilches && s<0)continue
         const otherSide=!both && s<0
         if(otherSide && (road.oneway || road.foot || !e.from.junction)) continue
         const cycle=road.cycle?.[s<0?0:1]

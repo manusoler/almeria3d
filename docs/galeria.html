@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Almería · Elige dónde jugar</title>
+<link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--sun:#ffca58;--ink:#101c23;--rim:#30414a}
@@ -706,7 +707,10 @@ const portales=[
   ['PaseoFerrocarril','Por la acera de los impares, del 13 al 65 con el GPS','PaseoFerrocarril'],
   ['Ciudad Jardín','La Casa Hermandad del Encuentro y la puerta del 13','CasaEncuentro'],
   ['Ciudad Jardín','Los faroles encendidos sobre el portón','PortonNoche','CasaEncuentro'],
-  ['Ciudad Jardín','Tres comercios en la misma acera de Ferrocarril','LocalesFerrocarril'],
+  ['Ciudad Jardín','El Estanco Ciudad Jardín en la esquina de Ferrocarril con Jaén','EstancoJaen'],
+  ['Ciudad Jardín','El zócalo azul de El Patrón del Sur en la calle Jaén','PatronSur'],
+  ['Ciudad Jardín','Salón de Juego Play en la esquina de Lima','SalonPlay'],
+  ['Ciudad Jardín','Del estanco a El Rincón Goloso por la acera de Ferrocarril','LocalesFerrocarril'],
   ['Ciudad Jardín','Dulces Travesuras y el cierre rosa de la pastelería','DulcesTravesuras'],
   ['Ciudad Jardín','El portal del 65 entre la pastelería y la pescadería','PortalFerrocarril'],
   ['Ciudad Jardín','El toldo de rayas de La Mar Chica','MarChica'],
@@ -716,8 +720,11 @@ const portales=[
   ['Centro','El escaparate de Mango bajo los árboles','Mango27'],
   ['Centro','Los balcones de forja que dan al Paseo','Balcones27','Neuroeducamos']
 ]
-groups.push(['La calle Ferrocarril y el 27 del Paseo de Almería','Portales',portales])
+groups.push(['Ferrocarril, las esquinas de Jaén y el 27 del Paseo de Almería','Portales',portales])
 const capital=[
+  ['Plaza de Toros','El paseo de Vilches desde la calle Granada','GranadaVilches'],
+  ['Plaza de Toros','La torre de la esquina de Quintana','TorreQuintana'],
+  ['Plaza de Toros','Cuatro arcos sobre la huevería de Vilches','ArcosVilches'],
   ['Las Almadrabillas','El vagón cisterna junto al carril bici','VagonCisterna'],
   ['Las Almadrabillas','Columpios del parque de la Estación','ColumpioEstacion'],
   ['Las Almadrabillas','La rayuela amarilla del parque','RayuelaEstacion'],
@@ -1059,6 +1066,7 @@ for(const [id,,name] of list)if(typeof id==='string' && !walking.has(name))
 const garageImages=new Map(list.filter(v=>Number.isInteger(v[3])).map(([id,,name,c])=>[name,'../Almeria.html?garaje='+id+'&color='+c]))
 const shops=new Map([
   ['CasaEncuentro','Casa Hermandad del Encuentro'],['PortonNoche','Casa Hermandad del Encuentro'],
+  ['EstancoJaen','Estanco Ciudad Jardín'],['PatronSur','El Patrón del Sur'],['SalonPlay','Salón de Juego Play'],
   ['LocalesFerrocarril','Ferrocarril 65'],['PortalFerrocarril','Ferrocarril 65'],
   ['DulcesTravesuras','Dulces Travesuras'],['MarChica','Pescadería La Mar Chica'],
   ['RinconGoloso','El Rincón Goloso'],['Mango27','Mango'],['Balcones27','Paseo de Almería 27'],

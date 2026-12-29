@@ -1,7 +1,6 @@
-import { linkFootpaths } from './enlaces-pie.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { alta, colocar, fincasCentro } from './locales-centro.js'
-import { distance, nearest, offset } from './math.js'
+import { distance, offset } from './math.js'
 import { connectStreet, walkingPath } from './paseos.js'
 import { facadeOutline } from './portales.js'
 import { vistaBarrio } from './vistas-barrio.js'
@@ -110,7 +109,7 @@ export function* calleFerrocarril(city){
   yield
   const fin=locales(city,finca)
   yield
-  if(inicio && fin)yield* paseo(city,inicio,fin)
+  if(inicio && fin)return paseo(city,inicio,fin)
 }
 
 function llegada(city,t,u,v,inicio,pie){
@@ -125,7 +124,7 @@ function llegada(city,t,u,v,inicio,pie){
 
 // Los dos tramos de los impares cambian de dirección en Jaén.
 // Las visitas al mismo portal comparten el camino desde el coche.
-function* paseo(city,{casa,trece,quince},{dulce,portal,pescado,rincon}){
+function paseo(city,{casa,trece,quince},{dulce,portal,pescado,rincon}){
   const barrio='Ciudad Jardín'
   const primero=[1003.924,598.831],ultimo=[1140.963,629.594]
   const eje=p=>{
@@ -168,7 +167,6 @@ function* paseo(city,{casa,trece,quince},{dulce,portal,pescado,rincon}){
     aliases:'Calle Ferrocarril Dulces Travesuras Pescadería La Mar Chica',
     hint:'Sigue por la acera de los impares. Tras cruzar Andalucía y Jaén verás Travesuras y el toldo de La Mar Chica'}
   const pasos=[andalucia,jaen,[oeste,primero],[este,ultimo]]
-  const cruce=(x,z)=>pasos.some(([a,b])=>nearest(x,z,a,b).d<1.261)
   const accesos=[casa,trece,quince,dulce,portal,pescado,rincon].map(t=>t.arrival.streetWalk)
-  yield* linkFootpaths(city,[camino],[],accesos,cruce)
+  return {camino,pasos,accesos,esquina:jaen[1],este,ultimo}
 }

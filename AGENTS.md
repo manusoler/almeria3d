@@ -14,7 +14,7 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 - El objetivo es cubrir toda la capital por barrios, incluidas las calles que unen sus zonas características. Consulta el [plan por zonas](docs/capital.md) y [ESTADO.md](ESTADO.md) antes de elegir el siguiente tramo. Comprueba en el juego qué existe ya, también bajo el nombre de un barrio vecino.
 - Empieza por los lugares más reconocibles o con más población o afluencia. Entre ellos, da prioridad a lo que más mejore el paseo y el juego, como completar una calle muy usada, abrir un paso o unir dos visitas. Reserva también trabajo para las zonas menos céntricas.
 - En cada iteración termina un tramo reconocible y jugable. Contrasta su trazado y sus rasgos con las fuentes, anota las interpretaciones en [referencias](docs/referencias.md) y comprueba la llegada, el recorrido de ida y vuelta, las colisiones y las vistas. Revisa los dos planos sin trasladar a ciegas las coordenadas de uno al otro.
-- Actualiza el plan en la misma iteración. Marca solo lo que se pueda visitar y verificar, enlaza el punto de partida y deja anotados los huecos, la prioridad y la siguiente comprobación. Un monumento o una vista no dan por terminado todo el barrio.
+- Actualiza el plan en la misma iteración. Marca solo lo que se pueda visitar y verificar, enlaza el punto de partida y deja anotados los huecos, la prioridad y la siguiente comprobación. Enlaza los nuevos paseos y fichas destacados con el ID de la zona para poder probarlos desde el mapa. Un monumento o una vista no dan por terminado todo el barrio.
 - Cuida la carga del equipo. Comprueba memoria disponible, intercambio y carga antes de los trabajos pesados. Ejecuta las compilaciones, las pruebas con la ciudad completa y las capturas por turnos, con prioridad baja y paralelismo limitado. Si hay presión de memoria, deja que se liberen recursos antes de continuar.
 - Haz un commit por iteración en `master` y publícalo con `npm run publicar` siguiendo [Compilar y entregar](#compilar-y-entregar). Verifica las dos ramas antes de iniciar la siguiente entrega.
 
@@ -38,6 +38,8 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 ## Promoción en Twitter e Instagram
 
 Genera y guarda los vídeos y los textos para Twitter (X) o Instagram en el proyecto de promoción, `../almeria3d-promo/` respecto al repositorio principal del juego (`/home/manu/projects/almeria3d-promo/` en este equipo). Agrupa los materiales de cada publicación en una carpeta `AAAAMMDD-nombre`, con la fecha de creación y un nombre corto en minúsculas separado por guiones. Por ejemplo, `20261227-misiones-diarias/`. Guarda las revisiones en la misma carpeta junto con las portadas y los subtítulos que correspondan.
+
+En los vídeos de novedades, compara el historial del juego con los montajes y subtítulos de las piezas anteriores. Evita repetir escenas y novedades que ya tengan su propio vídeo.
 
 ## Compilar y entregar
 

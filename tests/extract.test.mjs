@@ -44,7 +44,19 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
   const plan=leerPlan(readFileSync(new URL('../docs/capital.md',import.meta.url),'utf8'))
   assert.deepEqual(new Set(plan.map(f=>f.barrio)),new Set(districts.map(([b])=>b)))
   assert.equal(new Set(plan.map(f=>f.id)).size,plan.length)
+  const s=new Simulation(city)
   for(const f of plan){
+    if(f.destacado){
+      const params=new URLSearchParams(f.destacado.url)
+      if(params.has('plan')){
+        const ruta=activityEntry(s,params.get('plan'))
+        assert.ok(ruta && beginActivity(s,ruta) && s.route?.guidedWalk,f.id)
+      }else{
+        const sitio=galleryEntry(params)
+        assert.ok(sitio && s.visit(sitio,false),f.id)
+        assert.ok(f.destacado.titulo.includes(sitio.name),f.id)
+      }
+    }
     const key=new URLSearchParams(f.query).get('vista')
     const lugar=city.vistasBarrio.get(f.barrio)?.get(key)
     assert.ok(lugar,f.id+' · '+key)

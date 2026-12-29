@@ -13,6 +13,24 @@ import { paso } from './aceras-centro.mjs'
 const hermandad='Casa Hermandad del Encuentro',dulces='Dulces Travesuras'
 const mar='Pescadería La Mar Chica',goloso='El Rincón Goloso'
 const nombres=[hermandad,'Portal Ferrocarril 13','Ferrocarril 15',dulces,'Portal Ferrocarril 65',mar,goloso]
+const estanco='Estanco Ciudad Jardín',bar='El Patrón del Sur',salon='Salón de Juego Play'
+
+function crucesDelRecorrido(city,points){
+  const cruces=[]
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i]
+    paso(city,a,b)
+    const n=Math.ceil(distance(a,b)/.11)
+    for(let j=0;j<=n;j++){
+      const p=along(a,b,j/n)
+      const r=city.net.surface(...p,.334,true)
+      if(!r)continue
+      assert.ok(r.e.crossings?.some(d=>Math.abs(d-r.e.len*r.t)<1.6),'Fuera del paso en '+p)
+      if(cruces.at(-1)!==r.e.road.name)cruces.push(r.e.road.name)
+    }
+  }
+  return cruces
+}
 
 export function checkFerrocarril(check,city){
   const busca=nombre=>addressEntry(city,nombre,[43,0])
@@ -41,14 +59,42 @@ export function checkFerrocarril(check,city){
     assert.equal(busca('Ferrocarril 65').premise.id,portal.id)
     assert.equal(busca('Calle Ferrocarril, 13').premise.id,trece.id)
     assert.equal(busca('Fisio10').premise.street,'Calle Amanecer')
-    assert.equal(busca('Cajamar Jaén').premise.street,'Calle Jaén')
+  })
+
+  check('Jaén · El estanco dobla hacia Travesuras y el salón ocupa la esquina de Restoy frente al bar',()=>{
+    const zona=city.vistasBarrio.get('Ciudad Jardín')
+    for(const [nombre,key,kind,numero] of [[estanco,'EstancoJaen','store','74'],[bar,'PatronSur','pub','74'],
+      [salon,'SalonPlay','cafe','63']]){
+      const t=busca(nombre).premise
+      assert.equal(city.frontage.filter(q=>q.title===nombre).length,1)
+      assert.deepEqual([t.title,t.street,t.kind,t.number],[nombre,'Calle Jaén',kind,numero])
+      assert.equal(typeof t.modelo,'function')
+      assert.ok(city.frontage[t.id]===t && zona.get(key).access===t.arrival.access)
+      assert.ok(!city.collision(...t.arrival.access,.38) && !city.net.surface(...t.arrival.access,.334,true))
+    }
+    const local=nombre=>busca(nombre).premise
+    const edificio=nombre=>city.buildingAt(...local(nombre).wall,.056)
+    const b=edificio(dulces),restoy=edificio(salon)
+    assert.ok(edificio(estanco)===b && edificio(bar)===b && b!==restoy)
+    assert.deepEqual(b.facades.get(5).map(t=>t.title),[bar,estanco])
+    assert.ok(!local(estanco).sello && !city.frontage.some(t=>t.street==='Calle Jaén' &&
+      ['Cajamar','De par en par'].includes(t.title)))
+    assert.equal(restoy.name,'Edificio Restoy')
+    assert.ok(edificio('Jaén 63')===restoy && local('Jaén 63').kind==='door')
+    assert.deepEqual([local(bar).id,local(estanco).id,local('Jaén 63').id],[545,546,3173])
+    assert.ok(local(bar).dz>.96 && local(salon).dz<-.92)
+    for(const [texto,nombre] of [['Cajamar Jaén',estanco],['Ferrocarril 61',estanco],['Tabacos Jaén',estanco],
+      ['Estanco Ferrocarril',estanco],['Par en Par',bar],['Saloon Play Café',salon],
+      ['salon de juegos play',salon],['Salón de Juego Jaén',salon]])
+      assert.equal(local(texto).title,nombre,texto)
   })
 
   check('Ferrocarril · Intro abre la ficha escrita antes del paseo y conserva la ruta como alternativa',()=>{
     const sim=new Simulation(city),planes=activities(sim),aqui=at(sim.player)
     for(const [texto,nombre] of [[hermandad,hermandad],['Dulce Mar',dulces],[dulces,dulces],['La Mar Chica',mar],
       [goloso,goloso],['Ferrocarril 65','Calle Ferrocarril, 65'],['Paseo de Almería 27','Paseo de Almería, 27'],
-      ['Neuroeducamos','Neuroeducamos'],['Psicología infantil','Neuroeducamos']]){
+      ['Neuroeducamos','Neuroeducamos'],['Psicología infantil','Neuroeducamos'],['Estanco Jaen',estanco],
+      ['El Patron del Sur',bar],['De Par en Par',bar],['Salon Play',salon]]){
       const palabras=terms(texto),rutas=activityMatches(planes,palabras,'all',aqui)
       const lista=[...rutas,...cornerMatches(palabras,city).map(v=>v.item)]
       addLocalMatches(city,palabras,aqui,lista)
@@ -65,6 +111,7 @@ export function checkFerrocarril(check,city){
     sim.visit(busca(hermandad),false)
     const partida=snapshot(sim)
     for(const [name,p,nuevo] of [['Dulce Mar',[1148.5,629],dulces],[goloso,[1114.6,634.5],goloso],
+      ['De par en par',[1135.3,608.8],bar],['Cajamar',[1136.4,624.7],estanco],['Calle Jaén, 63',[1105,581.6],'Jaén 63'],
       ['Baterías Cazorla',[1015.9,600.6],'Ferrocarril 15'],['Calle Ferrocarril, 13',[1004.8,595.5],'Ferrocarril 13']]){
       const t=new Simulation(city)
       t.resumeFrom(restorable({...partida,gps:{name,p}},city.map))
@@ -80,20 +127,7 @@ export function checkFerrocarril(check,city){
     assert.ok(a && beginActivity(s,a) && s.route?.guidedWalk)
     const {points,total}=s.route
     assert.ok(total>157 && total<161)
-    const cruces=[]
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i]
-      paso(city,a,b)
-      const n=Math.ceil(distance(a,b)/.11)
-      for(let j=0;j<=n;j++){
-        const p=along(a,b,j/n)
-        const r=city.net.surface(...p,.334,true)
-        if(!r)continue
-        assert.ok(r.e.crossings?.some(d=>Math.abs(d-r.e.len*r.t)<1.6),'Fuera del paso en '+p)
-        if(cruces.at(-1)!==r.e.road.name)cruces.push(r.e.road.name)
-      }
-    }
-    assert.deepEqual(cruces,['Calle Andalucía','Calle Jaén'])
+    assert.deepEqual(crucesDelRecorrido(city,points),['Calle Andalucía','Calle Jaén'])
     follow(s,points.slice(1,8))
     const t=new Simulation(city)
     t.resumeFrom(restorable(snapshot(s),city.map))
@@ -106,15 +140,49 @@ export function checkFerrocarril(check,city){
     assert.ok(!t.goal && distance(at(t.player),busca(hermandad).access)<.17)
   })
 
-  check('Ferrocarril · Los doce coches libran los bajos y el GPS continúa a pie hasta cada puerta',()=>{
-    const e=city.net.nearest(1010,603,{drive:true}).e
-    assert.equal(e.road.name,'Calle Ferrocarril')
-    for(let garage=0;garage<catalogue.length;garage++){
-      const body=roadBody({garage})
-      for(let d=0;d<e.len;d+=.49)
-        assert.ok(!carCollision(city,...along(e.a,e.b,d/e.len),e.yaw,null,body),catalogue[garage].name)
+  check('Jaén · De Travesuras a Play y vuelta por las aceras y los dos pasos de Lima y Jaén',()=>{
+    for(const [origen,destino,cruces] of [[dulces,salon,['Calle Lima','Calle Jaén']],
+      [salon,dulces,['Calle Jaén','Calle Lima']],[salon,'Jaén 63',[]],['Jaén 63',salon,[]]]){
+      const s=new Simulation(city),meta=busca(destino)
+      s.visit(busca(origen),false)
+      s.target(meta)
+      assert.ok(s.route?.guidedWalk)
+      const {points,total}=s.route
+      assert.deepEqual(crucesDelRecorrido(city,points),cruces)
+      if(cruces.length){
+        assert.ok(total>60 && total<67)
+        for(const nombre of [estanco,bar])assert.ok(points.some(p=>distance(p,busca(nombre).access)<.12))
+      }
+      follow(s,points.slice(1))
+      assert.ok(!s.goal && distance(at(s.player),meta.access)<.17)
     }
-    for(const nombre of nombres){
+  })
+
+  check('Jaén · La cebra del lateral de Play llega a la acera de enfrente sin tocar la pared',()=>{
+    const a=[1120.078,591.739],b=[1118.635,597.733]
+    assert.deepEqual(crucesDelRecorrido(city,[a,b]),['Calle Lima'])
+    for(const p of [a,b])assert.ok(!city.collision(...p,.4) && !city.net.surface(...p,.38,true))
+    const s=new Simulation(city),meta=busca(salon)
+    paso(city,a,meta.access,true)
+    assert.ok(s.visit({p:b,face:a},false))
+    s.target(meta)
+    assert.ok(s.route?.guidedWalk && s.route.total<10)
+    assert.deepEqual(crucesDelRecorrido(city,s.route.points),['Calle Lima'])
+    follow(s,s.route.points.slice(1))
+    assert.ok(!s.goal && distance(at(s.player),meta.access)<.17)
+  })
+
+  check('Ferrocarril · Los doce coches libran los bajos y el GPS continúa a pie hasta cada puerta',()=>{
+    for(const [x,z,calle] of [[1010,603,'Calle Ferrocarril'],[1119.294,594.996,'Calle Lima']]){
+      const e=city.net.nearest(x,z,{drive:true}).e
+      assert.equal(e.road.name,calle)
+      for(let garage=0;garage<catalogue.length;garage++){
+        const body=roadBody({garage})
+        for(let d=0;d<e.len;d+=.49)
+          assert.ok(!carCollision(city,...along(e.a,e.b,d/e.len),e.yaw,null,body),catalogue[garage].name)
+      }
+    }
+    for(const nombre of [...nombres,estanco,bar,salon,'Jaén 63']){
       const s=new Simulation(city),destino=busca(nombre)
       assert.ok(s.visit(destino,true) && s.drive && s.walkPreview?.total<30,nombre)
       assert.ok(!carCollision(city,...at(s.car),s.car.yaw))

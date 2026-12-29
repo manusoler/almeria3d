@@ -1,10 +1,10 @@
 # Almería capital, calle a calle
 
-[Mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) · [Avances](../ESTADO.md) · [Galería](galeria.html) · [50 lugares emblemáticos](hitos.md) · [Fuentes](referencias.md)
+[Mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) · [Paseos y fichas](#paseos-y-fichas-destacados) · [Avances](../ESTADO.md) · [Galería](galeria.html) · [50 lugares emblemáticos](hitos.md) · [Fuentes](referencias.md)
 
 ## Por dónde continuar
 
-Ya se pueden recorrer las ocho zonas de mayor densidad señaladas abajo, las estaciones, los soportales de la Plaza Vieja, Almanzor, el tramo de Pavía al Socorro, los patios de las 500 Viviendas y el parque de la Estación hasta el Cable. Sigue por el comercio de **Vilches (N03)**, los pórticos de **Regiones Devastadas (E03)** y la llegada al estadio de **La Goleta (E10)**. Quedan frentes y conexiones por terminar en los barrios ya visitados.
+Ya se pueden recorrer las ocho zonas de alta densidad señaladas abajo, las estaciones, los soportales de la Plaza Vieja, Almanzor, el tramo de Pavía al Socorro, los patios de las 500 Viviendas, el parque de la Estación y el paseo de Vilches. Sigue por los pórticos de **Regiones Devastadas (E03)**, la llegada al estadio de **La Goleta (E10)**, las consultas de **Torrecárdenas (N16)**, las calles del **parque de las Familias (E12)** y el eje del mar en la **Universidad (L04)**. Quedan frentes y conexiones por terminar en los barrios ya visitados.
 
 El objetivo es poder reconocer la capital también entre destinos. El punto de partida del inventario es la versión `62bdc2f`, con 34 entradas de barrio, 487 rincones en el mapa incluido y 315 en el aproximado. Hay muchos otros edificios, interiores y puntos del menú Lugares. Los barrios del menú agrupan varios barrios históricos. Por ejemplo, el Tagarete y las 500 Viviendas se encuentran en Ciudad Jardín. El inventario los separa sin cambiar las claves de la partida.
 
@@ -59,7 +59,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | S02 | 2 | El Zapillo interior | [Atrio de San Pío X, calle Tejar, puestos, juegos y terraza de la plaza](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=PlazaZapillo) | Llevar el recorrido desde la parada del Zapillo hasta Isla Cristina, con acceso a la playa | Enlazar el buzón y la pasarela por los pasos de la avenida y regresar por Costa del Sol | 1366, 1520 |
 | S03 | 2 | El Zapillo y El Palmeral | [Mercadillo, pasarela de baño y paseo](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=Mercadillo) | Continuar los corredores del mercadillo al Palmeral por la sombra | Ir desde la última fila de puestos hasta la pasarela con la playa a la vista | 1691, 1458 |
 | S04 | 2 | Ciudad Jardín y plaza de España | [Casas bajas, San Antonio y tres fuentes](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=CasasJardin) | Extender los jardines domésticos y tapias al camino del centro de salud | Salir desde la pérgola y volver entre las casas por una calle lateral | 895, 899 |
-| S05 | 2 | Tagarete | [Ferrocarril 83 y 85, tertulia, bloques de Moratín y Vagón y bodega de Lima](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=TallerVargas) | Seguir por la calle Jaén y la parte baja de la avenida de Madrid hasta las Alpujarras | Salir del taller, llegar al banco y volver por la avenida sin atravesar los coches aparcados | 1301, 616 |
+| S05 | 2 | Tagarete y calle Jaén | [Estanco Ciudad Jardín, Travesuras, El Patrón del Sur, Play, taller, tertulia, Moratín, Vagón y bodega de Lima](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=EstancoJaen) | Completar Ferrocarril entre el 65 y el taller del 85 y la parte baja de la avenida de Madrid hasta las Alpujarras | Volver del salón a Travesuras por los pasos de Lima y Jaén y seguir por los impares hacia el taller | 1135, 627 |
 | S06 | 2 | 500 Viviendas | [Matías, farmacia, patios de Darrícal, plaza de la Infancia, peonza y palmeras de Albox](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=PatioDarrical) | Completar los bajos y el arbolado entre la iglesia de San Pablo y Jacinto Benavente | Volver del banco de Albox a San Pablo por Adra y salir hacia la avenida de Cabo de Gata | 1433, 753 |
 | S07 | 2 | San Miguel y Villagarcía | [Balneario, Naveros y Pezzi](http://127.0.0.1:4173/?real&offline&barrio=San%20Miguel&vista=Balneario) | Unir la avenida de Cabo de Gata con la parte trasera del paseo | Cruzar a pie, seguir las fachadas y salir al mar sin chocar con terrazas | 780, 1030 |
 | S08 | 2 | Las Almadrabillas y Cable Inglés | [Vagón cisterna, juegos del parque, rampa y mirador del Cable, memorial y estanque](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=VagonCisterna) | Conectar a pie la puerta del parque con Jover y el acceso a la piscina exterior | Bajar del Cable, buscar la entrada deportiva y regresar a la sombra del cargadero | 636, 669 |
@@ -75,7 +75,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | --- | --- | --- | --- | --- | --- | --- |
 | N01 | 2 | El Quemadero y La Fuentecica | [Mercado, Restoy, Ave María y torreón](http://127.0.0.1:4173/?real&offline&barrio=El%20Quemadero&vista=AveMaria) | Resolver la subida desde Largo Caballero a las calles tras el mercado | Volver del mural por la frutería y llegar hasta la balanza | -287, -596 |
 | N02 | 3 | La Esperanza y La Molineta | [Clara Campoamor y Juana Inés de la Cruz](http://127.0.0.1:4173/?real&offline&barrio=El%20Quemadero&vista=LaEsperanza) | Completar la transición de los bloques a los senderos y los muretes | Comprobar el cambio de firme y el regreso al barrio | -403, -869 |
-| N03 | 1 | Plaza de Toros y Vilches | [Ruedo, puertas y cafetería de la avenida](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Palcos) | Detallar el paseo comercial de Vilches y el paso hacia la calle Granada | Salir por Sombra, cruzar a las tiendas y volver por Restoy | 156, -745 |
+| N03 | 2 | Plaza de Toros y Vilches | [Paseo de Vilches, esquina de Quintana, casas bajas, heladería, puertas y ruedo](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=GranadaVilches) | Detallar las fachadas de Emilio Berruezo y el paso por Acosta hasta la calle del Silencio | Desde el banco ir a las dos esquinas y volver por las casas bajas | 282, -527 |
 | N04 | 2 | Plaza de Toros y Caridad | [Paseo de la Caridad y Villa Cecilia](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Caridad) | Cerrar bordes de la antigua finca y doble frente de las calles hacia las Cruces | Pasar de la avenida al patio sin perder la cota de acera | -45, -903 |
 | N05 | 2 | Barrio Alto y San Félix | [San José, anfiteatro y depósitos de Santa Isabel](http://127.0.0.1:4173/?real&offline&barrio=Barrio%20Alto&vista=SanJose) | Modelar el itinerario de barrio desde Sor Policarpa hasta el borde de la Rambla | Unir el atrio y la cascada pasando por los cruces | 612, -505 |
 | N06 | 2 | San Luis | [Avión, damas en Cuevas de Almanzora, casas de Ruiseñor, esquina de Mirlo y templete de la Libertad](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=Ruisenor) | Continuar por Alondra y Profesor Mulián hacia San Luis Gonzaga y resolver los frentes de Zurgena | Salir del quiosco por la escalera y llegar a la iglesia por la acera de Haza de Acosta | 1352, -1051 |
@@ -123,6 +123,30 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | L05 | 2 | Costacabana | [Casa Luxor, calle Milton, cometa y pasarela](http://127.0.0.1:4173/?real&offline&barrio=Costacabana&vista=CasaLuxor) | Extender los frentes del paseo de la Marinera y el enlace con las casas de Garona | Recorrer la primera línea y volver desde la playa al barrio | 7485, 149 |
 | L06 | 3 | El Mamí y Cortijillos | [El Mamí, colegio e invernaderos](http://127.0.0.1:4173/?real&offline&barrio=La%20Ca%C3%B1ada&vista=Mami) | Resolver accesos al cortijo y encuentros de caminos de servicio en el límite del recorte | Distinguir las entradas de vehículos del itinerario a pie | 4142, -1744 |
 | L07 | 3 | El Boticario y Venta Gaspar | [Jardín árabe, laguna, rocalla y anfiteatro](http://127.0.0.1:4173/?real&offline&barrio=La%20Ca%C3%B1ada&vista=Boticario) | Completar el encuentro del jardín con el acceso por carretera y el paisaje de Venta Gaspar | Seguir los caminos de visita con vuelta al aparcamiento | 6635, -2418 |
+
+## Paseos y fichas destacados
+
+El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar estos avances y abrir tanto el punto de la tabla como su recorrido. Los enlaces del 28 de diciembre de 2026 llevan a 18 paseos guiados y a la ficha de la Compañía de María. Las filas de arriba conservan el trabajo pendiente de cada zona.
+
+- [C01 · Del quiosco de Santa Rita a la confitería y el banco](http://127.0.0.1:4173/?real&offline&plan=PaseoSantaRita)
+- [C03 · Por San Sebastián y la calle Granada hasta el Bonillo](http://127.0.0.1:4173/?real&offline&plan=PaseoGranada)
+- [C04 · Compañía de María en Lugares de interés](http://127.0.0.1:4173/?real&offline&lugar=79)
+- [C06 · Del Museo de Almería al patio de Altamira](http://127.0.0.1:4173/?real&offline&plan=PaseoAltamira)
+- [C08 · De Villaespesa a los jardines de Oliveros](http://127.0.0.1:4173/?real&offline&plan=PaseoOliveros)
+- [C09 · De las dársenas a Carlos Cano por el Preventorio](http://127.0.0.1:4173/?real&offline&plan=PaseoPreventorio)
+- [H01 · Los soportales de la Plaza Vieja y el acceso al CIP](http://127.0.0.1:4173/?real&offline&plan=PaseoSoportales)
+- [H02 · De la tetería de Almanzor a los jardines de la Alcazaba](http://127.0.0.1:4173/?real&offline&plan=PaseoAlmanzor)
+- [H08 · De Pavía al patio del Socorro por la calle del Ancla](http://127.0.0.1:4173/?real&offline&plan=PaseoSocorro)
+- [S01 · Del patio de Naveros al mar por Costa del Sol](http://127.0.0.1:4173/?real&offline&plan=PaseoCostaSol)
+- [S02 · De San Pío X a la plaza del Zapillo por Tejar](http://127.0.0.1:4173/?real&offline&plan=PaseoTejar)
+- [S05 · Del taller del Tagarete a la bodega de Lima](http://127.0.0.1:4173/?real&offline&plan=PaseoTagarete)
+- [S06 · Entre los patios de las 500 Viviendas y la plaza de la Infancia](http://127.0.0.1:4173/?real&offline&plan=PaseoInfancia)
+- [S08 · Del vagón cisterna a la entrada del Cable Inglés](http://127.0.0.1:4173/?real&offline&plan=PaseoCisterna)
+- [N03 · De la calle Granada a la plaza de toros por Vilches](http://127.0.0.1:4173/?real&offline&plan=PaseoVilches)
+- [N06 · De Cuevas de Almanzora al templete por Mirlo](http://127.0.0.1:4173/?real&offline&plan=PaseoMirlo)
+- [N09 · De la parada del Humilladero al mercado de Los Ángeles](http://127.0.0.1:4173/?real&offline&plan=PaseoAngeles)
+- [E01 · De Cubillas a la terraza del Roypa por Santiago](http://127.0.0.1:4173/?real&offline&plan=PaseoCubillas)
+- [E08 · Las galerías y los patios de El Puche](http://127.0.0.1:4173/?real&offline&plan=PaseoGalerias)
 
 ## Cómo cerrar cada tramo
 

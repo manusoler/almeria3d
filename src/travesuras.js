@@ -1,4 +1,5 @@
 import { compresor } from './alzados-picos.js'
+import { bloqueJaen, estancoFerrocarril } from './bajos-jaen.js'
 import { escaparates } from './escaparates-centro.js'
 import { vitrina } from './huecos-tiendas.js'
 import { letters } from './lettering.js'
@@ -184,13 +185,17 @@ export function goloso(m,t,w,h,detalle){
 
 // El mirador de ladrillo avanza sobre el portal y la pescadería.
 // La acera sube hacia el este, los forjados mantienen la misma cota.
-export function bloqueFerrocarril({m,w,y,top,nivel,plantas,detalle,cota,filas,semilla}){
+export function bloqueFerrocarril({m,b,w,y,top,nivel,plantas,detalle,cota,filas,semilla}){
   const ladrillo=0xe0aa80,alto=top-nivel
   paño(m,0,(y+nivel)/2,0,w,nivel-y,piedra,M.marble,[0,0,w/3,(nivel-y)/3])
   const frente=[{l:0,r:7.26},...filas,{l:26.73,r:31.84}].sort((a,b)=>a.l-b.l)
   escaparates(m,w,cota,nivel,frente,semilla,detalle)
   for(const [u,d] of [[3.63,7.26],[29.285,5.11]]){
     const x=u-w/2,h=nivel-cota(x)+.341
+    if(u<5 && b.frentesCentro[5]===bloqueJaen){
+      m.at(pose(x,cota(x),0),()=>estancoFerrocarril(m,d,nivel-cota(x)-.152,detalle))
+      continue
+    }
     paño(m,x,nivel-h/2,.016,d,h,blanco,M.plaster,[0,0,d/3,h/3])
     ventana(m,x,nivel-1.833,.047,d*.634,1.174,plata,0x53504a,detalle,4)
     paño(m,x,nivel-1.833,.154,d*.634,1.174,0xb7af98,M.rail,[0,0,d*.63,1])

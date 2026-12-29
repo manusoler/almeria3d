@@ -10,6 +10,7 @@ import { parasol, table } from './merenderos.js'
 import { freeTable } from './terraza.js'
 import { vistaBarrio } from './vistas-barrio.js'
 import { paving, surface } from './suelo.js'
+import { fachadasVilches } from './vilches-fachadas.js'
 import { casasDeLaPlaza } from './toros-casas.js'
 
 const cal=0xf6f1e8,acero=0x5c6366,forja=0x2d3435,marfil=0xe6d4bb
@@ -449,4 +450,8 @@ export function* callesToros(world){
     alta(city,matilde,1,24.002,29.872,'fresh','Carnicería Sáez','72',null,restoy)
   }
   yield* casasDeLaPlaza(city,f,edificio,portal)
+}
+
+export function* edificiosVilches(city){
+  yield* fachadasVilches(city,edificio,portal)
 }

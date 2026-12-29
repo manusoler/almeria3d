@@ -16,6 +16,7 @@ import { SURFACE } from './terrain.js'
 import { caveTerrace } from './meson-plan.js'
 import { mallPaving } from './mall-plan.js'
 import { pasoPavia } from './pavia-plan.js'
+import { andenCentral, calzadasVilches } from './vilches-plan.js'
 import { callesChanca } from './chanca-plan.js'
 import { callesJardin, pasosJardin } from './ciudad-jardin-plan.js'
 import { enlaceCable, sobreCable } from './cable-plan.js'
@@ -124,7 +125,7 @@ export function medianPools(x,z){
 }
 
 export function customGardens(x,z){
-  if(huellaHoya(x,z))return true
+  if(huellaHoya(x,z) || andenCentral(x,z))return true
   // La terraza de Chamberí ocupa el arranque de Méndez Núñez.
   if(x>150.461 && x<159.585 && z>152.081 && z<155.489)return true
   if(Math.abs(x-1328)<4.39 && Math.abs(z+133.5)<3.57)return true
@@ -605,6 +606,11 @@ export function* surveyRoads(map){
     if(road.name==='Calle Ferrocarril' && road.oneway && road.lanes===1 &&
       distance(road.points[0],[1132.04,634.62])<.1 && distance(road.points.at(-1),[986.69,596.54])<.1)
       return {...road,width:4.28}
+    // Frente a Play, la cebra de Lima acababa contra la pared. El tramo
+    // de dos carriles empieza al otro lado de Jaén y conserva su ancho.
+    if(road.name==='Calle Lima' && road.oneway && road.lanes===1 &&
+      distance(road.points[0],[1057.49,580.12])<.1 && distance(road.points.at(-1),[1127.12,596.88])<.1)
+      return {...road,width:4.56}
     // Bajo el arco del Diezmo sólo cabe un coche. El ancho genérico de
     // seis metros mandaba a los vehículos por las dos jambas de piedra.
     if(road.name==='Calle Padio del Diezmo')return {...road,name:'Patio del Diezmo',width:3.58}
@@ -765,7 +771,7 @@ export function* surveyRoads(map){
   // Algunos ajustes dividen una vía en varias. El siguiente necesita
   // ver el resultado del anterior, también al reanudar la carga.
   for(const apply of [bocacallesPaseo,acerasLachambre,acerasTejar,salidaPorLachambre,salidaDiputacion,
-    salidaRueda,pasoPavia,callesChanca,callesJardin,plataformaLeonardo,salidasPurchena,
+    salidaRueda,pasoPavia,callesChanca,calzadasVilches,callesJardin,plataformaLeonardo,salidasPurchena,
     acerasSantiago,juntoAlConvento,calleValente,calzadaReal,callesSebastian,calleManuelLuque,callesAlmanzor]){
     yield
     apply(roads)

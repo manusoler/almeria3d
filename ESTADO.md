@@ -1,5 +1,17 @@
 # Almería · A tu aire
 
+## De Travesuras a la esquina de Lima · 28 de diciembre de 2026
+
+En la cartografía incluida hay 64 m a pie desde Dulces Travesuras hasta el [Salón de Juego Play](http://127.0.0.1:4173/?real&offline&buscar=Sal%C3%B3n+Play). El [Estanco Ciudad Jardín](http://127.0.0.1:4173/?real&offline&buscar=Estanco+Ja%C3%A9n) da a Ferrocarril y a Jaén. Al doblar la esquina se ve el toldo de [El Patrón del Sur](http://127.0.0.1:4173/?real&offline&buscar=El+Patr%C3%B3n+del+Sur) y, enfrente, el salón junto al portal del 63. [Fotos de los tres locales](docs/galeria.html#portales).
+
+Si guardaste la partida con destino a la antigua oficina de Cajamar o a De par en par, el GPS te lleva al estanco o al bar. El plano aproximado carece de este cruce.
+
+## El paseo de Vilches y las tiendas de la avenida · 28 de diciembre de 2026
+
+El [paseo de la calle Granada a la plaza de toros](http://127.0.0.1:4173/?real&offline&plan=PaseoVilches) recorre 211 m. Cruza junto a la torre de Quintana, se acerca a los balcones del 13 y vuelve al banco del andén central. Desde los cuatro arcos de la huevería puedes desviarte hacia las [casas bajas](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=CasasVilches) o seguir por los impares hasta la heladería.
+
+Se han dibujado 18 edificios con portales que se pueden buscar. La mediana queda libre de coches aparcados y conserva el giro de Quintana. Las tres salidas del aparcamiento se ven desde la calle. El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoVilches) conserva una sola calzada, tres edificios y un paseo de 70 m. [Galería](docs/galeria.html#capital) · [Paseos y fichas destacados](docs/capital.md#paseos-y-fichas-destacados).
+
 ## Compañía de María en Lugares de interés · 28 de diciembre de 2026
 
 La [Compañía de María](http://127.0.0.1:4173/?real&offline&lugar=79) se puede marcar desde el mapa, el buscador y **Cultura y patrimonio**. Es el lugar 80 de la lista. Su identificador es el 79 porque la numeración empieza en cero. Se conservan los anteriores, los enlaces de Centro y el [paseo hasta el Celia Viñas](http://127.0.0.1:4173/?real&offline&plan=PaseoJavierSanz).
@@ -82,7 +94,7 @@ El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoOliveros) p
 
 El [paseo de 162 m](http://127.0.0.1:4173/?real&offline&plan=PaseoTagarete) sale del taller del 85 y recorre la hilera de palmeras. Desde la [tertulia del Tagarete](http://127.0.0.1:4173/?real&offline&plan=Tagarete) se cruza Locomotora, se pasa junto a las plazas en batería del 13 de Moratín y se llega a los tres arcos de la bodega. [Fotos de Ferrocarril, los bloques y la bodega](docs/galeria.html#capital).
 
-En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoTagarete) son 23 m desde el banco a la acera de enfrente. Se conservan las llegadas antiguas de Lima 57 y de la bodega. Quedan la calle Jaén y la salida hacia las Alpujarras.
+En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoTagarete) son 23 m desde el banco a la acera de enfrente. Se conservan las llegadas antiguas de Lima 57 y de la bodega. Quedan el tramo entre el 65 y el 85 de Ferrocarril y la salida hacia las Alpujarras.
 
 ## En autobús al mercado de Los Ángeles · 28 de diciembre de 2026
 
@@ -112,7 +124,7 @@ El [plan por zonas](docs/capital.md) parte de 76 recorridos de trabajo repartido
 
 ## La calle Ferrocarril y el portal del 27 del Paseo · 28 de diciembre de 2026
 
-En la cartografía incluida, el [paseo de Ferrocarril](http://127.0.0.1:4173/?real&offline&plan=PaseoFerrocarril) recorre 158 m desde la Casa Hermandad del Encuentro hasta El Rincón Goloso. El portón granate está en el 13, a la izquierda del antiguo local de Baterías Cazorla. Tras cruzar Andalucía y Jaén, el jugador encuentra en la misma acera Dulces Travesuras, el portal del 65, Pescadería La Mar Chica y El Rincón Goloso. Buscar el nombre anterior, Dulce Mar, lleva a Travesuras. El GPS reconoce los destinos antiguos de las partidas guardadas.
+En la cartografía incluida, el [paseo de Ferrocarril](http://127.0.0.1:4173/?real&offline&plan=PaseoFerrocarril) recorre 158 m desde la Casa Hermandad del Encuentro hasta El Rincón Goloso. El portón granate está en el 13, a la izquierda del antiguo local de Baterías Cazorla. Tras cruzar Andalucía y Jaén, el jugador encuentra en la misma acera el Estanco Ciudad Jardín, Dulces Travesuras, el portal del 65, Pescadería La Mar Chica y El Rincón Goloso. Buscar el nombre anterior, Dulce Mar, lleva a Travesuras. El GPS reconoce los destinos antiguos de las partidas guardadas.
 
 [Neuroeducamos](http://127.0.0.1:4173/?real&offline&buscar=Neuroeducamos) se encuentra buscando también «psicología infantil». En el 27 del Paseo de Almería se distinguen la puerta del edificio, la placa de la tercera planta y el escaparate de Mango. En coche se continúa a pie desde Navarro Rodrigo. Los dos tramos tienen [vistas en la galería](docs/galeria.html#portales).
 
