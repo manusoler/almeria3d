@@ -197,9 +197,11 @@ Las [pruebas de entrada](../tests/controles.test.mjs) se pueden repetir con `nod
 
 Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la rama local `graficos-paseo`, dentro de `.cache/worktrees/graficos-paseo`.
 
-- [ ] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
+- [x] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
-- [ ] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
+- [x] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
+
+Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles y las dos horas. El [comparador local](#comparador-local) permite repasar las entradas de las tiendas y las baldosas del paseo. Las pruebas de WebGL 2 en pantalla táctil se hicieron con emulación sobre un PC con gráfica integrada. Falta repetirlas en un teléfono de gama media.
 
 ## 5. Vida y realismo de la ciudad
 
@@ -874,3 +876,94 @@ En `57a8fe9` el paseo marítimo recupera el zigzag rojo y crema al dibujar por s
 En Node.js se alternaron las dos versiones del constructor por software con el cielo y los rótulos de prueba, sin capas de fotografías. Tras cinco pares de calentamiento se midieron 27 pares. La mediana pasó de 34,58 a 30,03 ms y el p95 de 48,46 a 47,03 ms. El máximo pasó de 53,05 a 67,33 ms. Son tiempos de creación del motor con sus texturas generadas por código en un núcleo de baja prioridad, con otra publicación del proyecto en curso. Falta medir los bloqueos del arranque completo en el navegador.
 
 Con `node tools/medir-paseo.mjs` se dibujan 24 vistas al avanzar y girar a 477 × 268. Se estima la proporción de rojo con luz blanca y se compara con el patrón matemático de WebGL 2 en el suelo plano. La referencia aproxima las derivadas del shader con los píxeles vecinos. El error absoluto medio, de 0 a 1, bajó de 0,4370 a 0,0591 en 1.272.514 píxeles de suelo. En los 1.209.331 pares que muestran suelo en dos imágenes seguidas, el cambio absoluto medio del error bajó de 0,7176 a 0,0881. La prueba aísla la textura. El tráfico y el tiempo del dibujo se miden en la partida.
+
+#### Límites para las vallas y las fachadas
+
+En `54274fb` el motor por software guarda el centro y las tres semidimensiones de una caja por grupo de 24 triángulos. La sierra conserva sus grupos de ocho. Antes se usaba una esfera para 64 triángulos y se mantenían los grupos de ocho en la sierra. En una valla, la esfera sobresalía por encima de la pared que la cubría y se llegaban a proyectar piezas tapadas. En un modelo ampliado se podía perder un extremo al salir el centro del encuadre. Ahora se proyectan también los tres semiejes de la caja según la orientación y la escala de cada modelo.
+
+Las cajas incluyen los extremos del movimiento de las telas y del agua. Al animar una extremidad o una cara se vuelve a usar su memoria si el número de grupos coincide. Las [pruebas de dibujo](../tests/render.test.mjs) cubren la valla al subirla, al reflejarla y al ampliarla en los bordes de la vista, el agua que asoma por ambos lados de un obstáculo y la coincidencia de los píxeles y la profundidad al cambiar el orden de las caras.
+
+En las tres escenas guardadas se comparó la variante de 24 triángulos con el dibujo sin descarte por grupos al girar la cámara, durante 29 fotogramas por escena. Se mantuvieron el color y la profundidad de cada píxel. En un ensayo aparte de 1.500 vistas con piezas giradas, escaladas y reflejadas, cristales, banderas, telas y chorros de agua se compararon 18.407.280 píxeles con el mismo resultado. Ambos ensayos son comprobaciones locales.
+
+La información de los grupos ocupa más memoria en las mallas. En las escenas del Anexo, el claustro y el paseo, los tamaños sumados de los límites de las mallas distintas que se enviaron a dibujo pasaron de 302.160 a 787.920 bytes, de 322.592 a 870.768 y de 291.040 a 742.728, respectivamente. El tamaño de la memoria de proyección se mantiene desde `383d9cf`.
+
+#### Dos recorridos en movimiento
+
+Se comparó `bf64e3a` con `54274fb` por software y con `57a8fe9` en WebGL 2. Para la prueba WebGL 2 en Fluido a las 17 h se usó `383d9cf`. Los cambios posteriores a `383d9cf` en esta serie afectan solo al motor por software y a la copia de diagnóstico. Se abrió la versión portátil con medición local en Chromium sin conexión con el mapa incluido. El motor recibió las mismas órdenes de avance a pie, con carrera en las rectas y paso corto al llegar a los giros. Se mantuvieron el tráfico, la cámara estable, la vista exterior y el tope de 30 fps. Una visita por combinación, en sesiones separadas. Pueden variar la densidad de peatones y el momento de carga de un edificio.
+
+1. Desde el paseo marítimo junto a la playa del Zapillo se avanzó unos 189 m al sureste. Coordenadas de inicio y final del motor `(1381.70, 1644.38)` y `(1530.57, 1760.51)`.
+2. Sin recargar, se visitó Pelayo y se caminó unos 98 m hasta las Tiendas. Desde `(−133.60, −78.85)` se pasó por `(−163.11, −90.74)` y `(−188.28, −65.92)` hasta `(−217.09, −55.47)`. La medición abarca el movimiento y los giros. Quedan fuera el traslado entre zonas y las capturas.
+
+Cada par de cifras sigue el orden anterior → actual. Los percentiles y la mediana corresponden a los intervalos entre dibujos. **Trabajo** es el tiempo medio desde la lectura de los mandos hasta el final de la llamada de dibujo. **Dibujo** mide solo esa llamada. En WebGL 2 se trata del envío del trabajo a la gráfica. Los tiempos se indican en ms. Se usó un Intel Core 7 240H, prioridad baja y un límite de 1.700 MiB por sesión sin intercambio.
+
+##### Por software
+
+Se usó una ventana de 896 × 504 con dibujo a 477 × 268 en Fluido y 648 × 364 en Equilibrado. Tanto la partida como el navegador compartían un núcleo.
+
+| Perfil y ruta | fps | Mediana (ms) | p95 (ms) | p99 (ms) | >50 ms / total | Trabajo (ms) | Dibujo (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fluido · 17 h · Paseo | 29,75 → 29,99 | 33,2 → 33,3 | 38,4 → 38,7 | 52,4 → 46,1 | 12/992 → 8/1001 | 23,62 → 20,39 | 21,13 → 17,73 |
+| Fluido · 17 h · Tiendas | 29,89 → 29,98 | 33,3 → 33,3 | 37,4 → 37,4 | 53,2 → 44,2 | 10/563 → 2/566 | 23,68 → 19,10 | 21,22 → 16,55 |
+| Fluido · 21:30 · Paseo | 29,80 → 29,99 | 33,3 → 33,3 | 38,8 → 39,0 | 51,9 → 46,5 | 13/996 → 5/1001 | 23,57 → 20,10 | 21,16 → 17,57 |
+| Fluido · 21:30 · Tiendas | 29,97 → 29,63 | 33,2 → 33,3 | 37,7 → 39,6 | 44,9 → 53,4 | 4/566 → 9/560 | 23,65 → 19,92 | 21,24 → 17,30 |
+| Equilibrado · 17 h · Paseo | 27,77 → 29,54 | 35,0 → 33,4 | 43,0 → 40,2 | 51,6 → 52,4 | 13/925 → 15/985 | 31,92 → 27,94 | 29,45 → 25,50 |
+| Equilibrado · 17 h · Tiendas | 26,70 → 29,65 | 37,2 → 33,1 | 42,5 → 38,5 | 58,3 → 57,7 | 7/507 → 8/558 | 33,24 → 27,83 | 30,64 → 25,15 |
+| Equilibrado · 21:30 · Paseo | 28,04 → 29,23 | 34,5 → 33,4 | 43,0 → 41,9 | 52,0 → 58,1 | 14/937 → 16/976 | 31,57 → 28,33 | 29,10 → 25,89 |
+| Equilibrado · 21:30 · Tiendas | 25,75 → 29,56 | 37,8 → 33,1 | 46,5 → 39,1 | 74,6 → 51,5 | 17/492 → 9/561 | 34,68 → 28,51 | 31,97 → 25,83 |
+
+Se contaron 90/5.978 intervalos de más de 50 ms antes y 72/6.208 después, del 1,51 % al 1,16 %. El peor intervalo bajó de 143,2 a 122,5 ms. El coste medio del dibujo bajó en las ocho combinaciones. La mayor ganancia de cadencia fue en las Tiendas de noche con Equilibrado, de 25,75 a 29,56 fps.
+
+El resultado varía de una pasada a otra. En el paseo con Equilibrado a las 21:30 aumentó el p99 de 52,0 a 58,1 ms. En las Tiendas con Fluido, a la misma hora, el p99 subió de 44,9 a 53,4 ms y se registraron nueve intervalos largos frente a cuatro. En el giro cerca de `(−163.5, −90.4)`, 61,1 ms de los 96,7 ms del intervalo más largo transcurrieron en la llamada de dibujo. En esa misma zona hubo picos también en la simulación y los controles en pantalla.
+
+Para separar el cambio de los límites de visibilidad, se repitió la prueba diurna con el dibujo de `58adf7e` y la misma contabilidad de memoria. En Fluido, el tiempo medio de dibujo bajó de 19,11 a 17,73 ms en el paseo y de 18,86 a 16,55 ms en las Tiendas al pasar a `54274fb`. En Equilibrado pasó de 27,16 a 25,50 ms y de 28,56 a 25,15 ms, respectivamente.
+
+Al terminar las Tiendas, los límites ocupaban 0,59 → 1,92 MiB en Fluido y 0,69 → 2,33 MiB en Equilibrado. En ambos perfiles la memoria reservada para la proyección era entonces de 5,32 MiB. Esos dos valores se muestran por separado en la pausa de `npm run medir`. El tamaño de las mallas se cuenta aparte.
+
+##### WebGL 2
+
+Se simuló una pantalla táctil horizontal de 812 × 375, con dibujo a ese tamaño en ambos perfiles. Se usó la gráfica integrada del PC y dos núcleos con un tope conjunto del 120 % de un núcleo. Falta una prueba en móvil físico.
+
+| Perfil y ruta | fps | Mediana (ms) | p95 (ms) | p99 (ms) | >50 ms / total | Trabajo (ms) | Dibujo (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fluido · 17 h · Paseo | 29,99 → 29,99 | 33,3 → 33,3 | 37,4 → 39,0 | 40,2 → 40,9 | 0/1001 → 0/1001 | 6,53 → 5,16 | 0,77 → 0,65 |
+| Fluido · 17 h · Tiendas | 29,76 → 30,01 | 33,3 → 33,2 | 38,9 → 38,3 | 41,6 → 42,3 | 2/564 → 0/568 | 4,90 → 5,18 | 0,40 → 0,42 |
+| Fluido · 21:30 · Paseo | 29,99 → 29,99 | 33,3 → 33,2 | 38,4 → 39,1 | 41,7 → 41,7 | 2/1001 → 0/999 | 5,39 → 4,54 | 0,80 → 0,65 |
+| Fluido · 21:30 · Tiendas | 29,84 → 29,95 | 33,3 → 33,3 | 39,7 → 39,4 | 43,7 → 50,2 | 5/565 → 6/567 | 6,53 → 5,48 | 0,79 → 0,68 |
+| Equilibrado · 17 h · Paseo | 29,99 → 29,98 | 33,3 → 33,4 | 37,9 → 38,8 | 40,3 → 41,3 | 0/1001 → 0/999 | 6,61 → 5,90 | 0,89 → 0,85 |
+| Equilibrado · 17 h · Tiendas | 29,86 → 29,82 | 33,3 → 33,3 | 38,5 → 37,6 | 46,1 → 41,5 | 5/563 → 5/563 | 6,08 → 7,25 | 0,59 → 0,66 |
+| Equilibrado · 21:30 · Paseo | 29,98 → 29,98 | 33,2 → 33,3 | 39,3 → 38,0 | 41,4 → 41,0 | 0/1001 → 1/999 | 5,01 → 7,53 | 0,86 → 1,18 |
+| Equilibrado · 21:30 · Tiendas | 29,98 → 29,87 | 33,4 → 33,3 | 38,1 → 39,2 | 40,8 → 56,5 | 1/566 → 6/564 | 4,62 → 8,59 | 0,71 → 0,95 |
+
+Al sumar las ocho filas de la tabla, el total de intervalos de más de 50 ms de los dos itinerarios fue de 15/6.262 antes y 18/6.260 después. El máximo bajó de 181,8 a 108,9 ms. En la primera visita a las Tiendas con Equilibrado de noche, el p99 subió de 40,8 a 56,5 ms y los intervalos largos pasaron de uno a seis.
+
+Se repitió Equilibrado invirtiendo el orden de las versiones. A las 17 h, en las Tiendas, se pasó de 29,98 a 29,82 fps y de uno a cuatro intervalos largos. A las 21:30, de 29,99 a 29,90 fps y de cero a tres. En la nueva pasada nocturna, 5,9 de los 81,5 ms del peor intervalo transcurrieron entre leer los mandos y enviar el dibujo.
+
+Para comprobar el efecto del límite del equipo se hicieron cuatro pasadas más en Equilibrado a las 21:30, esta vez registrando la actividad de V8 al entrar en Pelayo y caminar hacia las Tiendas. En los dos núcleos con un tope conjunto del 120 %, el peor intervalo fue de 118 ms antes y 79,8 ms después, coincidiendo con el marcado para la recogida de memoria. El grupo de procesos acumuló 530 y 760 ms de limitación de CPU durante las respectivas trazas. En la segunda, una llamada del juego duró 57,5 ms y consumió 8,4 ms de CPU en el hilo principal.
+
+Al fijar la partida y el navegador a un único núcleo al 100 % desapareció esa limitación temporal en las dos trazas. Hubo 2/566 intervalos de más de 50 ms en ambas pasadas por las Tiendas. Se pasó de 29,99 a 29,98 fps, de 40,1 a 40,5 ms en el p95, de 45,7 a 45,0 ms en el p99 y de 53,9 a 55,4 ms en el máximo. El resultado depende del reparto de CPU. Conviene repetir este giro en un teléfono físico antes de cambiar el perfil por defecto.
+
+##### Comparador local
+
+El archivo `revision-graficos.zip` reúne 52 parejas de imágenes. Para revisarlas sin conexión, descomprimirlo y abrir `revision-graficos/index.html`. En **Partida** se puede comparar la salida y la llegada de los dos itinerarios, cambiar de perfil, hora y motor, y consultar los tiempos de cada recorrido. Las figuras y el tráfico pueden estar en momentos diferentes. En **Modelos** se conserva el encuadre para comparar las palmeras y los locales al acercarse. El archivo y las capturas quedan en la carpeta `.cache` de la copia local de la rama y se excluyen de la distribución del juego.
+
+#### Memoria temporal al entrar en las Tiendas
+
+Al preparar una calle por primera vez, el navegador crea y descarta muchos objetos pequeños. Una pausa de recogida de memoria puede afectar al manejo aunque el tiempo medio de dibujo sea bajo. Se probaron los siguientes cambios.
+
+- `401d1c6` reutiliza las esquinas de los halos de WebGL 2 y mantiene ordenadas solo las luces más próximas que usa el shader, con el mismo orden en caso de empate. En una comparación local de 1.400 vistas coincidieron los datos de las luces y los 46.939.040 bytes de 345.140 halos.
+- `3f35133` conserva la pieza de acera al pasar por un plano que la deja entera dentro del cruce. Coincidieron los 4.884.000 bytes de vértices e índices en 32.400 recortes de prueba. La [prueba de aceras](../tests/pavement.test.mjs) comprueba las alturas y las juntas al pasar por dos cruces en pendiente.
+- `aa08187` evita crear funciones al consultar si se puede pisar el patio de un edificio o el fondo de una plaza de taxi o moto. En 32.768 posiciones se compararon las dos consultas con la versión anterior y coincidieron todas. Hay pruebas para los extremos de las plazas y para un círculo tangente al muro de un patio.
+- `4176de3` obtiene la normal de cada cara sin construir los tres vectores intermedios en los puntos ordinarios. Se conserva el redondeo en vectores tipados. En un ensayo de 32.768 normales con puntos ordinarios, tras cinco pasadas de calentamiento y 19 pares medidos, la mediana bajó de 1,533 a 1,028 ms. Cada medida es la media de doce tandas en Node.js sobre un núcleo y con prioridad baja. Se compararon además 11.916 casos con puntos tipados y caras degeneradas.
+
+Se usó Chromium sin conexión con el mapa incluido, WebGL 2, tráfico, Equilibrado, 812 × 375, Ahorro y las 21:30. El navegador y la partida se fijaron al mismo núcleo. La copia de diagnóstico conserva los nombres de función y permite tomar muestras de las reservas de memoria de JavaScript cada 64 KiB, incluso de objetos que ya se liberaron. Las cantidades son estimaciones del volumen de asignaciones, diferentes de la memoria ocupada a la vez. La medida del recorrido incluye el traslado desde el paseo, la llegada a Pelayo, dos capturas y los 98 m a pie. La segunda mide 6,6 segundos sin andar en el destino.
+
+| Muestra | `54274fb` | `4176de3` |
+| --- | ---: | ---: |
+| Traslado y recorrido | 959,5 MiB en 23,727 s | 794,5 MiB en 23,663 s |
+| Por segundo, traslado y recorrido | 40,44 MiB | 33,58 MiB |
+| Por segundo, sin andar | 16,56 MiB | 11,21 MiB |
+| Memoria dinámica de JavaScript ocupada al terminar el recorrido | 214 MiB | 214 MiB |
+
+Durante el traslado y el recorrido, la preparación de luces y otras funciones con nombre `prepare` pasaron de 92,1 a 19,8 MiB en la muestra. El recorte de piezas en `subtract` pasó de 44,8 a 2,8 MiB, el nivel de la vía en `pathLevel` de 28,1 a 5,9 MiB y las normales en `normal` de 26,5 a 7,5 MiB. Son cantidades acumuladas en cada pila de llamadas y se pueden solapar. La consulta de edificios siguió cerca de 40 MiB.
+
+Con la copia de diagnóstico normal y la traza de V8 se repitió también el giro desde Pelayo en Fluido por software, a 477 × 268, con el mismo límite de un núcleo. Con `54274fb` cuatro intervalos de 80 a 111 ms alrededor de `(−163.5, −90.4)` coincidieron con la recogida de memoria. En el más largo, la llamada de juego abarcó 100,9 ms y consumió 22,4 ms de CPU en el hilo principal. Con `4176de3` el máximo de todo el recorrido fue de 53,0 ms. El p99 pasó de 51,4 a 51,5 ms y hubo 8/557 y 7/568 intervalos de más de 50 ms, respectivamente. Son dos pasadas y el instante de recogida puede variar.
