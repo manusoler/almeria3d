@@ -6,6 +6,7 @@ import { Neighbours } from '../src/vecindario.js'
 import { offset,len2,distance,point,pose,TAU } from '../src/math.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
+import { People } from '../src/people.js'
 import { M,STRIDE } from '../src/mesh.js'
 
 const actor=()=>({x:4,y:3,z:-2,vx:0,vy:0,vz:0,speed:0,yaw:0,phase:0,gait:0,jump:0})
@@ -15,8 +16,9 @@ function advance(p,input=walk,dt=1/120,dir=0,callback=()=>{},floor=3,blocked=fal
   const dx=blocked?0:p.vx*dt,dz=blocked?0:p.vz*dt
   p.x+=dx
   p.z+=dz
-  finishStep(p,dt,dx,dz,floor,wish,dir,false,false,false,false,callback)
-  return posture(p,0)
+  const ground=typeof floor==='function'?floor:null
+  finishStep(p,dt,dx,dz,ground?ground(p.x,p.z):floor,wish,dir,false,false,false,false,callback)
+  return posture(p,0,ground)
 }
 
 test('El impulso se limita también en diagonal y se pierde al chocar',()=>{
@@ -115,6 +117,76 @@ test('Talón y puntera apoyan a la vez en una rampa, cuesta arriba y cuesta abaj
         assert.ok(Math.abs(p.y+h-level(p.x+u,p.z+v))<.0001)
       }
     }
+  }
+})
+
+test('Ambos bordes de la suela apoyan al cruzar la cuesta de lado o en diagonal',()=>{
+  const p=actor()
+  for(const yaw of [0,.761,1.52,2.18,-.147])for(const pendiente of [-.21,.17]){
+    p.yaw=yaw
+    const nivel=(x,z)=>3+(x-p.x)*pendiente+(p.z-z)*.084
+    let muestras=0
+    const {feet}=posture(p,0,(x,z)=>{muestras++;return nivel(x,z)})
+    assert.equal(muestras,4)
+    for(const f of feet){
+      const zapato=pose(f.x,f.y,f.z,f.yaw,f.pitch,f.roll)
+      for(const x of [-.043,.043])for(const z of [-.123,.054]){
+        const [u,h,v]=point(zapato,[x,-.087,z])
+        const [px,pz]=offset([p.x,p.z],u,v,yaw)
+        assert.ok(Math.abs(p.y+h-nivel(px,pz))<.0001)
+      }
+    }
+  }
+})
+
+test('En una rampa el apoyo lateral sigue al pie también durante el vuelo del paso',()=>{
+  const nivel=(x,z)=>3+.17*(x-4)-.094*(z+2)
+  for(const keys of [walk,sprint]){
+    const p=actor(),ultimo=[0,0]
+    const yaw=p.yaw=.59,dt=1/60
+    let apoyos=0
+    for(let i=0;i<180;i++){
+      const {feet}=advance(p,keys,dt,yaw,undefined,nivel)
+      for(const [j,f] of feet.entries()){
+        if(i)assert.ok(Math.abs(f.roll-ultimo[j])<.01)
+        ultimo[j]=f.roll
+        if(!f.contact || Math.abs(f.pitch-f.incline)>.0001)continue
+        const zapato=pose(f.x,f.y,f.z,f.yaw,f.pitch,f.roll)
+        const [u,h,v]=point(zapato,[.043,-.087,-.123])
+        const [px,pz]=offset([p.x,p.z],u,v,yaw)
+        assert.ok(Math.abs(p.y+h-nivel(px,pz))<.0001)
+        apoyos++
+      }
+    }
+    assert.ok(apoyos>30)
+  }
+})
+
+test('La sombra de contacto y la zapatilla conservan la pendiente del suelo al girar',()=>{
+  const people=new People({upload:m=>m,update(){}},true)
+  people.build().next()
+  const nivel=(x,z)=>3+.18*(x-4)-.073*(z+2),p=actor()
+  for(const yaw of [0,.83,1.79,-.56]){
+    const items=[]
+    p.yaw=yaw
+    people.draw(items,p,0,1.2,false,false,nivel)
+    const pies=items.filter(o=>o.mesh===people.rigs[0].foot)
+    const sombras=items.filter(o=>people.contacts.includes(o.mesh))
+    assert.equal(pies.length,2)
+    assert.equal(sombras.length,2)
+    for(const {model,blend} of [...pies,...sombras])for(const x of [-.04,.04]){
+      const [u,h,v]=point(model,[x,blend?0:-.087,-.1])
+      assert.ok(Math.abs(h-nivel(u,v))<.0001)
+    }
+  }
+})
+
+test('Un bordillo entre los dos pies no provoca una inclinación lateral',()=>{
+  const p=actor()
+  for(const h of [.082,.133,.175]){
+    const {feet}=posture(p,0,x=>3+(x>p.x?h:0))
+    assert.ok(feet.every(f=>!f.roll))
+    assert.ok(Math.abs(feet[1].y-feet[0].y-h)<.0001)
   }
 })
 

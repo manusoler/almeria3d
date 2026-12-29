@@ -254,17 +254,20 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     clearance=mix(clearance,rest.lift,t)
   }
   x=s*clamp(s*x,.059,.298)
-  let floor=0,incline=0
+  let floor=0,incline=0,roll=0
+  const c=Math.cos(facing),sn=Math.sin(facing)
   if(ground && jump<.999 && !sit){
     const [X,Z]=offset([p.x,p.z],x,z,p.yaw)
-    const aim=p.yaw+facing
-    const level=z=>ground(...offset([X,Z],0,z,aim))-(p.airY==null?p.y:m.ground)
+    const aim=p.yaw+facing,sin=Math.sin(aim),cos=Math.cos(aim)
+    const base=p.airY==null?p.y:m.ground
+    const level=z=>ground(X-z*sin,Z+z*cos)-base
     const front=level(-.183),back=level(.067)
     // Shoes match the slope on a ramp. At a stair nosing support the
     // whole sole on the higher tread, rather than piercing the riser.
     const dh=front-back
     const smoothFloor=Math.abs(dh)<.084
-    let offsetY=smoothFloor?mix(front,back,.732):Math.max(front,back)
+    const levelAtFoot=smoothFloor?mix(front,back,.732):Math.max(front,back)
+    let offsetY=levelAtFoot
     if(!rest && !contact && scale>.45 && Math.abs(dir)<.481){
       // Sample the outgoing and incoming treads in world space. Lift the
       // swing foot before it crosses an edge, lower it after it clears.
@@ -277,17 +280,33 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
       }
     }
     floor=clamp(offsetY,-.222,.288)*(1-jump)
-    if(smoothFloor)incline=Math.atan2(dh,.25)*(1-jump)
+    if(smoothFloor){
+      incline=Math.atan2(dh,.25)*(1-jump)
+      // Talón, puntera y apoyo del cuerpo definen el plano sin otra
+      // consulta de terreno. Evitar el caso casi colineal y los bordillos.
+      const side=x*c+z*sn
+      if(Math.abs(side)>.018 && !p.seat && !p.settle && !p.golpe){
+        const along=z*c-x*sn,centre=(m?.ground??base)-base
+        const slope=(levelAtFoot-centre+along*dh/.25)/side
+        if(Math.abs(slope)<.31){
+          const support=smooth(.018,.051,Math.abs(side))*(1-smooth(.234,.31,Math.abs(slope)))
+          roll=Math.atan(slope*Math.cos(incline))*support*(1-jump)
+        }
+      }
+    }
   }
   // First roll about the loaded heel or toe, then align that entire
   // contact frame to the ramp. The sole stays flush on either gradient.
   const pivot=pitch>=0?.072:-.196
   const flexion=pitch+incline
-  const dz=pivot*(Math.cos(incline)-Math.cos(flexion))+.087*Math.sin(flexion)
-  x-=Math.sin(facing)*dz
-  z+=Math.cos(facing)*dz
+  const ankle=.087*Math.cos(roll),dx=-.087*Math.sin(roll)
+  const dz=pivot*(Math.cos(incline)-Math.cos(flexion))+ankle*Math.sin(flexion)
+  // La sombra se centra bajo el tobillo, desplazado respecto al apoyo.
+  const shadowLift=roll || incline?(dx*Math.tan(roll)-dz*Math.sin(incline))/Math.cos(incline):0
+  x+=c*dx-sn*dz
+  z+=sn*dx+c*dz
   const kneeLift=.074*tuck+(rear?.079*drive:(.096+.21*drive)*tuck+.065*rise)
-  let y=floor+.087*Math.cos(flexion)+pivot*(Math.sin(flexion)-Math.sin(incline))+clearance+jump*kneeLift
+  let y=floor+ankle*Math.cos(flexion)+pivot*(Math.sin(flexion)-Math.sin(incline))+clearance+jump*kneeLift
   if(sit){
     x=mix(x,s*.112,sit)
     z=mix(z,-.325,sit)
@@ -295,7 +314,7 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     facing=mix(facing,s*.094,sit)
   }
   const planted=rest?clearance<.001:contact && !jump && gait>.024
-  return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,contact:planted,floor,incline,clearance}
+  return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,roll,contact:planted,floor,incline,shadowLift,clearance}
 }
 
 // La marcha, los bancos y los aparatos respetan el mismo alcance de la

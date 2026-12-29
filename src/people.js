@@ -271,7 +271,8 @@ export class People {
       const elevated=p.bench?.swing && ground
       const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
-      const model=scaled(pose(p.x,y,p.z,p.yaw,incline),p.size)
+      const roll=(body.feet[0].roll+body.feet[1].roll)*.5
+      const model=scaled(pose(p.x,y,p.z,p.yaw,incline,roll),p.size)
       items.push({mesh:jump>.27 || elevated && p.bench.t>1.17?this.high:this.shadow,model,blend:true})
     }
     for(const s of [-1,1]) {
@@ -279,11 +280,11 @@ export class People {
       const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
       const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
       drawLeg(draw,rig,s,mul(root,bone(f.hip,knee,[1,0,0])),mul(root,bone(knee,foot,[1,0,0])))
-      draw(rig.foot,mul(root,pose(...foot,f.yaw,f.pitch)))
+      draw(rig.foot,mul(root,pose(...foot,f.yaw,f.pitch,f.roll)))
       if(!hidden && !seated && !fallen && (ground || rig.look.detail)){
         const weight=Math.round(4-26*(f.clearance+(p.jump||0)))
         if(weight>0){
-          const centre=pose(f.x,f.floor,f.z,f.yaw,f.incline)
+          const centre=pose(f.x,f.floor+f.shadowLift,f.z,f.yaw,f.incline,f.roll)
           const offset=.144*Math.sin(f.pitch-f.incline)
           const model=mul(root,mul(centre,pose(0,0,offset)))
           items.push({mesh:this.contacts[weight-1],model,blend:true})
