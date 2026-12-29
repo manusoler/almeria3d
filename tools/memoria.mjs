@@ -47,7 +47,7 @@ async function snapshot(etapa,world){
 }
 
 const start=now()
-const map=values.local?fallbackMap():await readData(await readFile(new URL('../assets/almeria.json.gz',import.meta.url)))
+const map=values.local?fallbackMap():await readData(await readFile(new URL('../assets/almeria.json.gz',import.meta.url)),{bundled:true})
 const lecturaMs=Math.round(now()-start)
 const car=new PlayerCar(renderer),people=new People(renderer,true)
 await prepare('Personajes',people.build())

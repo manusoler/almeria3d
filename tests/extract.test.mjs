@@ -35,7 +35,7 @@ import { AirPanel } from '../src/vuelo.js'
 import { heightAt } from '../src/elevation.js'
 
 const url=new URL('../assets/almeria.json.gz',import.meta.url)
-const map=existsSync(url)?await readData(readFileSync(url)):null
+const map=existsSync(url)?await readData(readFileSync(url),{bundled:true}):null
 const regional=map && inAlmeria(map)
 const verify=(title,fn)=>test(title,{skip:regional?false:'Esta prueba requiere el extracto de Almería'},fn)
 const city=regional?new City(map):null

@@ -1,4 +1,5 @@
 import { tradeNames } from './locales.js'
+import { readBlocks } from './leer-plano.js'
 import { readXML } from './osm-xml.js'
 import { fetchOSM, HIGHWAY, isCity, readOSM, version } from './geo.js'
 import { fetchProvince, readPBF } from './pbf.js'
@@ -111,7 +112,7 @@ export async function downloadCity({signal,fetcher=fetch,progress,parser,urbanTi
   return fetchProvince(signal,fetcher,progress,parser)
 }
 
-async function unzip(bytes,binary=false){
+async function unzip(bytes,binary=false,limit=165){
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
   const reader=stream.getReader(), chunks=[]
   let total=0
@@ -121,11 +122,29 @@ async function unzip(bytes,binary=false){
     })
     if(done)break
     total+=value.byteLength
-    if(total>(binary?12:165)*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
+    if(total>limit*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
     chunks.push(value)
   }
-  const blob=new Blob(chunks)
-  return binary?new Uint8Array(await blob.arrayBuffer()):blob.text()
+  if(!binary)return new Blob(chunks).text()
+  // El lector por tramos y la malla de alturas usan los bytes directamente.
+  // Evitar la copia del plano entero en un Blob intermedio.
+  const data=new Uint8Array(total)
+  let pos=0
+  for(const chunk of chunks){
+    data.set(chunk,pos)
+    pos+=chunk.length
+  }
+  return data
+}
+async function readDocument(view,bundled){
+  const gzip=view[0]===31 && view[1]===139
+  const raw=gzip?await unzip(view,bundled):view
+  if(bundled){
+    const map=await readBlocks(raw,pause)
+    if(map)return map
+  }
+  const text=typeof raw==='string'?raw:new TextDecoder().decode(raw)
+  return text.trimStart()[0]==='<'?readXML(text):JSON.parse(text)
 }
 // Only the self-hosted build uses flat centimetre deltas. Restore the
 // very same coordinates before the normal geometry and bounds checks.
@@ -156,16 +175,12 @@ export async function readData(bytes,options={}) {
   let map
   if(view[0]===0 && view[1]===0)map=await readPBF(view,options)
   else {
-    const text=view[0]===31 && view[1]===139 ? await unzip(view):new TextDecoder().decode(view)
-    if (text.trimStart()[0]==='<') map=readXML(text)
-    else {
-      const data=JSON.parse(text)
-      if(options.web){
-        await pause()
-        await expandWeb(data,options.grid)
-      }
-      map=data?.elements?readOSM(data):data
+    const data=await readDocument(view,options.web || options.bundled)
+    if(options.web){
+      await pause()
+      await expandWeb(data,options.grid)
     }
+    map=data?.elements?readOSM(data):data
   }
   // Validate in stages. A whole city takes long enough to stall the loader.
   await pause()
@@ -224,7 +239,7 @@ export async function webAerial(){
 }
 
 export async function readWebData(city,relief){
-  const grid=relief?await unzip(relief,true):null
+  const grid=relief?await unzip(relief,true,12):null
   return readData(city,{web:true,grid})
 }
 export async function embedded(retrying){
@@ -247,9 +262,9 @@ export async function embedded(retrying){
     }
     if(globalThis.ALMERIA_FILES || location.protocol==='file:')return null
     const response=await fetch('assets/almeria.json.gz')
-    return response.ok?readData(await response.arrayBuffer()):null
+    return response.ok?readData(await response.arrayBuffer(),{bundled:true}):null
   }
-  return readData(bytesFromBase64(globalThis.ALMERIA_MAP))
+  return readData(bytesFromBase64(globalThis.ALMERIA_MAP),{bundled:true})
 }
 export function saveDownload(blob,filename) {
   const a=document.createElement('a')
