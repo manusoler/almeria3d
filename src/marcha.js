@@ -4,6 +4,11 @@ import { angle, clamp, damp, len2, mix, offset, smooth, TAU, turn } from './math
 // per cycle. The support time falls below half a cycle once running.
 export const stride=speed=>.354+.207*clamp(speed,0,6.35)
 export const cadence=speed=>Math.PI/stride(speed)
+// Con poco recorrido del mando, reducir la distancia entre pisadas a
+// la vez que el alcance de la pierna. La curva 1 - (1 - t)³ evita que
+// al ir muy despacio cada apoyo dure varios segundos.
+const pasoEntero=1.211,inicioPaso=.025
+const pasoCorto=t=>t*(3-t*(3-t))
 const duty=run=>mix(.551,.286,run)
 const reach=run=>mix(.438,.166,run)
 // La misma fracción del apoyo rige el peso de la huella y cuándo olvidarla.
@@ -14,7 +19,7 @@ const gravity=9.81
 
 export function locomotion(p){
   return p.motion??={
-    phase:0,speed:0,run:0,forward:0,pendiente:0,escalon:0,bank:0,head:0,direction:0,ground:p.y,
+    phase:0,speed:0,run:0,corto:0,forward:0,pendiente:0,escalon:0,bank:0,head:0,direction:0,ground:p.y,
     air:0,kick:1,land:0,landing:1,impact:0,contact:0,brace:0,locks:[null,null]
   }
 }
@@ -42,6 +47,13 @@ export function accelerate(p,input,dir,dt){
   const m=locomotion(p)
   const active=len2(input.forward,input.right), length=Math.max(1,active)
   const speed=input.run?5.89:2.08
+  // Sólo adaptamos el paso a una velocidad solicitada pequeña. Una
+  // frenada o un cambio de sentido a fondo también pasan por cero.
+  const meta=active*speed,leve=meta>inicioPaso && meta<pasoEntero
+  if(leve || m.corto){
+    m.corto=damp(m.corto||0,leve?1:0,leve?16:6.9,dt)
+    if(m.corto<.0001)m.corto=0
+  }
   const f=input.forward/length,r=input.right/length
   const vx=(Math.sin(dir)*f+Math.cos(dir)*r)*speed
   const vz=(-Math.cos(dir)*f+Math.sin(dir)*r)*speed
@@ -53,7 +65,7 @@ export function accelerate(p,input,dir,dt){
   const k=Math.min(1-Math.exp(-16.38*dt),dt*cap/(len2(vx-p.vx,vz-p.vz)||.001))
   p.vx+=(vx-p.vx)*k
   p.vz+=(vz-p.vz)*k
-  return active>.085?Math.atan2(vx,-vz):null
+  return meta>inicioPaso?Math.atan2(vx,-vz):null
 }
 
 function vertical(p,target,m,dt,event){
@@ -116,7 +128,7 @@ function plant(p,m,s,index,prev,conveyor){
 // Resolves animation after collision, so pressing W against a wall
 // doesn't keep playing footsteps or store up a sprint on release.
 export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,indoor,event){
-  const m=locomotion(p)
+  const m=locomotion(p),corto=m.corto||0
   const step=conveyor && p.jump<.08?len2(p.vx,p.vz)*dt:len2(dx,dz)
   const before=m.speed,previous=p.phase
   const intended=len2(p.vx,p.vz)
@@ -134,12 +146,13 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
     if(first)p.yaw=dir
     else if(wish!=null){
       const look=p.speed>.618?Math.atan2(p.vx,-p.vz):wish
-      p.yaw+=clamp(angle(look-p.yaw)*(1-Math.exp(-16.77*dt)),-10.51*dt,10.51*dt)
+      const giro=(1-.27*corto)*dt
+      p.yaw+=clamp(angle(look-p.yaw)*(1-Math.exp(-16.77*giro)),-10.51*giro,10.51*giro)
     }
   }
   const yawRate=angle(p.yaw-old)/dt
-  const direction=p.speed>.263?angle(Math.atan2(p.vx,-p.vz)-p.yaw):0
-  m.direction=turn(m.direction,direction,23,dt)
+  const direction=p.speed>mix(.263,.041,corto)?angle(Math.atan2(p.vx,-p.vz)-p.yaw):0
+  m.direction=turn(m.direction,direction,23-9*corto,dt)
   m.speed=damp(before,p.speed,p.speed<before?13.51:16.87,dt)
   m.run=smooth(2.139,4.84,m.speed)
   m.head=damp(m.head,clamp(angle((wish??p.yaw)-p.yaw)*.376,-.55,.55),10,dt)
@@ -166,16 +179,21 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
       if(Math.abs(m.escalon)<.0001)m.escalon=0
     }
   }
-  p.gait=damp(p.gait,Math.min(1,m.speed/1.211),16.3,dt)
-  if(p.airY==null)p.phase+=step*cadence(m.speed)
+  const ritmo=Math.min(1,m.speed/pasoEntero)
+  p.gait=damp(p.gait,ritmo,16.3,dt)
+  if(p.airY==null){
+    const amplitud=corto?Math.max(.05,mix(1,pasoCorto(ritmo),corto)):1
+    p.phase+=step*cadence(m.speed)/amplitud
+  }
   const left=plant(p,m,-1,0,previous,conveyor),right=plant(p,m,1,1,previous,conveyor)
   // Al reanudar la marcha o invertir el sentido se abandona la postura
   // de reposo en el mismo tiempo, también con un mando analógico.
+  const camina=corto && wish!=null?p.speed>inicioPaso:p.speed>.085 && (corto>.32 || p.speed>=m.speed)
   if(p.airY!=null || conveyor || training)p.stance=null
-  else if(p.stance && (p.stance.release || p.speed>.48 || p.speed>.085 && p.speed>=m.speed)){
+  else if(p.stance && (p.stance.release || p.speed>.48 || camina)){
     p.stance.release=(p.stance.release||0)+dt/.152
     if(p.stance.release>=1)p.stance=null
-  }else if(p.speed<=.48 && (p.speed<.085 || p.speed<m.speed))settleFeet(p,dt,old)
+  }else if(p.speed<=.48 && !camina)settleFeet(p,dt,old)
   if((left || right || conveyor && Math.floor(previous/Math.PI)!==Math.floor(p.phase/Math.PI)) &&
       m.landing>.155 && p.speed>.29)event('step',p.speed)
   return step
@@ -231,7 +249,9 @@ export function settleFeet(p,dt,oldYaw){
       const score=len2(f.x-x,f.z-z)+(f.lift>0?.1+f.lift:0)+Math.abs(f.pitch)*.12+.071*Math.abs(angle(yaw-f.yaw))
       if(score>best){
         best=score
-        stance.move={f,from:{...f},x,z,yaw,t:0,span:clamp(.142+.237*score,.147,.236)}
+        // Basta un pequeño ajuste de tobillo si el pie ya está cerca.
+        const peso=Math.min(1,score/.168),span=clamp(.142+.237*score,.147,.236)
+        stance.move={f,from:{...f},x,z,yaw,t:0,peso,span}
       }
     }
   }
@@ -243,8 +263,8 @@ export function settleFeet(p,dt,oldYaw){
   f.x=mix(from.x,x,t)
   f.z=mix(from.z,z,t)
   f.yaw=from.yaw+angle(yaw-from.yaw)*t
-  f.pitch=from.pitch*(1-t)-.141*Math.sin(TAU*u)
-  f.lift=from.lift*(1-t)+.058*Math.sin(Math.PI*u)**2
+  f.pitch=from.pitch*(1-t)-.141*step.peso*Math.sin(TAU*u)
+  f.lift=from.lift*(1-t)+.058*step.peso*Math.sin(Math.PI*u)**2
   if(u===1){
     f.lift=f.pitch=0
     stance.move=null
@@ -281,8 +301,10 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
   const [step,lift,slope,contact]=scale?footPath(u,run,length):sinPaso
   const yaw=dir*(1-smooth(.53,1.31,Math.abs(dir)))*scale
   const span=s*(.119-.023*scale)
-  // Limit leg crossover during a sharp reversal or a sideways strafe.
-  const delta=step*scale
+  // Al cambiar de dirección se recoge la pierna para que no cruce la otra.
+  const corto=m?.corto && !sit?m.corto*(1-smooth(.14,1.67,Math.abs(dir))):0
+  const amplitud=corto?mix(gait,pasoCorto(gait),corto)*(1-jump):scale
+  const delta=step*amplitud
   const side=-Math.sin(dir)*.64,ahead=Math.cos(dir)
   let x=span+side*delta
   let z=.037*s*(1-scale)+ahead*delta
@@ -292,7 +314,7 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     // Soltar gradualmente el apoyo durante el giro sobre la punta.
     // Una vez en el aire sólo se arrastra la diferencia con la huella.
     const c=Math.cos(p.yaw),sn=Math.sin(p.yaw),lx=lock.x-p.x,lz=lock.z-p.z
-    const avance=contact?0:(2*length*u-reach(run)*length-step)*scale
+    const avance=contact?0:(2*length*u-reach(run)*length-step)*amplitud
     const dx=lx*c+lz*sn-x-side*avance,dz=lz*c-lx*sn-z-ahead*avance
     const peso=1-smooth(.64,release,u/duty(run))
     const adjust=smooth(.08,.889,scale)*peso*.136/Math.max(.136,len2(dx,dz))
@@ -332,27 +354,34 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     const levelAtFoot=smoothFloor?mix(front,back,punta/largo):Math.max(front,back)
     const apoyo=scale && !rest?apoyoSuela(level,dh,levelAtFoot,smoothFloor,pitch,largo):levelAtFoot
     let offsetY=apoyo
-    if(!rest && !contact && scale>.45 && Math.abs(dir)<.481){
+    if(!rest && !contact && scale>.26 && Math.abs(dir)<.481){
       // Medir la salida y el destino del paso. Cruzar el escalón con
       // el pie en alto, sin sumarle otra vez toda la elevación del paso.
       const support=duty(run),progress=(u-support)/(1-support)
-      const origin=2*length*u-reach(run)*length-step
+      const recorrido=m?.corto?mix(1,pasoCorto(gait),m.corto):1
+      const avance=2*length*u-reach(run)*length-step
+      const origin=avance*recorrido
       // Proyectar los dos apoyos sobre la trayectoria del paso. El pie
       // se abre hacia fuera, pero su puntera no cambia el rumbo.
       const sy=sin*c-cos*sn,cy=cos*c+sin*sn
       const dx=side*cy-ahead*sy,dz=side*sy+ahead*cy
       const x0=X-toe*sin+origin*dx,z0=Z+toe*cos+origin*dz
-      const from=ground(x0,z0)-base,to=ground(x0-2*length*dx,z0-2*length*dz)-base
+      const paso=2*length*recorrido
+      const from=ground(x0,z0)-base,to=ground(x0-paso*dx,z0-paso*dz)-base
       const desnivel=Math.abs(from-to)
-      if(desnivel>.068){
+      // Descontar la subida que corresponde a una rampa continua. El
+      // tobillo ya la sigue a través de los dos extremos de la suela.
+      const escalon=Math.min(desnivel,Math.abs(to-from-(m?.pendiente||0)*paso))
+      if(escalon>.035){
         const fin=.33+.08*run
         const t=to>from?smooth(0,fin,progress):smooth(1-fin,1,progress)
-        const recta=clamp(origin/(2*length),0,1)
+        const recta=clamp(avance/(2*length),0,1)
         // En una cuesta larga seguir el avance horizontal del pie.
         const objetivo=mix(from,to,mix(recta,t,Math.min(1,(.22-.085*run)/desnivel)))
         // Al despegar y al posar el talón manda la huella bajo la suela.
         // Enlazar la trayectoria prevista sin saltar a la cota de la punta.
-        const peso=smooth(0,.085,Math.min(progress,1-progress))
+        const peso=smooth(0,.085,Math.min(progress,1-progress))*smooth(.26,.76,scale)*
+          smooth(.035,.15,escalon)
         offsetY=mix(offsetY,Math.max(offsetY-clearance*.88,objetivo),peso)
       }
     }
@@ -441,7 +470,7 @@ export function posture(p,time,ground,sit=0){
   const base=Math.cos(phase*2-(.24+1.53*run))
   const bounce=-base*(.024+.012*run)-.0044*run*(2*base*base-1)
   const weight=p.stance?.move
-  const shift=weight?-.037*weight.f.s*(1-(p.stance.release||0))*Math.sin(Math.PI*weight.t/weight.span)**2:0
+  const shift=weight?-.037*weight.peso*weight.f.s*(1-(p.stance.release||0))*Math.sin(Math.PI*weight.t/weight.span)**2:0
   const sway=(.031-.014*run)*Math.sin(phase+.16+.43*run)*stride+(.019*Math.sin(.861*time+1.23*(p.style||0))+shift)*idle
   let bed=(feet[0].floor+feet[1].floor)*.5
   // Repartir el desnivel entre los tobillos, la cadera y el tronco.

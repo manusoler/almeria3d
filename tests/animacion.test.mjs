@@ -307,6 +307,66 @@ test('Un toque suave del mando libera la postura de reposo y vuelve a apoyar los
   assert.ok(b.feet.every(f=>f.contact && !f.clearance))
 })
 
+test('Al inclinar poco la palanca se acorta la zancada y la suela apoyada no patina',()=>{
+  const dt=1/120
+  for(const [v,dir] of [[.08,0],[.105,Math.PI/2],[.25,0],[.33,-.74],[.45,0],[.74,0],[1.14,.36]]){
+    const p=actor(),input={...walk,forward:v/2.08}
+    for(let i=0;i<60;i++)advance(p,stop)
+    for(let i=0;i<240;i++)advance(p,input,dt,dir)
+    const fase=p.phase,huellas=[null,null]
+    let apoyos=0,muestras=0
+    assert.ok(Math.abs(p.speed-v)<.0001)
+    assert.ok(Math.abs(p.yaw-dir)<.001)
+    for(let i=0;i<480;i++){
+      const b=advance(p,input,dt,dir)
+      assert.equal(p.stance,null)
+      for(const [j,f] of b.feet.entries()){
+        if(!f.contact || Math.abs(f.pitch)>.0001){
+          huellas[j]=null
+          continue
+        }
+        const pos=offset([p.x,p.z],f.x,f.z,p.yaw)
+        if(!huellas[j]){
+          huellas[j]=pos
+          apoyos++
+        }else{
+          const [x,z]=huellas[j]
+          assert.ok(Math.hypot(pos[0]-x,pos[1]-z)<.001,'apoyo a '+v+' m/s')
+          muestras++
+        }
+      }
+    }
+    const pasos=(p.phase-fase)/Math.PI
+    assert.ok(apoyos>=4 && muestras>120)
+    assert.ok(pasos>4 && pasos<8)
+    let detenido
+    for(let i=0;i<120;i++)detenido=advance(p,stop,dt,dir)
+    assert.ok(p.stance && !p.stance.move)
+    assert.ok(detenido.feet.every(f=>f.contact && !f.clearance))
+  }
+})
+
+test('Un paso corto enlaza con la marcha en una rampa sin levantar de golpe el tobillo',()=>{
+  for(const pendiente of [-.16,-.06,.06,.16])for(let i=0;i<8;i++){
+    const p={...actor(),phase:TAU*i/8}
+    const suelo=(x,z)=>3-(z+2)*pendiente
+    const lento={...walk,forward:.16},antes=[]
+    let cadera
+    for(let j=-150;j<125;j++){
+      const input=j<0?lento:walk
+      const b=advance(p,input,1/120,0,undefined,suelo)
+      for(const [lado,f] of b.feet.entries()){
+        const y=p.y+f.y
+        if(j>=0)assert.ok(Math.abs(y-antes[lado])<.022,'altura del tobillo')
+        antes[lado]=y
+      }
+      const y=p.y+b.height
+      if(j>=0)assert.ok(Math.abs(y-cadera)<.011,'altura de la cadera')
+      cadera=y
+    }
+  }
+})
+
 test('La carrera sigue la pendiente y conserva el apoyo al cambiar la rasante',()=>{
   for(const grade of [-.16,.16]){
     const p=actor(),dt=1/120
