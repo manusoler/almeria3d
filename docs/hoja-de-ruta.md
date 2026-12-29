@@ -1453,3 +1453,23 @@ Para repetir la prueba, ejecutar `node tools/medir-marcha.mjs`. El [medidor](../
 | Bajar cuatro peldaños | 59 mm | 51 mm | 77 mm | 74 mm |
 
 Los cambios de más de 45 mm pasaron de 732 a 136. De los 136 que quedan, 118 se dan al bajar corriendo los peldaños. La prueba mide el desplazamiento del personaje en la simulación. Para valorar cómo se ve en pantalla hace falta revisar también el intervalo entre imágenes del juego.
+
+#### Tramos largos y altura de la puntera
+
+En `28c66a5` la dirección de cada zancada determina el punto de llegada. Antes se proyectaba la huella siguiendo el ángulo de la zapatilla. Al rozar una arista, la predicción podía pasar de un peldaño al siguiente durante el vuelo del mismo pie. Al subir, la puntera puede salvar dos contrahuellas al adelantar el pie. Se descuenta lo que ya ha subido al despegar. Al bajar, la cadera absorbe el desnivel antes del siguiente apoyo y el pie de delante acompaña la bajada hasta recibir el peso. No cambian la velocidad, la distancia recorrida ni el ritmo de las pisadas.
+
+En los diez perfiles del apartado anterior, los cambios de más de 45 mm pasaron de 136 a 92, con las mismas lecturas de suelo. Al bajar corriendo del bordillo el máximo pasó de 48 a 43 mm. En los cuatro peldaños pasó de 74 a 62 mm.
+
+Para probar escaleras más estrechas o largas, ejecutar `node tools/medir-marcha.mjs --escaleras`. Se reproduce un tramo recto con las medidas de cada lugar, sin el giro en el descansillo. Se recorre andando y corriendo, en ambos sentidos y con 64 fases iniciales. Se mide la altura de la cadera entre pasos de física y la mayor penetración de diez puntos de cada suela. Los valores se redondean al milímetro. La comparación es con `9ce300d`.
+
+| Perfil | Máximo al bajar corriendo | Cambios de más de 45 mm al bajar corriendo | Hundimiento máximo al subir corriendo |
+| --- | ---: | ---: | ---: |
+| El Puche | 82 → 72 mm | 1.088 → 758 | 60 → 0 mm |
+| Machado | 75 → 67 mm | 194 → 136 | 15 → 0 mm |
+| Puerto Sur | 84 → 74 mm | 1.088 → 742 | 74 → 0 mm |
+| Cortijo | 84 → 74 mm | 666 → 444 | 70 → 0 mm |
+| Aljibe | 79 → 69 mm | 438 → 314 | 43 → 0 mm |
+
+En 1.280 pasadas se midieron 395.520 intervalos y 3.295.160 lecturas del suelo desde la postura en cada versión. En total, los cambios de más de 45 mm bajaron de 4.524 a 3.424. En la subida aumentaron de 528 a 538. El máximo al subir se mantuvo en 68 mm. El peor cambio vertical del tobillo al bajar pasó de 136 a 111 mm y al subir se mantuvo en 169 mm. Aún puede verse un hueco bajo la suela al adelantar el pie o al soltar el talón.
+
+En una comprobación aparte se usaron 24 fases a 144 y 180 pasos de física por segundo. En las bajadas hubo 896 → 702 y 466 → 280 cambios de más de 45 mm. En las subidas se mantuvieron en 60 y 32. Con 12 fases a 120 pasos por segundo y cinco velocidades intermedias de mando, entre 2,36 y 5,15 m/s, en las bajadas se pasó de 1.794 a 1.208 y en las subidas se mantuvieron 86. Estas frecuencias corresponden a la simulación. El dibujo puede saltarse posturas intermedias.
