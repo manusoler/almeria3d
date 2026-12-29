@@ -9,7 +9,7 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, point, pose, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
-import { apoyarCaida, caidaPose, caidaPostura } from './golpes.js'
+import { apoyarCaida, apoyarManos, caidaPose, caidaPostura } from './golpes.js'
 import { hopFrame } from './rayuela.js'
 import { pilotoCometa } from './cometa.js'
 import { shotActor, shotPosture } from './lanzador.js'
@@ -264,6 +264,7 @@ export class People {
     const chest=pose(body.sway,body.height,0,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     const torso=mul(root,chest)
+    if(fallen)apoyarManos(torso,body,p)
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
     const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
     draw(rig.chest,torso)

@@ -522,23 +522,32 @@ export function caidaPostura(body,p,placeHips){
   const g=p.golpe,k=Math.sin(g.ang),vuelo=smooth(0,.25,g.alto)
   const bocaAbajo=g.sentido*Math.cos(p.yaw-g.rumbo)<0
   const manos=[],sube=Math.sin(Math.PI*g.sube)
+  const suelo=smooth(.74,.99,k)*(1-vuelo)*(1-smooth(.09,.38,g.sube))
+  const empuje=smooth(.04,.31,g.sube)*(1-smooth(.32,.54,g.sube))
   for(const [i,f] of body.feet.entries()){
     const s=i?1:-1
     f.x=s*(.12+.09*k)
-    f.z=(bocaAbajo?.14:i?-.16:.01)*k
-    f.y=.087+(i?.18:.066)*k
-    f.yaw=s*(bocaAbajo?1.31:.68)*k
+    // Recoger una rodilla en el aire y estirar las piernas al apoyar.
+    const recogido=bocaAbajo?.14:i?-.16:.01
+    const extendido=bocaAbajo?(i?-.018:-.043):(i?-.12:.049)
+    f.z=mix(recogido,extendido,suelo)*k
+    f.y=.087+mix(i?.18:.066,i?.047:.018,suelo)*k
+    f.yaw=s*(bocaAbajo?1.31+.22*suelo:.68)*k
     f.pitch=-.4*k
     f.roll=0
     f.clearance=1
-    manos.push({weight:k,shape:'loose',pole:[s*.89,-.29,bocaAbajo?.55:-.39],
-      pos:[s*(.4+.12*vuelo),.12+.25*vuelo,bocaAbajo?.023:-.11]})
+    const delante=bocaAbajo && i
+    const y=delante?.45:.203
+    manos.push({weight:k,shape:bocaAbajo?'open':'loose',pole:[s*.89,delante?-.73:-.18,bocaAbajo?.08:-.145],
+      pos:[s*(.403+.121*vuelo),mix(y,.28,empuje)+.18*vuelo,
+        bocaAbajo?-.081-.24*empuje-.05*vuelo:.028-.18*vuelo],
+      up:[s*.28,delante?1:-1,0],across:[1,0,0]})
   }
   body.sway*=1-k
   body.height=placeHips(body.feet,mix(body.height,.93,k)-.17*sube,body.sway)
   const apoyo=bocaAbajo?(p.casco?.065:.048):.008
   return {hands:manos,twist:.04*k,lean:apoyo*k+(bocaAbajo?.053:-.48)*sube,
-    tilt:.04*k,nod:p.casco && bocaAbajo?.31*k:0,glance:0}
+    tilt:.04*k,nod:p.casco && bocaAbajo?.31*k:0,glance:.75*suelo*(bocaAbajo?1:-.5)}
 }
 
 // El apoyo pasa de la zapatilla al costado. Proyectar el talón, la
@@ -553,4 +562,24 @@ export function apoyarCaida(root,body,p){
       -.087*y+.036*z-.051*x,-.087*y-.115*z-.059*x,-.073*y-.194*z-.032*x))
   }
   root[13]+=p.y+g.alto-suelo
+}
+
+// El pecho sube antes de que los brazos vuelvan a los costados. Usar
+// la vertical del mundo en los ejes del pecho para apoyar las palmas
+// sobre el suelo, también cuando el cuerpo ha girado al caer.
+export function apoyarManos(torso,body,p){
+  const z=torso[9]
+  if(z<=.61)return
+  const x=torso[1],y=torso[5],g=p.golpe
+  const apoyo=smooth(.61,.91,z)*(1-smooth(.03,.24,g.alto))
+  for(const {pos,up,across} of body.hands){
+    const lado=Math.sign(pos[0])
+    const altura=torso[13]-p.y-g.alto+x*pos[0]+y*pos[1]+z*pos[2]
+    pos[2]+=(.048-altura)*apoyo/z
+    up[2]=-apoyo*(x*up[0]+y*up[1])/z
+    // En cada mano el eje X apunta hacia fuera. Al apoyar, hacia arriba.
+    across[0]=mix(1,lado*x,apoyo)
+    across[1]=apoyo*lado*y
+    across[2]=apoyo*lado*z
+  }
 }

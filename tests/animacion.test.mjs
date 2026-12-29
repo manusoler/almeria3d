@@ -33,7 +33,7 @@ test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse
     for(let i=0;i<=24;i++){
       const sube=Math.max(0,(i-8)/16)
       const ang=Math.PI*.5*(i<=8?i/8:1-smooth(.12,.94,sube))
-      const alto=Math.max(0,.27*Math.sin(i*Math.PI/8))*(i<8?1:0)
+      const alto=i<8?.27*Math.sin(i*Math.PI/8):0
       const p={...actor(),style,yaw,golpe:{rumbo:0,sentido,ang,alto,sube}}
       if(!style)p.casco=people.scooters.helmet
       const items=[]
@@ -45,6 +45,13 @@ test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse
       }
       const error=bajo-(p.y+alto)
       assert.ok(error>-.025 && error<.035,[style,sentido,yaw,i,error].join(' '))
+      if(sentido*Math.cos(yaw)<0 && (i===8 || i===12)){
+        for(const [lado,mesh] of people.rigs[style].hands.open.entries()){
+          const mano=items.find(obj=>obj.mesh===mesh).model
+          assert.ok(Math.abs(mano[13]-p.y-.048)<.023,'altura de la muñeca')
+          assert.ok((lado?1:-1)*mano[1]>.95,'palma hacia la calzada')
+        }
+      }
     }
   }
 })
