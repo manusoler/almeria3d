@@ -1,5 +1,5 @@
 import { personal,roadBody,trafficSpec } from './body-spec.js'
-import { chassis,coachStrike,ejeTendido,entersPlayer,entersScenery,radioTendido,trafficConflict } from './contactos.js'
+import { chassis,coachStrike,ejeTendido,entersPlayer,entersScenery,radioTendido,radioVecino,trafficConflict } from './contactos.js'
 import { rollWheels } from './chassis.js'
 import { trackNear } from './carril.js'
 import { lanePoint } from './lane-space.js'
@@ -75,7 +75,8 @@ export function puntoContacto(a,b,margen=.09){
 // Los autobuses, los taxis con pasaje y quien tiene las puertas abiertas
 // siguen siendo obstáculos fijos: su recorrido depende de una parada.
 const movible=(t,a)=>!!t?.golpes && !!a && !a.bus && !a.hire && !a.carrying && !(a.door>.01) && t.cars.includes(a)
-const peaton=(t,a)=>!!t?.golpes && !!a && t.peds.includes(a)
+const vecino=(t,a)=>a.entry && t.neighbours?.cast?.includes(a)
+const peaton=(t,a)=>!!t?.golpes && !!a && (t.peds.includes(a) || vecino(t,a))
 const ciclista=(t,a)=>!!t?.golpes && !!a && t.riders.list.includes(a)
 
 function cuerpo(a){
@@ -145,6 +146,11 @@ export function derribar(t,a,vx,vz,desde){
       rumbo:Math.atan2(x,-z),sentido:v<6?-1:1,
       ritmo:3+.34*velocidad,ang:0,quieto:0,espera:1.18+.1*velocidad,sube:0})
     orientarCaida(t.city,a,a.golpe,lado)
+    if(vecino(t,a)){
+      a.regreso=true
+      a.stance=null
+      a.speech=a.gesture=a.turn=a.nod=a.glance=0
+    }
     a.evade=0
     a.gait=0
     a.clearing=false
@@ -344,7 +350,7 @@ function caer(t,a,dt,player,car,rider){
     return
   }
   const next={x:a.x+g.vx*dt,z:a.z+g.vz*dt,yaw:a.yaw}
-  if(city.collision(next.x,next.z,.3) || !cabeTendido(city,next.x,next.z,g.dx,g.dz) ||
+  if(city.collision(next.x,next.z,a.regreso?radioVecino:.3) || !cabeTendido(city,next.x,next.z,g.dx,g.dz) ||
     entersPlayer(t,a,next,'walker',player,car,rider)){
     g.vx*=-.12;g.vz*=-.12
     return
@@ -483,14 +489,17 @@ function levantado(a){
 }
 
 export function avanzarGolpes(t,dt,player,car,rider=null){
-  if(!t?.golpes?.length || !t.enabled)return
+  if(!t?.golpes?.length)return
   // Un paso parcial evita que la carrocería atraviese a otra cuando la
   // llamada llega con el tiempo de un fotograma entero.
   const n=Math.max(1,Math.ceil(dt*120-1e-6)),h=dt/n
   for(let i=0;i<n;i++)for(let k=t.golpes.length-1;k>=0;k--){
     const a=t.golpes[k]
     // Quien ha salido de la calle por lejanía deja de moverse a ciegas.
-    if(!t.cars.includes(a) && !t.peds.includes(a) && !t.riders.list.includes(a))a.golpe=null
+    if(!vecino(t,a)){
+      if(!t.enabled)continue
+      if(!t.cars.includes(a) && !t.peds.includes(a) && !t.riders.list.includes(a))a.golpe=null
+    }
     const g=a.golpe
     if(g)(g.rueda?volcar:g.rumbo!=null?caer:deslizar)(t,a,h,player,car,rider)
     if(!a.golpe)t.golpes.splice(k,1)

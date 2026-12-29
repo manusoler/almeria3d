@@ -309,6 +309,8 @@ export class Traffic {
     this.cabin=null
     this.onboard=false
     this.cars.length=this.peds.length=this.golpes.length=0
+    // Los vecinos siguen en la calle al cambiar el ajuste de tráfico.
+    for(const a of this.neighbours?.cast||[])if(a.golpe)this.golpes.push(a)
     this.riders.reset()
     this.strollers.reset(player,car,this,rider)
     this.rng=random(91)

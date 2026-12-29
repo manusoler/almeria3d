@@ -10,6 +10,7 @@ import { driveCar } from '../src/driving.js'
 import { fitChassis } from '../src/chassis.js'
 import { newDriver } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
+import { Neighbours } from '../src/vecindario.js'
 import { point } from '../src/math.js'
 import { SURFACE } from '../src/terrain.js'
 
@@ -211,6 +212,55 @@ test('La caída cabe en la acera aunque haya una fachada detrás y permite volve
     }
     assert.ok(tendido)
     assert.equal(p.golpe,null)
+  }
+})
+
+function vecino(velocidad,trafico=true){
+  const s=escena({speed:velocidad}),{sim,traffic,car}=s
+  traffic.enabled=trafico
+  Object.assign(sim.city,{survey:true,objectAt:()=>null})
+  Object.assign(sim,{drive:true,player:car,walker:{},camera:{yaw:0},groundY:flat})
+  const gente=sim.neighbours=traffic.neighbours=new Neighbours(sim)
+  const a=gente.cast.find(p=>p.style===11)
+  const [x,z]=a.entry.p
+  car.x=x-.12;car.z=z+2.7
+  gente.message={who:a,start:0,until:7}
+  gente.contact=gente.near=a
+  const paso=(n,tecla=0)=>{
+    for(let i=0;i<n;i++){
+      s.tick(1/120,tecla,{brake:!tecla})
+      gente.update(sim,1/120)
+    }
+  }
+  return {...s,gente,a,paso,x,z}
+}
+
+test('El vecino del reloj también cae, se aparta y vuelve a saludar en su sitio',()=>{
+  for(const trafico of [true,false]){
+    const {paso,a,x,z,gente,traffic,car}=vecino(8,trafico)
+    paso(72)
+    assert.ok(a.golpe && a.z<z-1)
+    assert.equal(gente.contact,null)
+    assert.equal(gente.message,null)
+    assert.equal(gente.near,null)
+    // Activar o desactivar el tráfico en plena caída no lo deja clavado.
+    traffic.enabled=!trafico
+    traffic.populate=()=>{}
+    traffic.strollers.reset=()=>{}
+    traffic.reset(car,car)
+    paso(96)
+    assert.ok(a.golpe && a.golpe.ang>1.55)
+    paso(620)
+    assert.ok(!a.golpe)
+    assert.equal(traffic.golpes.length,0)
+    assert.equal(contact(chassis(car),standing(a)),null)
+    paso(144,-1)
+    paso(600)
+    assert.ok(Math.hypot(car.x-x,car.z-z)<5.66,'distancia de saludo')
+    cerca(a.x,x,.001)
+    cerca(a.z,z,.001)
+    assert.equal(gente.contact,a)
+    assert.equal(a.speed,0)
   }
 })
 

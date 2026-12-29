@@ -1,5 +1,6 @@
 import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
-import { settleFeet } from './marcha.js'
+import { cadence, settleFeet } from './marcha.js'
+import { entersPlayer, radioVecino } from './contactos.js'
 
 // El segundo punto indica la orientación en la acera. También permite
 // buscar un tramo despejado en el trazado del plano aproximado.
@@ -63,6 +64,31 @@ function pedestrian(sim,entry){
     style:entry.style,speech:0,gesture:0,glance:0,nod:0,entry}
 }
 
+// Tras levantarse, volver andando al lugar del encuentro. Si el coche
+// sigue en medio, esperar hasta que quede libre el siguiente paso.
+function regresar(sim,a,dt){
+  if(a.golpe){
+    a.y=sim.groundY(a.x,a.z)
+    return
+  }
+  const [x,z]=a.entry.p
+  const dx=x-a.x,dz=z-a.z,d=len2(dx,dz)
+  const paso=Math.min(1.38*dt,d)
+  const next=paso===d?{x,z}:{x:a.x+dx*paso/d,z:a.z+dz*paso/d}
+  if(d>0)a.yaw=turn(a.yaw,Math.atan2(dx,-dz),7,dt)
+  if(sim.city.collision(next.x,next.z,radioVecino) ||
+     entersPlayer(sim.traffic,a,next,'walker',sim.player,sim.car,sim.rider)){
+    a.gait=a.speed=0
+    return
+  }
+  a.x=next.x;a.z=next.z
+  a.regreso=paso<d
+  a.speed=a.regreso?1.38:0
+  a.gait=Number(a.regreso)
+  a.phase+=paso*cadence(1.38)
+  a.y=sim.groundY(a.x,a.z)
+}
+
 export class Neighbours{
   constructor(sim){
     this.city=sim.city
@@ -76,7 +102,7 @@ export class Neighbours{
     this.override=false
   }
   blocks(x,z,r=.32,from=null){
-    const d=r+.326
+    const d=r+radioVecino
     for(const a of this.cast){
       if(Math.abs(x-a.x)>=d)continue
       const gap=(x-a.x)**2+(z-a.z)**2
@@ -139,6 +165,10 @@ export class Neighbours{
     let near=null
     const idle=Math.abs(p.speed)<.35 && !sim.drive && !sim.rider && !sim.transfer
     for(const a of this.cast){
+      if(a.regreso){
+        regresar(sim,a,dt)
+        continue
+      }
       const dx=p.x-a.x,dz=p.z-a.z
       if(Math.abs(dx)>24 || Math.abs(dz)>24)continue
       const d=len2(dx,dz)
