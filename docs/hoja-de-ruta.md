@@ -63,8 +63,10 @@ Los tiempos están en milisegundos. `p50`, `p95` y `p99` describen el tiempo tot
 
 1. Ejecutar `npm run medir` y abrir **Almeria-fluidez.html** en el navegador del dispositivo. La copia contiene el mapa, las texturas y el juego. El medidor queda fuera del HTML normal y de la web. Usar el mismo dispositivo, recorrido, hora, calidad y límite de fotogramas en ambas versiones.
 2. Elegir destino y ajustar los gráficos antes de empezar. En la pausa, pulsar **Medir 30 s de juego**. La partida se reanuda. Conducir desde la calle de la Reina hacia la Alcazaba, girar, mirar atrás y cambiar de cámara. Mantener el tráfico y los faros encendidos en una segunda pasada nocturna.
-3. Esperar al aviso y volver a la pausa. Apuntar los fps, la mediana, los percentiles, el máximo y los intervalos de más de 50 ms. El informe indica el perfil y la resolución al terminar. Si cambiaron, muestra además cómo empezó la prueba, cuántos cambios hubo y el mínimo si fue inferior a ambos extremos. Evitar girar la pantalla durante la medición, porque eso también puede cambiar la resolución. Los datos se muestran en el dispositivo y se pierden al cerrar la página.
-4. Repetir tras un viaje rápido al Zapillo. Una prueba interrumpida por un menú o un cambio de aplicación se cancela. Para probar una foto mientras carga el barrio, hacer una pasada aparte.
+3. Esperar al aviso y volver a la pausa. Consultar los fps, la mediana, los percentiles, el máximo y los intervalos de más de 50 ms. El informe indica el perfil y la resolución al terminar. Si cambiaron, muestra además cómo empezó la prueba, cuántos cambios hubo y el mínimo si fue inferior a ambos extremos. Evitar girar la pantalla durante la medición, porque eso también puede cambiar la resolución.
+4. Pulsar **Guardar última medición (JSON)** para conservar el informe antes de cerrar la página o de terminar otra medición. La descarga es opcional y local. Incluye la posición de la cámara del juego en el peor intervalo. Una prueba interrumpida por un menú o un cambio de aplicación se cancela y sigue disponible el último informe completo.
+5. Repetir tras un viaje rápido al Zapillo. Para probar una foto mientras carga el barrio, hacer una pasada aparte.
+6. Abrir **Almeria-informes.html** y elegir los archivos A y B. El visor también funciona sin conexión con un solo informe. Pulsar **Ir al máximo** o arrastrar la guía para consultar las fases del mismo instante en ambos recorridos. Las flechas izquierda y derecha avanzan por los intervalos de la gráfica seleccionada. A igual tiempo de partida la cámara puede estar en sitios distintos.
 
 El medidor registra el intervalo entre dos llamadas completadas al motor de dibujo. Incluye la simulación, la espera del limitador y los retrasos del navegador. La GPU puede seguir trabajando al volver de la llamada, así que no mide el instante exacto en que la pantalla presenta la imagen.
 
@@ -952,7 +954,7 @@ Al fijar la partida y el navegador a un único núcleo al 100 % desapareció esa
 
 ##### Comparador local
 
-El archivo `revision-graficos.zip` reúne 52 parejas de imágenes. Para revisarlas sin conexión, descomprimirlo y abrir `revision-graficos/index.html`. En **Partida** se puede comparar la salida y la llegada de los dos itinerarios, cambiar de perfil, hora y motor, y consultar los tiempos de cada recorrido. Las figuras y el tráfico pueden estar en momentos diferentes. En **Modelos** se conserva el encuadre para comparar las palmeras y los locales al acercarse. El archivo y las capturas quedan en la carpeta `.cache` de la copia local de la rama y se excluyen de la distribución del juego.
+El archivo `revision-graficos.zip` reúne 58 parejas de imágenes. Para revisarlas sin conexión, descomprimirlo y abrir `revision-graficos/index.html`. En **Partida** se puede comparar la salida y la llegada de los dos itinerarios, cambiar de perfil, hora y motor, y consultar los tiempos de cada recorrido. Las figuras y el tráfico pueden estar en momentos diferentes. En **Modelos** se conserva el encuadre para comparar las palmeras y los locales al acercarse. En **Farolas** se puede encender y apagar la luz sobre un mismo fotograma por software en cuatro puntos del centro y del paseo. Las dos vistas de WebGL 2 alternan solo los focos del paseo. El archivo y las capturas quedan en la carpeta `.cache` de la copia local de la rama y se excluyen de la distribución del juego.
 
 #### Memoria temporal al entrar en las Tiendas
 
@@ -965,12 +967,12 @@ Al preparar una calle por primera vez, el navegador crea y descarta muchos objet
 
 Se usó Chromium sin conexión con el mapa incluido, WebGL 2, tráfico, Equilibrado, 812 × 375, Ahorro y las 21:30. El navegador y la partida se fijaron al mismo núcleo. La copia de diagnóstico conserva los nombres de función y permite tomar muestras de las reservas de memoria de JavaScript cada 64 KiB, incluso de objetos que ya se liberaron. Las cantidades son estimaciones del volumen de asignaciones, diferentes de la memoria ocupada a la vez. La medida del recorrido incluye el traslado desde el paseo, la llegada a Pelayo, dos capturas y los 98 m a pie. La segunda mide 6,6 segundos sin andar en el destino.
 
-| Muestra | `54274fb` | `4176de3` |
-| --- | ---: | ---: |
-| Traslado y recorrido | 959,5 MiB en 23,727 s | 794,5 MiB en 23,663 s |
-| Por segundo, traslado y recorrido | 40,44 MiB | 33,58 MiB |
-| Por segundo, sin andar | 16,56 MiB | 11,21 MiB |
-| Memoria dinámica de JavaScript ocupada al terminar el recorrido | 214 MiB | 214 MiB |
+| Muestra | `54274fb` | `4176de3` | `21a0602` |
+| --- | ---: | ---: | ---: |
+| Traslado y recorrido | 959,5 MiB en 23,727 s | 794,5 MiB en 23,663 s | 713,2 MiB en 23,611 s |
+| Por segundo, traslado y recorrido | 40,44 MiB | 33,58 MiB | 30,21 MiB |
+| Por segundo, sin andar | 16,56 MiB | 11,21 MiB | 13,04 MiB |
+| Memoria dinámica de JavaScript ocupada al terminar el recorrido | 214 MiB | 214 MiB | 214 MiB |
 
 Durante el traslado y el recorrido, la preparación de luces y otras funciones con nombre `prepare` pasaron de 92,1 a 19,8 MiB en la muestra. El recorte de piezas en `subtract` pasó de 44,8 a 2,8 MiB, el nivel de la vía en `pathLevel` de 28,1 a 5,9 MiB y las normales en `normal` de 26,5 a 7,5 MiB. Son cantidades acumuladas en cada pila de llamadas y se pueden solapar. La consulta de edificios siguió cerca de 40 MiB.
 
@@ -996,3 +998,46 @@ Se midió la construcción de las piezas con Node.js, en un núcleo con priorida
 | 1.800 cuerpos por secciones | 14,95 | 10,38 |
 | 1.800 cuadriláteros | 0,38 | 0,38 |
 | 1.800 postes | 4,72 | 3,00 |
+
+Con los tres cambios se repitió la prueba de memoria temporal al entrar en las Tiendas. En movimiento, las asignaciones por segundo bajaron un 25 % entre la primera y la última versión de la tabla. La parte de la muestra que pasó por `visible` se redujo de 555,79 a 410,08 MiB, incluyendo la de `streets`, que pasó de 378,50 a 260,23 MiB. En reposo el último resultado quedó entre los dos anteriores.
+
+En otra pasada con la traza de V8 y un único núcleo, WebGL 2 en Equilibrado a las 21:30 mantuvo 29,98 fps. De 566 intervalos solo uno superó los 50 ms. El p95 fue de 39,4 ms, el p99 de 41,8 y el máximo de 52,2. El grupo de procesos del navegador ocupó hasta 1.568 MiB. Esta prueba se hizo en el ordenador de desarrollo con pantalla táctil emulada.
+
+#### Las farolas y la profundidad por software
+
+En `c453ddc` se comprueba la profundidad de grupos más grandes cuando contienen muchas caras. El límite de semiancho pasa de 27 a un máximo de 64 píxeles. La comprobación sigue cubriendo cada píxel del rectángulo. Si la caja cabe entera en la vista, sus vértices se proyectan sin repetir la consulta de los cinco planos. Se suprime una segunda prueba de profundidad en el rectángulo de cada cara pequeña. Se mantiene la comprobación al dibujar cada fila.
+
+Esto cambia el significado del contador de triángulos. En la primera imagen de Pelayo pasó de 22.545 a 24.820. Ahora se cuentan también caras pequeñas antes de saber si llegan a colorear un píxel. Para comparar versiones se usa el tiempo de dibujo y se comprueba la imagen completa. En 4.120 vistas de prueba coincidieron el color y la profundidad de 46.804.290 píxeles.
+
+En `d04de93` las farolas próximas dan un tono más cálido al pavimento. El motor calcula la luz en los vértices, incluidos los puntos que aparecen al recortar una losa, e interpola con la perspectiva de la textura. El efecto se atenúa entre 27 y 42 m. El halo de cada foco se mezcla después de dibujar el cielo y queda oculto por los objetos que hay delante. La posición de las farolas procede del mapa. Por software se piden las de un radio de 86 m y se reutilizan hasta desplazarse 23 m. WebGL 2 conserva sus 178 m. El día, los interiores, el garaje cubierto, el estudio y la vista aérea quedan fuera del efecto.
+
+Se alternaron tres versiones del dibujo de cuatro escenas guardadas, con una rotación de cámara en cada fotograma. Se descartaron 27 fotogramas de calentamiento y se midieron 99 por versión y escena en Node.js sobre un solo núcleo y con prioridad baja. Se proporcionó la misma lista de fuentes de 178 m en cada vuelta. La medida incluye el dibujo y excluye la consulta al mapa y la entrega al lienzo. Los tiempos se expresan en ms.
+
+| Escena | Mediana `54274fb` | Mediana `c453ddc` | Mediana `d04de93` | p95 inicial → final | Máximo inicial → final |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Anexo, 17 h, 477 × 268 | 26,247 | 25,118 | 25,179 | 28,982 → 27,882 | 48,939 → 50,866 |
+| Claustro, 16 h, 477 × 268 | 23,401 | 21,095 | 21,048 | 24,423 → 22,095 | 30,304 → 25,058 |
+| Paseo, 21:30, 648 × 364 | 24,648 | 23,162 | 24,167 | 27,404 → 26,406 | 30,700 → 29,474 |
+| Pelayo, 21:30, 477 × 268 | 20,005 | 18,537 | 19,134 | 21,427 → 20,657 | 27,715 → 25,361 |
+
+La luz nocturna añadió 1,005 ms de mediana en el paseo y 0,597 en Pelayo. Con los dos cambios juntos bajaron la mediana y el p95 de las cuatro escenas. En el Anexo hubo una imagen de más de 50 ms. En los 396 fotogramas de cada versión coincidió la profundidad. El color coincidió también al cambiar solo los descartes y en las dos escenas de día con las nuevas farolas. Las [pruebas de dibujo](../tests/render.test.mjs) cubren la iluminación de las losas, la oclusión del halo y el cambio de cámara. Las [pruebas de memoria](../tests/memoria.test.mjs) comprueban que cerrar un mapa conserva las luces del siguiente.
+
+#### Las farolas de cuatro brazos del paseo
+
+La primera comparación nocturna mostró que los focos de la alineación de palmeras estaban dibujados, pero no daban luz a las losas. En `772a328` se conectan los 57 postes de cuatro brazos del mapa incluido al mismo sistema que las demás farolas. Cada uno usa una sola fuente bajo el foco que mira hacia la playa. Por software se consulta una tabla de materiales del suelo y se divide por la escala de la textura una vez por cara iluminada. Si la cuadrícula está vacía se omite el cálculo.
+
+Las [pruebas del Zapillo](../tests/zapillo-paseo.mjs) comprueban que hay una sola fuente a menos de 2 m de cada poste y que coincide con la cara inferior del foco. En la copia local se repitió el dibujo del paseo con el patinete y giro de cámara, 28 fotogramas de calentamiento y 99 medidos. Con la lista de fuentes a 86 m la mediana del primer ensayo con los postes fue de 24,360 ms, frente a 23,958 sin ellos y 24,636 antes de cambiar los descartes. Al mover la división y cambiar la tabla, en otra serie de 99 fotogramas por escena, pasó de 24,339 a 24,081 ms en el paseo y de 19,230 a 18,978 ms en Pelayo. Se mantuvieron color y profundidad al cambiar solo esas operaciones.
+
+A las 21:30 se dibujó dos veces el mismo instante en seis puntos de la partida real por software a 648 × 364, con y sin luz de las farolas. Coincidieron los 1.415.232 valores de profundidad. En las dos vistas del paseo donde antes no había efecto, cambió el color de 92.588 y 84.458 píxeles. En el encuadre de las Tiendas sin focos próximos se mantuvo el color de todos.
+
+En WebGL 2 con Equilibrado a 812 × 375, las dos vistas del paseo conservaron ocho luces en el shader antes y después de conectar los postes. Al activar sus halos se enviaron 20 y 14 triángulos más en cada imagen. Se repitió la escena con el mismo tráfico, la misma posición y la misma hora. No hubo errores de WebGL.
+
+#### Informes sin conexión en el dispositivo
+
+Desde `f4a7603`, `npm run medir` prepara dos HTML que funcionan por separado. El [medidor](../tools/medir-partida.js) registra los tiempos al jugar y el [visor](../tools/visor-fluidez.js) compara dos archivos locales sin cargar el juego. La copia normal y la web excluyen las herramientas. Los informes solo se guardan al pulsar el botón de descarga.
+
+El JSON de la versión 1 conserva las series en ms en orden de captura. Las columnas `intervalo`, `trafico`, `animacion`, `ciudad` y `dibujo` de `seriesMs` tienen el mismo número de muestras. El índice `peor.indice` empieza en cero e identifica la primera aparición del máximo. La cámara se toma al final de ese intervalo. En WebGL 2, `dibujo` recoge el tiempo de envío a la gráfica. El [lector](../tools/leer-fluidez.mjs) vuelve a calcular los percentiles, rechaza series incompletas y conserva la precisión al contar los intervalos que pasan de 50 ms.
+
+Se probó el HTML sin conexión en Chromium, con tráfico, Ahorro, mapa incluido y una visita a la pista del Anexo a las 17 h. Se mantuvo **W** 2,25 s y se pulsó **V** dos veces con unos 4,3 s de pausa. En Fluido por software se guardaron 887 intervalos en 74.682 bytes. En Equilibrado con WebGL 2 y pantalla táctil emulada, 900 intervalos en 72.942 bytes. Tras interrumpir una segunda medición, las descargas fueron idénticas a la primera en ambos motores. Se probó el visor con teclado y tacto a siete anchos entre 320 y 1.360 píxeles, incluyendo el rechazo de un JSON ajeno y la retirada de los dos informes.
+
+Los peores intervalos se dieron cerca del segundo cambio de cámara, en X = 2.443,4 y Z = 150,4. Por software duró 108,9 ms a los 9,41 s. El dibujo ocupó 65,5 ms y la preparación de la ciudad 4,9 ms. En WebGL 2 el máximo fue de 48,1 ms a los 9,12 s. Estas dos pasadas ilustran cómo localizar una pausa. Se usaron motores y resoluciones distintos. Conviene repetir la maniobra en frío y en caliente y contrastarla con un recorrido sin cambios de cámara.
