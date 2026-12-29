@@ -350,6 +350,38 @@ test('En una cuesta continua el talón no salta al recibir el peso ni al soltarl
   }
 })
 
+test('La cadera absorbe el bordillo y repetir el dibujo conserva el paso y la postura',()=>{
+  const dt=1/120
+  for(const signo of [-1,1])for(const input of [walk,sprint])for(let i=0;i<8;i++){
+    const p={...actor(),x:0,z:input.run?8.387:3.825,y:0,phase:TAU*i/8}
+    const plano={...p}
+    const suelo=(x,z)=>z<0?signo*.16:0
+    let altura,cruce=false
+    for(let j=0;j<320;j++){
+      const b=advance(p,input,dt,0,undefined,suelo)
+      advance(plano,input,dt,0,undefined,0)
+      if(!cruce && p.z<0){
+        cruce=true
+        assert.ok(signo*p.motion.escalon<0)
+        const guardado=structuredClone(p)
+        assert.deepEqual(posture(p,0,suelo),b)
+        assert.deepEqual(p,guardado)
+      }
+      const y=p.y+b.height
+      if(altura!=null && Math.abs(p.z)<.83){
+        assert.ok(Math.abs(y-altura)<(signo>0?.028:.051),'cambio de altura sobre el canto')
+      }
+      altura=y
+    }
+    assert.ok(cruce)
+    assert.equal(p.motion.escalon,0)
+    assert.equal(p.motion.ground,signo*.16)
+    assert.equal(p.z,plano.z)
+    assert.equal(p.phase,plano.phase)
+    assert.equal(p.speed,plano.speed)
+  }
+})
+
 test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera reparte el desnivel',()=>{
   const secciones=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
   for(const sentido of [-1,1]){
@@ -361,7 +393,7 @@ test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera repa
         const b=advance(p,input,1/120,0,undefined,suelo)
         if(p.z>1)continue
         const y=p.y+b.height
-        if(altura!=null)assert.ok(Math.abs(y-altura)<.08,'la cadera sube o baja en varios pasos de física')
+        if(altura!=null)assert.ok(Math.abs(y-altura)<(sentido>0?.056:.076),'la cadera sube o baja en varios pasos de física')
         altura=y
         for(const f of b.feet){
           const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)

@@ -14,7 +14,7 @@ const gravity=9.81
 
 export function locomotion(p){
   return p.motion??={
-    phase:0,speed:0,run:0,forward:0,pendiente:0,bank:0,head:0,direction:0,ground:p.y,
+    phase:0,speed:0,run:0,forward:0,pendiente:0,escalon:0,bank:0,head:0,direction:0,ground:p.y,
     air:0,kick:1,land:0,landing:1,impact:0,contact:0,brace:0,locks:[null,null]
   }
 }
@@ -154,7 +154,17 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
     m.pendiente=damp(m.pendiente||0,clamp(pendiente,-.24,.24),11,dt)
     if(Math.abs(m.pendiente)<1e-5)m.pendiente=0
   }
+  const altura=p.y
   vertical(p,target,m,dt,event)
+  // Una arista cambia la cota de los pies antes que la del tronco.
+  // Al bajar hay menos margen para estirar la rodilla de apoyo.
+  if(m.escalon || Math.abs(rise)>Math.max(.027,step*.34)){
+    if(p.airY!=null || m.landing<.096 || conveyor || Math.abs(rise)>.28)m.escalon=0
+    else{
+      m.escalon=clamp(damp(m.escalon+(altura-p.y)*.9,0,22,dt),-.117,.038)
+      if(Math.abs(m.escalon)<.0001)m.escalon=0
+    }
+  }
   p.gait=damp(p.gait,Math.min(1,m.speed/1.211),16.3,dt)
   if(p.airY==null)p.phase+=step*cadence(m.speed)
   const left=plant(p,m,-1,0,previous,conveyor),right=plant(p,m,1,1,previous,conveyor)
@@ -344,8 +354,10 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
       // Repartir el desnivel al recibir y soltar el peso. En mitad
       // del apoyo, el pie descansa por completo sobre el escalón.
       const limite=Math.min(0,-z*(m.pendiente||0))-.014
-      const t=u/duty(run),sostiene=contact?1-smooth(0,.4,t)+smooth(.58,.94,t):1
-      offsetY+=Math.max(0,limite-offsetY)*sostiene*smooth(.05,.87,scale)*.74
+      const support=duty(run),t=u/support,sostiene=contact?1-smooth(0,.4,t)+smooth(.58,.94,t):1
+      // El pie libre acompaña la bajada hasta recibir el peso.
+      const libre=!contact && m.escalon>0?smooth(0,.068,Math.min(u-support,1-u))*Math.min(1,m.escalon/.022):0
+      offsetY+=Math.max(0,limite-offsetY)*sostiene*smooth(.05,.87,scale)*(.74+.18*libre)
     }
     floor=clamp(offsetY,-.222,.32)*(1-jump)
     // Dejar la sombra en la huella al adelantar el despegue.
@@ -425,6 +437,7 @@ export function posture(p,time,ground,sit=0){
   if(ground && m?.ground!=null && stride && p.airY==null){
     const suelo=clamp(m.ground-p.y,-.014,.014)
     bed=mix(bed,suelo,stride*.78)-pendiente*pendiente*.84
+    if(m.escalon)bed+=m.escalon*stride
   }
   const along=pendiente*.81
   const relaxed=.967+.005*Math.sin(time*2.67+.78*(p.style||0))
