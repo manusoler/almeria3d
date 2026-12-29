@@ -9,7 +9,25 @@ import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
 import { People } from '../src/people.js'
+import { sculpt } from '../src/rostros.js'
 import { M,STRIDE } from '../src/mesh.js'
+
+test('Un parpadeo restaura los labios y al hablar se recupera la apertura de los ojos',()=>{
+  const renderer={
+    upload:m=>m.floats.slice(0,m.n*STRIDE/4),
+    update:(gpu,m)=>gpu.set(m.floats.subarray(0,gpu.length))
+  }
+  const {basic,animated}=sculpt(renderer,0,0xd4a87c,0x44332b,true)
+  const ojos=159*STRIDE/4+1,labio=13*STRIDE/4+1
+  const voz=animated(0,1).slice()
+  assert.equal(voz[ojos],basic[ojos])
+  assert.ok(voz[labio]>basic[labio])
+  const parpadeo=animated(1.621)
+  assert.ok(parpadeo[ojos]<basic[ojos])
+  assert.equal(parpadeo[labio],basic[labio])
+  assert.equal(animated(0),basic)
+  assert.deepEqual(animated(0,1),voz)
+})
 
 const actor=()=>({x:4,y:3,z:-2,vx:0,vy:0,vz:0,speed:0,yaw:0,phase:0,gait:0,jump:0})
 const walk={forward:1,right:0},sprint={...walk,run:true},stop={forward:0,right:0}

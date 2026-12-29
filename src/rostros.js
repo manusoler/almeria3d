@@ -1,5 +1,5 @@
 import { mix, clamp, smooth, unit, diff, cross, random, pose, TAU } from './math.js'
-import { M, Mesh, rgb, tint } from './mesh.js'
+import { M, Mesh, STRIDE, rgb, tint } from './mesh.js'
 import { interp, patch } from './surface.js'
 import { portraits, topology } from './rostros-plan.js'
 
@@ -259,11 +259,10 @@ function spectacles(m,id){
   }
 }
 
-// Bake a neutral head once. While the eyelids or lips are moving, update
-// only the face buffer. Hair, ears and glasses remain on the rigid skull.
-function morph(m,data,id,renderer){
-  const basic=renderer.upload(m)
-  const {coords}=data
+// Guardar solo la altura y el fondo de los puntos que pueden moverse.
+// Conservar las coordenadas originales para volver a la cara en reposo
+// después de un parpadeo o de una frase sin acumular redondeos.
+function expresion(coords){
   const eyelids=new Map()
   for(let eye=0;eye<2;eye++){
     for(let i=1;i<8;i++){
@@ -273,14 +272,22 @@ function morph(m,data,id,renderer){
       eyelids.set(b,-.212*close)
     }
   }
-  const weights=new Float32Array(468)
-  for(let i=0;i<468;i++){
+  const puntos=[]
+  for(let i=0;i<coords.length;i++){
     const [x,y,z]=coords[i]
     const below=smooth(-.004,.012,coords[13][1]-y)
-    weights[i]=below*(1-smooth(.029,.069,Math.abs(x)))*(1-smooth(-.046,-.032,z))
-    if(upperLip.includes(i))weights[i]=-.106
-    else if(lowerLip.includes(i))weights[i]=1-smooth(.006,.026,Math.abs(x))
+    const dy=eyelids.get(i)||0
+    let w=below*(1-smooth(.029,.069,Math.abs(x)))*(1-smooth(-.046,-.032,z))
+    if(upperLip.includes(i))w=-.106
+    else if(lowerLip.includes(i))w=1-smooth(.006,.026,Math.abs(x))
+    if(dy || w)puntos.push(i*(STRIDE/4)+1,y,z,dy,Math.fround(w))
   }
+  return new Float64Array(puntos)
+}
+
+function morph(m,data,id,renderer){
+  const basic=renderer.upload(m)
+  const puntos=expresion(data.coords)
   let changed=null,blink=-1,open=-1
   const animated=(time,speaking=0)=>{
     if(!renderer.update)return basic
@@ -288,15 +295,18 @@ function morph(m,data,id,renderer){
     const t=(clock%5.337+5.337)%5.337
     const close=Math.min(Math.abs(t-1.621),Math.abs(t-4.815),id%3===0?Math.abs(t-2.057):1)
     const b=Math.round((1-smooth(.021,.11,close))*11)
-    const vowel=.275+.48*Math.sin(20.37*time+id)+.313*Math.sin(32.69*time)+.22*Math.sin(7.7*time)
-    const j=Math.round(speaking*clamp(vowel,0,1)*18)
+    let j=0
+    if(speaking){
+      const vowel=.275+.48*Math.sin(20.37*time+id)+.313*Math.sin(32.69*time)+.22*Math.sin(7.7*time)
+      j=Math.round(speaking*clamp(vowel,0,1)*18)
+    }
     if(!b && !j)return basic
     if(blink!==b || open!==j){
       const amount=.0087*j/18
-      for(let i=0;i<coords.length;i++){
-        const dy=eyelids.get(i)||0,w=weights[i]
-        m.floats[i*7+1]=coords[i][1]+dy*b/11-amount*w
-        m.floats[i*7+2]=coords[i][2]+amount*w*.36-Math.abs(dy)*b*.021
+      for(let i=0;i<puntos.length;i+=5){
+        const k=puntos[i],dy=puntos[i+3],w=puntos[i+4]
+        m.floats[k]=puntos[i+1]+dy*b/11-amount*w
+        m.floats[k+1]=puntos[i+2]+amount*w*.36-Math.abs(dy)*b*.021
       }
       if(!changed)changed=renderer.upload(m,true)
       else if(renderer.updateVertices)renderer.updateVertices(changed,m)
