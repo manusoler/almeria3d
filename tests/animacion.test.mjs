@@ -367,6 +367,52 @@ test('Un paso corto enlaza con la marcha en una rampa sin levantar de golpe el t
   }
 })
 
+test('En un bordillo a paso corto el pie sube antes de cruzar y baja cuando ha pasado el talón',()=>{
+  for(const alto of [.16,-.16])for(const v of [.25,.51])for(let i=0;i<8;i++){
+    const p={...actor(),x:0,z:.6+1.5*v,y:0,phase:TAU*i/8}
+    const input={...walk,forward:v/2.08},suelo=(x,z)=>z<0?alto:0
+    const anterior=[]
+    let cadera
+    for(let n=0;p.z>=-.65 && n<950;n++){
+      const b=advance(p,input,1/120,0,undefined,suelo)
+      if(p.z>.6)continue
+      const y=p.y+b.height
+      if(cadera!=null)assert.ok(Math.abs(y-cadera)<.056,'altura de la cadera')
+      cadera=y
+      for(const [lado,f] of b.feet.entries()){
+        const pos=[p.x+f.x,p.y+f.y,p.z+f.z]
+        if(anterior[lado])assert.ok(Math.hypot(...diff(pos,anterior[lado]))<.07,'avance del tobillo')
+        anterior[lado]=pos
+      }
+    }
+    assert.ok(p.z<-.65 && Math.abs(p.y-alto)<.001)
+  }
+})
+
+test('Al parar junto al canto el último ajuste del pie conserva la altura entre dibujos',()=>{
+  const v=.33,p={...actor(),x:0,y:0,z:.65+1.5*v,phase:TAU*5/12}
+  const caminar={...walk,forward:v/2.08},suelo=(x,z)=>z<0?.16:0
+  let antes,muestras=0
+  for(let n=0;n<490;n++){
+    const b=advance(p,p.z>.254?caminar:stop,1/120,0,undefined,suelo)
+    const paso=p.stance?.move
+    if(paso && paso.f.s===-1){
+      if(paso.t>.016){
+        assert.ok(Math.abs(b.feet[0].y-antes)<.045,'último apoyo sobre el escalón')
+        if(!muestras){
+          const estado=structuredClone(p)
+          assert.deepEqual(posture(p,0,suelo),b)
+          assert.deepEqual(p,estado)
+        }
+        muestras++
+      }
+    }
+    antes=b.feet[0].y
+  }
+  assert.ok(muestras>10 && p.stance && !p.stance.move)
+  assert.ok(p.z>.20 && p.z<.25)
+})
+
 test('La carrera sigue la pendiente y conserva el apoyo al cambiar la rasante',()=>{
   for(const grade of [-.16,.16]){
     const p=actor(),dt=1/120
