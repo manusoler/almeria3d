@@ -186,7 +186,21 @@ export function mul(a,b) {
 }
 export function pose(x,y,z,yaw=0,pitch=0,roll=0) {
   const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),r=Math.cos(roll),t=Math.sin(roll)
-  return new Float32Array([c*r-s*q*t,p*t,s*r+c*q*t,0, -c*t-s*q*r,p*r,-s*t+c*q*r,0, -s*p,-q,c*p,0, x,y,z,1])
+  const m=new Float32Array(16)
+  m[0]=c*r-s*q*t;m[1]=p*t;m[2]=s*r+c*q*t
+  m[4]=-c*t-s*q*r;m[5]=p*r;m[6]=-s*t+c*q*r
+  m[8]=-s*p;m[9]=-q;m[10]=c*p
+  m[12]=x;m[13]=y;m[14]=z;m[15]=1
+  return m
+}
+// Escribir cada eje en su columna evita concatenar y copiar cuatro vectores.
+export function basis(x,y,z,p) {
+  const m=new Float32Array(16)
+  m[0]=x[0];m[1]=x[1];m[2]=x[2]
+  m[4]=y[0];m[5]=y[1];m[6]=y[2]
+  m[8]=z[0];m[9]=z[1];m[10]=z[2]
+  m[12]=p[0];m[13]=p[1];m[14]=p[2];m[15]=1
+  return m
 }
 export function point(m,v) {
   const x=v[0], y=v[1], z=v[2]

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,takeOff } from '../src/marcha.js'
 import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
-import { cross,diff,dot,offset,len2,distance,point,pose,smooth,TAU,unit } from '../src/math.js'
+import { basis,cross,diff,dot,offset,len2,distance,mul,point,pose,smooth,TAU,unit } from '../src/math.js'
 import { arms } from '../src/saludos.js'
 import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
@@ -11,6 +11,26 @@ import { flexible } from '../src/limbs.js'
 import { People } from '../src/people.js'
 import { sculpt } from '../src/rostros.js'
 import { M,STRIDE } from '../src/mesh.js'
+
+test('Los ejes y el origen de cada articulación ocupan columnas independientes',()=>{
+  const x=new Float32Array([0,0,1]),y=[0,1,0],z=[-1,0,0],p=[3,-4,.5]
+  const m=basis(x,y,z,p),otra=basis(x,y,z,p)
+  x[2]=0
+  p[0]=0
+  otra.fill(0)
+  assert.deepEqual(m,new Float32Array([0,0,1,0,0,1,0,0,-1,0,0,0,3,-4,.5,1]))
+  assert.deepEqual(point(m,[1,2,-3]),[6,-2,1.5])
+})
+
+test('Una postura inclina y gira los ejes locales sin mover el punto de apoyo',()=>{
+  for(const [yaw,pitch,roll] of [[0,0,0],[TAU/4,0,-TAU/2],[-.65,.3,.76],[1.9,-1.23,-.33]]){
+    const m=pose(15,-3,8,yaw,pitch,roll)
+    const giros=mul(mul(pose(15,-3,8,yaw),pose(0,0,0,0,pitch)),pose(0,0,0,0,0,roll))
+    assert.ok(m instanceof Float32Array)
+    assert.deepEqual(point(m,[0,0,0]),[15,-3,8])
+    for(let i=0;i<16;i++)assert.ok(Math.abs(m[i]-giros[i])<2e-7)
+  }
+})
 
 test('Un parpadeo restaura los labios y al hablar se recupera la apertura de los ojos',()=>{
   const renderer={

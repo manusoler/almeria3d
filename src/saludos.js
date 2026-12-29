@@ -1,4 +1,4 @@
-import { clamp, mix, mul, point, pose, smooth, unit, diff, cross } from './math.js'
+import { basis, clamp, mix, mul, point, pose, smooth, unit, diff, cross } from './math.js'
 import { joint, bone } from './transfer.js'
 import { drawArm } from './limbs.js'
 
@@ -115,7 +115,7 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
     const y=unit(dir).map(v=>-v)
     across??=[1-.89*spin,0,s*spin]
     const z=unit(cross(across,y)),x=cross(y,z)
-    wrist=new Float32Array([...x,0,...y,0,...z,0,...hand,1])
+    wrist=basis(x,y,z,hand)
     if(t>.423)shape=move.shape
   }else wrist=mul(fore,pose(0,-.261,0,s*(.14-.209*run),-.095+.069*idle-.072*gait*swing,-s*.043))
   drawArm(draw,rig,s,mul(torso,upper),mul(torso,lower))

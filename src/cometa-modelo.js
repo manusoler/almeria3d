@@ -1,5 +1,5 @@
 import { aros, manoGuia, posicionAro, punta } from './cometa.js'
-import { cross, diff, mul, offset, point, pose, TAU, unit } from './math.js'
+import { basis, cross, diff, mul, offset, point, pose, TAU, unit } from './math.js'
 import { M, Mesh } from './mesh.js'
 import { walkLevel } from './suelo.js'
 
@@ -101,7 +101,7 @@ export function montarCometa(world,vista,yaw){
 function entre(p,q,alabeo=0,radio=1){
   const d=diff(q,p),v=unit(d),across=[Math.sin(alabeo),0,Math.cos(alabeo)]
   const u=unit(cross(v,Math.abs(v[1])<.01?[0,1,0]:across)).map(x=>x*radio),n=cross(u,v)
-  return new Float32Array([...u,0,...d,0,...n,0,...p,1])
+  return basis(u,d,n,p)
 }
 
 export function pintarCometa(world,list,camara){

@@ -1,7 +1,7 @@
 import { personal } from './body-spec.js'
 import { steeringPose, steeringRadius } from './chassis.js'
 import { drawArm, drawLeg } from './limbs.js'
-import { angle, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
+import { angle, basis, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
 
 const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k)
@@ -88,7 +88,7 @@ function across(y,axis){
 }
 export function bone(a,b,right){
   const y=unit(diff(a,b)),z=unit(across(right,y)),x=cross(y,z)
-  return new Float32Array([...x,0,...y,0,...z,0,...a,1])
+  return basis(x,y,z,a)
 }
 function keys(t,frames){
   for(let i=1;i<frames.length;i++){
