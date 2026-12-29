@@ -23,7 +23,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 | Comprobación | Resultado | Qué falta |
 | --- | --- | --- |
 | [Memoria al volver al mismo sitio](#santa-rita-la-plaza-del-zapillo-y-el-patio-de-altamira) | En WebGL, 40,85 MiB menos de búferes de JavaScript y 8,02 MiB menos de mallas. Ambas cifras se estabilizaron tras dos vueltas. | Contrastar el consumo total en un teléfono físico. |
-| [Entrada en la partida](#aperturas-del-juego-con-el-mapa-incluido) | En frío, la lectura JSON más larga del HTML portátil pasó de 142,3 a 28,6 ms y la de la web de 78,0 a 21,6 ms. | Repetir el primer metro del HTML con caché. Una reapertura tuvo una pausa de 329 ms tras pulsar **W**. |
+| [Entrada en la partida](#aperturas-del-juego-con-el-mapa-incluido) | En frío, la lectura JSON más larga del HTML portátil pasó de 142,3 a 28,6 ms y la de la web de 78,0 a 21,6 ms. | Repetir la primera pulsación de **W** en el HTML con caché. Una reapertura tuvo una pausa de 329 ms tras pulsar **W**. |
 | [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
@@ -112,9 +112,11 @@ En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar 
 - [x] Aislar el primer paso de simulación y dibujo por software en [la pista del Anexo](#dibujo-por-software-en-la-pista-del-anexo) y comprobar el resultado al abrir el HTML.
 - [x] Validar el HTML portátil y la versión web, el mapa incluido y el plano aproximado. Comprobar que se puede actuar en cuanto desaparece la pantalla de carga.
 - [ ] Seguir reduciendo los bloqueos de más de 50 ms. Medir por separado la lectura del mapa, el trabajo de los generadores y la primera vista, con el navegador en frío y con caché.
-- [x] Probar [la ortofoto por partes](#ortofoto-de-la-partida-sin-conexión) y añadir el [desglose de la carga](#cómo-leer-el-desglose-de-la-carga) a los informes de fluidez. Se descartó adelantar la apertura de las fotos al escenario porque aumentó el tiempo hasta el primer metro.
+- [x] Probar [la ortofoto por partes](#ortofoto-de-la-partida-sin-conexión) y añadir el [desglose de la carga](#cómo-leer-el-desglose-de-la-carga) a los informes de fluidez. Se descartó adelantar la apertura de las fotos al escenario porque aumentó el tiempo hasta ver **1 m**.
 
-Para medir la entrada, usar un perfil nuevo del navegador y abrir dos veces la misma dirección con `?real&offline&inicio`. Mantener pulsada **W** en cuanto desaparezca la pantalla de carga. Apuntar cuándo desaparece y cuándo el contador llega al primer metro. En coche, anotar cuándo el velocímetro deja el cero. Alternar el orden de las versiones entre pasadas. Repetir con `?local&offline&inicio` y comprobar aparte la recuperación de una partida.
+Para medir la entrada, usar un perfil nuevo del navegador y abrir dos veces la misma dirección con `?real&offline&inicio`. Mantener pulsada **W** en cuanto desaparezca la pantalla de carga. Apuntar cuándo desaparece y cuándo el contador cambia de **0 m** a **1 m**. En coche, anotar cuándo el velocímetro deja el cero. Alternar el orden de las versiones entre pasadas. Repetir con `?local&offline&inicio` y comprobar aparte la recuperación de una partida.
+
+El primer cambio de **0 m** a **1 m** mide una respuesta visible. La partida [redondea la distancia al metro más cercano](../src/simulation.js) y la [interfaz](../src/hud.js) actualiza el texto aproximadamente cada 150 ms. El contador puede marcar **1 m** desde los 50 cm recorridos. Para medir un metro de desplazamiento, comprobar por separado el primer dibujo en que `sim.distanceWalked` haya aumentado al menos 1.
 
 En la copia de diagnóstico, **Carga inicial** indica los segundos desde que se abre la página hasta que desaparece la primera pantalla de carga. Para medir ese tiempo basta con abrir la pausa. No hace falta activar la prueba de 30 segundos. Mantener el navegador en primer plano durante la carga.
 
@@ -317,7 +319,7 @@ En la última prueba se conservaron los mismos 175,77 MiB de búferes y 237,39 M
 
 #### Comprobación con Hoy en Almería
 
-Se usó como referencia `62bdc2f`, que ya incluye las misiones diarias, y como versión de trabajo `0da656c`. Cada pareja de aperturas de Chromium empezó con un perfil nuevo. La primera cargó los recursos desde el disco o desde el servidor local de `dist/`. La segunda mantuvo la caché del navegador. Se pulsó **W** en cuanto desapareció la pantalla de carga. El tiempo hasta el primer metro incluye el movimiento del personaje y el refresco del contador.
+Se usó como referencia `62bdc2f`, que ya incluye las misiones diarias, y como versión de trabajo `0da656c`. Cada pareja de aperturas de Chromium empezó con un perfil nuevo. La primera cargó los recursos desde el disco o desde el servidor local de `dist/`. La segunda mantuvo la caché del navegador. Se pulsó **W** en cuanto desapareció la pantalla de carga. El tiempo hasta ver **1 m** incluye el movimiento del personaje y el refresco del contador.
 
 Medianas de tres parejas por versión, con el mapa incluido, WebGL 2 en Fluido a 960 × 540, las 15:48 y tráfico. Se alternó el orden de las versiones. Se desactivó el seguimiento de JavaScript del depurador porque añadía unos 400 ms a la primera petición del mapa. La pausa máxima recoge la tarea más larga detectada por el navegador antes de entrar.
 
@@ -431,9 +433,9 @@ El cambio de matrices mejoró los fps y el p95, pero empeoró el p99. Al evitar 
 
 #### Primera imagen del HTML por software
 
-Se compararon `96332f6` y `0296c77` en la copia portátil sin conexión, con el mismo núcleo, mapa, calidad y resolución. Se abrió `?real&offline&inicio&cpu&lugar=36&vista=Cien` dos veces y `?real&offline&inicio&cpu&lugar=30&coche&vista=Conductor` una vez por versión. Se mantuvo **W** desde que desapareció la pantalla de carga. La pausa máxima recoge la tarea más larga del navegador desde el aviso de llegada hasta que se pudo jugar. El primer dibujo jugable se mide a partir de ese momento, igual que el primer metro o el cambio del velocímetro.
+Se compararon `96332f6` y `0296c77` en la copia portátil sin conexión, con el mismo núcleo, mapa, calidad y resolución. Se abrió `?real&offline&inicio&cpu&lugar=36&vista=Cien` dos veces y `?real&offline&inicio&cpu&lugar=30&coche&vista=Conductor` una vez por versión. Se mantuvo **W** desde que desapareció la pantalla de carga. La pausa máxima recoge la tarea más larga del navegador desde el aviso de llegada hasta que se pudo jugar. El primer dibujo jugable se mide a partir de ese momento, igual que la aparición de **1 m** o el cambio del velocímetro.
 
-| Apertura | Hasta poder jugar (s) | Pausa máxima durante la llegada (ms) | Primer dibujo jugable (ms) | Primer metro o aceleración (ms) |
+| Apertura | Hasta poder jugar (s) | Pausa máxima durante la llegada (ms) | Primer dibujo jugable (ms) | Cambio del contador o velocímetro (ms) |
 | --- | ---: | ---: | ---: | ---: |
 | Anexo, primera | 13,49 → 13,44 | 355 → 96 | 133,5 → 122,8 | 404 → 410 |
 | Anexo, repetida | 12,16 → 12,53 | 387 → 66 | 134,6 → 139,2 | 448 → 398 |
@@ -1248,7 +1250,7 @@ Solo se mide en `Almeria-fluidez.html`. Desde la raíz, `npm run medir` genera e
 | Primera vista | Desde la llegada al barrio hasta que desaparece la pantalla de carga. |
 | Hasta el siguiente dibujo | Desde que desaparece esa pantalla hasta que se envía la imagen siguiente. Incluye la espera del navegador y la simulación. La gráfica puede seguir trabajando después del envío. |
 
-Las cuatro primeras cifras suman el tiempo de apertura antes de redondear. El siguiente dibujo se mide aparte. Para observarlo, esperar a que el juego se mueva antes de abrir un panel. Abrir la pausa de inmediato, empezar en un menú o cambiar de aplicación antes de ese dibujo puede dejar la casilla vacía. Para medir la respuesta a **W**, consultar también el primer metro. La espera del siguiente dibujo por sí sola no indica cuándo se pulsó una tecla.
+Las cuatro primeras cifras suman el tiempo de apertura antes de redondear. El siguiente dibujo se mide aparte. Para observarlo, esperar a que el juego se mueva antes de abrir un panel. Abrir la pausa de inmediato, empezar en un menú o cambiar de aplicación antes de ese dibujo puede dejar la casilla vacía. Para medir la respuesta a **W**, anotar también cuándo aparece **1 m**. La espera del siguiente dibujo por sí sola no indica cuándo se pulsó una tecla.
 
 Si el navegador ofrece el recuento de tareas largas, se indica cuántas ocuparon más de 50 ms durante la carga y cuánto duró la mayor. Un guion indica que falta la medición. El [lector](../tools/leer-fluidez.mjs) admite archivos anteriores y comprueba la suma de las fases. Se conservan las duraciones, sin las direcciones ni el historial de tareas que devuelve el navegador.
 
@@ -1275,21 +1277,21 @@ En Chromium se compuso la misma imagen con el procedimiento anterior y se recalc
 
 Se ensayó adelantar la apertura de las cuatro fotos del IGN antes de preparar el tráfico o de construir el escenario. Se realizaron dos parejas de aperturas en frío y con caché por variante. La prueba comenzó en Carrefour con el plano incluido, el motor por software, calidad Fluido, controles de teclado y tráfico. Resolución de dibujo de 477 × 268 en una ventana de 896 × 504. Chromium estaba limitado a un núcleo y 1.700 MiB sin intercambio. La copia de diagnóstico llevaba marcas de tiempo adicionales en el código de carga.
 
-| Inicio de la lectura de fotos | Primera vista | Primer dibujo tras retirar la carga | Primer metro desde W | Pico del grupo de procesos |
+| Inicio de la lectura de fotos | Primera vista | Primer dibujo tras retirar la carga | Hasta ver 1 m desde W | Pico del grupo de procesos |
 | --- | ---: | ---: | ---: | ---: |
 | Al vincular el mapa, como en la versión anterior | 1.160,5 ms | 129,1 ms | 467,9 ms | 1.351 MiB |
 | Antes del tráfico | 1.094,5 ms | 120,4 ms | 528,7 ms | 1.347,5 MiB |
 | Antes de construir el escenario | 974,5 ms | 120,0 ms | 529,9 ms | 1.361,5 MiB |
 
-Son medianas de cuatro aperturas y, para la última columna, de dos parejas. En las doce aperturas la textura se instaló antes de crear el primer sector del horizonte. Adelantar la lectura acortó la primera vista pero desplazó parte del trabajo a la etapa anterior. En estas pruebas aumentó la mediana de tiempo hasta el primer metro. Se mantiene la lectura al vincular el mapa.
+Son medianas de cuatro aperturas y, para la última columna, de dos parejas. En las doce aperturas la textura se instaló antes de crear el primer sector del horizonte. Adelantar la lectura acortó la primera vista pero desplazó parte del trabajo a la etapa anterior. En estas pruebas aumentó la mediana de tiempo hasta ver **1 m**. Se mantiene la lectura al vincular el mapa.
 
 #### Aperturas del juego con el mapa incluido
 
-Se compararon las compilaciones de producción de `60a49ab` y `5787927` antes de cambiar las colisiones. Se usó Chromium sin conexión exterior, limitado a un núcleo y 1.700 MiB sin intercambio. La versión web se sirvió desde el propio equipo. El HTML portátil se abrió como archivo. En ambos casos se entró a pie en Carrefour con `?real&offline&inicio&cpu`, tráfico, las 17 h y calidad Fluido. Se dibujaron 477 × 268 píxeles en una ventana de 896 × 504. Se midió hasta que desapareció la carga y, manteniendo **W** desde ese instante, hasta completar el primer metro.
+Se compararon las compilaciones de producción de `60a49ab` y `5787927` antes de cambiar las colisiones. Se usó Chromium sin conexión exterior, limitado a un núcleo y 1.700 MiB sin intercambio. La versión web se sirvió desde el propio equipo. El HTML portátil se abrió como archivo. En ambos casos se entró a pie en Carrefour con `?real&offline&inicio&cpu`, tráfico, las 17 h y calidad Fluido. Se dibujaron 477 × 268 píxeles en una ventana de 896 × 504. Se midió hasta que desapareció la carga y, manteniendo **W** desde ese instante, hasta que el contador marcó **1 m**.
 
 Cada fila indica la mediana de dos ensayos por versión. En cada pareja se abrió un perfil nuevo de navegador y se repitió la misma dirección con la caché preparada. Se alternó el orden de las dos versiones. Los tiempos se expresan en milisegundos.
 
-| Soporte y apertura | Hasta poder jugar | Lectura JSON más larga | Primer dibujo tras W | Primer metro tras W |
+| Soporte y apertura | Hasta poder jugar | Lectura JSON más larga | Primer dibujo tras W | Hasta ver 1 m tras W |
 | --- | ---: | ---: | ---: | ---: |
 | HTML en frío | 14.220 → 14.081 | 142,3 → 28,6 | 129,4 → 123,7 | 526,7 → 534,2 |
 | HTML con caché | 13.473 → 13.145 | 94,6 → 23,7 | 120,0 → 233,3 | 536,3 → 580,3 |
