@@ -685,6 +685,27 @@ test('occlusion keeps sightlines through arcades, narrow gaps, skyline and cast 
 
 import { drawBuilding } from '../src/buildings.js'
 
+test('El escaparate de cada paño conserva la misma textura al acercarse a una esquina',()=>{
+  const city={land:{base:(x,z)=>.01*x-.005*z}}
+  const b={cx:18,cz:16,x0:0,z0:0,x1:36,z1:32,height:17,type:'house',
+    points:[[0,0],[36,0],[36,16],[22,16],[22,32],[0,32]]}
+  const m=new Mesh(240)
+  function escaparates(seed,detalle){
+    m.clear()
+    drawBuilding(m,{...b,seed},city,detalle)
+    const puntos=[]
+    for(let i=0;i<m.n;i++)if(m.bytes[i*STRIDE+15]===M.shops)
+      puntos.push(m.bytes.slice(i*STRIDE,(i+1)*STRIDE))
+    return puntos
+  }
+  for(const seed of [0,5,47,172,425,8402,-1940]){
+    const lejos=escaparates(seed,false),cerca=escaparates(seed,true)
+    assert.equal(lejos.length,10*4)
+    assert.equal(lejos.length,cerca.length)
+    for(let i=0;i<lejos.length;i++)assert.deepEqual(lejos[i],cerca[i],`Finca ${seed}, vértice ${i}`)
+  }
+})
+
 test('Las instalaciones de una azotea cóncava se asientan fuera de los patios',()=>{
   const shape=[[0,0],[36,0],[36,16],[22,16],[22,32],[0,32]]
   const patio=[[5,6],[5,18],[17,18],[17,6]]

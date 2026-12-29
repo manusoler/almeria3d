@@ -3,7 +3,7 @@ import { centroPublico, fachadaPublica } from './edificios-publicos.js'
 import { fachadaComercial } from './edificios-comerciales-fachadas.js'
 import { cubiertaComercial } from './edificios-comerciales-cubiertas.js'
 import { area, distance, pick, random } from './math.js'
-import { M, tint, UP } from './mesh.js'
+import { M, rgb, tint, UP } from './mesh.js'
 import { molinosLow } from './molinos-plan.js'
 import { isRegiones } from './regiones-plan.js'
 import { frontage, isChanca } from './chanca.js'
@@ -23,6 +23,9 @@ import { casaBaja } from './popular.js'
 const plaster=[0xfffffa,0xfffcf5,0xfffffd,0xf4f1ed,0xeee9e5,0xffe6c6,0xffedd6,0xfff9f0,0xedd3b6,0xe2ddd3,0xffdfae]
 const pastels=[0xffd69a,0xfffbee,0xdbe4df,0xacf1ee,0x72b9dc,0xf7b997,0xe6c2a9,0xfff8ea,0xf0af6e]
 const walls=[0xefe9d7,0xf5ebde,0xdcc4a5,0xf4e6d1,0xe6e1d8]
+const shopsLively=[0,1,1,1,2,3,1,3],shopsQuiet=[0,1,1,1,1,1,3,1,1]
+const shopUV=[0,1,2,3].map(i=>[.003,i*.25+.003,.997,(i+1)*.25-.003])
+const shopShade=[.68,.68,.94,.94]
 
 function pitchedRoof(mesh,pts,b,y,trim){
   const red=b.seed%2===0?0xab6140:0xc57651
@@ -70,17 +73,17 @@ export function drawBuilding(mesh,b,city,detail) {
   const centro=!industrial && !comercio && centroPublico(city,b,outer,base,top,floors)
   const low=!b.plinth && !raised && ((floors<=2 && !industrial) || x<-950)
   const facade=industrial?M.plaster:low?M.barrio:elevationType(b,rand,old,newArea)
-  const shade=pick(rand,low?pastels:plaster)
+  const shade=rgb(pick(rand,low?pastels:plaster))
   const roofColor=pick(rand,walls)
   const shops=!raised && (floors>1 || b.plinth) && !low && !industrial
   if(raised)mesh.polygon(outer,base,0x8c8278,M.plaster,5,b.holes)
   const trim=pick(rand,[0xe6ded0,0xece9df,0xd2cabc,0xd3c2a5,0xebe6d9])
   if(b.passages)paredesPaso(mesh,b,city,base,trim,detail)
   const shift=Math.floor(rand()*7)
-  const lively=old || z>1100 || (x<540 && z>0)
+  const shopTypes=old || z>1100 || (x<540 && z>0)?shopsLively:shopsQuiet
   let finish
   for (const p of rings)for (let i=0;i<p.length;i++){
-    const shopType=lively?pick(rand,[0,1,1,1,2,3,1,3]):pick(rand,[0,1,1,1,1,1,3,1,1])
+    const shopType=pick(rand,shopTypes)
     const a=p[i],f=p[(i+1)%p.length],length=distance(a,f)
     if (length<.12) continue
     const dx=(f[0]-a[0])/length,dz=(f[1]-a[1])/length
@@ -208,15 +211,14 @@ export function drawBuilding(mesh,b,city,detail) {
     if(street)finish??=streetFinish(x,z)
     if(!ground || levels)mesh.quad(pos(0,y0,0),pos(length,y1,0),pos(length,top,0),pos(0,top,0),
       mat===M.plaster?trim:shade,mat,uv,n,[bottom,bottom,1,1])
-    if (ground && !rows) {
-      const reps=Math.max(1,Math.round(length/13.7))
+    const reps=ground && !rows?Math.max(1,Math.round(length/13.7)):0
+    if (reps) {
+      const base=u=>bottomA+(bottomB-bottomA)*u/length
       for(let j=0;j<reps;j++){
         const shop=j===0 && length>6?shopType:1
-        const uv=[.003,shop*.25+.003,.997,(shop+1)*.25-.003]
         const l=j*length/reps,r=(j+1)*length/reps
-        const base=u=>bottomA+(bottomB-bottomA)*u/length
         mesh.quad(pos(l,base(l),0),pos(r,base(r),0),pos(r,y1,0),pos(l,y0,0),
-          shade,M.shops,uv,n,[.68,.68,.94,.94])
+          shade,M.shops,shopUV[shop],n,shopShade)
         if(street && shop===1 && (seed+j)%3!==0 && Math.abs(ya-yb)<.74)
           lobby(mesh,pos,l,r,base((l+r)*.5)+.277,y0,finish.paint,seed+j)
         if(detail && (shop===3 || shop===2 && b.seed%2===0)){
@@ -230,17 +232,20 @@ export function drawBuilding(mesh,b,city,detail) {
         }
       }
     }
-    if (!detail || length<2.6) continue
-    lip(top-.145,.225,.21,trim)
-    if (ground && !rows) {
-      lip(y0-.12,.17,.19,trim)
-      for (let k=0;k<length+.01;k+=length/Math.max(1,Math.round(length/13.7))) {
+    if (length<2.6) continue
+    if(detail)lip(top-.145,.225,.21,trim)
+    if (reps) {
+      // El ancho de los pilares y el color del toldo también cuentan
+      // en la secuencia que elige la tienda del siguiente paño.
+      if(detail)lip(y0-.12,.17,.19,trim)
+      for (let k=0;k<length+.01;k+=length/reps) {
         const f=.17+.055*rand()
+        if(!detail)continue
         const floor=ya+(yb-ya)*k/length-.18
         panel(Math.max(.003,k-f),Math.min(length-.003,k+f),floor,y0,.044,trim,M.plaster,[0,0,.4,2])
       }
-      if (shopType===0 && length>8 && length<28) {
-        const fill=pick(rand,[0x417e62,0x315e51,0xb36a45,0x34646a])
+      const fill=shopType===0 && length>8 && length<28 && pick(rand,[0x417e62,0x315e51,0xb36a45,0x34646a])
+      if (detail && fill) {
         const strips=Math.floor(length/.3)
         for(let j=0;j<strips;j++) {
           const left=.4+j*(length-.8)/strips,right=.4+(j+1)*(length-.8)/strips
@@ -250,6 +255,7 @@ export function drawBuilding(mesh,b,city,detail) {
         }
       }
     }
+    if(!detail)continue
     if(p===outer && !industrial && hasWindows && length>3.1 && (ground || raised) &&
       !city.buildingAt?.((a[0]+f[0])*.5-dz*1.04,(a[1]+f[1])*.5+dx*1.04,.02,Math.min(height-.5,raised+4.41))){
       if(ensanche(mesh,city,b,i,length,mat,uv,pos,top,y0,levels,street))continue
