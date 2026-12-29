@@ -1528,3 +1528,20 @@ En ocho pendientes se pasó del 16 % de la palanca a fondo. Se repitió desde 32
 | +16 % | 165,6 → 13,0 mm | 36,3 → 6,2 mm |
 
 En las 1.280 pasadas de `--escaleras` con marcha y carrera a fondo se conservaron los resultados de `28c66a5`, incluidas las consultas de altura. En los perfiles cortos se mantuvieron los 92 cambios de cadera mayores de 45 mm. En el fondo del valle a la carrera el máximo pasó de 22 a 25 mm. Los ensayos de palanca son de simulación. Queda revisar las sensaciones en pantalla táctil y con mando físico, los desplazamientos laterales y los bordillos a paso corto.
+
+### Bordillos con la palanca · 30 de diciembre de 2026
+
+En `872070b`, a paso corto se conserva la posición de salida del pie hasta la siguiente pisada. El personaje recoge la punta antes de pasar un canto y adelanta el talón al bajar. Al soltar la palanca puede terminar de apoyar un pie sobre el bordillo aunque el otro haya quedado en la calle. La altura del cuerpo y los pies se calcula al dibujar, sin cambiar la posición de la partida.
+
+`node tools/medir-marcha.mjs --bordillos` compara perfiles de 16 cm de altura a 120 pasos de física por segundo. La referencia fue `4564b07`. Se midieron los cambios verticales entre pasos consecutivos. La última columna cuenta únicamente consultas de altura para la postura.
+
+| Perfil | Pasadas | Tobillo > 45 mm | Cadera > 25 mm | Máximo del tobillo | Consultas por postura |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Bordillo, velocidad constante | 448 | 534 → 10 | 313 → 39 | 161 → 72 mm | 6,79 → 8,94 |
+| Cuatro peldaños de 32,5 cm de fondo | 224 | 1.114 → 24 | 706 → 129 | 161 → 72 mm | 6,92 → 9,35 |
+| Acelerar, frenar o parar junto al canto | 2.016 | 1.365 → 221 | 720 → 209 | 174 → 166 mm | 6,55 → 7,96 |
+
+- En un bordillo se probaron siete velocidades de 0,105 a 1,14 m/s, dos sentidos y 32 fases de la pisada. Con cuatro escalones se repitieron 16 fases. Al cambiar de ritmo se usaron nueve pares de velocidades, con siete distancias al canto, dos sentidos y 16 fases.
+- Se comprobó la altura de diez puntos de cada suela. No se midió hundimiento al redondear a milímetros. Hay más instantes sin ningún punto a menos de 1 cm del suelo. En un bordillo pasan del 0,3 al 0,7 % y en los cuatro peldaños del 1,0 al 1,9 %. Al cambiar de ritmo se mantienen en el 0,7 %. Todavía hay cambios bruscos al frenar justo sobre una arista.
+- A 144 y 180 pasos de física por segundo se repitió el bordillo con 14 fases. En ambas pruebas los cambios de tobillo mayores de 45 mm pasaron de 235 a 0. En las cinco escaleras de `--escaleras` a fondo se mantuvieron los resultados y las 3.295.160 consultas de altura.
+- Las pruebas de animación reproducen el cruce al subir y al bajar y el último ajuste al detenerse. Las dos fallan con el código anterior. También se comprueba que repetir el dibujo durante el último apoyo conserva la postura y el estado del personaje.

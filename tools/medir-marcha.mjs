@@ -1,6 +1,7 @@
 // Ejecutar con node tools/medir-marcha.mjs. Sólo simula al jugador.
 // Añadir --escaleras para medir los tramos largos y los apoyos.
 // Usar --mando para el apoyo a paso corto y la transición en cuesta.
+// Usar --bordillos para medir la marcha a paso corto sobre un canto.
 // Un paso de física dura 1/120 s con independencia del dibujo.
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,stride } from '../src/marcha.js'
@@ -159,7 +160,81 @@ function medirPalanca(){
   console.table(rampas)
 }
 
+// Al cambiar de ritmo importan tanto el momento de la pisada como la
+// distancia al canto. Medir a partir del cambio, incluidos los dos pies.
+function medirBordillos(){
+  const ritmos=[.105,.25,.33,.51,.74,.96,1.14]
+  const cambios=[[.33,.66],[.66,.33],[.25,1.04],[1.04,.25],[.33,2.08],[2.08,.33],[.33,0],[.74,0],[.51,.91]]
+  const resultados={}
+  for(const [nombre,escalera,cambia,n] of [
+    ['Bordillo',false,false,32],['Cuatro peldaños',true,false,16],['Cambio de ritmo',false,true,16]
+  ]){
+    const pares=cambia?cambios:ritmos.map(v=>[v,v])
+    const final=escalera?-1.72:-.65
+    let pasos=0,altos=0,saltos=0,pico=0,cadera=0,lecturas=0,hundido=0,aire=0
+    for(const signo of [-1,1])for(const [v,destino] of pares){
+      const nivel=z=>.16*signo*(escalera?Math.max(0,Math.min(4,Math.ceil(-z/.325))):Number(z<0))
+      const suelo=(x,z)=>{lecturas++;return nivel(z)}
+      for(let i=0;i<n;i++)for(let q=0;q<(cambia?7:1);q++){
+        const z=(cambia ? .65 : .6)+1.5*v
+        const p={x:0,z,y:0,yaw:0,speed:0,phase:TAU*i/n,gait:0,vx:0,vy:0,vz:0,jump:0}
+        const palanca={forward:v/2.08,right:0}
+        let ultima,trasCambio=0
+        const alturas=[]
+        for(let j=0;p.z>=final;j++){
+          if(j>48/dt)assert.fail('El jugador se ha detenido antes de llegar al canto')
+          const cambio=cambia && p.z<=.35-.096*q
+          if(cambio){
+            if(++trasCambio>1.8/dt)break
+            palanca.forward=destino/2.08
+          }
+          const rumbo=accelerate(p,palanca,0,dt),dx=p.vx*dt,dz=p.vz*dt
+          p.x+=dx
+          p.z+=dz
+          finishStep(p,dt,dx,dz,nivel(p.z),rumbo,0,false,false,false,false,sinSonido)
+          if(cambia ? !cambio : p.z>.6)continue
+          pasos++
+          const cuerpo=posture(p,j*dt,suelo)
+          let contacto=false
+          for(const [k,f] of cuerpo.feet.entries()){
+            const y=p.y+f.y
+            if(ultima!=null){
+              const d=Math.abs(y-alturas[k])
+              pico=Math.max(pico,d)
+              if(d>.045)saltos++
+            }
+            alturas[k]=y
+            const m=pose(p.x+f.x,y,p.z+f.z,f.yaw,f.pitch,f.roll)
+            for(const [u,h] of suela){
+              const [,y,z]=point(m,[0,h,u])
+              const dif=nivel(z)-y
+              if(dif>-.01)contacto=true
+              hundido=Math.max(hundido,dif)
+            }
+          }
+          if(!contacto)aire++
+          const y=p.y+cuerpo.height
+          if(ultima!=null){
+            const d=Math.abs(y-ultima)
+            cadera=Math.max(cadera,d)
+            if(d>.025)altos++
+          }
+          ultima=y
+        }
+        assert.ok(Number.isFinite(ultima))
+      }
+    }
+    const casos=pares.length*n*2*(cambia?7:1)
+    resultados[nombre]={casos,pasos,saltos,altos,tobillo_mm:Math.round(1000*pico),cadera_mm:Math.round(1000*cadera),
+      hundido_mm:Math.round(1000*hundido),sin_apoyo_pct:+(100*aire/pasos).toFixed(1),consultas:+(lecturas/pasos).toFixed(2)}
+  }
+  console.log('Palanca y escalones de 16 cm · Saltos de tobillo mayores de 45 mm y cambios de cadera mayores de 25 mm')
+  console.log('Sin apoyo si todos los puntos quedan a más de 1 cm del suelo · Consultas al suelo por postura')
+  console.table(resultados)
+}
+
 if(process.argv.includes('--mando'))medirPalanca()
+else if(process.argv.includes('--bordillos'))medirBordillos()
 else{
   console.log('Movimiento vertical de la cadera en un ciclo completo')
   console.table({Andar:llano(2.08),Correr:llano(5.89)})
