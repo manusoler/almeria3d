@@ -3,12 +3,75 @@ import assert from 'node:assert/strict'
 import { medirFase, times } from '../tools/tiempos.js'
 import { medirRecorrido, textoMedicion } from '../tools/informe-fluidez.mjs'
 import { intervaloEn, leerMedicion } from '../tools/leer-fluidez.mjs'
+import { etapasCarga, observarPausas, primerDibujo } from '../tools/inicio-fluidez.mjs'
 
 test('Los percentiles de fluidez conservan el orden del recorrido y separan la peor muestra',()=>{
   const rows=Array.from({length:100},(_,i)=>100-i)
   assert.deepEqual(times(rows),{muestras:100,media:50.5,p50:50,p95:95,p99:99,máximo:100,'>33,3':67,'>50':50})
   assert.equal(rows[0],100)
   assert.equal(rows.at(-1),1)
+})
+
+test('La carga conserva la primera marca de cada fase y el visor admite informes anteriores',()=>{
+  const ajuste={motor:'Software',mapa:'Plano local',trafico:false,calidad:'Fluido',fotogramas:'Ahorro'}
+  const r=medirRecorrido(ajuste,nombres)
+  const motor={quality:0,width:477,height:268},vista={eye:[1,2,3]}
+  for(const ms of [10,70,30010])r.frame(ms-1,ms,motor,vista,22)
+  const informe=r.terminar({trafico:[0,1],animacion:[0,3],ciudad:[1,0]},mallas(),1500)
+  const leer=()=>leerMedicion(JSON.stringify(informe))
+  assert.equal(leer().inicio,undefined)
+  const fases=etapasCarga()
+  for(const [p,ms] of [[13,30],[51,190],[54,260],[62,570],[80,950]])fases.marcar(p,ms)
+  assert.equal(fases.terminar(1500),undefined)
+  fases.marcar(81,1200)
+  fases.marcar(100,1450)
+  const etapasMs=fases.terminar(1500)
+  assert.deepEqual(etapasMs,{preparacion:190,ciudad:380,mundo:630,vista:300})
+  informe.inicio={etapasMs}
+  assert.deepEqual(leer().inicio,informe.inicio)
+  const datos={etapasMs,pausas:{cantidad:3,mayorMs:139},primerDibujoMs:106.3}
+  informe.inicio=datos
+  assert.deepEqual(leer().inicio,datos)
+  for(const falso of [null,[],{primerDibujoMs:-2},{etapasMs:null},{etapasMs:{...etapasMs,ciudad:380.5}},
+    {pausas:{cantidad:0,mayorMs:70}},{pausas:{cantidad:1,mayorMs:49}},{pausas:{cantidad:1,mayorMs:1600}}]){
+    informe.inicio=falso
+    assert.throws(leer,/Faltan datos/)
+  }
+})
+
+test('El recuento incluye las pausas de carga aún en cola y descarta lo ocurrido al empezar la partida',()=>{
+  let guardar,fin=false
+  class Observador{
+    static supportedEntryTypes=['longtask']
+    constructor(fn){guardar=fn}
+    observe(options){assert.deepEqual(options,{type:'longtask',buffered:true})}
+    takeRecords(){
+      return [{startTime:890,duration:190},{startTime:1100,duration:110}]
+    }
+    disconnect(){fin=true}
+  }
+  const terminar=observarPausas(Observador)
+  guardar({getEntries:()=>[{startTime:11,duration:50},{startTime:80,duration:76}]})
+  assert.deepEqual(terminar(1000),{cantidad:2,mayorMs:110})
+  assert.ok(fin)
+  assert.equal(observarPausas({}),undefined)
+  Observador.prototype.observe=()=>{throw Error('Sin soporte')}
+  assert.equal(observarPausas(Observador),undefined)
+})
+
+test('El primer dibujo se mide una vez y la pausa devuelve el método original antes de medir la partida',()=>{
+  const motor={valor:2,render(x){return this.valor+x}}
+  const original=motor.render,tiempos=[]
+  const medir=()=>primerDibujo(motor,performance.now(),ms=>tiempos.push(ms))
+  medir()
+  assert.equal(motor.render(3),5)
+  assert.equal(motor.render,original)
+  assert.ok(tiempos[0]>=0)
+  const cancelar=medir()
+  cancelar()
+  assert.equal(motor.render(5),7)
+  assert.equal(motor.render,original)
+  assert.equal(tiempos.length,1)
 })
 
 test('El visor recupera los tiempos aunque el resumen recibido esté redondeado y no confunde intervalos contiguos',()=>{

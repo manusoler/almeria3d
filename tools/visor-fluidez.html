@@ -67,6 +67,9 @@ input[type=range]{position:absolute;inset:0;margin:0;width:100%;height:100%;curs
 .tiempos .lento{color:var(--lento)}
 #instante{font-weight:700;color:var(--sol);font-variant-numeric:tabular-nums}
 details{margin-top:22px}
+#tiemposCarga{margin:8px 0 0;padding:10px 5px 0;border:0;border-top:1px solid var(--borde);border-radius:0}
+#tiemposCarga summary{color:var(--mar)}
+#tiemposCarga table{margin-top:8px}
 details p{max-width:none}
 summary{font-weight:650;color:white}
 footer{padding-top:18px;text-align:center}
@@ -105,14 +108,19 @@ footer{padding-top:18px;text-align:center}
   <div class="datos">
     <div class="fila"><h2>Resumen</h2><button id="quitar">Quitar informes</button></div>
     <p id="aviso"></p>
-    <table aria-label="Resumen de la partida"></table>
+    <table id="resumen" aria-label="Resumen de la partida"></table>
+    <details id="tiemposCarga" hidden>
+      <summary>Desglose de la carga</summary>
+      <table aria-label="Fases de la carga inicial"></table>
+      <p>La preparación incluye el plano y las texturas. La primera vista termina cuando desaparece la pantalla de carga. El siguiente dibujo incluye la espera hasta el nuevo fotograma y su envío. Un guion indica que falta la medida.</p>
+    </details>
   </div>
   <div class="fila"><h2>Fotograma a fotograma</h2><output id="instante"></output></div>
   <p>Arrastra sobre la gráfica o usa las flechas para consultar el mismo instante en cada partida. Los tiempos se indican en milisegundos.</p>
   <div class="leyenda"><span>Hasta 50 ms</span><span>Más de 50 ms</span><small>Línea discontinua a 33,3 ms</small></div>
   <div id="lecturas"></div>
 </section>
-<details open>
+<details id="ayuda" open>
   <summary>Cómo obtener y leer un informe</summary>
   <p>Abre Almeria-fluidez.html y elige «Medir 30 s de juego» en la pausa. Juega hasta ver el aviso. Vuelve a la pausa y pulsa «Guardar última medición (JSON)». Abre aquí el archivo guardado.</p>
   <p>Repite el recorrido a la misma hora, con los mismos ajustes y en el mismo equipo. Al comparar dos pruebas el cursor marca el tiempo transcurrido desde el inicio. La posición del personaje puede variar.</p>

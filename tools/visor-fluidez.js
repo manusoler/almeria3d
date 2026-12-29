@@ -17,8 +17,7 @@ function limpiar(i){
   label.querySelector('b').textContent='Abrir'
   label.querySelector('strong').innerHTML=i?'Segundo recorrido<small>Opcional</small>':'Primer recorrido<small>Archivo JSON</small>'
 }
-function resumen(datos){
-  const tabla=$('table')
+function prepararTabla(tabla,datos){
   tabla.replaceChildren()
   const fila=(nombre,leer,cabecera=false)=>{
     const tr=document.createElement('tr')
@@ -32,6 +31,10 @@ function resumen(datos){
     seccion.append(tr)
   }
   fila('Medida',r=>r.id,true)
+  return fila
+}
+function resumen(datos){
+  const fila=prepararTabla($('#resumen'),datos)
   fila('FPS',r=>fmt(r.fps))
   fila('Mediana',r=>fmt(r.resumenMs.intervalo.p50)+' ms')
   for(const [n,k] of [['p95','p95'],['p99','p99'],['Máximo','máximo']])fila(n,r=>fmt(r.resumenMs.intervalo[k])+' ms')
@@ -39,10 +42,29 @@ function resumen(datos){
   fila('Cambios de perfil o tamaño',r=>r.perfiles.length-1)
   fila('Pico de mallas',r=>mb(r.memoriaBytes.picoMallas))
   fila('Carga inicial',r=>segundos(r.cargaMs))
+  carga(datos)
   const [a,b]=datos
   const distintos=b && ['motor','mapa','trafico','calidad','fotogramas'].some(k=>a.ajustes[k]!==b.ajustes[k])
   const pantalla=b && perfil(a.perfiles[0])!==perfil(b.perfiles[0])
   $('#aviso').textContent=distintos||pantalla?'Las partidas usan diferentes ajustes o resoluciones iniciales. Comprueba los detalles de cada gráfica.':''
+}
+
+function carga(datos){
+  const panel=$('#tiemposCarga')
+  const fila=prepararTabla(panel.querySelector('table'),datos)
+  panel.hidden=!datos.some(r=>r.inicio?.etapasMs || r.inicio?.pausas || r.inicio?.primerDibujoMs!=null)
+  if(datos.some(r=>r.inicio?.etapasMs)){
+    for(const [k,n] of [['preparacion','Preparación'],['ciudad','Ciudad'],['mundo','Escenario'],['vista','Primera vista']]){
+      fila(n,r=>r.inicio?.etapasMs?segundos(r.inicio.etapasMs[k]):'—')
+    }
+  }
+  if(datos.some(r=>r.inicio?.pausas)){
+    fila('Pausas de carga > 50 ms',r=>r.inicio?.pausas?.cantidad??'—')
+    fila('Pausa más larga',r=>r.inicio?.pausas?.cantidad?fmt(r.inicio.pausas.mayorMs)+' ms':'—')
+  }
+  if(datos.some(r=>r.inicio?.primerDibujoMs!=null)){
+    fila('Hasta el siguiente dibujo',r=>r.inicio?.primerDibujoMs!=null?fmt(r.inicio.primerDibujoMs)+' ms':'—')
+  }
 }
 
 function grafica(canvas,r){
@@ -143,12 +165,13 @@ function redibujar(){
 function mostrar(){
   const datos=informes.filter(Boolean)
   $('#contenido').hidden=!datos.length
-  $('details').open=!datos.length
+  $('#ayuda').open=!datos.length
   $('#lecturas').replaceChildren()
   $('#lecturas').classList.toggle('doble',datos.length===2)
   vistas=[]
   if(!datos.length){
-    $('table').replaceChildren()
+    $('#tiemposCarga').open=false
+    for(const tabla of document.querySelectorAll('table'))tabla.replaceChildren()
     return
   }
   resumen(datos)

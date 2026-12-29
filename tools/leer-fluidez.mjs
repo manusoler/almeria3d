@@ -14,6 +14,19 @@ export function leerMedicion(json){
     nombre(a.fotogramas) && typeof a.trafico==='boolean')
   exigir(numero(m?.mallas) && numero(m.picoMallas) && numero(m.proyeccion) && numero(m.limites) &&
     numero(r.cargaMs) && numero(r.duracionMs))
+  // Los informes anteriores solo guardaban la duración completa.
+  const {inicio}=r
+  if(inicio!==undefined){
+    exigir(inicio && typeof inicio==='object' && !Array.isArray(inicio))
+    const {etapasMs:e,pausas:p,primerDibujoMs:d}=inicio
+    if(e!==undefined){
+      exigir([e?.preparacion,e?.ciudad,e?.mundo,e?.vista].every(numero))
+      exigir(Math.abs(e.preparacion+e.ciudad+e.mundo+e.vista-r.cargaMs)<.01)
+    }
+    if(p!==undefined)exigir(Number.isInteger(p?.cantidad) && p.cantidad>=0 &&
+      numero(p.mayorMs) && p.mayorMs<=r.cargaMs && (p.cantidad?p.mayorMs>50:p.mayorMs===0))
+    if(d!==undefined)exigir(numero(d))
+  }
   const n=s?.intervalo?.length
   exigir(medida(n) && n<=50000)
   const resumenMs={}
@@ -37,7 +50,7 @@ export function leerMedicion(json){
     exigir(medida(p?.ancho) && medida(p.alto) && nombre(p.nombre) && numero(p.ms) && p.ms<=r.duracionMs &&
       (!i || p.ms>=perfiles[i-1].ms))
   }
-  return {ajustes:a,cargaMs:r.cargaMs,duracionMs:ms,memoriaBytes:m,seriesMs:s,perfiles,resumenMs,peor,
+  return {ajustes:a,cargaMs:r.cargaMs,inicio,duracionMs:ms,memoriaBytes:m,seriesMs:s,perfiles,resumenMs,peor,
     finales,fps:1000*n/ms}
 }
 

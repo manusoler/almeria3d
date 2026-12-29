@@ -9,6 +9,7 @@ import { observarMallas } from './medir-mallas.mjs'
 import { saveDownload } from '../src/data.js'
 import { medirFase } from './tiempos.js'
 import { medirRecorrido, textoMedicion } from './informe-fluidez.mjs'
+import { etapasCarga, observarPausas, primerDibujo } from './inicio-fluidez.mjs'
 
 const webgl=observarMallas(Renderer.prototype)
 const software=observarMallas(SoftwareRenderer.prototype)
@@ -17,16 +18,51 @@ const summary=document.createElement('small')
 summary.style.cssText='font-size:13px;line-height:1.45;color:var(--quiet);white-space:pre-line'
 const decimal=value=>value.toFixed(1).replace('.',',')
 const mib=bytes=>decimal(bytes/1048576)+' MiB'
+const barra=document.getElementById('progress').parentElement
+const etapas=etapasCarga(),pausas=observarPausas(),inicio={}
+const progreso=new MutationObserver(()=>etapas.marcar(+barra.getAttribute('aria-valuenow'),performance.now()))
+progreso.observe(barra,{attributes:true,attributeFilter:['aria-valuenow']})
+const panelInicial=new MutationObserver(()=>{
+  if(document.body.classList.contains('panelOpen'))cancelarInicio()
+})
+let cancelarDibujo
+function cancelarInicio(){
+  cancelarDibujo?.()
+  cancelarDibujo=null
+  panelInicial.disconnect()
+  document.removeEventListener('visibilitychange',cancelarInicio)
+}
+function textoInicio(){
+  const {etapasMs:e,pausas:p,primerDibujoMs:d}=inicio
+  return (e?'\nPreparación '+decimal(e.preparacion/1000)+' s · Ciudad '+decimal(e.ciudad/1000)+
+    ' s\nEscenario '+decimal(e.mundo/1000)+' s · Primera vista '+decimal(e.vista/1000)+' s':'')+
+    (p?'\nPausas > 50 ms · '+p.cantidad+(p.cantidad?' · Mayor '+decimal(p.mayorMs)+'\u00a0ms':''):'')+
+    (d!=null?'\nHasta el siguiente dibujo · '+decimal(d)+'\u00a0ms':'')
+}
 let cargaMs
 const ready=new MutationObserver(()=>{
   if(!loading.hidden)return
   ready.disconnect()
   // Desde el inicio de la navegación, incluida la lectura del propio HTML.
   cargaMs=performance.now()
+  progreso.disconnect()
+  inicio.etapasMs=etapas.terminar(cargaMs)
+  inicio.pausas=pausas?.(cargaMs)
   const seconds=decimal(cargaMs/1000)
   const stats=document.getElementById('planB').hidden?webgl:software
+  if(!document.hidden && !document.body.classList.contains('panelOpen')){
+    const motor=stats===software?SoftwareRenderer:Renderer
+    cancelarDibujo=primerDibujo(motor.prototype,cargaMs,ms=>{
+      cancelarInicio()
+      inicio.primerDibujoMs=ms
+    })
+    panelInicial.observe(document.body,{attributes:true,attributeFilter:['class']})
+    document.addEventListener('visibilitychange',cancelarInicio)
+  }
   new MutationObserver(()=>{
-    if(!pause.hidden)summary.textContent='Carga inicial · '+seconds+' s\nMallas · '+mib(stats.bytes)+' · Pico '+mib(stats.peak)+
+    if(pause.hidden)return
+    cancelarInicio()
+    summary.textContent='Carga inicial · '+seconds+' s'+textoInicio()+'\nMallas · '+mib(stats.bytes)+' · Pico '+mib(stats.peak)+
       (stats.projection?'\nProyección por software · '+mib(stats.projection):'')+
       (stats.bounds.bytes?'\nLímites de visibilidad · '+mib(stats.bounds.bytes):'')
   }).observe(pause,{attributes:true,attributeFilter:['hidden']})
@@ -62,6 +98,7 @@ function notify(){
 }
 
 button.onclick=()=>{
+  cancelarInicio()
   const cpu=!document.getElementById('planB').hidden
   const engine=(cpu?SoftwareRenderer:Renderer).prototype,original=engine.render
   const opcion=id=>document.getElementById(id).selectedOptions[0].textContent
@@ -99,6 +136,7 @@ button.onclick=()=>{
     city.frame(include)
     if(recorrido.frame(start,now,this,args[1],args[4])){
       ultima=recorrido.terminar(finish(),cpu?software:webgl,cargaMs)
+      ultima.inicio={...inicio}
       report.textContent=textoMedicion(ultima)
       guardar.hidden=false
       notify()
