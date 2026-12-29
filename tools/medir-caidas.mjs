@@ -1,15 +1,16 @@
 // Ejecutar con node tools/medir-caidas.mjs. Añadir --local para el
-// plano aproximado y --paseos para plazas y paseos sin carriles de
-// tráfico. Se carga un solo mapa sin abrir el navegador.
+// plano aproximado. Con --paseos se recorren plazas y paseos sin
+// tráfico, con --vecinos se prueban los lugares de saludo. Se carga
+// un solo mapa sin abrir el navegador.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { fallbackMap } from '../src/almeria.js'
 import { fitChassis } from '../src/chassis.js'
 import { City } from '../src/city.js'
-import { chassis,contact,standing,strollerParts } from '../src/contactos.js'
+import { chassis,contact,radioVecino,standing,strollerParts } from '../src/contactos.js'
 import { readData } from '../src/data.js'
 import { carCollision } from '../src/driving.js'
-import { distance,offset } from '../src/math.js'
+import { distance,heading,offset } from '../src/math.js'
 import { sidewalkPose } from '../src/paseantes.js'
 import { newDriver,Simulation } from '../src/simulation.js'
 import { Traffic } from '../src/traffic.js'
@@ -43,18 +44,21 @@ function lugar(nombre){
   }
 }
 
-function ensayo({p,yaw,nombre,paseo},speed,hz){
-  // Sólo la persona que cruza y el coche del jugador. Se conservan las
+function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13},speed,hz){
+  // El coche del jugador circula sin tráfico. Se conservan las
   // plazas ocupadas, los edificios, los vecinos y el mobiliario.
   traffic.cooldown=traffic.jamCheck=80
   traffic.serial=0
   for(const grupo of [traffic.cars,traffic.peds,traffic.riders.list,traffic.strollers.list,traffic.golpes])grupo.length=0
-  const [x,z]=offset(p,0,paseo?2.72:2.77,yaw)
+  const [x,z]=offset(p,0,distancia,yaw)
   const car=sim.car=Object.assign(newDriver(),{x,z,yaw,speed})
   sim.drive=true
   fitChassis(car,city)
   const caso=nombre+' · '+speed+' m/s · '+hz+' fps'
-  if(paseo){
+  if(vecino){
+    sim.neighbours.reset()
+    objetivo=vecino
+  }else if(paseo){
     traffic.strollers.paths=[paseo]
     traffic.strollers.reset(car,car,traffic)
     objetivo=traffic.strollers.list[0]
@@ -65,13 +69,16 @@ function ensayo({p,yaw,nombre,paseo},speed,hz){
   origen=null
   let enSuelo=0,altura=0,alcance=0,anda=0,antes,final
   let caidas=0,ultimo,recorrido=0
-  for(let i=0;i<(paseo?19:13)*hz;i++){
-    // En el paseo se entra de lado y se retira el coche marcha atrás
-    // para dejar libre el camino. Conservar la frenada en la calle.
+  for(let i=0;i<duracion*hz;i++){
+    // En la calle se frena hasta el final. En el paseo y el saludo se
+    // retira el coche marcha atrás para dejar sitio a la vuelta.
     const t=i/hz
-    const gas=paseo?(t<.18 && !origen?1:t>3.1 && t<4.6?-1:0):0
+    let gas=0
+    if(paseo)gas=t<.18 && !origen?1:t>3.1 && t<4.6?-1:0
+    if(vecino && t>=2 && t<(speed===19?3.52:3))gas=-1
     sim.update(1/hz,{forward:gas,brake:!gas})
-    assert.ok((paseo?traffic.strollers.list:traffic.peds).includes(a),caso+' · peatón ausente')
+    const grupo=vecino?sim.neighbours.cast:paseo?traffic.strollers.list:traffic.peds
+    assert.ok(grupo.includes(a),caso+' · peatón ausente')
     const pos=[a.x,a.z],g=a.golpe
     if(g && g!==ultimo)caidas++
     ultimo=g
@@ -79,7 +86,8 @@ function ensayo({p,yaw,nombre,paseo},speed,hz){
       assert.ok(origen,caso+' · falta el contacto')
       altura=Math.max(altura,g.alto)
       if(g.ang>1.55 && !g.sube && !g.alto)enSuelo++
-      const cruce=contact(chassis(car),paseo?strollerParts(a)[0]:standing(a))
+      const cuerpo=paseo?strollerParts(a)[0]:standing(a,vecino?radioVecino:undefined)
+      const cruce=contact(chassis(car),cuerpo)
       assert.ok(!cruce || cruce.gap>-.02,caso+' · solapamiento')
       alcance=Math.max(alcance,distance(origen,pos))
       final=pos
@@ -91,12 +99,13 @@ function ensayo({p,yaw,nombre,paseo},speed,hz){
     }
     antes=pos
   }
-  // Al recular se puede oír un segundo golpe contra el mobiliario.
+  // Al recular se puede oír un segundo golpe contra una pared o el mobiliario.
   // Una misma caída debe conservar su estado hasta la recuperación.
-  if(!paseo)assert.equal(golpes,1,caso+' · impactos')
+  if(!paseo && !vecino)assert.equal(golpes,1,caso+' · impactos')
   assert.equal(caidas,1,caso+' · caídas')
   assert.ok(enSuelo>=.5*hz,caso+' · caída')
   assert.ok(!a.golpe && !a.retomar && (paseo?recorrido>.4:anda>1),caso+' · no vuelve a caminar')
+  if(vecino)assert.ok(!a.regreso && distance(antes,p)<.01,caso+' · no vuelve al lugar del saludo')
   return {alcance,altura,anda,recorrido}
 }
 
@@ -135,7 +144,7 @@ function acceso(path){
     for(const giro of [Math.PI/2,-Math.PI/2,.85,-.85,Math.PI]){
       const yaw=inicio.yaw+giro
       if([1,1.8,2.77,3.8,4.7,6].some(d=>carCollision(city,...offset(p,0,d,yaw),yaw)))continue
-      return {p,yaw,paseo:{...path,people:[persona]},nombre:'Paseo en '+p.map(n=>n.toFixed(1)).join(', ')}
+      return {p,yaw,distancia:2.72,duracion:19,paseo:{...path,people:[persona]},nombre:'Paseo en '+p.map(n=>n.toFixed(1)).join(', ')}
     }
   }
 }
@@ -151,5 +160,37 @@ function medirPaseos(){
   }
 }
 
-if(process.argv.includes('--paseos'))medirPaseos()
+// El coche necesita sitio para apartarse y dejar libre el lugar del
+// saludo. Intentar primero el acceso natural y abrir el ángulo a cada lado.
+function accesoAlSaludo(vecino){
+  const {p,toward}=vecino.entry,frente=heading(toward,p)
+  for(let i=0;i<60;i++){
+    const yaw=frente+(i%2?1:-1)*Math.ceil(i/2)*Math.PI/30
+    let d=2.6
+    while(d<8 && !carCollision(city,...offset(p,0,d,yaw),yaw))d+=.1
+    if(d>=8)return {p,yaw,distancia:2.76,duracion:20,vecino,
+      nombre:'Vecino en '+p.map(n=>n.toFixed(1)).join(', ')}
+  }
+}
+
+function medirVecinos(){
+  const vecinos=sim.neighbours.cast
+  const lugares=vecinos.map(accesoAlSaludo).filter(Boolean)
+  assert.ok(lugares.length,'Faltan vecinos con acceso')
+  console.log('Plano '+(local?'aproximado':'incluido')+' · '+lugares.length+' de '+vecinos.length+' saludos accesibles en coche')
+  let pruebas=0
+  for(const punto of lugares)for(const hz of [15,30,60]){
+    let altura=0
+    for(const v of [5,10,19]){
+      const r=ensayo(punto,v,hz)
+      assert.ok(r.altura>altura,punto.nombre+' · altura según el impulso')
+      altura=r.altura
+      pruebas++
+    }
+  }
+  console.log(pruebas+' caídas y vueltas al lugar del saludo comprobadas')
+}
+
+if(process.argv.includes('--vecinos'))medirVecinos()
+else if(process.argv.includes('--paseos'))medirPaseos()
 else medirCalles()

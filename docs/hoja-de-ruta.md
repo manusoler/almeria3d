@@ -1473,3 +1473,16 @@ Para probar escaleras más estrechas o largas, ejecutar `node tools/medir-marcha
 En 1.280 pasadas se midieron 395.520 intervalos y 3.295.160 lecturas del suelo desde la postura en cada versión. En total, los cambios de más de 45 mm bajaron de 4.524 a 3.424. En la subida aumentaron de 528 a 538. El máximo al subir se mantuvo en 68 mm. El peor cambio vertical del tobillo al bajar pasó de 136 a 111 mm y al subir se mantuvo en 169 mm. Aún puede verse un hueco bajo la suela al adelantar el pie o al soltar el talón.
 
 En una comprobación aparte se usaron 24 fases a 144 y 180 pasos de física por segundo. En las bajadas hubo 896 → 702 y 466 → 280 cambios de más de 45 mm. En las subidas se mantuvieron en 60 y 32. Con 12 fases a 120 pasos por segundo y cinco velocidades intermedias de mando, entre 2,36 y 5,15 m/s, en las bajadas se pasó de 1.794 a 1.208 y en las subidas se mantuvieron 86. Estas frecuencias corresponden a la simulación. El dibujo puede saltarse posturas intermedias.
+
+### Prueba de caída y vuelta al saludo · 29 de diciembre de 2026
+
+La opción `--vecinos` de [medir-caidas](../tools/medir-caidas.mjs) busca una aproximación recta que deje ocho metros libres para poder retirar el coche. Se parte a 2,76 m del vecino y se frena hasta el contacto. A los dos segundos se da marcha atrás para dejar libre el lugar donde estaba la persona. Las tres velocidades de partida son 5, 10 y 19 m/s. Se repiten a 15, 30 y 60 fps.
+
+```bash
+node tools/medir-caidas.mjs --vecinos
+node tools/medir-caidas.mjs --local --vecinos
+```
+
+Con la ciudad de `09418a7` hubo acceso a los cinco puntos de saludo del plano incluido y a cuatro del aproximado. En los 81 ensayos se comprobó una sola caída, al menos medio segundo en el suelo, mayor altura de vuelo al aumentar la velocidad de partida y el regreso andando a menos de un centímetro del origen al final de los 20 segundos simulados. Al retirar el coche, el sonido de otro golpe puede corresponder al entorno. En una pasada con registro del tipo de contacto, tres veces se tocó una pared y seis un objeto de la calle. En ningún caso se derribó dos veces al vecino.
+
+Al repetir los otros modos con los dos planos pasaron las 120 pruebas de calle y las 162 de plazas y paseos. El alcance en las diez calles a 15, 30 y 60 fps volvió a coincidir al centímetro. En los paseos del plano incluido, la persona que menos avanzó una vez recuperado su itinerario recorrió 77 cm a 8 m/s de partida y 94 cm a 14 m/s.
