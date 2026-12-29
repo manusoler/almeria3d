@@ -132,6 +132,18 @@ export function paseoZapillo(check,city,plan){
     }
   })
   if(!city.survey)return
+  check(titulo+'Cada farola de cuatro brazos alumbra el paseo desde el foco que mira al mar',()=>{
+    const postes=[...city.features.near(...p(0,0),1200)].filter(a=>a.height===8.923 && a.radius===.183)
+    for(const u of [-160,-96,0,32])assert.ok(postes.some(a=>distance(at(a),q(u))<6),u)
+    const [x0,z0]=p(0,0),[x1,z1]=p(0,1.417)
+    for(const a of postes){
+      const luces=[...city.fixtures.near(a.x,a.z,2)].filter(([x,y,z])=>distance([x,z],at(a))<2)
+      assert.equal(luces.length,1,at(a).join())
+      const [x,y,z,potencia]=luces[0]
+      assert.ok(distance([x,z],[a.x+x1-x0,a.z+z1-z0])<.001)
+      assert.ok(Math.abs(y-city.land.base(a.x,a.z)-8.422)<.001 && potencia>0)
+    }
+  })
   check(titulo+'Las Tres Torres comparten base sin perder las heladerías ni los portales de Playmar',()=>{
     const sim=new Simulation(city)
     const torres=city.buildings.filter(b=>b.minHeight && [-166.084,-144.478,-122.846]

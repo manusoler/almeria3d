@@ -4,8 +4,9 @@ import { M, STRIDE } from './mesh.js'
 // El lienzo del motor por software guarda los canales RGBA en ese orden.
 export const packed=(r,g,b)=>0xff000000|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r)
 
-const suelo=new Set([M.tile,M.marble,M.road,M.street,M.granito,M.wetTile,M.paving,
-  M.maritime,M.purchena,M.plaster,M.stripe,M.tactile,M.rejilla])
+const suelo=new Uint8Array(256)
+for(const material of [M.tile,M.marble,M.road,M.street,M.granito,M.wetTile,M.paving,
+  M.maritime,M.purchena,M.plaster,M.stripe,M.tactile,M.rejilla])suelo[material]=1
 
 // Las farolas de la zona se reutilizan entre pasos y entre cámaras.
 // Cada celda solo necesita los puntos que pueden iluminar su suelo.
@@ -82,7 +83,7 @@ export class StreetLighting {
       const f=size/d
       const col=tex[(Math.floor(x*f)&mask)+(Math.floor(y*f)&mask)*size]
       if((col>>>24)<108)continue
-      const k=l*f/255
+      const k=l*f
       buf[ix]=packed((col&255)*(ar+red*k)+br,((col>>8)&255)*(ag+green*k)+bg,((col>>16)&255)*(ab+blue*k)+bb)
       z[ix]=d
     }
@@ -123,10 +124,12 @@ export class StreetLighting {
   // La iluminación del suelo se calcula en los vértices y se interpola
   // dividida por la profundidad, igual que las coordenadas de la textura.
   gradient(r,i,j,k,a,mat,q,long,short,slope,scale){
-    if(r.mesh.s[a*STRIDE+13]<=89 || !suelo.has(mat))return false
+    if(r.mesh.s[a*STRIDE+13]<=89 || !suelo[mat])return false
     const base=this.light(r,i),m=this.light(r,j),end=this.light(r,k)
     if(base+m+end===0)return false
-    const strength=r.light.night/scale*Math.max(0,1.04-r.color[0]/255*.72)
+    // Incorporar aquí la escala de la textura y de sus canales de color
+    // para no repetir la división en cada píxel de la losa.
+    const strength=r.light.night/(scale?scale*255:1)*Math.max(0,1.04-r.color[0]/255*.72)
     this.r=r.mesh.c[a*STRIDE+16]
     this.g=r.mesh.c[a*STRIDE+17]*.74
     this.b=r.mesh.c[a*STRIDE+18]*.41

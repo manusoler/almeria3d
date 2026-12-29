@@ -130,19 +130,23 @@ export function fountain(zone,x,z){
   prop(x,z,.292,1.12)
 }
 
-function beachLight(zone,u,v,dir){
+function beachLight(zone,u,v){
   if(!zone.clear(u,v,.366))return
-  const {prop,m,loc}=zone
-  m.at(pose(...loc(u,v,-.046),dir),()=>{
+  const {prop,m,loc,city,p}=zone
+  const base=loc(u,v,-.046),arm=1.417,height=8.638
+  m.at(pose(...base),()=>{
     m.post(0,-.188,0,9.063,.138,0x848786,M.metal,8,.071)
     m.post(0,-.114,0,.881,.219,slate,M.metal,9,.169)
     for(let i=0;i<4;i++){
       const a=i*Math.PI*.5,c=Math.cos(a),s=Math.sin(a)
       m.tube([0,8.082,0],[c*1.294,8.683,s*1.294],.057,.042,silver,M.metal,6)
-      m.ellipsoid(c*1.417,8.638,s*1.417,.443,.17,.43,white,M.lamp,8,4)
-      m.ellipsoid(c*1.417,8.729,s*1.417,.478,.176,.463,slate,M.metal,8,4)
+      m.ellipsoid(c*arm,height,s*arm,.443,.17,.43,white,M.lamp,8,4)
+      m.ellipsoid(c*arm,8.729,s*arm,.478,.176,.463,slate,M.metal,8,4)
     }
   })
+  // Una sola luz bajo el brazo que mira al mar deja sitio para los
+  // postes siguientes incluso con el límite de cuatro luces de Fluido.
+  city.fixture(p(u,v+arm),base[1]+height-.17,1.42)
   prop(u,v,.183,8.923)
 }
 
@@ -153,7 +157,7 @@ function roadside(zone){
     const u=i*8,v=promenadeV(u)+inland(u)
     if(!clear(u,v,.622))continue
     if(i%4===0){
-      beachLight(zone,u,v,0)
+      beachLight(zone,u,v)
       continue
     }
     tree(u,v,'palm',6.726+3.371*rng(),rng()*TAU)

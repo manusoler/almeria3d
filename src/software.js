@@ -400,6 +400,7 @@ export class SoftwareRenderer {
     if(this.light.night>.0001 && this.lightSources && !camera.room && !camera.aerial && !camera.studio && !this.coveredParking){
       this.lightGrid=this.pavement??=new StreetLighting()
       this.lightGrid.prepare(eye,this.lightSources(eye[0],eye[2]))
+      if(!this.lightGrid.nearby.length)this.lightGrid=null
     }
     this.sunDot=dot(this.cam,this.light.sun)
     this.time=time
@@ -950,7 +951,7 @@ export class SoftwareRenderer {
           }
         }else rgb=packed(co[0]+co[3],co[1]+co[4],co[2]+co[5])
         if(this.lightGrid && nearDist<46 && this.model===id &&
-          this.lightGrid.gradient(this,i,j,k,a,mat,q,long,short,slopeA,size||1))street=this.lightGrid
+          this.lightGrid.gradient(this,i,j,k,a,mat,q,long,short,slopeA,size))street=this.lightGrid
         ready=true
       }
       if(street){
