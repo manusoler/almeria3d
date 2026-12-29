@@ -204,6 +204,8 @@ export class SoftwareRenderer {
     this.poly=new Int32Array(4)
     this.color=new Float32Array(6)
     this.tint=new Float64Array(4)
+    this.point=new Float64Array(3)
+    this.corners=new Float64Array(6)
     this.mat=new Float64Array(12)
     this.flags=new Uint8Array(0)
     this.used=new Int32Array(0)
@@ -243,11 +245,13 @@ export class SoftwareRenderer {
     gpu.s=new Int8Array(copy)
     gpu.c=new Uint8Array(copy)
     gpu.bounds=batchBounds(gpu)
-    const n=vertices.length/STRIDE+2
+    // Cuatro valores por vértice y dos intersecciones de seis valores
+    // (los dos puntos de recorte llevan también sus UV divididas por Z).
+    const n=vertices.length/STRIDE+3
     if(n>this.flags.length){
       this.flags=new Uint8Array(n+1024)
       this.used=new Int32Array(n+1024)
-      this.vertex=new Float64Array((n+1024)*8)
+      this.vertex=new Float64Array((n+1024)*4)
     }
   }
   free(){}
@@ -487,8 +491,25 @@ export class SoftwareRenderer {
       prev=color
     }
   }
+  position(index){
+    const {mesh:{s:normals,v,c},model:m,point:p}=this,k=index*7,mat=c[index*28+15]
+    let x=v[k],y=v[k+1],z=v[k+2]
+    if(mat===M.fountain){
+      const wave=.5+.5*Math.sin(this.time*2.08-v[k+5]*.46)
+      y-=v[k+6]*.81*(1-wave*wave)
+    }else if(mat===M.pennant || mat===M.linen){
+      const j=index*28,nx=normals[j+12],ny=normals[j+13],nz=normals[j+14]
+      const worldX=x*m[0]+y*m[4]+z*m[8]+m[12],worldY=x*m[1]+y*m[5]+z*m[9]+m[13]
+      const worldZ=x*m[2]+y*m[6]+z*m[10]+m[14]
+      const wave=breeze(worldX,worldY,worldZ,this.time,v[k+(mat===M.pennant?5:6)])
+      const d=wave/Math.hypot(nx,ny,nz)
+      x+=nx*d;y+=ny*d+.157*wave;z+=nz*d
+    }
+    p[0]=x;p[1]=y;p[2]=z
+    return p
+  }
   draw(obj){
-    const {mesh}=obj,{v,idx,bounds,c:colors,s:normals}=mesh
+    const {mesh}=obj,{v,idx,bounds,c:colors}=mesh
     const m=obj.model||id, {eye,cam,up,right,used,flags,mat:t,vertex:p}=this
     // La pintura trae decimales y las luces suelen traer enteros. Un
     // único formato para los dos evita reoptimizar shade en cada cambio.
@@ -559,28 +580,22 @@ export class SoftwareRenderer {
           const index=idx[l]
           if(used[index]===serial)continue
           used[index]=serial
-          const k=index*7,i=index*8,mat=colors[index*28+15]
-          let x=v[k],y=v[k+1],z=v[k+2]
-          if(mat===M.fountain){
-            const wave=.5+.5*Math.sin(this.time*2.08-v[k+5]*.46)
-            y-=v[k+6]*.81*(1-wave*wave)
-          }else if(mat===M.pennant || mat===M.linen){
-            const j=index*28,nx=normals[j+12],ny=normals[j+13],nz=normals[j+14]
-            const worldX=x*m[0]+y*m[4]+z*m[8]+m[12],worldY=x*m[1]+y*m[5]+z*m[9]+m[13]
-            const worldZ=x*m[2]+y*m[6]+z*m[10]+m[14]
-            const wave=breeze(worldX,worldY,worldZ,this.time,v[k+(mat===M.pennant?5:6)])
-            const d=wave/Math.hypot(nx,ny,nz)
-            x+=nx*d;y+=ny*d+.157*wave;z+=nz*d
-          }
+          const k=index*7,i=index*4,mat=colors[index*28+15]
+          let x,y,z
+          if(mat===M.fountain || mat===M.pennant || mat===M.linen){
+            const pt=this.position(index)
+            x=pt[0];y=pt[1];z=pt[2]
+          }else{x=v[k];y=v[k+1];z=v[k+2]}
           const d=x*zx+y*zy+z*zz+zw
           const u=x*xx+y*xy+z*xz+xw, r=x*yx+y*yy+z*yz+yw
-          p[i]=u;p[i+1]=r;p[i+2]=d
+          // Guardar profundidad, posición en pantalla e inversa de profundidad.
+          p[i]=d
           const oc=(u<-sx*d?1:0)|(u>sx*d?2:0)|(r<-sy*d?4:0)|(r>sy*d?8:0)|(d<near?16:0)
           flags[index]=oc
           if(d>=near){
             const iz=1/d
-            p[i+3]=hx+u*focal*iz;p[i+4]=hy-r*focal*iz
-            p[i+5]=iz;p[i+6]=v[k+5]*iz;p[i+7]=v[k+6]*iz
+            p[i+1]=hx+u*focal*iz;p[i+2]=hy-r*focal*iz
+            p[i+3]=iz
           }
         }
         const fa=flags[a],fb=flags[b],fc=flags[c]
@@ -592,31 +607,41 @@ export class SoftwareRenderer {
         // Si los tres puntos quedan entre dos filas o columnas de
         // centros de píxel, la cara no cubre ninguno. Usar el mismo
         // redondeo que en triangle y hacerlo después del recorte.
-        const i=a*8,h=b*8,k=c*8
-        const row=Math.ceil(p[i+4]-.5)
-        if(row===Math.ceil(p[h+4]-.5) && row===Math.ceil(p[k+4]-.5))continue
-        const col=Math.ceil(p[i+3]-.5)
-        if(col===Math.ceil(p[h+3]-.5) && col===Math.ceil(p[k+3]-.5))continue
+        const i=a*4,h=b*4,k=c*4
+        const row=Math.ceil(p[i+2]-.5)
+        if(row===Math.ceil(p[h+2]-.5) && row===Math.ceil(p[k+2]-.5))continue
+        const col=Math.ceil(p[i+1]-.5)
+        if(col===Math.ceil(p[h+1]-.5) && col===Math.ceil(p[k+1]-.5))continue
         this.triangle(i,h,k,a,b,c,j)
       }
     }
   }
   clip(a,b,c,face){
-    const {vertex:p,poly,mesh:{v}}=this
-    let j=0,buf=v.length/7*8,prev=c
+    const {vertex:p,poly,mat:m,mesh:{v}}=this
+    let j=0,buf=v.length/7*4,prev=c
+    // Recuperar las posiciones antes de dividir por la profundidad sólo
+    // al recortar. Conservar el movimiento del agua y las telas.
+    const xy=this.corners
+    for(let k=0;k<3;k++){
+      const pt=this.position(k===0?a:k===1?b:c)
+      xy[2*k]=pt[0]*m[0]+pt[1]*m[1]+pt[2]*m[2]+m[3]
+      xy[2*k+1]=pt[0]*m[4]+pt[1]*m[5]+pt[2]*m[6]+m[7]
+    }
     for(let k=0;k<3;k++){
       const next=k===0?a:k===1?b:c
-      const i=prev*8,n=next*8
-      const d=p[i+2],e=p[n+2]
+      const i=prev*4,n=next*4
+      const d=p[i],e=p[n]
       if((d>=near)!==(e>=near)){
         const t=(near-d)/(e-d)
-        p[buf+2]=near
-        p[buf+3]=this.hx+(p[i]+(p[n]-p[i])*t)*this.focal/near
-        p[buf+4]=this.hy-(p[i+1]+(p[n+1]-p[i+1])*t)*this.focal/near
-        p[buf+5]=1/near
-        p[buf+6]=(v[prev*7+5]*(1-t)+v[next*7+5]*t)/near
-        p[buf+7]=(v[prev*7+6]*(1-t)+v[next*7+6]*t)/near
-        poly[j++]=buf;buf+=8
+        const last=k===0?4:2*k-2
+        const u=xy[last],r=xy[last+1],x=xy[k*2],y=xy[k*2+1]
+        p[buf]=near
+        p[buf+1]=this.hx+(u+(x-u)*t)*this.focal/near
+        p[buf+2]=this.hy-(r+(y-r)*t)*this.focal/near
+        p[buf+3]=1/near
+        p[buf+4]=(v[prev*7+5]*(1-t)+v[next*7+5]*t)/near
+        p[buf+5]=(v[prev*7+6]*(1-t)+v[next*7+6]*t)/near
+        poly[j++]=buf;buf+=6
       }
       if(e>=near)poly[j++]=n
       prev=next
@@ -762,13 +787,13 @@ export class SoftwareRenderer {
   }
   triangle(i,j,k,a,b,c,face){
     const {vertex:p,width:w,height:h}=this
-    if(p[i+4]>p[j+4]){const n=i;i=j;j=n}
-    if(p[j+4]>p[k+4]){const n=j;j=k;k=n}
-    if(p[i+4]>p[j+4]){const n=i;i=j;j=n}
-    const y0=p[i+4],y1=p[j+4],y2=p[k+4]
+    if(p[i+2]>p[j+2]){const n=i;i=j;j=n}
+    if(p[j+2]>p[k+2]){const n=j;j=k;k=n}
+    if(p[i+2]>p[j+2]){const n=i;i=j;j=n}
+    const y0=p[i+2],y1=p[j+2],y2=p[k+2]
     const lo=Math.max(0,Math.ceil(y0-.5)),hi=Math.min(h,Math.ceil(y2-.5))
     if(hi<=lo)return
-    const x0=p[i+3],x1=p[j+3],x2=p[k+3]
+    const x0=p[i+1],x1=p[j+1],x2=p[k+1]
     // A subpixel sliver may span several scanlines without covering any
     // pixel centres. For tiny faces, also test the existing depth buffer
     // before calculating lighting, perspective gradients and texture LOD.
@@ -777,7 +802,7 @@ export class SoftwareRenderer {
       const right=Math.min(w,Math.ceil(Math.max(x0,x1,x2)-.5))
       if(left>=right)return
       if(right-left<=9 && !this.ownCar){
-        const maxDepth=Math.max(p[i+5],p[j+5],p[k+5])*1.00001
+        const maxDepth=Math.max(p[i+3],p[j+3],p[k+3])*1.00001
         let hidden=true
         scan:for(let y=lo;y<hi;y++){
           const end=y*w+right
@@ -791,9 +816,9 @@ export class SoftwareRenderer {
     const short=y1-y0,long=y2-y0
     const det=(x1-x0)*long-(x2-x0)*short
     if(Math.abs(det)<.028)return
-    const nearDist=Math.min(p[i+2],p[j+2],p[k+2])
+    const nearDist=Math.min(p[i],p[j],p[k])
     if(nearDist>this.far*1.3 && nearDist<2000)return
-    const iz=p[i+5],dist=3/(iz+p[j+5]+p[k+5])
+    const iz=p[i+3],dist=3/(iz+p[j+3]+p[k+3])
     if(Math.abs(det)<.22 && dist>11)return
     const mat=this.mesh.c[a*28+15]
     if(mat===M.farWall || mat===M.farLand || mat===M.ortho){
@@ -805,21 +830,15 @@ export class SoftwareRenderer {
     const maps=this.maps[mat],blend=mat===M.shade || mat===M.lampGlow || mat===M.balustrade || mat===M.autoGlass
     const slopeA=(x2-x0)/long,slopeB=(x1-x0)/(short||1),slopeC=(x2-x1)/(y2-y1||1)
     const q=1/det
-    const zx=((p[j+5]-iz)*long-(p[k+5]-iz)*short)*q
-    const zy=(p[k+5]-iz)/long-slopeA*zx
+    const zx=((p[j+3]-iz)*long-(p[k+3]-iz)*short)*q
+    const zy=(p[k+3]-iz)/long-slopeA*zx
     this.triangles++
     const sea=mat===M.sea || mat===M.surf
     const co=this.color
     let ready=false,rgb=0,lr=0,lg=0,lb=0,tr=0,tg=0,tb=0
     let lamp=0,cols=0,rows=0,salt=0
-    const u=p[i+6],v=p[i+7]
+    let u=0,v=0,uj=0,uk=0,vj=0,vk=0
     let tex=null,size=0,ux=0,uy=0,vx=0,vy=0
-    if(maps || blend || mat===M.surf){
-      ux=((p[j+6]-u)*long-(p[k+6]-u)*short)*q
-      uy=(p[k+6]-u)/long-slopeA*ux
-      vx=((p[j+7]-v)*long-(p[k+7]-v)*short)*q
-      vy=(p[k+7]-v)/long-slopeA*vx
-    }
     const {buf,z}=this
     const opacity=mat===M.shade?.68*this.mesh.c[a*STRIDE+19]/255:mat===M.balustrade?.46:mat===M.autoGlass?.37:this.light.night*.54
     for(let y=lo;y<hi;y++){
@@ -840,14 +859,31 @@ export class SoftwareRenderer {
       for(;ix<last && d<=z[ix];ix++)d+=zx
       if(ix===last)continue
       const dx=ix-y*w+.5-x0
+      if(!ready && (maps || blend || mat===M.surf)){
+        // Leer las UV al encontrar el primer píxel visible de la cara.
+        // Los puntos de recorte no tienen una entrada en la malla.
+        const attr=this.mesh.v,lim=attr.length/7*4
+        const i0=i/4*7,i1=j/4*7,i2=k/4*7
+        u=i<lim?attr[i0+5]*iz:p[i+4]
+        v=i<lim?attr[i0+6]*iz:p[i+5]
+        uj=j<lim?attr[i1+5]*p[j+3]:p[j+4]
+        vj=j<lim?attr[i1+6]*p[j+3]:p[j+5]
+        uk=k<lim?attr[i2+5]*p[k+3]:p[k+4]
+        vk=k<lim?attr[i2+6]*p[k+3]:p[k+5]
+        ux=((uj-u)*long-(uk-u)*short)*q
+        uy=(uk-u)/long-slopeA*ux
+        vx=((vj-v)*long-(vk-v)*short)*q
+        vy=(vk-v)/long-slopeA*vx
+      }
       if(sea){
+        ready=true
         this.seaLine(y,ix-y*w,end,d,zx,zy,mat===M.surf,v+vy*dy+vx*dx,vx)
         continue
       }
       if(!ready){
         this.shade(a,b,c,dist,face)
         if(maps){
-          const au=(u+p[j+6]+p[k+6])*dist/3,av=(v+p[j+7]+p[k+7])*dist/3
+          const au=(u+uj+uk)*dist/3,av=(v+vj+vk)*dist/3
           const base=Math.sqrt(maps[0].length)
           const stretch=Math.max(Math.abs(ux-au*zx),Math.abs(vx-av*zx),Math.abs(uy-au*zy),Math.abs(vy-av*zy))*dist*base
           const level=Math.min(levels-1,Math.max(0,Math.floor(Math.log2(stretch)+.12)))

@@ -6,6 +6,7 @@ import { Mesh, M, STRIDE } from '../src/mesh.js'
 import { point, pose } from '../src/math.js'
 import { Renderer } from '../src/render.js'
 import { SoftwareRenderer } from '../src/software.js'
+import { breeze } from '../src/brisa.js'
 import { landscape } from '../src/ground.js'
 import { PlayerCar } from '../src/car.js'
 import { People, playerAppearance } from '../src/people.js'
@@ -356,6 +357,57 @@ test('El dibujo por software conserva las caras finas que cubren centros de píx
   assert.ok(r.z[45*161+80]>0)
   assert.ok(r.z[45*161+90]>0 && r.z[55*161+80]>0)
   assert.ok(r.z.every((d,i)=>!d || Math.floor(i/161)===45 || i%161===80))
+})
+
+test('La textura por software conserva la perspectiva a ambos lados de un recorte',()=>{
+  const r=cpu(),near=.115
+  const mesh=vertices=>{
+    const m=new Mesh()
+    for(const [x,y,z,u,v] of vertices)m.vertex([x,y,z],[0,0,1],0xffffff,M.maritime,u,v)
+    m.index(0,1,2)
+    if(vertices.length===4)m.index(0,2,3)
+    return {mesh:r.upload(m)}
+  }
+  const corte=(a,b)=>{
+    const t=(-near-a[2])/(b[2]-a[2])
+    return a.map((v,i)=>v+(b[i]-v)*t)
+  }
+  const a=[-.12,-.082,-.23,.11,.93],c=[-.011,.138,.021,.42,.17]
+  for(const z of [-.26,-.04]){
+    // Con uno o dos vértices detrás del plano queda un cuadrilátero o un triángulo.
+    const b=[.109,-.081,z,.95,.69]
+    const visible=z< -near?[corte(c,a),a,b,corte(b,c)]:[corte(c,a),a,corte(a,b)]
+    r.drawFrame([mesh(visible)],cam,driver,2,17)
+    const color=r.buf.slice(),depth=r.z.slice()
+    assert.ok(depth.filter(d=>d>0).length>600)
+    assert.ok(new Set(color.filter((_,i)=>depth[i])).size>8)
+    r.drawFrame([mesh([a,b,c])],cam,driver,2,17)
+    assert.ok(r.z.every((d,i)=>Math.abs(d-depth[i])<.00001))
+    // La malla de referencia redondea una vez más a float32 al guardar las UV.
+    assert.ok(r.buf.filter((p,i)=>p!==color[i]).length<=2)
+  }
+})
+
+test('El recorte de una bandera sigue el viento cuando la cámara atraviesa la tela',()=>{
+  const r=cpu(),normal=[0,0,1]
+  const pts=[[-.12,-.082,-.34],[.145,-.079,-.33],[-.011,.138,.027]].map(p=>p.map(Math.fround))
+  const flag=new Mesh()
+  flag.tri(...pts,0xe54432,M.pennant,normal)
+  const moving={mesh:r.upload(flag)}
+  for(const time of [.42,1.19,3.83]){
+    const m=new Mesh()
+    const vertices=pts.map(([x,y,z],i)=>{
+      const free=[0,1,.5][i]
+      const d=breeze(x,y,z,time,free)
+      return [x,y+.157*d,z+d]
+    })
+    m.tri(...vertices,0xe54432,0,normal)
+    r.drawFrame([{mesh:r.upload(m)}],cam,driver,time,17)
+    const depth=r.z.slice()
+    r.drawFrame([moving],cam,driver,time,17)
+    assert.ok(depth.filter(d=>d>0).length>600)
+    assert.ok(r.z.every((d,i)=>Math.abs(d-depth[i])<.00001))
+  }
 })
 
 test('Software path clips a triangle at the camera and can update the rear view independently',()=>{
