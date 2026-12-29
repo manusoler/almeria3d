@@ -176,6 +176,17 @@ test('Se conservan las isletas mayores y las que sostienen un objeto',()=>{
   assert.equal(isletas(farola.city,farola.nodos[0]).length,0)
 })
 
+test('El umbral de 2,5 m² respeta el paso de peatones incluso en una isleta de 27 celdas',()=>{
+  const pequena=triangulo(9.25),mayor=triangulo(9.28)
+  const [resto]=isletas(pequena.city,pequena.nodos[0])
+  assert.ok(Math.abs(resto.area-2.43)<1e-8)
+  assert.deepEqual(isletas(mayor.city,mayor.nodos[0]),[])
+  const {city,nodos,centro:[x,z]}=triangulo(9.25)
+  const paso=via(7,[x,z-4],[x,z+4],{width:1.75,foot:true,hw:'footway'})
+  city.net.grid.insert(paso,bounds([paso.a,paso.b]),1)
+  assert.deepEqual(isletas(city,nodos[0]),[])
+})
+
 test('La base de la acera no cruza una pista de tierra en los nudos',()=>{
   const e=via(0,[0,0],[0,-30],{width:4,hw:'track'}),m=new Mesh()
   roadMesh(ciudad([e],()=>0),[{e,start:0,end:30}],true,m)

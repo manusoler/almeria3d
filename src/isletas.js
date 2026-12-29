@@ -21,7 +21,7 @@ function contorno(celdas){
     const r=[]
     for(const p of lista){
       while(r.length>1){
-        const [a,b]=r.slice(-2)
+        const a=r[r.length-2],b=r[r.length-1]
         if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-9)break
         r.pop()
       }
@@ -48,34 +48,44 @@ export function isletas(city,node){
   const i0=Math.ceil((cx-ALCANCE)/PASO),j0=Math.ceil((cz-ALCANCE)/PASO),n=Math.floor(2*ALCANCE/PASO)
   const vista=new Uint8Array(n*n)
   for(const e of vias){
-    const w=e.road.width*.5,r=w*w
-    const j1=Math.min(n-1,Math.floor((Math.max(e.a[1],e.b[1])+w)/PASO)-j0)
-    for(let j=Math.max(0,Math.ceil((Math.min(e.a[1],e.b[1])-w)/PASO)-j0);j<=j1;j++){
-      const v=(j0+j)*PASO-e.a[1]
-      const i1=Math.min(n-1,Math.floor((Math.max(e.a[0],e.b[0])+w)/PASO)-i0)
-      for(let i=Math.max(0,Math.ceil((Math.min(e.a[0],e.b[0])-w)/PASO)-i0);i<=i1;i++){
+    const {a,b,len,dx,dz}=e,w=e.road.width*.5,r=w*w
+    const inicio=Math.max(0,Math.ceil((Math.min(a[0],b[0])-w)/PASO)-i0)
+    const i1=Math.min(n-1,Math.floor((Math.max(a[0],b[0])+w)/PASO)-i0)
+    const j1=Math.min(n-1,Math.floor((Math.max(a[1],b[1])+w)/PASO)-j0)
+    for(let j=Math.max(0,Math.ceil((Math.min(a[1],b[1])-w)/PASO)-j0);j<=j1;j++){
+      const v=(j0+j)*PASO-a[1]
+      for(let i=inicio;i<=i1;i++){
         if(vista[j*n+i])continue
-        const u=(i0+i)*PASO-e.a[0],t=Math.max(0,Math.min(e.len,u*e.dx+v*e.dz))
-        if((u-t*e.dx)**2+(v-t*e.dz)**2<=r)vista[j*n+i]=1
+        const u=(i0+i)*PASO-a[0],t=Math.max(0,Math.min(len,u*dx+v*dz))
+        if((u-t*dx)**2+(v-t*dz)**2<=r)vista[j*n+i]=1
       }
     }
   }
-  const pila=[]
+  // Solo las isletas interiores y pequeñas necesitan coordenadas.
+  // Al descartar una zona hay que terminar de marcarla en la misma visita.
+  const pila=[],grupo=[]
+  const visitar=k=>{
+    if(!vista[k]){vista[k]=1;pila.push(k)}
+  }
   for(let k=0;k<n*n;k++){
     if(vista[k])continue
-    const celdas=[]
-    let borde=false
-    pila.push(k);vista[k]=1
+    grupo.length=0
+    let descartada=false
+    visitar(k)
     while(pila.length){
       const q=pila.pop(),i=q%n,j=(q-i)/n
-      celdas.push([(i0+i)*PASO,(j0+j)*PASO])
-      if(!i || !j || i===n-1 || j===n-1){borde=true;continue}
-      for(const v of [q-1,q+1,q-n,q+n])if(!vista[v]){vista[v]=1;pila.push(v)}
+      if(!i || !j || i===n-1 || j===n-1){descartada=true;continue}
+      if(!descartada){
+        grupo.push(q)
+        if(grupo.length*PASO*PASO>MINIMA)descartada=true
+      }
+      visitar(q-1);visitar(q+1);visitar(q-n);visitar(q+n)
     }
-    if(borde || celdas.length*PASO*PASO>MINIMA)continue
+    if(descartada)continue
+    const celdas=grupo.map(q=>[(i0+q%n)*PASO,(j0+Math.floor(q/n))*PASO])
     if(celdas.some(([x,z])=>pasos.some(e=>dentro(e,x,z,e.road.width*.5+.3)) || city.objectAt(x,z,.1)))continue
     const puntos=contorno(celdas)
-    lista.push({...bounds([...puntos]),puntos,area:celdas.length*PASO*PASO,lines:puntos.map((a,i)=>{
+    lista.push({...bounds(puntos),puntos,area:celdas.length*PASO*PASO,lines:puntos.map((a,i)=>{
       const b=puntos[(i+1)%puntos.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),x=(b[1]-a[1])/l,z=(a[0]-b[0])/l
       return [x,z,x*a[0]+z*a[1]]
     })})
