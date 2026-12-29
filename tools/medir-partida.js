@@ -1,12 +1,14 @@
 // Entrada exclusiva de Almeria-fluidez.html. La partida normal y la web
-// no cargan este módulo. El informe solo vive en la pantalla de pausa.
+// no cargan este módulo. El informe se guarda solo al pedirlo en pausa.
 import '../src/main.js'
 import { Renderer,presets } from '../src/render.js'
 import { SoftwareRenderer } from '../src/software.js'
 import { Traffic, TrafficView } from '../src/traffic.js'
 import { World } from '../src/world.js'
 import { observarMallas } from './medir-mallas.mjs'
-import { medirFase, times } from './tiempos.js'
+import { saveDownload } from '../src/data.js'
+import { medirFase } from './tiempos.js'
+import { medirRecorrido, textoMedicion } from './informe-fluidez.mjs'
 
 const webgl=observarMallas(Renderer.prototype)
 const software=observarMallas(SoftwareRenderer.prototype)
@@ -15,11 +17,13 @@ const summary=document.createElement('small')
 summary.style.cssText='font-size:13px;line-height:1.45;color:var(--quiet);white-space:pre-line'
 const decimal=value=>value.toFixed(1).replace('.',',')
 const mib=bytes=>decimal(bytes/1048576)+' MiB'
+let cargaMs
 const ready=new MutationObserver(()=>{
   if(!loading.hidden)return
   ready.disconnect()
   // Desde el inicio de la navegación, incluida la lectura del propio HTML.
-  const seconds=decimal(performance.now()/1000)
+  cargaMs=performance.now()
+  const seconds=decimal(cargaMs/1000)
   const stats=document.getElementById('planB').hidden?webgl:software
   new MutationObserver(()=>{
     if(!pause.hidden)summary.textContent='Carga inicial · '+seconds+' s\nMallas · '+mib(stats.bytes)+' · Pico '+mib(stats.peak)+
@@ -34,7 +38,15 @@ const button=document.createElement('button'),report=document.createElement('out
 button.textContent='Medir 30 s de juego'
 report.style.cssText='font-size:14px;line-height:1.45;white-space:pre-line'
 report.textContent='Juega hasta que aparezca el aviso y vuelve a pausa para ver el resultado.'
-resume.after(button,report,summary)
+const guardar=document.createElement('button')
+guardar.textContent='Guardar última medición (JSON)'
+guardar.hidden=true
+let ultima
+guardar.onclick=()=>{
+  const blob=new Blob([JSON.stringify(ultima)],{type:'application/json'})
+  saveDownload(blob,'Almeria-fluidez-'+(ultima.ajustes.motor==='Software'?'cpu':'webgl')+'.json')
+}
+resume.after(button,report,guardar,summary)
 
 function notify(){
   const notice=document.createElement('span')
@@ -52,67 +64,43 @@ function notify(){
 button.onclick=()=>{
   const cpu=!document.getElementById('planB').hidden
   const engine=(cpu?SoftwareRenderer:Renderer).prototype,original=engine.render
-  const intervals=[],drawing=[]
+  const opcion=id=>document.getElementById(id).selectedOptions[0].textContent
+  const recorrido=medirRecorrido({
+    motor:cpu?'Software':'WebGL 2',
+    mapa:document.getElementById('mapButton').textContent,
+    trafico:document.getElementById('traffic').checked,
+    calidad:opcion('quality'),fotogramas:opcion('pacing')
+  },presets.map(p=>p.name))
   const traffic=medirFase(Traffic.prototype,'step')
   const animation=medirFase(TrafficView.prototype,'draw')
   const city=medirFase(World.prototype,'visible')
-  const phases=[traffic,animation,city]
-  let first,previous
-  let initial,quality,width,height,changes=0
-  let lowest,minQuality=Infinity,minPixels=Infinity
-  const image=()=>presets[quality].name+' · '+width+' × '+height
-  const cancel=()=>finish('Medición interrumpida. Juega 30 s sin abrir paneles ni cambiar de aplicación.')
+  const cancel=()=>{
+    finish()
+    report.textContent='Medición interrumpida. Juega 30 s sin abrir paneles ni cambiar de aplicación.'+
+      (ultima?' Puedes guardar la medición anterior.':'')
+  }
   const panels=new MutationObserver(()=>{
     if(document.body.classList.contains('panelOpen'))cancel()
   })
-  function finish(text){
+  function finish(){
     engine.render=original
-    for(const phase of phases)phase.stop()
     panels.disconnect()
     document.removeEventListener('visibilitychange',cancel)
-    report.textContent=text
+    return {trafico:traffic.stop(),animacion:animation.stop(),ciudad:city.stop()}
   }
   // Medir la cadencia entre dos dibujos de la partida. No forzar una
   // lectura de la GPU ni contar los refrescos que se salta el limitador.
   engine.render=function(...args){
     const start=performance.now()
     const result=original.apply(this,args)
-    const now=performance.now()
-    for(const phase of phases)phase.frame(first!==undefined)
-    if(first===undefined)first=now
-    else {
-      intervals.push(now-previous)
-      drawing.push(now-start)
-    }
-    if(this.quality!==quality || this.width!==width || this.height!==height){
-      quality=this.quality
-      width=this.width
-      height=this.height
-      if(initial)changes++
-      else initial=image()
-      // Si recupera el detalle de partida, el inicio y el final por sí
-      // solos no dicen hasta dónde se redujo la imagen.
-      if(quality<minQuality || quality===minQuality && width*height<minPixels){
-        minQuality=quality
-        minPixels=width*height
-        lowest=image()
-      }
-    }
-    previous=now
-    const ms=now-first
-    if(ms>=30000){
-      const t=times(intervals),fps=(1000*t.muestras/ms).toFixed(1).replace('.',',')
-      const time=v=>v.toLocaleString('es-ES')+' ms'
-      const before=changes?initial+' al inicio · '+changes+(changes===1?' cambio':' cambios')+'\n':''
-      const end=image()
-      const minimum=lowest!==initial && lowest!==end?'Mínimo · '+lowest+'\n':''
-      const pair=t=>t.media.toLocaleString('es-ES')+' / '+t.p95.toLocaleString('es-ES')
-      finish((cpu?'Software':'WebGL 2')+' · '+end+' al terminar\n'+before+minimum+
-        fps+' fps · '+t.muestras+' intervalos · '+t['>50']+' de más de 50 ms\n'+
-        'Mediana '+time(t.p50)+' · p95 '+time(t.p95)+' · p99 '+time(t.p99)+' · Máximo '+time(t.máximo)+'\n'+
-        'Media / p95 por fotograma en ms\n'+
-        'Tráfico '+pair(traffic.stats())+' · Animación '+pair(animation.stats())+'\n'+
-        'Ciudad '+pair(city.stats())+' · '+(cpu?'Dibujo ':'Envío a WebGL ')+pair(times(drawing)))
+    const now=performance.now(),include=recorrido.iniciado
+    traffic.frame(include)
+    animation.frame(include)
+    city.frame(include)
+    if(recorrido.frame(start,now,this,args[1],args[4])){
+      ultima=recorrido.terminar(finish(),cpu?software:webgl,cargaMs)
+      report.textContent=textoMedicion(ultima)
+      guardar.hidden=false
       notify()
     }
     return result

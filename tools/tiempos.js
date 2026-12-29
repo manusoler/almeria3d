@@ -31,6 +31,10 @@ export function medirFase(target,key,now=()=>performance.now()){
       elapsed=0
     },
     stats(){return times(samples)},
-    stop(){target[key]=original}
+    // El informe local puede conservar estas muestras sin copiarlas.
+    stop(){
+      target[key]=original
+      return samples
+    }
   }
 }

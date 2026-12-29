@@ -235,7 +235,7 @@ Los lanzadores [Jugar.command](Jugar.command) para Linux y macOS y [Jugar.cmd](J
 | Simular viajes en autobús y taxi | `npm run trayectos` |
 | Medir la preparación de la ciudad en movimiento | `npm run fluidez` |
 | Comprobar la carga y la memoria tras dos vueltas | `npm run memoria` |
-| Generar `Almeria-fluidez.html` con el medidor de juego | `npm run medir` |
+| Generar `Almeria-fluidez.html` para medir la partida y `Almeria-informes.html` para comparar dos recorridos sin conexión | `npm run medir` |
 
 `Almeria.html`, `dist/`, el ZIP y `para-subir/` son resultados locales y quedan fuera de Git. Añade `?offline` a la dirección local para evitar descargas, `?local&offline` para el plano aproximado o `?real&offline` para la cartografía incluida. Las [opciones para desarrollo](GUIA.md#opciones-para-desarrollo) y las [comprobaciones de transporte](GUIA.md#comprobaciones-de-transporte) explican el resto de parámetros.
 

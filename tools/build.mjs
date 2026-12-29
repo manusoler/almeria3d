@@ -41,6 +41,14 @@ html=assemble(template,inline,js,data?.toString('base64'))
 await writeFile(root+output,html)
 console.log(output+' · '+(Buffer.byteLength(html)/1048576).toFixed(1)+' MiB · '+(data?'Mapa incluido':'Descarga del mapa al abrir'))
 
+if(medir){
+  const visor=await readFile(root+'tools/visor-fluidez.html','utf8')
+  const lector=await bundle('tools/visor-fluidez.js')
+  await writeFile(root+'Almeria-informes.html',visor.replace(
+    '<script type="module" src="./visor-fluidez.js"></script>',()=>'<script>'+lector+'</script>'))
+  console.log('Almeria-informes.html · Comparador de mediciones sin conexión')
+}
+
 if(process.argv.includes('--servidor') || process.argv.includes('--web')){
   const {makeWeb,writeWeb}=await import('./web.mjs')
   const entries=await makeWeb(root,template,js,files,data)
