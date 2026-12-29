@@ -535,6 +535,36 @@ export function avanzarGolpes(t,dt,player,car,rider=null){
   }
 }
 
+// El plano del cuerpo y de la sombra es el del pavimento. Basta con
+// medirlo mientras cambia el punto de apoyo, una vez por fotograma.
+function girarSuelo(p,rumbo,angulo){
+  const m=mul(pose(p.x,p.y,p.z,rumbo,angulo),pose(0,0,0,-rumbo))
+  return mul(m,pose(-p.x,-p.y,-p.z))
+}
+
+export function pendienteCaida(p,suelo){
+  const {x,y,z,golpe:g}=p
+  if(g.xSuelo===x && g.zSuelo===z && g.ySuelo===y)return
+  g.xSuelo=x;g.zSuelo=z;g.ySuelo=y
+  // Medir a lo largo y a lo ancho del cuerpo. Si un extremo está
+  // sobre el bordillo, repartir la diferencia entre altura y giro.
+  // Una planta distinta del edificio no sirve de apoyo.
+  const u=Math.sin(g.rumbo),v=-Math.cos(g.rumbo)
+  const nivel=(d,l)=>{
+    const h=suelo(x+u*d-v*l,z+v*d+u*l)-y
+    return Math.abs(h)<=.38?h:0
+  }
+  const a=nivel(.6,0),b=nivel(-.6,0),c=nivel(0,.3),d=nivel(0,-.3)
+  const largo=(a-b)/1.2,ancho=(c-d)/.6
+  const dx=u*largo-v*ancho,dz=v*largo+u*ancho,h=len2(dx,dz)
+  g.resalte=clamp(.5*Math.max(a+b,c+d),0,.085)
+  g.plano=null
+  if(h<.003 && g.resalte<.003)return
+  g.cuesta=Math.atan2(dx,-dz)
+  g.pendiente=Math.atan(Math.min(h,.34))
+  g.plano=girarSuelo(p,g.cuesta,g.pendiente)
+}
+
 // Con el cuerpo tendido se dibuja girado alrededor de la cadera.
 export function caidaPose(p){
   const g=p.golpe,k=Math.sin(g.ang)
@@ -544,7 +574,10 @@ export function caidaPose(p){
   const giro=delta-angle(2*delta)*.5*smooth(0,.92,k)
   const altura=.93*Math.cos(g.ang)+.17*k
   const base=pose(p.x,p.y+g.alto+altura,p.z,g.rumbo,g.sentido*g.ang)
-  return mul(base,mul(pose(0,0,0,giro),pose(0,-.93,0)))
+  const raiz=mul(base,mul(pose(0,0,0,giro),pose(0,-.93,0)))
+  // De pie, mantener la vertical. Al caer, adaptarse a la pendiente.
+  if(!g.plano || g.ang>=.84)return raiz
+  return mul(girarSuelo(p,g.cuesta,g.pendiente*(smooth(0,.84,g.ang)-1)),raiz)
 }
 
 export function caidaPostura(body,p,placeHips){

@@ -244,7 +244,7 @@ export class People {
   draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null,showArms=false,uniform=null) {
     const rig=uniform||this.rigAt(p,style)
     const fallen=p.golpe?.rumbo!=null
-    const root=scaled(fallen?caidaPose(p):pose(p.x,p.y,p.z,p.yaw),p.size)
+    let root=scaled(fallen?caidaPose(p):pose(p.x,p.y,p.z,p.yaw),p.size)
     if(!p.pushing && style>0 && style<10){
       const height=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
       // Tras una caída el eje del cuerpo ya no es vertical.
@@ -263,8 +263,18 @@ export class People {
     if(fallen)apoyarCaida(root,body,p)
     const chest=pose(body.sway,body.height,0,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
-    const torso=mul(root,chest)
-    if(fallen)apoyarManos(torso,body,p)
+    let torso=mul(root,chest)
+    if(fallen){
+      apoyarManos(torso,body,p)
+      if(p.golpe.plano){
+        root=mul(p.golpe.plano,root)
+        torso=mul(p.golpe.plano,torso)
+        const {ang,alto,resalte}=p.golpe
+        const apoyo=resalte*smooth(.28,1.31,ang)*(1-smooth(.02,.2,alto))
+        root[13]+=apoyo
+        torso[13]+=apoyo
+      }
+    }
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
     const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
     draw(rig.chest,torso)
@@ -291,10 +301,11 @@ export class People {
       const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
       const incline=(body.feet[0].incline+body.feet[1].incline)*.5
       const roll=(body.feet[0].roll+body.feet[1].roll)*.5
-      const model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw,incline,roll),p.size)
+      let model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw,incline,roll),p.size)
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
         for(let i=8;i<11;i++)model[i]*=largo
+        if(p.golpe.plano)model=mul(p.golpe.plano,model)
       }
       const alta=jump>.27 || elevated && p.bench.t>1.17 || fallen && p.golpe.alto>.18
       items.push({mesh:alta?this.high:this.shadow,model,blend:true})

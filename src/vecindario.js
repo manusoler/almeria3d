@@ -1,5 +1,6 @@
 import { angle, clamp, damp, heading, len2, mix, offset, smooth, turn } from './math.js'
 import { cadence, settleFeet } from './marcha.js'
+import { pendienteCaida } from './golpes.js'
 import { entersPlayer, radioVecino, tocaTendido } from './contactos.js'
 
 // El segundo punto indica la orientación en la acera. También permite
@@ -69,6 +70,7 @@ function pedestrian(sim,entry){
 function regresar(sim,a,dt){
   if(a.golpe){
     a.y=sim.groundY(a.x,a.z)
+    pendienteCaida(a,(x,z)=>sim.groundY(x,z,a.y))
     return
   }
   const [x,z]=a.entry.p

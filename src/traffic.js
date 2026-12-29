@@ -2,7 +2,7 @@ import { trafficSpec } from './body-spec.js'
 import { canSpawn, entersPlayer, entersScenery, leavingProp, tocaTendido, trafficConflict } from './contactos.js'
 import { rollWheels } from './chassis.js'
 import { cadence } from './marcha.js'
-import { avanzarGolpes, volverAlCarril } from './golpes.js'
+import { avanzarGolpes, pendienteCaida, volverAlCarril } from './golpes.js'
 import { drawStrollers, Strollers } from './paseantes.js'
 import { drawNeighbours } from './bancos.js'
 import { giveWay,clearCrossing,clearReverse,obstaculoAcera,passOnFoot,stepOut } from './crossing.js'
@@ -288,6 +288,10 @@ function passAside(traffic,a,hit,dt,player,car,rider){
     a.passing=true
     return q
   }
+}
+
+function sueloPeaton(city,x,z){
+  return city.stepAt(x,z)??city.land.base(x,z)+(pathLevel(city.net,x,z)??-.094)
 }
 
 export class Traffic {
@@ -666,7 +670,7 @@ export class Traffic {
         a.x=aside.x;a.z=aside.z;a.speed=d/dt;a.gait=clamp(a.speed,0,1)
         if(d)a.yaw=turn(a.yaw,Math.atan2(dx,-dz),9,dt)
         a.phase+=d*cadence(a.speed)
-        a.y=this.city.stepAt(a.x,a.z)??this.city.land.base(a.x,a.z)+(pathLevel(this.city.net,a.x,a.z)??-.094)
+        a.y=sueloPeaton(this.city,a.x,a.z)
         return true
       }
       if(a.yielding && stepOut(this,a,dt,player,car,scooter))return true
@@ -920,13 +924,18 @@ export class Traffic {
   }
   // Altura e inclinación sobre el suelo que pisa cada uno.
   settle(a,walk,near){
+    if(walk){
+      a.y=a.e?.vado?cotaPista(this.city.land,a.x,a.z)-.027:sueloPeaton(this.city,a.x,a.z)
+      if(a.golpe)pendienteCaida(a,(x,z)=>a.e?.vado?cotaPista(this.city.land,x,z)-.027:sueloPeaton(this.city,x,z))
+      return
+    }
     a.y=a.e?.vado?cotaPista(this.city.land,a.x,a.z)-.027:
-      (walk?this.city.stepAt(a.x,a.z):null)??this.city.land.base(a.x,a.z)+(walk?pathLevel(this.city.net,a.x,a.z)??-.094:a.hire && a.odometer<5?.034-.0032*a.odometer:.018)
+      this.city.land.base(a.x,a.z)+(a.hire && a.odometer<5?.034-.0032*a.odometer:.018)
     // De lejos no se aprecia la inclinación de cada metro. Medirla en uno
     // de cada cuatro pasos y conservar entretanto la anterior.
-    if(!walk && near>75 && a.pitch!=null && (a.inclina=(a.inclina||0)+1)%4){
+    if(near>75 && a.pitch!=null && (a.inclina=(a.inclina||0)+1)%4){
       if(a.articulated)followHitch(a,this.city)
-    }else if(!walk){
+    }else{
       const nx=Math.sin(a.yaw),nz=-Math.cos(a.yaw)
       const h=(dx,dz)=>a.e?.vado?cotaPista(this.city.land,a.x+dx,a.z+dz):this.city.land.base(a.x+dx,a.z+dz)
       a.pitch=Math.atan2(h(nx,nz)-h(-nx,-nz),2)

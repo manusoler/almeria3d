@@ -9,6 +9,7 @@ import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
 import { People } from '../src/people.js'
+import { pendienteCaida } from '../src/golpes.js'
 import { sculpt } from '../src/rostros.js'
 import { M,STRIDE } from '../src/mesh.js'
 
@@ -29,31 +30,57 @@ test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse
   }
   const people=new People(renderer,true)
   for(const _ of people.build())if(people.rigs[2])break
-  for(const style of [0,2])for(const sentido of [-1,1])for(const yaw of [-1.6,0,1.1,2.52]){
+  for(const [sx,sz] of [[0,0],[.09,-.12]])for(const style of [0,2])for(const sentido of [-1,1])for(const yaw of [-1.6,0,1.1,2.52]){
     for(let i=0;i<=24;i++){
       const sube=Math.max(0,(i-8)/16)
       const ang=Math.PI*.5*(i<=8?i/8:1-smooth(.12,.94,sube))
       const alto=i<8?.27*Math.sin(i*Math.PI/8):0
       const p={...actor(),style,yaw,golpe:{rumbo:0,sentido,ang,alto,sube}}
+      const suelo=(x,z)=>p.y+sx*(x-p.x)+sz*(z-p.z)
+      pendienteCaida(p,suelo)
       if(!style)p.casco=people.scooters.helmet
       const items=[]
       people.draw(items,p,style,1.2)
       let bajo=Infinity
       for(const {model:m,mesh:v,blend} of items){
-        if(blend)continue
-        for(let j=0;j<v.length;j+=STRIDE/4)bajo=Math.min(bajo,m[13]+m[1]*v[j]+m[5]*v[j+1]+m[9]*v[j+2])
+        const x=m[1]-sx*m[0]-sz*m[2],y=m[5]-sx*m[4]-sz*m[6],z=m[9]-sx*m[8]-sz*m[10]
+        const base=m[13]-suelo(m[12],m[14])
+        if(blend){
+          assert.ok(Math.max(Math.abs(x),Math.abs(z),Math.abs(base))<.001,'sombra en el plano del suelo')
+          continue
+        }
+        for(let j=0;j<v.length;j+=STRIDE/4)bajo=Math.min(bajo,base+x*v[j]+y*v[j+1]+z*v[j+2])
       }
-      const error=bajo-(p.y+alto)
+      const error=bajo-alto
       assert.ok(error>-.025 && error<.035,[style,sentido,yaw,i,error].join(' '))
       if(sentido*Math.cos(yaw)<0 && (i===8 || i===12)){
         for(const [lado,mesh] of people.rigs[style].hands.open.entries()){
           const mano=items.find(obj=>obj.mesh===mesh).model
-          assert.ok(Math.abs(mano[13]-p.y-.048)<.023,'altura de la muñeca')
-          assert.ok((lado?1:-1)*mano[1]>.95,'palma hacia la calzada')
+          assert.ok(Math.abs(mano[13]-suelo(mano[12],mano[14])-.048)<.023,'altura de la muñeca')
+          assert.ok((lado?1:-1)*(mano[1]-sx*mano[0]-sz*mano[2])>.95,'palma hacia la calzada')
         }
       }
     }
   }
+})
+
+test('El apoyo se conserva en reposo, tiene en cuenta el bordillo y descarta otra planta',()=>{
+  const p={...actor(),golpe:{rumbo:0}}
+  let consultas=0
+  const suelo=(x,z)=>{consultas++;return p.y+(x-p.x)*.1}
+  pendienteCaida(p,suelo)
+  const plano=p.golpe.plano
+  assert.ok(plano)
+  for(let i=0;i<60;i++)pendienteCaida(p,suelo)
+  assert.equal(consultas,4)
+  assert.equal(p.golpe.plano,plano)
+  p.z+=.2
+  pendienteCaida(p,(x,z)=>p.y+(z>p.z+.4?.14:0))
+  assert.ok(Math.abs(p.golpe.resalte-.07)<1e-6)
+  assert.ok(Math.abs(Math.tan(p.golpe.pendiente)-.14/1.2)<1e-6)
+  p.z+=.2
+  pendienteCaida(p,(x,z)=>p.y+(z>p.z+.4?2.91:0))
+  assert.equal(p.golpe.plano,null)
 })
 
 test('Una postura inclina y gira los ejes locales sin mover el punto de apoyo',()=>{

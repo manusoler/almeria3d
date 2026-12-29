@@ -1,8 +1,10 @@
 import { cadence } from './marcha.js'
 import { canSpawn, entersPlayer, radioPaseante, tocaTendido } from './contactos.js'
 import { clearReverse, obstaculoAcera, passOnFoot } from './crossing.js'
+import { pendienteCaida } from './golpes.js'
 import { M, Mesh } from './mesh.js'
-import { angle, clamp, damp, len2, offset, pose, TAU } from './math.js'
+import { angle, clamp, damp, len2, mix, offset, pose, smooth, TAU } from './math.js'
+import { walkLevel } from './suelo.js'
 
 // Pedestrian areas with no traffic graph (arcades, promenades, shopfronts).
 // A lap follows one pavement edge, rounds the end and returns along the
@@ -24,6 +26,16 @@ export function sidewalkPose(path,distance){
   const ground=typeof y==='function'?y(...p):y
   const heading=yaw+sign*Math.PI*.5+arc
   return {x:p[0],y:ground,z:p[1],yaw:heading,corner:d>length-.65 || d<.65}
+}
+
+// El pavimento termina en el borde del paseo. Si el golpe lleva a una
+// persona hasta la arena, seguir el terreno también en el camino de vuelta.
+function sueloPaseante(city,path,x,z){
+  const y=typeof path.y==='function'?path.y(x,z):path.y
+  const [u,v]=offset([0,0],x-path.x,z-path.z,-path.yaw)
+  const fuera=len2(Math.max(0,Math.abs(u)-path.length*.5),v)-path.radius
+  if(fuera<=1 || !city.map)return y
+  return mix(y,walkLevel(city,x,z,y),smooth(1,2.4,fuera))
 }
 
 // Proyectar el punto de caída sobre las dos rectas y las dos medias
@@ -117,7 +129,8 @@ export class Strollers{
       }
       if(p.retomar){
         if(!p.golpe)volverAlPaseo(p,dt,player,car,rider,traffic)
-        if(typeof path.y==='function')p.y=path.y(p.x,p.z)
+        p.y=sueloPaseante(this.city,path,p.x,p.z)
+        if(p.golpe)pendienteCaida(p,(x,z)=>sueloPaseante(this.city,path,x,z))
         continue
       }
       const last={x:p.x,y:p.y,z:p.z,yaw:p.yaw,pushing:p.pushing,shift:p.shift,d:p.d,phase:p.phase,corner:p.corner}
