@@ -135,8 +135,16 @@ export function inPassage(b,x,z,r=0) {
   return false
 }
 function nearRing(points,x,z,r){
+  // Descarta solo los lados enteros fuera del alcance. El margen
+  // cubre el redondeo de la proyección en un extremo. La prueba final
+  // conserva la distancia estricta, también en patios y esquinas.
+  const pad=r+1e-8
+  const x0=x-pad,x1=x+pad,z0=z-pad,z1=z+pad
   for(let i=0;i<points.length;i++){
-    if(nearest(x,z,points[i],points[(i+1)%points.length]).d<r)return true
+    const a=points[i],b=points[(i+1)%points.length]
+    if(a[0]<x0 && b[0]<x0 || a[0]>x1 && b[0]>x1 ||
+        a[1]<z0 && b[1]<z0 || a[1]>z1 && b[1]>z1)continue
+    if(nearest(x,z,a,b).d<r)return true
   }
   return false
 }
@@ -520,7 +528,7 @@ export class City {
   }
   buildingAt(x,z,r=0,y=0) {
     for (const b of this.blocks.cell(x,z)) {
-      if (b.height<y || x<b.x0-r || z<b.z0-r || x>b.x1+r || z>b.z1+r) continue
+      if (x<b.x0-r || x>b.x1+r || z<b.z0-r || z>b.z1+r || b.height<y) continue
       // Las terrazas a ras de ladera se cierran sólo con sus muros y petos.
       if (b.walkableRoof) continue
       if (b.minHeight>y+(y>1?.25:1.9))continue

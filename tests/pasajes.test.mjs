@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { inPassage } from '../src/city.js'
-import { along, bounds, distance, inside, nearest, random } from '../src/math.js'
+import { City, inPassage } from '../src/city.js'
+import { along, bounds, distance, Grid, inside, nearest, random } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { lateralesPaso, paredesPaso, tramosCerrados } from '../src/pasajes.js'
 
@@ -24,6 +24,35 @@ test('Los frentes cubiertos mantienen las jambas junto al paso real, también en
     for(let k=0;k<65;k++){
       const u=(k+.5)/65
       assert.equal(tramos.some(([l,r])=>u*d>=l && u*d<=r),!inPassage(b,...along(a,f,u)))
+    }
+  }
+})
+
+test('El radio de paso se respeta en los patios y las esquinas de una fachada',()=>{
+  const city=new City()
+  city.blocks=new Grid(40)
+  const b={...galeria,height:8,clearance:3.1}
+  city.blocks.insert(b,b,4)
+  assert.equal(city.buildingAt(9,1,.95),null)
+  assert.equal(city.buildingAt(9,1,.951),b)
+  assert.equal(city.buildingAt(9,1,.3,3),b)
+  assert.equal(city.buildingAt(1,1,.3,9),null)
+  assert.equal(city.buildingAt(7,14,1),null)
+  assert.equal(city.buildingAt(7,14,1.00001),b)
+  assert.equal(city.buildingAt(-.75,-1,1.25),null)
+  assert.equal(city.buildingAt(-.75,-1,1.25001),b)
+})
+
+test('Un retranqueo conserva la misma distancia que la proyección sobre sus lados',()=>{
+  const city=new City()
+  city.blocks=new Grid(40)
+  const points=[[5.3,0],[.31,0],[.31,2],[-1.2,2],[-1.2,4],[5.3,4]]
+  const b={...bounds(points),points,height:8}
+  city.blocks.insert(b,b,4)
+  const cerca=(x,z,r)=>points.some((p,i)=>nearest(x,z,p,points[(i+1)%points.length]).d<r)
+  for(const x of [.01-Number.EPSILON,.01,.01+Number.EPSILON,-1.27]){
+    for(const z of [-.01,0,1.5,1.701,1.9]){
+      assert.equal(city.buildingAt(x,z,.3),cerca(x,z,.3)?b:null)
     }
   }
 })
