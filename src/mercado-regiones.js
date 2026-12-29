@@ -165,6 +165,9 @@ export function regionalMarket(site,cap,arcade){
   const {m,city,tree,point}=site
   m.floor(0,-.041,24.84,24.49,14.346,0xdfd7ca,M.tile,[0,0,8.514,4.82])
   m.floor(0,-.023,23.68,6.714,7.711,0xbfb8a6,M.paving,[0,0,3.311,4.106])
+  // El último peldaño desemboca en el pavimento de la fuente, unos
+  // centímetros por encima del terreno de la plaza.
+  site.step(1.327,20.23,7.831,1.121,-.041)
   for(const s of [-1,1]){
     tree(s*7.781,23.06,'tree',6.986)
     tree(s*6.79,29.439,'tree',7.261)

@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del patio del mercado a la pista de tráfico · 29 de diciembre de 2026
+
+El [paseo de Regiones](http://127.0.0.1:4173/?real&offline&plan=PaseoRegiones) sale por el arco del mercado y sigue por San Francisco Javier hasta la plaza del Padre Burló. Desde las dos casas rojas se puede cruzar al atrio de San Isidro Labrador o descansar en el banco. Al final de la plaza, la cruz verde de la farmacia marca el giro por Santiago hacia la pista.
+
+La cartografía incluida tiene 345 m de recorrido y siete pasos de peatones en el itinerario principal. El [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoRegiones) rodea el surtidor y llega por el norte de San Isidro. Los dos conservan la visita al Parque Infantil de Tráfico y la llegada desde el coche. La ficha de la farmacia acepta la posición anterior al recuperar la partida.
+
 ## De Travesuras a la esquina de Lima · 28 de diciembre de 2026
 
 En la cartografía incluida hay 64 m a pie desde Dulces Travesuras hasta el [Salón de Juego Play](http://127.0.0.1:4173/?real&offline&buscar=Sal%C3%B3n+Play). El [Estanco Ciudad Jardín](http://127.0.0.1:4173/?real&offline&buscar=Estanco+Ja%C3%A9n) da a Ferrocarril y a Jaén. Al doblar la esquina se ve el toldo de [El Patrón del Sur](http://127.0.0.1:4173/?real&offline&buscar=El+Patr%C3%B3n+del+Sur) y, enfrente, el salón junto al portal del 63. [Fotos de los tres locales](docs/galeria.html#portales).

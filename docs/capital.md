@@ -4,7 +4,7 @@
 
 ## Por dónde continuar
 
-Ya se pueden recorrer las ocho zonas de alta densidad señaladas abajo, las estaciones, los soportales de la Plaza Vieja, Almanzor, el tramo de Pavía al Socorro, los patios de las 500 Viviendas, el parque de la Estación y el paseo de Vilches. Sigue por los pórticos de **Regiones Devastadas (E03)**, la llegada al estadio de **La Goleta (E10)**, las consultas de **Torrecárdenas (N16)**, las calles del **parque de las Familias (E12)** y el eje del mar en la **Universidad (L04)**. Quedan frentes y conexiones por terminar en los barrios ya visitados.
+Ya se pueden recorrer las ocho zonas de alta densidad señaladas abajo, las estaciones, los soportales de la Plaza Vieja, Almanzor, el tramo de Pavía al Socorro, los patios de las 500 Viviendas, el parque de la Estación, el paseo de Vilches y el camino del mercado de Regiones al Parque Infantil de Tráfico. Sigue por la llegada al estadio de **La Goleta (E10)**, las consultas de **Torrecárdenas (N16)**, las calles del **parque de las Familias (E12)** y el eje del mar en la **Universidad (L04)**. Quedan frentes y conexiones por terminar en los barrios ya visitados.
 
 El objetivo es poder reconocer la capital también entre destinos. El punto de partida del inventario es la versión `62bdc2f`, con 34 entradas de barrio, 487 rincones en el mapa incluido y 315 en el aproximado. Hay muchos otros edificios, interiores y puntos del menú Lugares. Los barrios del menú agrupan varios barrios históricos. Por ejemplo, el Tagarete y las 500 Viviendas se encuentran en Ciudad Jardín. El inventario los separa sin cambiar las claves de la partida.
 
@@ -98,7 +98,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | --- | --- | --- | --- | --- | --- | --- |
 | E01 | 2 | Nueva Andalucía y Padre Méndez | [Conservatorio, Montserrat, colegios, torres de Cubillas, patios y esquina del Roypa](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=JardinCubillas) | Completar el lado este de Santiago hacia Arcipreste de Hita y el IES Azcona | Seguir desde el asador hasta la plaza y volver al Conservatorio por los patios | 1195, -43 |
 | E02 | 2 | Nueva Andalucía y San Isidro | [Parque Gloria Fuertes, jardines, juzgados y circuito canino](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=GloriaFuertes) | Continuar las fachadas hasta la avenida de la Estación y los pasos de la parte baja | Ir de los juegos a la escalinata y volver desde las pasarelas | 1243, 353 |
-| E03 | 1 | Regiones Devastadas | [Casas de San Isidro, mercado y tráfico infantil](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=CasasRegiones) | Revisar los pórticos, tiendas y plaza de la iglesia de San Isidro Labrador | Llevar el recorrido desde el mercado al acceso de la pista | 1211, -551 |
+| E03 | 2 | Regiones Devastadas | [Patio del mercado, plaza del Padre Burló, San Isidro Labrador, farmacia de Santiago y Parque Infantil de Tráfico](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=PatioRegiones) | Completar los otros tramos de Alta y Baja de la Iglesia, las tiendas de San Isidro y la salida hacia Ronda | Volver desde la pista por Santiago, entrar al atrio y sentarse frente al campanario | 1124, -411 |
 | E04 | 2 | El Diezmo | [Arco, patio de títeres y plaza de los Niños](http://127.0.0.1:4173/?real&offline&barrio=El%20Diezmo&vista=ArcoDiezmo) | Continuar la calle del patio hasta su conexión con San Gabriel y las tiendas | Pasar bajo el arco, salir de la función y alcanzar la plaza | 1684, -518 |
 | E05 | 2 | Los Molinos y Cauce Cantareros | [Santa María Magdalena, frutería, bodega y molino](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=Magdalena) | Completar el camino de la parroquia a la carretera del Mamí y el antiguo cauce | Bajar por los comercios y volver por la compuerta del molino | 2204, -764 |
 | E06 | 2 | Los Molinos y Chocillas | [La Salle Chocillas, Víctor Hugo y Muñoz Serrano](http://127.0.0.1:4173/?real&offline&barrio=Los%20Molinos&vista=Chocillas) | Enlazar las pistas con la zona de casas y el borde de Huerta Blanco | Seguir el muro exterior y volver por la entrada de la casa | 2154, -1280 |
@@ -126,7 +126,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 
 ## Paseos y fichas destacados
 
-El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar estos avances y abrir tanto el punto de la tabla como su recorrido. Los enlaces del 28 de diciembre de 2026 llevan a 18 paseos guiados y a la ficha de la Compañía de María. Las filas de arriba conservan el trabajo pendiente de cada zona.
+El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar estos avances y abrir tanto el punto de la tabla como su recorrido. Aquí se reúnen los paseos guiados y la ficha de la Compañía de María. Las filas de arriba conservan el trabajo pendiente de cada zona.
 
 - [C01 · Del quiosco de Santa Rita a la confitería y el banco](http://127.0.0.1:4173/?real&offline&plan=PaseoSantaRita)
 - [C03 · Por San Sebastián y la calle Granada hasta el Bonillo](http://127.0.0.1:4173/?real&offline&plan=PaseoGranada)
@@ -146,6 +146,7 @@ El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar es
 - [N06 · De Cuevas de Almanzora al templete por Mirlo](http://127.0.0.1:4173/?real&offline&plan=PaseoMirlo)
 - [N09 · De la parada del Humilladero al mercado de Los Ángeles](http://127.0.0.1:4173/?real&offline&plan=PaseoAngeles)
 - [E01 · De Cubillas a la terraza del Roypa por Santiago](http://127.0.0.1:4173/?real&offline&plan=PaseoCubillas)
+- [E03 · Del mercado de Regiones a la pista de tráfico por la plaza del Padre Burló](http://127.0.0.1:4173/?real&offline&plan=PaseoRegiones)
 - [E08 · Las galerías y los patios de El Puche](http://127.0.0.1:4173/?real&offline&plan=PaseoGalerias)
 
 ## Cómo cerrar cada tramo

@@ -601,6 +601,16 @@ export function* surveyRoads(map){
     !r.name && (r.layer===-3 && r.points.some(([x,z])=>len2(x+5,z-346.84)<.1) ||
       r.points.some(([x,z])=>len2(x+7.2,z-332.11)<.1)))
   const adjust=road=>{
+    // En Regiones, una sola fila de coches bordea las casas bajas.
+    // Mantener la acera de Javier y la vuelta a la farmacia de Santiago.
+    if(road.oneway && road.lanes===1){
+      if(road.name==='San Francisco Javier' && distance(road.points[0],[1161.08,-462.35])<.1)
+        return {...road,width:4.37}
+      if(road.name==='Calle Dama' && distance(road.points.at(-1),[1344.4,-534.35])<.1)
+        return {...road,width:4.344}
+      if(road.name==='Calle Alta de la Iglesia' && distance(road.points.at(-1),[1226.05,-486.61])<.1)
+        return {...road,width:4.37}
+    }
     // De Jaén a Amanecer, Ferrocarril se estrecha a un solo carril.
     // Con el ancho residencial genérico se perdían las dos aceras.
     if(road.name==='Calle Ferrocarril' && road.oneway && road.lanes===1 &&
