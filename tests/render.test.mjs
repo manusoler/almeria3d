@@ -189,6 +189,50 @@ test('La primera imagen por software se presenta completa con sus transparencias
   assert.deepEqual(r.ctx.image.data,image)
   assert.deepEqual(r.z,depth)
 })
+test('Al repartir las texturas por software se conservan las capas, los tamaños y los alias de los materiales',()=>{
+  const canvas={getContext:()=>({})},size=64
+  const layers=Array.from({length:37},(_,i)=>
+    Uint8ClampedArray.from({length:size*size*4},(_,j)=>(i*31+j*17)%256))
+  const surfaces={layers,size,sky:{bytes:new Uint8Array(32*16*4)},decal:{bytes:new Uint8Array(1024*1024*4)}}
+  const partial=new SoftwareRenderer(),steps=partial.prepare(canvas,surfaces,2)
+  let n=0
+  for(const _ of steps)if(partial.maps?.[M.road] && !partial.maps[M.decal])n++
+  assert.ok(n>1)
+  const direct=new SoftwareRenderer(canvas,surfaces,2)
+  assert.equal(partial.profile,direct.profile)
+  assert.equal(partial.maps[M.street],partial.maps[M.road])
+  assert.equal(partial.maps[M.backlit],partial.maps[M.decal])
+  assert.deepEqual(partial.maps,direct.maps)
+  const brick=partial.maps[M.buffBrick][0]
+  const src=layers[16],expected=new Uint8ClampedArray(src.length)
+  for(let i=0;i<src.length;i+=4){
+    expected.fill(src[i]*.61+src[i+1]*.71+src[i+2]*.13,i,i+3)
+    expected[i+3]=255
+  }
+  assert.deepEqual(new Uint8ClampedArray(brick.buffer),expected)
+})
+
+test('El coche se prepara por piezas y termina con las mismas puertas, lunas e interior',()=>{
+  const renderer=()=>{
+    const parts=[]
+    return {parts,upload(mesh){
+      const {vertices,indices}=mesh.data()
+      parts.push({v:vertices.slice(),i:indices.slice()})
+      return parts.length
+    }}
+  }
+  const r=renderer(),car=new PlayerCar()
+  let stages=0
+  for(const _ of car.prepare(r))if(car.body && !car.cabin)stages++
+  assert.ok(stages>1)
+  const other=renderer(),ref=new PlayerCar(other)
+  assert.deepEqual(r.parts,other.parts)
+  assert.deepEqual(car.doors,ref.doors)
+  assert.deepEqual(car.windows,ref.windows)
+  assert.equal(car.cabin,ref.cabin)
+  assert.equal(car.steering,ref.steering)
+})
+
 test('La primera zancada actualiza la malla que se flexiona y conserva las demás al mover la cámara',()=>{
   const r=cpu(),m=new Mesh(8)
   const left=r.upload(m),right=r.upload(m)

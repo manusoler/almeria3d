@@ -145,6 +145,10 @@ function batchBounds(mesh) {
 }
 export class SoftwareRenderer {
   constructor(canvas,surfaces,q=1){
+    if(canvas)for(const _ of this.prepare(canvas,surfaces,q)){}
+  }
+  // Al abrir el juego alternar las texturas con el repintado de la barra.
+  *prepare(canvas,surfaces,q=1){
     this.ctx=canvas.getContext('2d',{alpha:false})
     // Marcar como variables desde el primer dibujo las medidas y los
     // búferes del perfil. Así V8 no tiene que volver a optimizar el dibujo
@@ -156,14 +160,19 @@ export class SoftwareRenderer {
     this.sky=surfaces.sky
     const sky=pixels(surfaces.sky)
     this.clouds=new Uint32Array(sky.buffer,sky.byteOffset,sky.byteLength/4)
+    yield
     const seed=random(183)
     this.noise=Int8Array.from({length:1024},()=>seed()*256-128)
     this.maps=[]
-    for(let i=0;i<Math.min(14,surfaces.layers.length);i++)this.maps[i<9?i+1:i===13?M.purchena:i+30]=mips(surfaces.layers[i],surfaces.size)
+    for(let i=0;i<Math.min(14,surfaces.layers.length);i++){
+      this.maps[i<9?i+1:i===13?M.purchena:i+30]=mips(surfaces.layers[i],surfaces.size)
+      yield
+    }
     for(let i=15;i<surfaces.layers.length;i++){
       const kind=i===36?M.gente:i===35?M.postal:i===34?M.portraitC:i===33?M.jersey:i>=30?i+81:i>=27?i+74:
         i>=24?i+72:i===23?M.retail:i>19?i+45:i>18?i+38:i+36
       this.maps[kind]=mips(surfaces.layers[i],surfaces.size)
+      yield
     }
     this.maps[M.wetTile]=this.maps[M.tile]
     this.maps[M.efigie]=this.maps[M.gente]
@@ -176,6 +185,7 @@ export class SoftwareRenderer {
       return t<.06?32:163+t*121
     })
     this.maps[M.rejilla]=greyMap(64,(x,y)=>Math.hypot(x-31.5,y-31.5)<20?69:238)
+    yield
     this.maps[M.siding]=greyMap(128,(_,v)=>{
       const s=v/128
       return 251+13*Math.cos(s*6.283)-(Math.abs(s-.19)<.053?101:0)
@@ -188,23 +198,31 @@ export class SoftwareRenderer {
     for(let i=0;i<4096;i++){
       const radius=Math.hypot((i%64-31.5)/64,((i>>6)-31.5)/64)
       const glow=255-181*smooth(.157,.486,radius)
-      bulbs.set([glow,glow,glow,255],i*4)
+      bulbs[i*4]=bulbs[i*4+1]=bulbs[i*4+2]=glow
+      bulbs[i*4+3]=255
     }
     this.maps[M.bulbs]=mips(bulbs,64)
     if(surfaces.layers[16]){
-      const brick=surfaces.layers[16]
-      this.maps[M.buffBrick]=greyMap(surfaces.size,(x,y)=>{
-        const i=(x+y*surfaces.size)*4
-        return brick[i]*.61+brick[i+1]*.71+brick[i+2]*.13
-      })
+      yield
+      // Para el ladrillo claro basta recorrer una vez los canales de
+      // la textura original. No hacen falta coordenadas por píxel.
+      const brick=surfaces.layers[16],light=new Uint8ClampedArray(brick.length)
+      for(let i=0;i<brick.length;i+=4){
+        light[i]=light[i+1]=light[i+2]=brick[i]*.61+brick[i+1]*.71+brick[i+2]*.13
+        light[i+3]=255
+      }
+      this.maps[M.buffBrick]=mips(light,surfaces.size)
     }
     this.maps[M.street]=this.maps[M.road]
+    yield
     this.maps[M.paving]=greyMap(256,(x,y)=>{
       if(!(x%32) || !(y%32))return 132
       const t=((x>>5)*93+(y>>5)*59)%18
       return 229+t+(x*37+y*53+x*y)%17-(!(x%8)||!(y%8)?31:0)
     })
+    yield
     this.maps[M.maritime]=maritimeMap()
+    yield
     this.maps[M.briseSoleil]=greyMap(256,(x,y)=>{
       const t=y*5/256-Math.floor(y*5/256)
       return t<.458?-1:113+144*t
@@ -215,11 +233,13 @@ export class SoftwareRenderer {
       const seed=(x*977+y*157+x*y*93)%31
       return (seam?141:joint?168:203)+seed+((Math.floor(a)*47+Math.floor(b)*73)%19)
     })
+    yield
     this.maps[M.photovoltaic]=greyMap(256,(x,y)=>x<5||y<3||(x*6%256)<22||(y*10%256)<22?255:171)
     this.maps[M.rail]=greyMap(256,(x)=>{
       const u=x*7/256%1
       return u>.193?-1:147+107*Math.sin(16.16*u)
     })
+    yield
     this.maps[M.palm]=greyMap(256,(x,y)=>{
       const u=x*11/256,v=y*25/256
       const d=(u+(Math.floor(v)%2)*.5)%1-.5
@@ -233,11 +253,13 @@ export class SoftwareRenderer {
       if(Math.abs(r-26.25)<.62 || Math.abs(r-30)<.74)return 254
       return r<25&&(!((x+y)%5)||!((x-y)%5))?244:165
     })
+    yield
     this.maps[M.diamond]=greyMap(256,(x,y)=>{
       const q=((x+y)&255)/256,t=((y-x)&255)/256
       return Math.min(q,1-q,t,1-t)<.009?157:238+24*(Math.abs(q-.5)-Math.abs(t-.5))
     })
     this.maps[M.farWall]=this.maps[M.levante]
+    yield
     this.maps[M.decal]=mips(pixels(surfaces.decal),1024)
     this.maps[M.signLED]=this.maps[M.backlit]=this.maps[M.decal]
     this.vertex=new Float64Array(0)

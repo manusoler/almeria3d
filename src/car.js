@@ -52,7 +52,7 @@ function side(z,t,s){
   return [s*(w(z)+dx),y,z]
 }
 const {hinge,split:stile,hingeX}=coupe
-function shell(m,doors) {
+function* shell(m,doors) {
   for(const s of [-1,1]) {
     const door=doors[s]
     for(const [z0,z1] of [[nose,-1.052],[1.652,tailgate]]){
@@ -69,6 +69,7 @@ function shell(m,doors) {
       },Math.ceil((z1-z0)*25),6,paint,M.paint,s<0)
       patch(mesh,(u,t)=>wrap(side(mix(z0,z1,u),t,s)),Math.ceil((z1-z0)*46),12,paint,M.paint,s<0,(u,t)=>1-.33*t*t)
     }
+    yield
     for (const zc of [-axle,axle]) {
       const archV=(u,t)=>{
         const a=u*Math.PI
@@ -111,6 +112,7 @@ function shell(m,doors) {
     patch(door,vent,14,4,black,M.rubber,s<0)
     for(let i=0;i<2;i++)curvedLine(door,sample(u=>vent(.049+u*.779,.237+i*.421,.009),11),.004,0x69717a,M.metal)
     wingMirror(door,s,false)
+    yield
   }
   m.box(0,.202,0,1.61,.119,4.27,black,M.rubber)
   m.box(0,.532,-1.13,1.675,.579,.506,trim,M.rubber)
@@ -190,10 +192,23 @@ function bumper(m,end){
   else rearTrim(m)
 }
 
+// La vista de juego separa las puertas de la carrocería. Al preparar
+// el modelo por etapas se mantiene el orden de las caras y los cristales.
+function* carroceria(m,doors,panes){
+  doors??={[-1]:m,1:m}
+  yield* shell(m,doors)
+  cabin(m,doors,panes)
+  yield
+  bumper(m,tailgate)
+  yield
+  bumper(m,nose)
+  yield
+  detailing(m)
+}
+
 export function coupeBody(doors,panes=null) {
   const m=new Mesh(24000)
-  doors??={[-1]:m,1:m}
-  shell(m,doors);cabin(m,doors,panes);bumper(m,tailgate);bumper(m,nose);detailing(m)
+  for(const _ of carroceria(m,doors,panes)){}
   return m
 }
 
@@ -357,10 +372,17 @@ function steeringWheel(grip=true) {
 }
 export class PlayerCar {
   constructor(r) {
+    if(r)for(const _ of this.prepare(r)){}
+  }
+  *prepare(r) {
     this.renderer=r
     const doors={[-1]:new Mesh(3100),1:new Mesh(3100)}
     const panes={body:new Mesh(2112),[-1]:new Mesh(780),1:new Mesh(780)}
-    this.body=r.upload(coupeBody(doors,panes))
+    const m=new Mesh(24000)
+    yield* carroceria(m,doors,panes)
+    yield
+    this.body=r.upload(m)
+    yield
     this.windows={body:r.upload(panes.body),[-1]:r.upload(panes[-1]),1:r.upload(panes[1])}
     this.indicators=r.upload(turnSignals())
     this.repeaters={[-1]:r.upload(repeater(-1)),1:r.upload(repeater(1))}
@@ -368,12 +390,16 @@ export class PlayerCar {
     dash.tri([.009,0,0],[-.007,-.009,0],[-.007,.009,0],0x57f998,M.light)
     this.arrows=r.upload(dash)
     this.warning=r.upload(warningIcon())
+    yield
     this.characters=gaugeCharacters(r)
     this.caliper=r.upload(fixedBrake())
     this.outline=r.upload(steeringWheel(false))
     this.doors={[-1]:r.upload(doors[-1]),1:r.upload(doors[1])}
+    yield
     this.wheel=r.upload(wheelMesh())
+    yield
     this.cabin=r.upload(interiorMesh())
+    yield
     this.steering=r.upload(steeringWheel())
     const needle=new Mesh(),arm=new Mesh()
     needle.tri([-.009,-.003,0],[-.009,.003,0],[.048,0,0],0xff4526,M.light)

@@ -1390,11 +1390,17 @@ async function start(){
   if(!renderer) {
     software=true;autoQuality=new AdaptiveQuality(1,true)
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
-    renderer=new SoftwareRenderer(canvas,await resources(null),selectedQuality())
+    const next=new SoftwareRenderer()
+    const surfaces=await resources(null)
+    await pause()
+    await prepare(next.prepare(canvas,surfaces,selectedQuality()))
+    renderer=next
     resize()
   }
   await pause()
-  car=new PlayerCar(renderer)
+  const nextCar=new PlayerCar()
+  await prepare(nextCar.prepare(renderer))
+  car=nextCar
   huellas=new HuellasView(renderer)
   await pause()
   people=new People(renderer,true,appearance)

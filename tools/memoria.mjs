@@ -49,7 +49,9 @@ async function snapshot(etapa,world){
 const start=now()
 const map=values.local?fallbackMap():await readData(await readFile(new URL('../assets/almeria.json.gz',import.meta.url)),{bundled:true})
 const lecturaMs=Math.round(now()-start)
-const car=new PlayerCar(renderer),people=new People(renderer,true)
+const car=new PlayerCar()
+await prepare('Coche',car.prepare(renderer))
+const people=new People(renderer,true)
 await prepare('Personajes',people.build())
 let garage
 await snapshot('Mapa y modelos comunes')
