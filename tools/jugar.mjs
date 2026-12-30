@@ -2,6 +2,7 @@ import { readFile,stat } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { fileURLToPath,pathToFileURL } from 'node:url'
+import { hasBundledMap } from '../src/pack.js'
 import { prepare } from './mapa.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -13,7 +14,7 @@ const modified=async file=>stat(file).then(s=>s.isFile()?s.mtimeMs:0,()=>0)
 export async function playTarget({rebuild=prepare,offline=false}={}){
   const url=pathToFileURL(file)
   const html=await readFile(file,'utf8')
-  const bundled=html.includes('id="map-data"') && !html.includes('globalThis.ALMERIA_MAP=""')
+  const bundled=hasBundledMap(html)
   const stored=root+'assets/almeria.json.gz'
   const stamp=await modified(stored)
   let updated

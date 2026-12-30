@@ -1,12 +1,48 @@
-// The source template is captured by the build, before any settings, DOM
-// updates or user-provided street names are rendered. All map data is base64.
+// Guardar el plano en fragmentos de texto permite que el navegador ceda
+// entre ellos. Las copias anteriores lo guardaban en una cadena de JS.
+const current=/<template id="map-file">((?:<span>[A-Za-z0-9+/=]+<\/span>)*)<\/template>/
+const legacy=/<script id="map-data">globalThis\.ALMERIA_MAP="([A-Za-z0-9+/=]*)"<\/script>/
+const findMap=html=>current.exec(html)||legacy.exec(html)
+const valid=data=>/^[A-Za-z0-9+/=]*$/.test(data)
+const chunk=256*1024
+
+function mapFile(data){
+  const blocks=[]
+  for(let i=0;i<data.length;i+=chunk)blocks.push('<span>'+data.slice(i,i+chunk)+'</span>')
+  return '<template id="map-file">'+blocks.join('')+'</template>'
+}
+
+export function hasBundledMap(html){
+  return !!findMap(html)?.[1]
+}
+
+export function replaceMap(html,data){
+  const match=findMap(html)
+  if(!match || !valid(data))return null
+  const tag=match[0].startsWith('<template')?mapFile(data):
+    '<script id="map-data">globalThis.ALMERIA_MAP="'+data+'"</script>'
+  return html.slice(0,match.index)+tag+html.slice(match.index+match[0].length)
+}
+
+// La plantilla original se captura al compilar, antes de mostrar nombres
+// de calles importadas, editar el DOM o cargar los ajustes de la partida.
+const js=value=>JSON.stringify(value).replaceAll('<','\\u003c')
 export function assemble(template,assets,code,data=''){
-  if(!template.includes('<!--game-scripts-->') || !/^[A-Za-z0-9+/=]*$/.test(data))
+  if(!template.includes('<!--game-scripts-->') || !valid(data))
     throw new Error('Plantilla de juego no válida.')
-  const base=JSON.stringify(template).replaceAll('<','\\u003c')
+  // Mantener las URL de los recursos fuera del programa. Cada imagen
+  // se lee como texto inerte y se usa también al exportar otra copia.
+  const names=Object.keys(assets)
+  const files=names.map(name=>'<span>'+assets[name].replaceAll('&','&amp;').replaceAll('<','&lt;')+'</span>')
   return template.replace('<!--game-scripts-->',()=>[
-    '<script id="map-data">globalThis.ALMERIA_MAP="'+data+'"</script>',
-    '<script id="game-assets">globalThis.ALMERIA_TEMPLATE='+base+';globalThis.ALMERIA_FILES='+JSON.stringify(assets)+'</script>',
+    mapFile(data),
+    '<script id="map-data">{const map=document.getElementById("map-file");'+
+      'globalThis.ALMERIA_MAP=map.content.textContent;map.remove()}</script>',
+    '<template id="game-files">'+files.join('')+'</template>',
+    '<script id="game-assets">globalThis.ALMERIA_TEMPLATE='+js(template)+';'+
+      '{const files=document.getElementById("game-files");'+
+      'globalThis.ALMERIA_FILES=Object.fromEntries('+js(names)+'.map((k,i)=>[k,files.content.children[i].textContent]));'+
+      'files.remove()}</script>',
     '<script id="game-code">'+code.replaceAll(/<\/script/gi,'<\\/script')+'</script>'
   ].join('\n'))
 }
@@ -56,9 +92,8 @@ export async function portableGame(map) {
   } else {
     const response=await fetch('Almeria.html')
     const original=response.ok?await response.text():''
-    const tag=/<script id="map-data">globalThis\.ALMERIA_MAP="[A-Za-z0-9+/=]*"<\/script>/
-    if(!tag.test(original))throw new Error('Falta el archivo Almeria.html.')
-    html=original.replace(tag,()=>'<script id="map-data">globalThis.ALMERIA_MAP="'+b64+'"</script>')
+    html=replaceMap(original,b64)
+    if(!html)throw new Error('Falta el archivo Almeria.html.')
   }
   return new Blob([html],{type:'text/html;charset=utf-8'})
 }

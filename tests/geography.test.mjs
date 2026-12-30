@@ -152,6 +152,46 @@ test('Portable HTML preserves code and assets, including a compressed map withou
   assert.throws(()=>assemble(tpl,{},'','<invalid>'))
 })
 
+test('El mapa se cambia en la copia portátil por bloques y en las copias anteriores',async()=>{
+  const {assemble,hasBundledMap,replaceMap}=await import('../src/pack.js')
+  const template='<!doctype html><body><!--game-scripts--></body>'
+  const bytes=Buffer.alloc(589833,207)
+  const classic='<script id="map-data">globalThis.ALMERIA_MAP=""</script>'
+  const newFile=assemble(template,{imagen:'data:image/webp;base64,AAAA'},'const real=true')
+  for(const empty of [newFile,classic]){
+    assert.equal(hasBundledMap(empty),false)
+    const full=embedMap(empty,bytes)
+    assert.ok(hasBundledMap(full))
+    assert.equal(replaceMap(full,bytes.toString('base64')),full)
+    assert.equal(embedMap(full,Buffer.alloc(0)),empty)
+    assert.equal(replaceMap(full,'</script>'),null)
+    assert.equal(hasBundledMap(full.slice(0,100)),false)
+    assert.throws(()=>embedMap(full.slice(0,100),bytes),/Compila primero/)
+    const next=embedMap(full,Buffer.from('plano nuevo'))
+    assert.equal(next,embedMap(empty,Buffer.from('plano nuevo')))
+  }
+  const full=embedMap(newFile,bytes)
+  const map=full.match(/<template id="map-file">(.+?)<\/template>/)[1]
+  const blocks=[...map.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1])
+  assert.ok(blocks.length>1)
+  assert.deepEqual(Buffer.from(blocks.join(''),'base64'),bytes)
+  assert.equal(hasBundledMap(full.replace(blocks[0],'trozo con espacios')),false)
+})
+
+test('Las direcciones de las imágenes se incorporan a la copia como texto inerte',async()=>{
+  const {assemble}=await import('../src/pack.js')
+  const tpl='<!doctype html><body><!--game-scripts--></body>'
+  const files={cielo:'data:image/webp;base64,QUJD','</script><img src=x>':'café & </span><script>prueba()</script>'}
+  const html=assemble(tpl,files,'const s="</script>"')
+  assert.equal(html.match(/<script id/g).length,3)
+  assert.equal(html.match(/<\/script>/g).length,3)
+  assert.ok(!html.includes('<img src=x>'))
+  assert.ok(!html.includes('<script>prueba()'))
+  assert.ok(html.includes('café &amp; &lt;/span>&lt;script>prueba()&lt;/script>'))
+  assert.ok(html.includes('<span>data:image/webp;base64,QUJD</span>'))
+  assert.ok(!html.slice(html.indexOf('<script id="game-assets">')).includes('QUJD'))
+})
+
 test('Place aliases, accents, common abbreviations and district names resolve in the map',async()=>{
   const {terms,landmarksFor}=await import('../src/search.js')
   const requests=[
