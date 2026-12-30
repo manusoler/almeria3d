@@ -52,40 +52,50 @@ export function referenciaCalle(item){
 
 // La referencia de una finca puede caer en su patio de luces. Un hueco
 // libre delante del muro no garantiza que el peatón pueda salir a la calle.
-function vistaCalle(city,f,u){
+function vistaCalle(city,f,u,edificio){
   const at=d=>frontage(f,u,d)
   const p=at(1.14)
-  if(city.buildingAt(...p,.31))return
+  if(edificio(...p,.31))return
   const road=city.net.nearest(...at(3.1),{walk:true,radius:66})
   if(!road)return
   const end=[road.x,road.z],n=Math.ceil(distance(p,end)/.832)
-  for(let i=1;i<=n;i++)if(city.buildingAt(...along(p,end,i/n),.294))return
+  for(let i=1;i<=n;i++)if(edificio(...along(p,end,i/n),.294))return
   return road
 }
 
 // Antes de desplazar una entrada, comprobar las salidas laterales. El
 // patio de manzana con un pasaje abierto puede conservar su puerta.
-function abierto(city,p){
-  if(city.buildingAt(...p,.322))return false
-  const visto=new Set([0]),cola=[[0,0]]
-  for(let i=0;i<cola.length;i++){
-    const [x,z]=cola[i]
-    if(Math.max(Math.abs(x),Math.abs(z))>44)return true
-    const a=[p[0]+x,p[1]+z]
-    const road=city.net.surface(...a,0)
+const limite=44,lado=limite*2+3,centro=(lado*lado-1)/2
+const vecinos=[[-1,0],[1,0],[0,-1],[0,1]]
+function abierto(city,p,edificio,busqueda){
+  if(edificio(p[0],p[1],.322))return false
+  // Sólo se visitan casillas a 44 m o menos y el primer paso que sale
+  // del cuadrado. Se reutilizan las dos tablas entre portales.
+  const visto=busqueda.visto??=new Uint8Array(lado*lado)
+  const cola=busqueda.cola??=new Int8Array(2*lado*lado)
+  visto.fill(0)
+  visto[centro]=1
+  // Los dos primeros valores se quedan en (0,0), origen de cada recorrido.
+  let fin=2
+  for(let i=0;i<fin;i+=2){
+    const x=cola[i],z=cola[i+1]
+    if(Math.max(Math.abs(x),Math.abs(z))>limite)return true
+    const road=city.net.surface(p[0]+x,p[1]+z,0)
     if(road && !road.e.road.private)return true
-    for(const [u,v] of [[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
-      const k=u+v*128
-      if(visto.has(k))continue
-      visto.add(k)
-      if(!city.buildingAt(p[0]+u,p[1]+v,.357) &&
-         !city.buildingAt(p[0]+(x+u)*.5,p[1]+(z+v)*.5,.331))cola.push([u,v])
+    for(const [dx,dz] of vecinos){
+      const u=x+dx,v=z+dz,k=centro+u+v*lado
+      if(visto[k])continue
+      visto[k]=1
+      if(edificio(p[0]+u,p[1]+v,.357) ||
+         edificio(p[0]+(x+u)*.5,p[1]+(z+v)*.5,.331))continue
+      cola[fin++]=u
+      cola[fin++]=v
     }
   }
   return false
 }
 
-function alternativa(city,edges,f,item){
+function alternativa(city,edges,f,item,edificio){
   const {points,b}=f,door=item.kind==='door'
   const inicial=[item.x,item.z],nombre=streetKey(item.street)
   const y=city.land.base(b.cx,b.cz)+b.height-(b.rise||0)
@@ -103,8 +113,8 @@ function alternativa(city,edges,f,item){
       if(u<.61 || u>length-.61 || edge.items.some(t=>t!==item && Math.abs(t.u-u)<1.751))continue
       const p=frontage(edge,u)
       if(b.passages && inPassage(b,...p,-.97) || y-city.land.base(...p)<2.44)continue
-      if(city.buildingAt(...frontage(edge,u,.424),.139))continue
-      const street=vistaCalle(city,edge,u)
+      if(edificio(...frontage(edge,u,.424),.139))continue
+      const street=vistaCalle(city,edge,u,edificio)
       if(!street)continue
       const misma=nombre && streetKey(street.e.road.name||'')===nombre
       const coste=distance(inicial,p)+street.d*.38+(misma?0:8)
@@ -117,17 +127,18 @@ function alternativa(city,edges,f,item){
 
 // Repartir los rótulos después de resolver todos los conflictos. Así dos
 // portales no ocupan el mismo paño ni se tapa una tienda ya identificada.
-export function* orientarPortales(city,groups){
+export function* orientarPortales(city,groups,edificio=city.buildingAt.bind(city)){
+  const busqueda={}
   let n=0
   for(const edges of groups.values()){
     const ajustes=[]
     for(const f of edges.values())for(const item of f.items){
       if(++n%64===0)yield
-      if(vistaCalle(city,f,item.u) || abierto(city,frontage(f,item.u,1.14)))continue
+      if(vistaCalle(city,f,item.u,edificio) || abierto(city,frontage(f,item.u,1.14),edificio,busqueda))continue
       ajustes.push({f,item})
     }
     for(const {f,item} of ajustes){
-      const proxima=alternativa(city,edges,f,item)
+      const proxima=alternativa(city,edges,f,item,edificio)
       if(!proxima)continue
       const {edge,u}=proxima
       f.items.splice(f.items.indexOf(item),1)

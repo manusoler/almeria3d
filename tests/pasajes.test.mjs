@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { City, inPassage } from '../src/city.js'
+import { City, consultaDePortales, inPassage } from '../src/city.js'
+import { orientarPortales } from '../src/portales-calle.js'
 import { along, bounds, distance, Grid, inside, nearest, random } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
 import { lateralesPaso, paredesPaso, tramosCerrados } from '../src/pasajes.js'
@@ -41,6 +42,71 @@ test('El radio de paso se respeta en los patios y las esquinas de una fachada',(
   assert.equal(city.buildingAt(7,14,1.00001),b)
   assert.equal(city.buildingAt(-.75,-1,1.25),null)
   assert.equal(city.buildingAt(-.75,-1,1.25001),b)
+})
+
+test('Al situar portales se conservan el orden de los edificios, los patios y las galerías',()=>{
+  const city=new City()
+  city.blocks=new Grid(40)
+  const insertar=b=>city.blocks.insert(b,b,4)
+  const primero={...galeria,height:9,clearance:3.1}
+  insertar({...primero,holes:null,passages:null,walkableRoof:true})
+  insertar({...primero,holes:null,passages:null,minHeight:2.4})
+  insertar(primero)
+  const otro={...primero,holes:null,passages:null}
+  insertar(otro)
+  for(let i=1;i<=12;i++){
+    const p=points.map(([x,z])=>[x-i*40,z+i*40])
+    for(let n=0;n<i;n++)insertar({...bounds(p),points:p,height:5,minHeight:n===i-1?0:4})
+  }
+  const edificio=consultaDePortales(city.blocks)
+  assert.equal(edificio(3,5),primero)
+  assert.equal(edificio(9,3),otro)
+  assert.equal(edificio(9,3,.951),primero)
+  assert.equal(edificio(7,14,.9),otro)
+  assert.equal(edificio(7,14,1.001),primero)
+  assert.equal(edificio(304,-711,.32),null)
+  for(const i of [1,2,1,3,7,9,10,3,0,9,1,11,0,12,8,7,4,0]){
+    const x=-40*i,z=40*i
+    for(const [u,v] of [[9,3],[7,14],[1,1],[29,27],[-.75,-1],[30.13,27],[11,7]]){
+      for(const r of [0,.068,.322,.357,.95,1,1.25,1.25001]){
+        assert.equal(edificio(x+u,z+v,r),city.buildingAt(x+u,z+v,r))
+      }
+    }
+  }
+})
+
+test('La búsqueda lateral de cada puerta parte de cero y respeta los pasos intermedios',()=>{
+  const revisados=[],cerradas=[],groups=new Map()
+  // Cuatro puertas sin una vía justo enfrente. La primera sale a una
+  // calle pública y la segunda queda encerrada antes de alcanzarla.
+  for(const x of [0,100,200,300]){
+    const b={cx:x,cz:0,height:8}
+    const f={a:[x,-1.14],dx:1,dz:0,points:[],b,items:[{x,z:0,u:0,kind:'door',street:''}]}
+    groups.set(b,new Map([[0,f]]))
+  }
+  const ciudad={
+    land:{base(x){cerradas.push(x);return 0}},
+    net:{
+      nearest:()=>null,
+      surface(x,z){
+        assert.equal(z,0)
+        revisados.push(x)
+        if(x===1 || x===101 || x===201)return {e:{road:{private:true}}}
+        if(x===2 || x===102)return {e:{road:{private:false}}}
+      }
+    }
+  }
+  const muro=(x,z)=>{
+    if(z!==0)return true
+    if(x<200)return x<0 || x>2 && x<100 || x===101.5 || x>102
+    // En el tercer pasillo la salida está a 45 m, en el cuarto se
+    // cierra al llegar a 44 m de la puerta, hacia el lado contrario.
+    return x>245 && x<256 || x>300
+  }
+  for(const _ of orientarPortales(ciudad,groups,muro)){}
+  assert.deepEqual(revisados.slice(0,5),[0,1,2,100,101])
+  assert.deepEqual(cerradas,[100,300])
+  assert.ok(revisados.includes(244) && revisados.includes(256))
 })
 
 test('Un retranqueo conserva la misma distancia que la proyección sobre sus lados',()=>{

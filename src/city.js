@@ -138,6 +138,50 @@ function inCourtyard(holes,x,z,r){
   }
   return false
 }
+// Tras descartar por el rectángulo, comprobar la altura, los pasos y el contorno.
+function ocupaEdificio(b,x,z,r,y){
+  // Las terrazas a ras de ladera se cierran sólo con sus muros y petos.
+  if(b.height<y || b.walkableRoof || b.minHeight>y+(y>1?.25:1.9))return false
+  if(b.passages && y<b.clearance-.28 && inPassage(b,x,z,r))return false
+  if(b.holes && inCourtyard(b.holes,x,z,r))return false
+  const p=b.points
+  return inside(x,z,p) || r && nearRing(p,x,z,r)
+}
+
+// Al situar puertas y comercios los contornos están fijos. Conservar
+// sólo las últimas cuatro celdas permite consultar las dos aceras y las
+// esquinas sin copiar toda la ciudad. El orden resuelve los solapes.
+export function consultaDePortales(blocks){
+  const ultimas=Array.from({length:4},()=>({}))
+  let turno=0
+  return (x,z,r=0)=>{
+    const lista=blocks.cell(x,z)
+    if(!lista.length)return null
+    let limites
+    for(const c of ultimas)if(c.lista===lista){limites=c.limites;break}
+    if(!limites){
+      const c=ultimas[turno]
+      turno=(turno+1)%ultimas.length
+      c.lista=lista
+      if(!c.limites || c.limites.length<lista.length*4)c.limites=new Float64Array(lista.length*4)
+      limites=c.limites
+      for(let i=0,k=0;i<lista.length;i++,k+=4){
+        const b=lista[i]
+        limites[k]=b.x0
+        limites[k+1]=b.x1
+        limites[k+2]=b.z0
+        limites[k+3]=b.z1
+      }
+    }
+    for(let i=0,k=0;i<lista.length;i++,k+=4){
+      if(x<limites[k]-r || x>limites[k+1]+r || z<limites[k+2]-r || z>limites[k+3]+r)continue
+      const b=lista[i]
+      if(ocupaEdificio(b,x,z,r,0))return b
+    }
+    return null
+  }
+}
+
 function estimateHeight(x,z,r,b) {
   if (b.height) return b.height
   if (b.type==='greenhouse') return 3.442+r()*1.037
@@ -511,15 +555,9 @@ export class City {
     return null
   }
   buildingAt(x,z,r=0,y=0) {
-    for (const b of this.blocks.cell(x,z)) {
-      if (x<b.x0-r || x>b.x1+r || z<b.z0-r || z>b.z1+r || b.height<y) continue
-      // Las terrazas a ras de ladera se cierran sólo con sus muros y petos.
-      if (b.walkableRoof) continue
-      if (b.minHeight>y+(y>1?.25:1.9))continue
-      if (b.passages && y<b.clearance-.28 && inPassage(b,x,z,r))continue
-      const pts=b.points
-      if (b.holes && inCourtyard(b.holes,x,z,r)) continue
-      if (inside(x,z,pts) || r && nearRing(pts,x,z,r)) return b
+    for(const b of this.blocks.cell(x,z)){
+      if(x<b.x0-r || x>b.x1+r || z<b.z0-r || z>b.z1+r)continue
+      if(ocupaEdificio(b,x,z,r,y))return b
     }
     return null
   }

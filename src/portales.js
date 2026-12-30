@@ -1,6 +1,6 @@
 import { area, clamp, distance, len2, nearest, seedAt } from './math.js'
 import { streetKey } from './geo.js'
-import { inPassage } from './city.js'
+import { inPassage, consultaDePortales } from './city.js'
 import { tradeNames } from './locales.js'
 import { frontage, orientarPortales, referenciaCalle } from './portales-calle.js'
 
@@ -23,11 +23,12 @@ export function facadeOutline(b,cache){
   cache?.set(b,p)
   return p
 }
-function nearestWall(city,item,cache){
+const tanteos=[0,.807,-.807,1.804,-1.804,2.733,-2.733]
+function nearestWall(city,item,cache,edificio){
   const {x,z,street,kind,size}=item
   const range=Math.min(23,Math.max(size*.52,kind==='door'?4.4:10.17))
   const sw=streetKey(street).replace(/^c(alle|\.)? /,'')
-  const near=city.blocks.near(x,z,range)
+  const near=city.blocks.scan(x-range,z-range,x+range,z+range)
   let score=range+2.7,best
   for(const b of near){
     if(b.monument || b.minHeight || b.height-(b.rise||0)<2.54 || b.type==='greenhouse')continue
@@ -45,12 +46,14 @@ function nearestWall(city,item,cache){
       const dx=(end[0]-a[0])/length,dz=(end[1]-a[1])/length
       const f={a,dx,dz},middle=clamp(e.t*length,.756,length-.756)
       let u=middle,free=false
-      for(const d of [0,.807,-.807,1.804,-1.804,2.733,-2.733]){
+      for(const d of tanteos){
         u=middle+d
         if(u<.61 || u>length-.61)continue
-        if(b.passages && inPassage(b,...frontage(f,u),-.97))continue
-        if(city.buildingAt(...frontage(f,u,.433),.09) || city.buildingAt(...frontage(f,u,1.56),.162))continue
-        const opposite=city.buildingAt(...frontage(f,u,2.52),.209)
+        // Tres muestras sobre la misma perpendicular a la fachada.
+        const px=a[0]+u*dx,pz=a[1]+u*dz
+        if(b.passages && inPassage(b,px,pz,-.97))continue
+        if(edificio(px-.433*dz,pz+.433*dx,.09) || edificio(px-1.56*dz,pz+1.56*dx,.162))continue
+        const opposite=edificio(px-2.52*dz,pz+2.52*dx,.209)
         if(opposite && !(city.survey && opposite.name==='Refugios subterráneos de Almería'))continue
         free=true
         break
@@ -77,7 +80,7 @@ function nearestWall(city,item,cache){
 
 // Project all the centres on the same axis. Divide up the available wall
 // at the midpoints between them, leaving space for the building entrances.
-function divide(city,f){
+function divide(city,f,edificio){
   const {b,items,length}=f
   const list=[]
   for(const item of items.sort((a,b)=>a.u-b.u)){
@@ -97,15 +100,15 @@ function divide(city,f){
     if(prev)l=Math.max(l,.5*(u+prev.u)+.039)
     if(next)r=Math.min(r,.5*(u+next.u)-.039)
     const clear=d=>{
-      const p=frontage(f,d,.19)
-      return !city.buildingAt(...p,.068) && !(b.passages && inPassage(b,...p,-.35))
+      const x=f.a[0]+d*f.dx-.19*f.dz,z=f.a[1]+d*f.dz+.19*f.dx
+      return !edificio(x,z,.068) && !(b.passages && inPassage(b,x,z,-.35))
     }
     for(let d=u-.5;d>l;d-=.437)if(!clear(d)){l=d+.432;break}
     for(let d=u+.5;d<r;d+=.437)if(!clear(d)){r=d-.432;break}
     if(r-l<(door?.837:1.538))continue
     const mid=(l+r)/2,wall=frontage(f,mid)
     const visible=frontage(f,mid,1.14)
-    if(city.buildingAt(...visible,.285)||city.land.water(...visible))continue
+    if(edificio(...visible,.285)||city.land.water(...visible))continue
     const index=city.frontage.length
     const face=frontage(f,mid,.147)
     const sign={...item,id:index,l,r,wall,face,dx:f.dx,dz:f.dz,seed:seedAt(...wall)}
@@ -122,6 +125,7 @@ function divide(city,f){
 export function* linkPortals(city){
   city.frontage=(city.customFronts||[]).map((t,id)=>({...t,id}))
   if(!city.map.fronts?.length)return
+  const edificio=consultaDePortales(city.blocks)
   const groups=new Map(),placed=new Map(),cache=new Map()
   // Number 22 uses the cadastral reference point at the corner. The
   // attributed doorway is projected onto the north face of that block.
@@ -133,7 +137,7 @@ export function* linkPortals(city){
     if(placed.get(unique)?.some(t=>len2(t.x-x,t.z-z)<(kind==='door'?6.535:13.33)))continue
     const item={x,z,kind,title,street,number,size}
     if(city.survey)referenciaCalle(item)
-    const wall=nearestWall(city,item,cache)
+    const wall=nearestWall(city,item,cache,edificio)
     if(!wall)continue
     if(size && kind==='door' && placed.get(unique)?.some(t=>{
       const p=frontage(wall,wall.u)
@@ -149,11 +153,11 @@ export function* linkPortals(city){
     item.u=u
     edges.get(i).items.push(item)
   }
-  if(city.survey)yield* orientarPortales(city,groups)
+  if(city.survey)yield* orientarPortales(city,groups,edificio)
   count=0
   for(const edges of groups.values()){
     if(++count%48===0)yield
-    for(const f of edges.values())divide(city,f)
+    for(const f of edges.values())divide(city,f,edificio)
   }
 }
 
