@@ -1868,3 +1868,22 @@ En los siete ejercicios, las consultas de terreno para animar la pisada pasaron 
 Una comprobación local aparte repitió 1.344 secuencias a 30, 60, 90, 120, 144, 165 y 240 Hz. Coincidieron la posición, la velocidad, el rumbo, la fase de la zancada, la altura y los avisos de pisada y aterrizaje en 629.568 pasos. Repetir la misma postura para otra cámara tampoco alteró el resultado. Las [pruebas de animación](../tests/animacion.test.mjs) cubren la recogida de pies, los saltos seguidos, el apoyo en escaleras, la caída a distintas velocidades, la sombra y la marcha hacia atrás.
 
 Con una altura de suelo sintética y cuatro pasos de simulación por imagen, se midió en Node 22.23.2 el tiempo de CPU del hilo que prepara el personaje antes del dibujo. Dos procesos alternaron el orden de las versiones en once tandas tras cinco de calentamiento. Al saltar cada 1,1 segundos la mediana subió de 47,3 a 49,4 µs en uno y de 41,1 a 43,5 µs en el otro. Bajaron las consultas al suelo de 9,09 a 8,54 por imagen. Sin saltar, las medianas fueron 47,0 → 43,1 µs y 43,9 → 44,0 µs para el jugador. Al sumar diez peatones, 106,7 → 88,1 µs y 90,4 → 100,9 µs. Estas mediciones no incluyen el coste de consultar la cartografía ni rasterizar el mundo. Queda por comprobar el juego en un móvil físico.
+
+### Ropa, expresiones y visibilidad por software · 30 de diciembre de 2026
+
+En `5d4141f`, al preparar una malla, [el motor por software](../src/software.js) tiene en cuenta cada vértice una vez por lote de triángulos. Un borde en común participa en los dos lotes. La ropa y la cara conservan una lista de índices desde la segunda pose. Si ningún vértice del lote se mueve, mantienen su caja anterior. La manga izquierda y la derecha comparten la lista y cada una conserva su propia pose. WebGL sigue su camino habitual.
+
+[La prueba de personajes](../tools/medir-personajes.mjs) se ejecuta con `node tools/medir-personajes.mjs`. Reproduce cuatro pasos de simulación por imagen sobre un suelo ondulado y mide la preparación de las figuras hasta actualizar las mallas. En los saltos intenta despegar cada 1,1 s. En la terraza las cuatro personas hablan y gesticulan. Cada escena arranca por separado.
+
+| Escena | Imágenes por pasada | CPU en `a86dd30` | CPU en `5d4141f` | Nuevos índices por escena |
+| --- | ---: | ---: | ---: | ---: |
+| Andar y correr | 468 | 336,18 µs | 119,87 µs | 8.702 bytes |
+| Saltos | 462 | 331,05 µs | 119,34 µs | 8.702 bytes |
+| Jugador y diez peatones | 315 | 405,74 µs | 201,15 µs | 31.082 bytes |
+| Cuatro personas conversando | 138 | 1.215,50 µs | 498,80 µs | 31.910 bytes |
+
+Mediana por imagen en nueve pasadas tras cinco de calentamiento. Node 22.23.2, prioridad baja, un núcleo al 35 %, sin intercambio. La cámara, las calles y el pintado de píxeles quedan fuera de esta prueba. Los índices ocupan 103.142 bytes cuando se animan los 17 modelos. La tabla cuenta solo los índices usados en cada escena.
+
+En 7.020 poses coincidieron las 108.568 matrices y los bytes de vértices e índices con la referencia. Las 306 vistas comparadas, incluidas 77 de espejo, dieron el mismo color y profundidad en los 11.145.744 píxeles. [Las pruebas de dibujo](../tests/render.test.mjs) incluyen una malla con más de 65.536 vértices, lotes parcialmente inmóviles, dos lados de una prenda y una cara hablando.
+
+Se recalcularon también las cajas de cuatro escenas guardadas. Se alternó el orden de las versiones en siete pasadas con dos repeticiones por pasada. La mediana de CPU por escena pasó de 27,77 a 21,73 ms en Pelayo, de 23,89 a 17,89 en el Anexo, de 27,49 a 21,74 en el claustro y de 21,04 a 15,07 en la playa de noche. Las mallas estáticas se preparan al incorporarlas al juego. Al girar la cámara, los 28 pares de imágenes coincidieron en color y profundidad.
