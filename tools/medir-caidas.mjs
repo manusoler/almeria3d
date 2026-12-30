@@ -1,7 +1,7 @@
 // Ejecutar con node tools/medir-caidas.mjs. Añadir --local para el
 // plano aproximado. Con --paseos se recorren plazas y paseos sin
-// tráfico, con --vecinos se prueban los lugares de saludo. Se carga
-// un solo mapa sin abrir el navegador.
+// tráfico, con --vecinos se prueban los lugares de saludo, y con
+// --fachadas las caídas junto a una pared. Se carga un mapa sin navegador.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { fallbackMap } from '../src/almeria.js'
@@ -44,13 +44,13 @@ function lugar(nombre){
   }
 }
 
-function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13},speed,hz){
+function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13,lado=0},speed,hz){
   // El coche del jugador circula sin tráfico. Se conservan las
   // plazas ocupadas, los edificios, los vecinos y el mobiliario.
   traffic.cooldown=traffic.jamCheck=80
   traffic.serial=0
   for(const grupo of [traffic.cars,traffic.peds,traffic.riders.list,traffic.strollers.list,traffic.golpes])grupo.length=0
-  const [x,z]=offset(p,0,distancia,yaw)
+  const [x,z]=offset(p,lado,distancia,yaw)
   const car=sim.car=Object.assign(newDriver(),{x,z,yaw,speed})
   sim.drive=true
   fitChassis(car,city)
@@ -68,7 +68,7 @@ function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13},speed,hz)
   golpes=0
   origen=null
   let enSuelo=0,altura=0,alcance=0,anda=0,antes,final
-  let caidas=0,ultimo,recorrido=0
+  let caidas=0,ultimo,recorrido=0,desliza=0,junto=false
   for(let i=0;i<duracion*hz;i++){
     // En la calle se frena hasta el final. En el paseo y el saludo se
     // retira el coche marcha atrás para dejar sitio a la vuelta.
@@ -90,6 +90,8 @@ function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13},speed,hz)
       const cruce=contact(chassis(car),cuerpo)
       assert.ok(!cruce || cruce.gap>-.02,caso+' · solapamiento')
       alcance=Math.max(alcance,distance(origen,pos))
+      if(g.pared && final && junto)desliza+=distance(final,pos)
+      junto=g.pared
       final=pos
     }else if(final){
       const paso=distance(antes,pos)
@@ -106,7 +108,7 @@ function ensayo({p,yaw,nombre,paseo,vecino,distancia=2.77,duracion=13},speed,hz)
   assert.ok(enSuelo>=.5*hz,caso+' · caída')
   assert.ok(!a.golpe && !a.retomar && (paseo?recorrido>.4:anda>1),caso+' · no vuelve a caminar')
   if(vecino)assert.ok(!a.regreso && distance(antes,p)<.01,caso+' · no vuelve al lugar del saludo')
-  return {alcance,altura,anda,recorrido}
+  return {alcance,altura,anda,recorrido,desliza}
 }
 
 function medirCalles(){
@@ -191,6 +193,65 @@ function medirVecinos(){
   console.log(pruebas+' caídas y vueltas al lugar del saludo comprobadas')
 }
 
-if(process.argv.includes('--vecinos'))medirVecinos()
+// A 1,3 m del muro, con la fachada a la derecha y el coche un poco
+// más hacia la calzada. Se usa el contorno del edificio en el plano.
+function juntoAlMuro(edificio,giros){
+  const {points}=edificio
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length]
+    if(distance(a,b)<18)continue
+    for(const yaw of [heading(a,b),heading(b,a)]){
+      const centro=[(a[0]+b[0])*.5,(a[1]+b[1])*.5]
+      const p=offset(centro,-1.3,3,yaw)
+      if(city.buildingAt(...p,1.29) || city.buildingAt(...p,1.31)!==edificio)continue
+      if(sim.neighbours.cast.some(a=>distance(p,[a.x,a.z])<22))continue
+      let libre=true
+      for(let d=-10;d<=6;d++){
+        if(city.collision(...offset(p,0,d,yaw),.85) ||
+          city.collision(...offset(p,.92,d,yaw),.31)){libre=false;break}
+      }
+      if(!libre)continue
+      if(giros.some(giro=>[0,1.5,2.7].some(z=>
+        carCollision(city,...offset(p,-.3,z,yaw+giro),yaw+giro))))continue
+      const peaton=traffic.walkOn(...p,yaw+Math.PI/2,2,1)
+      if(peaton){
+        traffic.peds.pop()
+        return {p,yaw,nombre:peaton.e.road.name||'Tramo en '+p.map(Math.round).join(', ')}
+      }
+    }
+  }
+}
+
+function medirFachadas(){
+  console.log('Alcance a 8 y 12 m/s en paralelo, luego a 8 y 12 m/s con 20° de entrada')
+  let caidas=0,roces=0,variacion=0
+  const calles=new Set(),giros=[0,Math.PI/9]
+  for(const edificio of city.buildings){
+    const elegido=juntoAlMuro(edificio,giros)
+    if(!elegido || calles.has(elegido.nombre))continue
+    const {p,yaw,nombre}=elegido
+    calles.add(nombre)
+    const alcances=[]
+    for(const giro of giros)for(const v of [8,12]){
+      const punto={p,yaw:yaw+giro,nombre,lado:-.3,distancia:2.7}
+      const a15=ensayo(punto,v,15),a60=ensayo(punto,v,60)
+      const diferencia=Math.abs(a15.alcance-a60.alcance)
+      assert.ok(diferencia<.12,nombre+' · alcance a 15 y 60 fps')
+      variacion=Math.max(variacion,diferencia)
+      for(const toma of [a15,a60])if(toma.desliza>.08)roces++
+      alcances.push(a60.alcance.toFixed(2))
+      caidas+=2
+    }
+    console.log(nombre+' · '+alcances.join(' / ')+' m')
+    if(calles.size>=8)break
+  }
+  assert.equal(calles.size,8,'fachadas accesibles')
+  assert.ok(roces>=caidas/2,'deslizamientos junto al muro')
+  console.log(caidas+' caídas y recuperaciones · '+roces+' deslizamientos · diferencia máxima '+
+    (variacion*100).toFixed(2)+' cm')
+}
+
+if(process.argv.includes('--fachadas'))medirFachadas()
+else if(process.argv.includes('--vecinos'))medirVecinos()
 else if(process.argv.includes('--paseos'))medirPaseos()
 else medirCalles()

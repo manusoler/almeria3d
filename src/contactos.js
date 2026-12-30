@@ -16,9 +16,12 @@ function box(p,w,start,end,r,hit){
 export const person=(p,r=.285,hit='pedestrian')=>({x:p.x,z:p.z,u:1,v:0,w:0,n:0,r,hit})
 // Al inclinarse, la huella se alarga poco a poco hasta los 1,68 m.
 // Evita que, de un paso al siguiente, aparezca dentro del paragolpes.
-const tendido=p=>p.golpe?.rumbo!=null
 export const radioVecino=.326,radioPaseante=.247
 export const radioTendido=.27,ejeTendido=.57
+// A los lados del cuerpo también hay que dejar sitio para las manos.
+// Reservar este margen sólo si una pared puede cortar la caída.
+export const radioBrazos=.61
+const alcanceAPie=(p,r)=>p.golpe?.rumbo==null?r:p.golpe.reservaBrazos?ejeTendido+radioBrazos:.85
 export function standing(p,r=.285,g=p.golpe){
   if(g?.rumbo==null)return person(p,r)
   const k=Math.sin(g.ang)**2,ancho=mix(r,radioTendido,k),largo=ancho+ejeTendido*k
@@ -152,7 +155,7 @@ export function slideContact(hit,dx,dz,limit=1){
 
 // Sólo si hay carrito hay que reservar 1,35 m por delante. A pie se
 // comprueba el disco o, durante una caída, el cuerpo entero.
-const alcancePaseante=p=>p.pushing?1.36:tendido(p)?.85:radioPaseante
+const alcancePaseante=p=>p.pushing?1.36:alcanceAPie(p,radioPaseante)
 
 export function strollerParts(p){
   const parts=[standing(p,radioPaseante)]
@@ -239,7 +242,7 @@ export function freeStep(sim,x,z,from=null,r=.318){
 }
 
 function addPeople(list,traffic,locals,near){
-  for(const a of locals?.cast||[])if(near(a,tendido(a)?.85:radioVecino)){
+  for(const a of locals?.cast||[])if(near(a,alcanceAPie(a,radioVecino))){
     const b=standing(a,radioVecino)
     b.actor=a
     list.push(b)
@@ -247,7 +250,7 @@ function addPeople(list,traffic,locals,near){
   for(const a of locals?.athletes||[])if(near(a,.285*a.size))list.push(person(a,.285*a.size))
   if(traffic && traffic.enabled!==false){
     const add=(a,b)=>{b.actor=a;list.push(b)}
-    for(const a of traffic.peds||[])if(near(a,tendido(a)?.85:.285))add(a,standing(a))
+    for(const a of traffic.peds||[])if(near(a,alcanceAPie(a,.285)))add(a,standing(a))
     for(const a of traffic.riders?.list||[])if(near(a,.96))add(a,twoWheels(a,a.cycle))
     for(const a of traffic.strollers?.list||[])if(near(a,alcancePaseante(a))){
       if(a.pushing)list.push(...strollerParts(a))
@@ -353,7 +356,9 @@ function sideExit(p,shape,blocked,other,{nx,nz,gap},step){
 
 function separate(p,shape,blocked,other,deepest,dt){
   const {nx,nz,gap}=deepest
-  const step=Math.min(2.42*dt,.001-gap)
+  // La corrección debe poder seguir el alargamiento de la huella
+  // cuando el cuerpo ha quedado entre la chapa y una fachada.
+  const step=Math.min(Math.max(2.42*dt,other.crece||0),.001-gap)
   let second
   const shift=(u,v)=>{
     for(let d=step;d>=step/16;d*=.5){
@@ -395,11 +400,21 @@ export function movement(sim,p,shape,span,barrier,dt=0,omit){
     return null
   }
   if(origin){
+    const caidas=p===sim.car && sim.traffic?.golpes?.length
     let deepest,other
     for(const b of list){
       // Un peatón conserva el control al cruzarse con un vecino o un
       // deportista. Puede dar el paso que los separe en cualquier sentido.
       if(!origin.w && !origin.n && !b.n && b.hit==='pedestrian')continue
+      // Si una pared ha desviado al peatón, alargar la huella
+      // hasta el siguiente apoyo antes de mover el coche.
+      const g=caidas && b.actor?.golpe
+      if(g && g.pared && !g.sube && g.ang<Math.PI*.5){
+        const ang=Math.min(Math.PI*.5,g.ang+dt*g.ritmo)
+        const n=ejeTendido*Math.sin(ang)**2
+        b.crece=n-b.n
+        b.n=n
+      }
       const q=contact(origin,b)
       if(q && (!deepest || q.gap<deepest.gap)){deepest=q;other=b}
     }
@@ -408,10 +423,10 @@ export function movement(sim,p,shape,span,barrier,dt=0,omit){
     // Antes de avanzar, dejar sitio para que termine de caer. Ampliar
     // sólo el barrido del coche, después de resolver el contacto real,
     // para no empujar la carrocería hacia atrás al alargarse la huella.
-    if(p===sim.car && sim.traffic?.golpes?.length)for(let i=list.length-1;i>=0;i--){
+    if(caidas)for(let i=list.length-1;i>=0;i--){
       const b=list[i],g=b.actor?.golpe
-      if(g?.rumbo==null || g.sube || g.ang>=Math.PI*.5)continue
-      list.push({...b,n:ejeTendido,r:radioTendido})
+      if(g?.rumbo==null || g.sube || g.ang>=Math.PI*.5 && !g.reservaBrazos)continue
+      list.push({...b,n:ejeTendido,r:g.reservaBrazos?radioBrazos:radioTendido})
     }
   }
   return blocked
@@ -422,10 +437,18 @@ export function movement(sim,p,shape,span,barrier,dt=0,omit){
 const coachReach=v=>v.articulated?13.14:6.16
 const reach=v=>v.bus?coachReach(v):2.52
 
+function apoyoAlCaer(a,p,radio){
+  const g=a.golpe,b=standing(p,radio,g)
+  if(!g?.reservaBrazos || g.sube)return [b]
+  // El muro puede desviar a quien cae hacia el coche. Mantener el
+  // mismo espacio para el cuerpo y los brazos en ambos barridos.
+  return [b,{...b,n:ejeTendido,r:radioBrazos}]
+}
+
 function agentParts(a,p,kind){
-  if(kind==='walker')return [standing(p,a.regreso?radioVecino:.285,a.golpe)]
+  if(kind==='walker')return apoyoAlCaer(a,p,a.regreso?radioVecino:.285)
   if(kind==='rider')return [twoWheels(p,a.cycle)]
-  if(kind==='stroller')return a.pushing?strollerParts({...p,pushing:true}):[standing(p,radioPaseante,a.golpe)]
+  if(kind==='stroller')return a.pushing?strollerParts({...p,pushing:true}):apoyoAlCaer(a,p,radioPaseante)
   const v={x:p.x,z:p.z,yaw:p.yaw,style:a.style,modelId:a.modelId,bus:a.bus,
     line:a.line,articulated:a.articulated,rearAxle:a.rearAxle,busAngle:a.busAngle}
   if(v.articulated && p!==a)towRear(v)
@@ -455,7 +478,7 @@ export function entersScenery({city,neighbours},a,next){
 
 export function entersPlayer(traffic,a,next,kind,player,car,rider){
   const radius=kind==='car'?reach(a):kind==='stroller'?alcancePaseante(a):kind==='rider'?.95:
-    tendido(a)?.85:a.regreso?radioVecino:.285
+    alcanceAPie(a,a.regreso?radioVecino:.285)
   const dx=next.x-a.x,dz=next.z-a.z
   const near=(p,r)=>Math.abs(a.x-p.x)<radius+r+Math.abs(dx)+.05 &&
     Math.abs(a.z-p.z)<radius+r+Math.abs(dz)+.05 && !distintoNivel(traffic?.city,a,p)
@@ -518,7 +541,7 @@ export function trafficConflict(traffic,a,next,coach,queue){
   for(const p of traffic.cars)if(p!==a && near(p,reach(p)))add(p,vehicleParts(p))
   parkedCars(list,traffic.city,a,near)
   if(coach && near(coach,reach(coach)))add(coach,vehicleParts(coach))
-  for(const p of traffic.peds||[])if(near(p,tendido(p)?.85:.285))add(p,[standing(p)])
+  for(const p of traffic.peds||[])if(near(p,alcanceAPie(p,.285)))add(p,[standing(p)])
   for(const p of traffic.strollers?.list||[])if(near(p,alcancePaseante(p)))add(p,strollerParts(p))
   for(const p of traffic.riders?.list||[])if(near(p,.96))add(p,[twoWheels(p,p.cycle)])
   if(list.length)return sweep(a,next,'car',radius,list,queue?2:1)

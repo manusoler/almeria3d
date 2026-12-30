@@ -9,7 +9,7 @@ import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
 import { mul, mulLocal, point, pose, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
-import { apoyarCaida, apoyarManos, caidaPose, caidaPostura } from './golpes.js'
+import { apoyarCaida, apoyarManos, caidaPose, caidaPostura, separarPose } from './golpes.js'
 import { hopFrame } from './rayuela.js'
 import { pilotoCometa } from './cometa.js'
 import { shotActor, shotPosture } from './lanzador.js'
@@ -319,6 +319,7 @@ export class People {
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
         for(let i=8;i<11;i++)model[i]*=largo
+        if(p.golpe.apoyoPared)separarPose(model,p)
         if(p.golpe.plano)model=mul(p.golpe.plano,model)
       }
       const alta=jump>.27 || elevated && p.bench.t>1.17 || fallen && p.golpe.alto>.18

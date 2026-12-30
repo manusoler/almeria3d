@@ -1,5 +1,5 @@
 import { personal,roadBody,trafficSpec } from './body-spec.js'
-import { chassis,coachStrike,ejeTendido,entersPlayer,entersScenery,radioTendido,radioVecino,trafficConflict } from './contactos.js'
+import { chassis,coachStrike,ejeTendido,entersPlayer,entersScenery,radioBrazos,radioTendido,radioVecino,trafficConflict } from './contactos.js'
 import { rollWheels } from './chassis.js'
 import { trackNear } from './carril.js'
 import { lanePoint } from './lane-space.js'
@@ -103,10 +103,21 @@ function soltar(t,a,q){
   return true
 }
 
-// Reservar sitio para la cabeza y los pies desde el primer paso. Si hay
-// una pared junto a la acera, buscar apoyo en paralelo a ella.
-function cabeTendido(city,x,z,dx,dz){
-  return !city.collision(x+dx,z+dz,radioTendido) && !city.collision(x-dx,z-dz,radioTendido)
+// Ampliar el sondeo ante las fachadas. Para los objetos de la
+// acera se mantiene el radio del torso.
+function tropieza(city,x,z,r){
+  const obstaculo=city.collision(x,z,r)
+  return obstaculo && (obstaculo==='wall' || city.collision(x,z,radioTendido))
+}
+
+function puntaBloqueada(city,x,z,dx,dz,r){
+  if(tropieza(city,x+dx,z+dz,r))return 1
+  if(tropieza(city,x-dx,z-dz,r))return -1
+  return 0
+}
+
+function cabeTendido(city,x,z,dx,dz,r){
+  return !puntaBloqueada(city,x,z,dx,dz,r)
 }
 
 function orientarCaida(city,a,g,lado,contacto){
@@ -114,25 +125,34 @@ function orientarCaida(city,a,g,lado,contacto){
   const nx=contacto?.nx??-ux,nz=contacto?.nz??-uz
   const salida=Math.max(.2,-nx*ux-nz*uz)
   let mejor=Infinity
+  g.ancho=radioBrazos
   function espacio(rumbo){
     const dx=ejeTendido*Math.sin(rumbo),dz=-ejeTendido*Math.cos(rumbo)
-    if(!cabeTendido(city,a.x,a.z,dx,dz))return false
-    // Espacio que necesitará al alargar la huella hacia el paragolpes.
-    const avance=(Math.abs(nx*dx+nz*dz)+.04)/salida
+    if(!cabeTendido(city,a.x,a.z,dx,dz,g.ancho))return false
+    // Reservar el primer desplazamiento y el espacio que necesitará
+    // el cuerpo al alargarse hacia el paragolpes.
+    const avance=(Math.abs(nx*dx+nz*dz)+radioTendido)/salida
     const x=a.x+ux*avance,z=a.z+uz*avance
-    const libre=!city.collision(x,z,.3) && cabeTendido(city,x,z,dx,dz)
+    const libre=!city.collision(x,z,.3) && cabeTendido(city,x,z,dx,dz,g.ancho)
     if(libre || avance<mejor){g.rumbo=rumbo;mejor=avance}
     return libre
   }
   if(![0,1,-1,2,-2,3].some(paso=>espacio(inicial+paso*lado*Math.PI/6))){
     // Junto a una fachada, buscar su tangente y conservar sólo el
     // deslizamiento paralelo al muro. En un rincón, afinar el ángulo.
-    const pared=city.buildingAt && paredCercana(city,a.x,a.z,.85)
+    const pared=city.buildingAt && paredCercana(city,a.x,a.z,ejeTendido+radioBrazos)
     if(pared){
+      const d=(a.x-pared.punto[0])*pared.nx+(a.z-pared.punto[1])*pared.nz
+      if(d<radioBrazos)g.apoyoPared=pared
+      g.ancho=clamp(d-.001,radioTendido,radioBrazos)
+      mejor=Infinity
       espacio(inicial-.5*angle(2*(inicial-Math.atan2(pared.nz,pared.nx))))
-      const hacia=Math.min(0,g.vx*pared.nx+g.vz*pared.nz)
-      g.vx-=hacia*pared.nx
-      g.vz-=hacia*pared.nz
+      if(d-g.ancho<.1){
+        g.pared=true
+        const hacia=Math.min(0,g.vx*pared.nx+g.vz*pared.nz)
+        g.vx-=hacia*pared.nx
+        g.vz-=hacia*pared.nz
+      }
     }
     if(!Number.isFinite(mejor)){
       for(let i=1;i<24;i++)if(i%4 && espacio(inicial+i*Math.PI/24))break
@@ -140,14 +160,21 @@ function orientarCaida(city,a,g,lado,contacto){
   }
   g.dx=ejeTendido*Math.sin(g.rumbo)
   g.dz=-ejeTendido*Math.cos(g.rumbo)
+  // Si puede topar con una fachada antes de quedar tendido,
+  // dejar hueco para los brazos desde el inicio de la frenada.
+  const h=Math.PI*.5/g.ritmo
+  g.reservaBrazos=g.pared || !!city.buildingAt?.(a.x+g.vx*h,a.z+g.vz*h,ejeTendido+radioBrazos)
+  // Con poco sitio, sacar los pies por delante incluso en un golpe
+  // lento. Así los talones no vuelven hacia el morro al incorporarse.
+  if(g.reservaBrazos)g.sentido=1
 }
 
 // Derribar a un peatón o a quien va sobre dos ruedas. El cuerpo sale
 // hacia un costado para no quedar delante de las ruedas. No hay daños:
 // se levanta al cabo de unos segundos y sigue su camino.
-export function derribar(t,a,vx,vz,desde,contacto,cambio){
+export function derribar(t,a,vx,vz,desde,contacto,cambio,salida){
   const v=len2(vx,vz)
-  const lado=Math.sign((a.z-desde.z)*vx-(a.x-desde.x)*vz)||((a.id||0)%2?1:-1)
+  const lado=salida || Math.sign((a.z-desde.z)*vx-(a.x-desde.x)*vz)||((a.id||0)%2?1:-1)
   const caido=a.golpe
   if(ciclista(t,a)){
     const aparte=v?lado*(1.1+.13*v)/v:0,tope=Math.min(1,15/(v||1))*1.06
@@ -171,7 +198,7 @@ export function derribar(t,a,vx,vz,desde,contacto,cambio){
     const delta=cambio??v,empuje=delta/Math.sqrt(1+(delta/12)**2)
     anotar(t,a,{vx:x,vz:z,vy:.24*empuje,alto:0,
       rumbo:Math.atan2(x,-z),sentido:delta<6?-1:1,
-      ritmo:3+.34*empuje,ang:0,quieto:0,espera:1.18+.1*empuje,sube:0})
+      ritmo:3+.34*empuje,pared:false,ang:0,quieto:0,espera:1.18+.1*empuje,sube:0})
     orientarCaida(t.city,a,a.golpe,lado,contacto)
     if(vecino(t,a)){
       a.regreso=true
@@ -237,7 +264,10 @@ export function atropellar(sim,p,contacto,vx,vz,b,giro=0){
     // Al alcanzar a alguien por detrás, descontar su propio avance.
     const relativo=impulso(vehiculo,persona,nx,nz,a.x+r*nx,a.z+r*nz,0)
     if(relativo<umbralAtropello)return
-    derribar(t,a,persona.vx,persona.vz,p,contacto,len2(persona.vx-x,persona.vz-z))
+    // La esquina ya desvía el impulso. Elegir el lado libre según
+    // el avance del coche para no devolver al peatón al paragolpes.
+    const lado=Math.sign(dz*vx-dx*vz)
+    derribar(t,a,persona.vx,persona.vz,p,contacto,len2(persona.vx-x,persona.vz-z),lado)
     // Reservar el giro y la dirección que controla el conductor.
     const v2=vx*vx+vz*vz
     if(b && v2>.01)queda=clamp((vehiculo.vx*vx+vehiculo.vz*vz)/v2,.01,1)
@@ -370,6 +400,32 @@ export function volverAlCarril(a,dt){
   return {x,z,yaw}
 }
 
+// Al rozar una fachada la pared absorbe el movimiento perpendicular.
+// Para el deslizamiento paralelo, el mismo límite de roce que al chocar.
+function rozarPared(city,g,next,dt,punta,radio){
+  if(!city.buildingAt)return false
+  const x=next.x+punta*g.dx,z=next.z+punta*g.dz,r=punta?g.ancho:radio
+  const pared=paredCercana(city,x,z,r)
+  if(!pared)return false
+  g.pared=g.reservaBrazos=true
+  const {nx,nz,punto}=pared
+  const normal=-(nx*g.vx+nz*g.vz)
+  if(normal<=0)return false
+  const tangente=nz*g.vx-nx*g.vz
+  const queda=tangente-clamp(tangente,-agarre*normal,agarre*normal)
+  if(Math.abs(queda)<.12)return false
+  // Continuar sólo la fracción del paso que queda desde el contacto.
+  // Dejar una décima de milímetro de holgura al seguir el muro.
+  const falta=r-(x-punto[0])*nx-(z-punto[1])*nz
+  const tiempo=clamp((falta+.0001)/normal,0,dt)
+  const vx=nz*queda,vz=-nx*queda
+  next.x+=(vx-g.vx)*tiempo
+  next.z+=(vz-g.vz)*tiempo
+  g.vx=vx
+  g.vz=vz
+  return !city.collision(next.x,next.z,radio) && cabeTendido(city,next.x,next.z,g.dx,g.dz,g.ancho)
+}
+
 // Caída, arrastre y vuelta a ponerse en pie.
 function caer(t,a,dt,player,car,rider){
   const g=a.golpe,{city}=t
@@ -381,16 +437,24 @@ function caer(t,a,dt,player,car,rider){
     if(g.sube===1)levantado(a)
     return
   }
+  const previo=g.ang,juntoAlMuro=g.pared
   g.ang=Math.min(Math.PI*.5,g.ang+g.ritmo*dt)
   arrastrar(g,g.alto?0:6.4,dt)
-  if(!g.vx && !g.vz && !g.alto){
+  if(!g.vx && !g.vz){
+    if(g.alto)return
     g.quieto+=dt
     if(g.quieto>g.espera && !encima(a,car))g.sube=1e-6
     return
   }
   const next={x:a.x+g.vx*dt,z:a.z+g.vz*dt,yaw:a.yaw}
-  if(city.collision(next.x,next.z,a.regreso?radioVecino:.3) || !cabeTendido(city,next.x,next.z,g.dx,g.dz) ||
-    entersPlayer(t,a,next,a.retomar?'stroller':'walker',player,car,rider)){
+  const radio=a.regreso?radioVecino:.3
+  const centro=city.collision(next.x,next.z,radio)
+  const punta=centro?0:puntaBloqueada(city,next.x,next.z,g.dx,g.dz,g.ancho)
+  const bloqueado=(centro||punta) && !rozarPared(city,g,next,dt,punta,radio)
+  if(bloqueado || entersPlayer(t,a,next,a.retomar?'stroller':'walker',player,car,rider)){
+    // Si el muro ha detenido el cuerpo, dar al coche un paso para
+    // reservar el espacio que ocupará al seguir inclinándose.
+    if(g.pared && !juntoAlMuro)g.ang=previo
     g.vx=g.vz=0
     return
   }
@@ -575,6 +639,16 @@ export function pendienteCaida(p,suelo){
   g.plano=girarSuelo(p,g.cuesta,g.pendiente)
 }
 
+// Con muy poco espacio la cadera se aparta de la pared mientras
+// bajan los hombros y vuelve al apoyo de los pies al incorporarse.
+export function separarPose(m,p){
+  const g=p.golpe,{punto,nx,nz}=g.apoyoPared
+  const d=(p.x-punto[0])*nx+(p.z-punto[1])*nz
+  const f=clamp(radioBrazos-d,0,radioBrazos-g.ancho)*smooth(0,.22,Math.sin(g.ang))
+  m[12]+=f*nx
+  m[14]+=f*nz
+}
+
 // Con el cuerpo tendido se dibuja girado alrededor de la cadera.
 export function caidaPose(p){
   const g=p.golpe,k=Math.sin(g.ang)
@@ -585,6 +659,7 @@ export function caidaPose(p){
   const giro=delta-angle(2*delta)*.5*smooth(0,g.sube?.66:.92,k)
   const altura=.93*Math.cos(g.ang)+.17*k
   const base=pose(p.x,p.y+g.alto+altura,p.z,g.rumbo,g.sentido*g.ang)
+  if(g.apoyoPared)separarPose(base,p)
   const raiz=mul(base,mul(pose(0,0,0,giro),pose(0,-.93,0)))
   // De pie, mantener la vertical. Al caer, adaptarse a la pendiente.
   if(!g.plano || g.ang>=.84)return raiz

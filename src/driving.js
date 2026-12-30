@@ -204,7 +204,11 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
           if(into<0)normal={nx,nz,delta:-(1-lo)*into}
         }
       }
-      const step=normal.nx!=null && !c.work?.lane && speed>0 && slideContact(normal,dx,dz,.67)
+      // Al rozar una pared el peatón puede desviarse. Frenar para
+      // dejarlo salir sin seguirlo de lado con el paragolpes.
+      const g=persona?.actor?.golpe
+      const step=normal.nx!=null && !c.work?.lane && speed>0 &&
+        !g?.reservaBrazos && slideContact(normal,dx,dz,.67)
       if(step && !collision(step.x,step.z,0)){
         turn=0
         dx=step.x;dz=step.z
@@ -218,7 +222,6 @@ function move(sim,c,s,b,dx,dz,turn,ds,dt){
         crash=!c.work?.lane && kind!=='pedestrian' && chocar(sim,c,s,b,straight,normal)
         if(crash)speed=crash
         else{
-          const g=persona?.actor?.golpe
           if(g?.rumbo!=null && !c.work?.lane){
             // Si el cuerpo aún se aparta, frenar sólo hasta su velocidad
             // de separación. Reservar sitio para el resto de la caída.

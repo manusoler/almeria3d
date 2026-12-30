@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { avanzarGolpes,caidaPose,impulso,inercia,jinete,puntoContacto } from '../src/golpes.js'
-import { canSpawn,chassis,contact,entersPlayer,standing,strollerParts } from '../src/contactos.js'
+import { canSpawn,chassis,contact,entersPlayer,movement,standing,strollerParts } from '../src/contactos.js'
 import { bodySpec,coupe,trafficSpec } from '../src/body-spec.js'
 import { moveBus } from '../src/bus-control.js'
 import { bikeStep,newBike } from '../src/bicicleta.js'
@@ -13,6 +13,8 @@ import { Traffic } from '../src/traffic.js'
 import { Neighbours } from '../src/vecindario.js'
 import { promenade,sidewalkPose,Strollers } from '../src/paseantes.js'
 import { point } from '../src/math.js'
+import { STRIDE } from '../src/mesh.js'
+import { People } from '../src/people.js'
 import { SURFACE } from '../src/terrain.js'
 
 const flat=()=>0
@@ -277,6 +279,165 @@ test('Junto al muro se reserva espacio para tumbarse también cuando alcanza una
     }
     assert.ok(suelo)
   }
+})
+
+// Avenida despejada con una fachada a la derecha o a la izquierda.
+// La distancia es perpendicular a la pared desde el centro del peatón.
+function juntoAFachada(speed,x,d,grados=0,hz=120,separacion=0,dibujar=null){
+  const s=escena({speed}),sentido=Math.sign(speed),z=-(2.62+separacion)*sentido
+  const p=s.persona(x,z),giro=grados*Math.PI/180
+  p.speed=0
+  const nx=-Math.sign(x)*Math.cos(giro),nz=sentido*Math.sin(giro)
+  const margen=(u,v)=>d+(u-x)*nx+(v-z)*nz
+  const punto=(l,f=0)=>[x-nx*(d+f)+l*nz,z-nz*(d+f)-l*nx]
+  const muro={points:[punto(-45),punto(45),punto(45,12),punto(-45,12)]}
+  s.sim.city.collision=(u,v,r=0)=>margen(u,v)<r?'wall':null
+  s.sim.city.buildingAt=(u,v,r=0)=>margen(u,v)<r?muro:null
+  const pasos=Math.ceil(120/hz),tasa=pasos*hz
+  let golpes=0,tendido=0,velocidad=Infinity,coche=1,desliza=0,recula=0,terminado=false
+  for(let i=0;i<7*hz && !terminado;i++){
+    const brake=i/hz>=.12 || !!p.golpe
+    for(let j=0;j<pasos;j++){
+      const anterior=p.golpe,z0=s.car.z
+      s.tick(1/tasa,brake?0:sentido,{brake},tasa)
+      const g=p.golpe
+      if(!g){
+        if(anterior){terminado=true;break}
+        continue
+      }
+      if(!anterior)golpes++
+      recula+=Math.max(0,(s.car.z-z0)*sentido)
+      if(dibujar && !(i%10) && !j)dibujar(p,margen,nx,nz,s.car)
+      const b=standing(p),roce=contact(chassis(s.car),b)
+      if(roce)coche=Math.min(coche,roce.gap)
+      assert.ok(margen(b.x,b.z)>=Math.abs(nx*b.v-nz*b.u)*b.n+b.r-1e-8,'cabe en la acera')
+      const v=Math.hypot(g.vx,g.vz)
+      assert.ok(v<=velocidad+1e-8,'el roce no añade impulso')
+      if(Math.abs(g.vx*nx+g.vz*nz)<1e-8)desliza+=v/tasa
+      velocidad=v
+      if(g.ang>1.55 && !g.alto && !g.sube)tendido+=1/tasa
+    }
+  }
+  assert.equal(golpes,1)
+  assert.ok(tendido>.4)
+  assert.equal(p.golpe,null)
+  return {avance:(z-p.z)*sentido,lado:Math.sign(x)*(p.x-x),desliza,coche,recula}
+}
+
+test('La caída conserva parte del impulso a lo largo de la fachada y se frena de frente',()=>{
+  const suave=juntoAFachada(8,.3,1.3),fuerte=juntoAFachada(12,.3,1.3)
+  const oblicua=juntoAFachada(12,.3,1.3,20),frontal=juntoAFachada(12,.3,1.3,90)
+  assert.ok(fuerte.desliza>3 && fuerte.avance>suave.avance+1)
+  assert.ok(oblicua.desliza>1 && oblicua.desliza<fuerte.desliza)
+  assert.ok(frontal.avance<1)
+  assert.equal(frontal.desliza,0)
+  assert.ok(frontal.recula<.02,'extender el brazo no debe empujar el coche hacia atrás')
+  for(const hz of [15,30,60,144,240]){
+    cerca(juntoAFachada(12,-.3,1.3,0,hz).avance,fuerte.avance,.12)
+    cerca(juntoAFachada(-8,.3,1.3,0,hz).avance,suave.avance,.3)
+  }
+})
+
+test('Al rozar la esquina sale por el lado libre del coche, también marcha atrás',()=>{
+  for(const signo of [-1,1])for(const hz of [15,75,120]){
+    const delante=juntoAFachada(8,signo*1.12,.48,90,hz,.03)
+    const atras=juntoAFachada(-7.25,signo*1.187,.6,89.55,hz,.058)
+    for(const giro of [delante,atras]){
+      assert.ok(giro.lado>.8)
+      assert.ok(giro.recula<.02)
+    }
+  }
+})
+
+test('El coche frena sin seguir de lado a quien cae entre el morro y la pared',()=>{
+  for(const hz of [15,30,60,120])for(const x of [-.79,.79]){
+    let toca=false
+    const vigilar=(p,margen,nx,nz,car)=>{
+      if(!p.golpe.sube && p.golpe.ang>1.3)toca=true
+      assert.ok(Math.abs(car.x)<.03,'no arrastrar la esquina tras el impacto')
+    }
+    const caida=juntoAFachada(12,x,1.01,15,hz,.03,vigilar)
+    assert.ok(toca && caida.avance>2)
+  }
+})
+
+test('Al acercarse a una persona tendida junto a una pared se detectan también los brazos',()=>{
+  const {sim,car,persona,traffic}=escena({speed:44})
+  const p=persona(0,-3.84)
+  p.golpe={rumbo:0,ang:Math.PI*.5,pared:true,reservaBrazos:true,sube:0}
+  traffic.golpes.push(p)
+  const bloqueado=movement(sim,car,chassis,2.52,()=>null,1/120)
+  assert.equal(bloqueado(0,-.3,0),null)
+  assert.equal(bloqueado(0,-44/120,0)?.actor,p)
+})
+
+test('Si la fachada desvía la caída hacia el paragolpes, sigue quedando espacio para los pies',()=>{
+  for(const caso of [[16,.9,1.4,55,120,.02],[13,-.88,1.3,38,240,.02]]){
+    assert.ok(juntoAFachada(...caso).coche>-.001,'paragolpes a '+caso[0]+' m/s')
+  }
+})
+
+test('El deslizamiento por la fachada se detiene al llegar a la esquina del patio',()=>{
+  const s=escena({speed:12,muro:-8}),p=s.persona(.3,-2.62),city=s.sim.city
+  p.speed=0
+  const tope=city.collision,fondo=city.buildingAt
+  const lateral={points:[[1.6,-40],[1.6,40],[12,40],[12,-40]]}
+  city.collision=(x,z,r)=>x+r>1.6?'wall':tope(x,z,r)
+  city.buildingAt=(x,z,r)=>x+r>1.6?lateral:fondo(x,z,r)
+  s.tick(2,0,{brake:true})
+  const b=standing(p)
+  assert.ok(p.golpe && b.z< -6.3 && b.z-Math.abs(b.u)*b.n-b.r> -8)
+  assert.ok(b.x+Math.abs(b.v)*b.n+b.r<1.6)
+  assert.equal(p.golpe.vx,0)
+  assert.equal(p.golpe.vz,0)
+  s.tick(5,0,{brake:true})
+  assert.equal(p.golpe,null)
+})
+
+test('Al caer y levantarse junto a una fachada caben las manos y el calzado del personaje',()=>{
+  const renderer={
+    upload:m=>m.floats.slice(0,m.n*STRIDE/4),
+    update:(gpu,m)=>gpu.set(m.floats.subarray(0,gpu.length))
+  }
+  const people=new People(renderer,true)
+  for(const _ of people.build())if(people.rigs[2])break
+  let vistas=0
+  function dibujar(p,margen,nx,nz,car,delante=false){
+    const items=[],frontal=(delante || nz===1) && p.golpe.ang>1.3
+    people.draw(items,p,p.style,1.2)
+    const b=frontal && chassis(car)
+    for(const {mesh,model:m,blend} of items){
+      if(blend)continue
+      // Proyectar los vértices sobre la normal sin crear un vector por vértice.
+      const d=margen(m[12],m[14])
+      const u=nx*m[0]+nz*m[2],v=nx*m[4]+nz*m[6],w=nx*m[8]+nz*m[10]
+      let libre=Infinity
+      for(let i=0;i<mesh.length;i+=STRIDE/4){
+        const x=mesh[i],y=mesh[i+1],z=mesh[i+2]
+        libre=Math.min(libre,d+u*x+v*y+w*z)
+        if(frontal){
+          const X=m[12]+m[0]*x+m[4]*y+m[8]*z,Y=m[13]+m[1]*x+m[5]*y+m[9]*z
+          if(Y>.14 && Y<.75 && Math.abs(X-b.x)<b.w){
+            const Z=m[14]+m[2]*x+m[6]*y+m[10]*z
+            assert.ok(Z<=b.z-b.n-b.r+.001,'espacio ante el paragolpes')
+          }
+        }
+      }
+      assert.ok(libre>=-.001,'la malla entra '+(-libre)+' m en la pared')
+    }
+    vistas++
+  }
+  for(const giro of [0,20,45,75,90]){
+    juntoAFachada(12,.3,1.3,giro,120,0,dibujar)
+    juntoAFachada(8,-1.12,.48,giro,120,.03,dibujar)
+  }
+  // En diagonal, comprobar tanto el talón al levantarse despacio
+  // como la mano al caer junto a la esquina delantera del coche.
+  const hueco=(...args)=>dibujar(...args,true)
+  juntoAFachada(16,-.35,1.65,90,120,.03,hueco)
+  juntoAFachada(4,.2,1.01,45,120,.03,hueco)
+  juntoAFachada(12,.79,1.01,15,120,.03,hueco)
+  assert.ok(vistas>100)
 })
 
 function vecino(velocidad,trafico=true){
