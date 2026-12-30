@@ -1751,3 +1751,56 @@ El tramo de preparación va desde «Iluminando la ciudad» hasta «Trazando las 
 | También con archivos en texto | 1.341 | 556,5 | 0 | — | 13.949,5 | 12.820 |
 
 Repartir el trabajo permitió atender al navegador durante la preparación, aunque su duración mediana subió 13 ms en la segunda versión. Con solo cuatro observaciones queda por comprobar cuánto contribuyó el cambio de formato a evitar las otras tres pausas. En la tercera versión el primer dibujo después de pulsar W tardó 79,8 ms de mediana, frente a 78,4 ms de la referencia. Sigue habiendo pausas fuera del tramo. Al recargar se registraron tareas de hasta 1.005 ms antes de preparar el Mediterráneo y en las cuatro entradas al plano se registraron 14 tareas largas al construir la ciudad y nueve en la llegada. Queda abierta la revisión del arranque en el navegador y la comprobación en un móvil físico.
+
+### Memoria de los edificios al entrar · 30 de diciembre de 2026
+
+En `84295c2`, cada edificio que se monta a partir de un plano de piezas reserva los índices que ya figuran en ese plano. La reserva de vértices se mantiene independiente. Si una pieza necesita más espacio o empieza vacía, ambos bloques siguen creciendo.
+
+| Mapa hasta la primera vista | Planos montados | Planos que ampliaban los índices | Bytes reservados antes | Bytes reservados ahora |
+| --- | ---: | ---: | ---: | ---: |
+| Real | 248 | 73 | 10.058.032 | 7.370.580 |
+| Aproximado | 128 | 32 | 8.136.828 | 5.456.028 |
+
+Se suman las reservas temporales de todos los montajes hasta esa vista. El pico de RAM requiere una medición aparte. Antes de retocar la fachada, con la semilla 122319 en el ensayo, las huellas de vértices e índices coincidían en las 580 mallas de la vista real y en las 411 de la aproximada.
+
+### El cupé al girar y al acercar la cámara · 30 de diciembre de 2026
+
+En `4a7934a` y `e4bfb93`, las juntas del capó, el maletero y las puertas siguen los paneles. Las ocho resistencias quedan en la luneta trasera. El interior de las aletas deja sitio a la dirección y a la suspensión. Los discos, la pinza roja y los radios se distinguen con las ruedas giradas. El neumático usa el ancho de banda y la caída del hombro que emplea la suspensión para subir bordillos.
+
+| Piezas del cupé | Antes | Ahora |
+| --- | ---: | ---: |
+| Vértices entre las 32 mallas | 75.501 | 62.585 |
+| Triángulos entre las 32 mallas | 84.986 | 72.210 |
+| Geometría subida una vez, en bytes | 2.623.944 | 2.185.640 |
+| Triángulos por rueda | 7.456 | 4.504 |
+| Bytes de la rueda compartida | 300.544 | 126.872 |
+
+Para repetir la medición, ejecutar [`node tools/medir-carroceria.mjs`](../tools/medir-carroceria.mjs). La referencia es el modelo de `84295c2`. Se recorre cada encuadre en 24 posiciones con pintura Marfil, a las 17 h y a 477 × 268 por software. El fondo es liso. Un salto es un cambio de más de 45 niveles de brillo en un píxel entre imágenes consecutivas. Un punto aislado tiene los cuatro vecinos al menos 53 niveles más claros. El exceso suma los cambios absolutos y descuenta la diferencia entre el principio y el final. También cambia al pasar un reflejo, así que hay que mirar las imágenes.
+
+| Zona | Saltos medios antes y ahora | Puntos aislados por imagen antes y ahora | Exceso medio antes y ahora |
+| --- | ---: | ---: | ---: |
+| Capó | 20,35 → 5,22 | 59,79 → 0 | 1.748,43 → 292,43 |
+| Puerta | 36,30 → 15,61 | 0 → 0 | 5.475,30 → 2.473,30 |
+| Maletero | 28,83 → 14,48 | 5,04 → 0 | 2.082,17 → 804,52 |
+
+Para revisar el hueco, se comparó la profundidad de cada rueda y su pinza por separado con la del coche entero a 192 × 124. Dos lados, siete posiciones de la dirección delantera, una trasera y cinco alturas de suspensión dieron 80 casos. La chapa tapaba parte de los 30 píxeles de radio centrales en los 80 casos de `4a7934a`. Ahora los deja libres en todos. En las 48 posiciones con la suspensión neutra o extendida queda libre toda la silueta. Al comprimirse, la aleta puede cubrir parte de la goma. La prueba de `tests/render.test.mjs` conserva 16 de estas combinaciones, incluidos los dos topes de giro.
+
+### Entrada de la avenida del Mediterráneo · 30 de diciembre de 2026
+
+En `74663a7`, los paneles de la tienda comparten los bordes. El cristal conserva sus divisiones y la marquesina sus lámparas. La chapa de los laterales y el techo suaviza sus pliegues cuando ocupan pocos píxeles. En el rótulo, el borde claro y una posición 63 cm más alta ayudan a distinguir las letras a contraluz. Para comprobarlo, abrir `?real&offline&lugar=30`, mirar la fachada de lado y repetir de noche y con `&cpu`.
+
+Solo en la parte que incluye fachada, cubierta y rótulo, el plano en espera pasó de 111.816 a 96.024 bytes. Al dibujarlo pasó de 17.324 a 7.838 triángulos y de 1.051.576 a 463.444 bytes de geometría con índices de 16 bits. Las puertas, el acceso, las plazas y el recorrido de los peatones conservan sus posiciones.
+
+Medianas de tiempo del hilo de dibujo por software en Node, en ms por imagen a 477 × 268. Se alternaron las dos versiones en cuatro bloques de 24 posiciones por encuadre tras el calentamiento, a las 17 h, con suelo y cielo. Se usó un núcleo limitado al 35 %. Los tiempos excluyen las esperas del sistema, el tráfico y el resto de la ciudad.
+
+| Encuadre aislado | Referencia | Con los cambios |
+| --- | ---: | ---: |
+| Giro de la rueda en primer plano | 12,59 | 11,98 |
+| Vista lateral con las llantas en movimiento | 14,27 | 12,90 |
+| Vuelta al coche | 12,59 | 11,46 |
+| Capó | 12,26 | 12,03 |
+| Puerta | 13,39 | 11,60 |
+| Maletero | 11,43 | 10,95 |
+| Llegada con el cupé aparcado | 9,52 | 9,05 |
+| Marquesina | 4,06 | 3,77 |
+| Lateral de la tienda | 3,92 | 2,94 |
