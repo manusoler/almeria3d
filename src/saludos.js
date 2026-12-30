@@ -68,8 +68,9 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const idle=Math.sin(1.73*time+.34*sign+s*.657)*(1-gait)
   // El brazo sigue a la rodilla contraria. La flexión del codo y el
   // giro de la muñeca se retrasan respecto al avance del hombro.
-  const giro=phase+.24+.572*run,swing=-Math.cos(giro)
-  const avance=gait*swing,lag=gait*Math.sin(giro)
+  const frente=body.frente??1
+  const giro=phase+.24+.572*run,swing=-Math.cos(giro)*frente
+  const avance=gait*swing,lag=gait*Math.sin(giro)*frente
   const drive=-s*(p.motion?.kick||1)*gait
   const pump=-.159+.071*run+(.435+.295*run)*avance+.042*idle
   const reach=.182+.624*rise+drive*(.72+.296*rise)
@@ -78,15 +79,21 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const bend=mix(mix(flex,.64+.421*tuck+.172*drive,jump)+.212*land+.162*brace,1.08,sit)
   // Abrir el brazo del lado del giro. Al cambiar de dirección o
   // recoger los pies hay que dejar sitio para las dos rodillas.
-  const lado=p.motion?.giroPaso||0
+  const m=p.motion,lado=m?.giroPaso||0,paso=p.stance?.move
+  const fija=lado || m?.vistaFija
   let extra=0
-  if(lado || p.motion?.vistaFija){
+  if(fija){
     const sigue=(.137+.21*run)*smooth(.014,.46,s*lado)
-    const cruza=(.181+.188*run)*smooth(.009,.63,Math.abs(Math.sin(p.motion.direction)))
-    const paso=p.stance?.move
-    const ajusta=paso ? .123*Math.sin(Math.PI*paso.t/paso.span)*paso.peso*(1-(p.stance.release||0)) : 0
-    extra=Math.max(ajusta,sigue,cruza)+.056*run*Math.abs(Math.sin(.5*p.motion.direction))
+    const cruza=(.181+.22*run)*smooth(.009,.63,Math.abs(Math.sin(m.direction)))
+    extra=Math.max(sigue,cruza)
   }
+  if(paso){
+    const abre=fija ? .123 : .046
+    extra=Math.max(extra,abre*Math.sin(Math.PI*paso.t/paso.span)*paso.peso*(1-(p.stance.release||0)))
+  }
+  if(fija)extra+=.056*run*Math.abs(Math.sin(.5*m.direction))
+  // La mano interior se separa de la pierna al inclinarse en una curva.
+  if(m?.bank)extra=Math.max(extra,-s*m.bank*.53)
   const lift=extra+.12+.06*gait+.12*run-(.023+.046*run)*avance+.019*idle+
     (.426-.283*rise)*jump+.169*land+.225*brace
   const shoulder=[rig.shoulder*s,.428+.008*lag+.012*run*swing,.004-(.011+.012*run)*avance]

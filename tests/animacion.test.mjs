@@ -463,6 +463,60 @@ test('La mano deja sitio al muslo durante la carrera lateral y al frenar',()=>{
   }
 })
 
+test('Al retroceder en primera persona el brazo acompaña a la pierna contraria',()=>{
+  const rig=brazosDePrueba(),dt=1/120
+  for(const grados of [-120,120,180])for(const run of [false,true]){
+    const a=grados*Math.PI/180,u=Math.sin(a),w=-Math.cos(a)
+    const input={forward:-w,right:u,run},p=actor()
+    let opuestos=0,muestras=0
+    for(let i=-192;i<192;i++){
+      pasoEnLlano(p,input,dt)
+      if(i<0)continue
+      const b=posture(p,i*dt),torso=pose(b.sway,b.height,b.along,b.twist,b.pitch,b.roll)
+      let manos=0,pies=0
+      for(const [k,f] of b.feet.entries()){
+        const lado=k?1:-1
+        arms((mesh,model)=>{
+          if(mesh!==rig.hands.loose[k])return
+          const [x,,z]=point(model,[0,-.074,0])
+          manos+=lado*(x*u+z*w)
+        },rig,torso,lado,p,i*dt,b,torso)
+        pies+=lado*(f.x*u+f.z*w)
+      }
+      // Hay un pequeño desfase al pasar una mano junto al cuerpo.
+      if(Math.abs(pies)>.12 && Math.abs(manos)>.09){
+        muestras++
+        if(pies*manos<0)opuestos++
+      }
+    }
+    assert.ok(muestras>125 && opuestos>muestras*.86,[grados,run,muestras,opuestos].join(' '))
+  }
+})
+
+test('La mano interior deja espacio para la rodilla al virar y al aterrizar de lado',()=>{
+  const rig=brazosDePrueba(),dt=1/120
+  for(const [grados,signo,salta,run] of [[0,1,false,false],[45,1,false,true],[150,-1,false,true],[90,1,true,true]]){
+    const a=grados*Math.PI/180
+    const teclas=t=>({forward:Math.cos(t),right:Math.sin(t),run})
+    const recto=teclas(a),giro=teclas(a+signo*Math.PI/2)
+    for(let j=0;j<4;j++){
+      const p=actor()
+      p.phase=TAU*j/4
+      for(let i=-196;i<152;i++){
+        if(salta && i===0)assert.ok(takeOff(p))
+        pasoEnLlano(p,i<(salta?35:0)?recto:giro,dt,0,grados!==0)
+        if(i<0)continue
+        const b=posture(p,i*dt),torso=pose(b.sway,b.height,b.along,b.twist,b.pitch,b.roll)
+        for(const [k,f] of b.feet.entries()){
+          const lado=k?1:-1
+          const [rodilla]=joint(f.hip,[f.x,f.y,f.z],[Math.sin(f.yaw)+lado*.094,0,-Math.cos(f.yaw)],.451,.445)
+          comprobarManoLibre(rig,torso,lado,p,i*dt,b,f,rodilla)
+        }
+      }
+    }
+  }
+})
+
 test('La sombra y la costura del pantalón giran con las piernas al saltar de lado',()=>{
   const people=new People({upload:()=>({}),update(){}},true)
   people.build().next()

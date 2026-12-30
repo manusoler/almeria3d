@@ -60,6 +60,9 @@ function launch(p,m,impulse){
   m.kick=Math.cos(p.phase+.48+.565*m.run)>=0?1:-1
   m.departure=p.phase
   m.touchdown=p.phase+angle((m.kick>0?0:Math.PI)-p.phase)
+  // Hacia atrás se aterriza con la pierna que queda detrás de la
+  // rodilla levantada. Conservar el reloj del pie que recibe el peso.
+  if(m.vistaFija && Math.cos(m.direction)<0)m.kick=-m.kick
 }
 
 export function accelerate(p,input,dir,dt){
@@ -681,15 +684,19 @@ export function posture(p,time,ground,sit=0){
   const flexion=.084*run*(1-run)
   let h=mix(relaxed,.937-.028*run+bounce-flexion,stride)+bed
   h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)-.139*(p.crouch||0)
-  const pelvis=lateral-Math.cos(phase+.094+.311*run)*.118*stride
-  const giro=Math.cos(phase+.182+.47*run)*(.134+.063*run)*stride+.679*lateral
+  // Con la cámara fija, el pecho y los brazos invierten el balanceo
+  // al retroceder. Al aterrizar de lado el torso acompaña a la cadera.
+  const frente=m?.vistaFija?Math.cos(m.direction):1
+  const pelvis=lateral-Math.cos(phase+.094+.311*run)*.118*stride*frente
+  const acompaña=lateral?lateral*(.679+.156*Math.max(land,run*(1-frente*frente))):0
+  const giro=Math.cos(phase+.182+.47*run)*(.134+.063*run)*stride*frente+acompaña
   const height=placeHips(feet,mix(h,.304,sit),sway,pelvis,sit,along)
   if(!sit){
     const techo=height-.304
     if(feet[0].y>techo)recogerTalon(feet[0],techo)
     if(feet[1].y>techo)recogerTalon(feet[1],techo)
   }
-  return {feet,height,sway,along,phase,gait,run,jump,rise,tuck,sit,land,
+  return {feet,height,sway,along,phase,gait,run,jump,rise,tuck,sit,land,frente,
     twist:giro+.013*idle*Math.sin(1.48*time)+jump*.185*gait*(m?.kick||1),
     pitch:-.039-pendiente*.62-.04*gait-.135*run-base*(.016+.012*run)*stride-
       .214*land-.114*(p.crouch||0)+(.116*rise-.077*tuck)*jump+(m?.forward||0),
