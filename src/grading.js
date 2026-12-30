@@ -95,11 +95,14 @@ export class StreetGrades {
       if(++count%2048===0)yield
       for(let i=0;i<profile.length;i++){
         const point=profile[i]
-        if(affected.has(point))continue
+        // Solo los extremos se comparten entre tramos. Cada muestra
+        // interior se crea una vez en build y pertenece a una sola vía.
+        const compartido=i===0 || i===profile.length-1
+        if(compartido && affected.has(point))continue
         const x=a[0]+step*i*dx,z=a[1]+step*i*dz
         if(!land.pads.cells.has(land.pads.key(x,z)))continue
         point.h=land.padAt(x,z,point.h)
-        affected.add(point)
+        if(compartido)affected.add(point)
       }
     }
     yield
@@ -108,46 +111,59 @@ export class StreetGrades {
     yield* this.matchLevels()
     this.ready=true
   }
-  // Consecutive samples of independent carriageways do not share graph
-  // nodes, even on the same road. Keep them close on steep hills. Without
-  // these ties a narrow median can become a cliff across a lane. Elevated
-  // crossings get their own surface when a separate deck is present.
-  *matchLevels(){
-    const bins=new Map(),seen=new Set(),constraints=[]
+  // Las calzadas separadas no comparten nodos. En laderas, limitar la
+  // diferencia de altura a través de la mediana evita saltos entre vías.
+  // Los tramos elevados tienen su propio tablero.
+  *levelPairs(){
+    const bins=new Map(),seen=new Set(),pairs=[],limits=[]
     let count=0
     for(const line of this.lines){
       const {a,dx,dz,profile,step}=line
       if(++count%2048===0)yield
       for(let i=0;i<profile.length;i++){
         const point=profile[i]
-        if(seen.has(point))continue
-        seen.add(point)
+        if(i===0 || i===profile.length-1){
+          if(seen.has(point))continue
+          seen.add(point)
+        }
         const x=a[0]+step*i*dx,z=a[1]+step*i*dz
         const k=Math.floor(x/11)+4096*Math.floor(z/11)
         for(let l=k-4096;l<=k+4096;l+=4096)for(let j=l-1;j<=l+1;j++){
-          const list=bins.get(j)
-          if(!list)continue
-          for(const node of list){
+          for(let node=bins.get(j);node;node=node.next){
             const u=x-node.x,v=z-node.z
             const d2=u*u+v*v
             if(d2>=121 || node.line===line)continue
             const d=Math.sqrt(d2)
             const limit=.11+.081*d
-            if(Math.abs(node.point.h-point.h)>limit*.51 || x< -1650 || z< -2700)
-              constraints.push({a:point,b:node.point,limit})
+            if(Math.abs(node.point.h-point.h)>limit*.51 || x< -1650 || z< -2700){
+              pairs.push(point,node.point)
+              limits.push(limit)
+            }
           }
         }
-        let bin=bins.get(k)
-        if(!bin)bins.set(k,bin=[])
-        bin.push({x,z,line,point})
+        // Enlazar las muestras en vez de reservar un array por celda.
+        // Añadir por la cola conserva el orden de los ajustes.
+        const first=bins.get(k),node={x,z,line,point,next:null,last:null}
+        if(first){
+          const tail=first.last||first
+          tail.next=node
+          first.last=node
+        }else bins.set(k,node)
       }
     }
-    // Alternate neighbour and long-axis constraints. Also project along the
-    // short edges of tight curves. Each pass conserves the local mean height.
+    return {pairs,limits}
+  }
+  *matchLevels(){
+    // Solo las parejas de puntos y sus límites intervienen en las 55
+    // pasadas. Soltar antes el índice espacial usado para encontrarlas.
+    const {pairs,limits}=yield* this.levelPairs()
+    // Alternar el ajuste entre calzadas y el longitudinal conserva
+    // la altura media de cada pareja incluso en curvas cerradas.
     yield
     for(let i=0;i<55;i++){
       if(i%3===2)yield
-      for(const {a,b,limit} of constraints){
+      for(let j=0;j<limits.length;j++){
+        const a=pairs[2*j],b=pairs[2*j+1],limit=limits[j]
         const d=b.h-a.h
         if(Math.abs(d)<limit)continue
         const u=(d-Math.sign(d)*limit)*.528

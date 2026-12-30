@@ -168,9 +168,10 @@ export class Grid {
   }
   insert(obj, box, pad=0) {
     this.visit(box.x0-pad,box.z0-pad,box.x1+pad,box.z1+pad,key=>{
-      let list=this.cells.get(key)
-      if (!list) this.cells.set(key,list=[])
-      list.push(obj)
+      const list=this.cells.get(key)
+      // Muchas celdas sólo reciben un objeto. Reservar más al añadir el segundo.
+      if(list)list.push(obj)
+      else this.cells.set(key,[obj])
     })
   }
   remove(obj,box,pad=0) {

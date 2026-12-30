@@ -111,6 +111,27 @@ test('El borde de la calzada respeta el ancho, los empates y la exclusión de ca
   }
 })
 
+test('El índice conserva el orden al ampliar una celda, vaciarla y volver a llenarla',()=>{
+  const grid=new Grid(10),caja=bounds([[-1,-1],[1,1]])
+  const uno={},dos={},tres={}
+  grid.insert(uno,caja)
+  const celda=grid.cell(-.5,-.5)
+  grid.insert(dos,caja)
+  grid.insert(tres,caja)
+  assert.equal(grid.scan(-.7,-.7,-.2,-.2),celda)
+  assert.equal(celda[0],uno)
+  assert.equal(celda[1],dos)
+  assert.equal(celda[2],tres)
+  grid.remove(dos,caja)
+  assert.equal(celda[1],tres)
+  grid.remove(uno,caja)
+  grid.remove(tres,caja)
+  assert.equal(grid.near(0,0,1).size,0)
+  grid.insert(dos,caja)
+  assert.equal(grid.cell(.5,.5)[0],dos)
+  assert.equal(grid.near(0,0,1).size,1)
+})
+
 test('La rasante nivela la acera en ladera y comparte cota en la unión de dos tramos',()=>{
   const net=new Network({source:'osm',roads:[
     road('Subida',[[-45,0],[0,0],[37,0]],{major:true})
@@ -135,6 +156,42 @@ test('La rasante nivela la acera en ladera y comparte cota en la unión de dos t
   comprobar(17)
   grades.finish(land)
   comprobar(17)
+})
+
+test('Tres calzadas vecinas conservan el orden del ajuste y solo nivelan una vez cada unión',()=>{
+  const net=new Network({source:'osm',roads:[1,4,7].map(z=>
+    road('Vía '+z,[[1,z],[9,z],[24,z]]))})
+  const muestras=new Set()
+  let suma=0
+  const land={
+    heights:{mdt:true},pads:new Grid(83),
+    base:(x,z)=>10+.04*x+.9*z,
+    padAt(x,z,h){
+      const key=x+','+z
+      assert.ok(!muestras.has(key),key)
+      muestras.add(key)
+      const nivel=h+(z===4?.65:0)
+      suma+=nivel
+      return nivel
+    }
+  }
+  land.pads.insert({},bounds([[0,0],[25,8]]))
+  const grades=new StreetGrades(net.edges,land)
+  grades.finish(land)
+  const puntos=new Set(grades.lines.flatMap(line=>line.profile))
+  assert.equal(muestras.size,12)
+  assert.equal(puntos.size,12)
+  for(const p of puntos)suma-=p.h
+  assert.ok(Math.abs(suma)<1e-10)
+  // En la primera celda hay seis muestras. Si se recorren al revés
+  // cambian las cotas de los tres enlaces y de los puntos interiores.
+  const referencia=[[14.587119213,14.655914171],[14.555063594,14.538300701],[14.223146558,14.199036421]]
+  for(const [i,[enlace,interior]] of referencia.entries()){
+    const perfil=grades.lines[2*i+1].profile
+    assert.equal(perfil[0],grades.lines[2*i].profile.at(-1))
+    assert.ok(Math.abs(perfil[0].h-enlace)<1e-8)
+    assert.ok(Math.abs(perfil[1].h-interior)<1e-8)
+  }
 })
 
 test('El enlosado se comparte entre tramos de una vía sin tocar la importación ni las calles homónimas',()=>{
