@@ -1706,3 +1706,34 @@ Se compararon los dos programas de compilación con la misma versión del juego 
 El pico se redujo un 46 %. Las diferencias de tiempo son menores que la variación entre pasadas. Este ahorro se produce al construir el paquete en el equipo de desarrollo. Las cuatro pasadas dieron el mismo HTML y el mismo manifiesto SHA-256. Se verificaron los 85 archivos en cada una.
 
 En dos ejecuciones independientes de `npm run servidor` y `npm run medir`, el grupo alcanzó 471,64 y 472,48 MiB, respectivamente. Se verificó el ZIP local y la coincidencia del HTML con `para-subir/index.html`. La instrumentación de partidas aparece únicamente en la copia de diagnóstico.
+
+### Edificios, calzadas y pendientes · 30 de diciembre de 2026
+
+Al leer las 25.904 partes de edificio del plano real, [el ajuste al contorno](../src/volumes.js) puede descartar lados completos antes de proyectar cada esquina (`d8ecbce`). Se comparte la prueba con patios, terrazas, miradores y pasos entre edificios. La unión exige una distancia inferior a 33 cm. A exactamente 33 cm se mantiene la pieza independiente.
+
+En `3c45aa1` la [consulta de calzada](../src/network.js) tiene en cuenta el semiancho de cada vía al descartar tramos. Conserva la comparación final con el borde y el primer tramo en caso de empate. En el [perfil del terreno](../src/grading.js) se reservan las muestras de cada tramo de una sola vez. Las carreteras que se encuentran en un cruce siguen compartiendo el mismo punto de nivelación. Cada perfil guarda los datos geométricos necesarios para calcular la altura y prescinde de los atributos de circulación.
+
+#### Qué se conservó
+
+Se registraron los argumentos y el resultado de cada consulta durante la preparación de la ciudad y la precarga de la llegada a Carrefour. Se comparó `d8ecbce` con `3c45aa1` mediante el [medidor de mallas](../tools/medir-mallas.mjs) en Fluido a 1.357 × 627. En una segunda prueba se pidió toda la primera vista en una sola llamada y se usó la misma semilla de prueba para el sorteo de plazas del hospital. En el juego se sigue sorteando si queda una plaza libre o dos.
+
+| Plano | Calzadas | Alturas de calle | Consultas de edificios | Objetos colocados | Mallas enviadas | Bytes de vértices e índices |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Real | 313.642 | 1.306.382 | 761.051 | 75.810 | 580 | 78.422.588 |
+| Aproximado | 132.908 | 97.717 | 230.920 | 48.223 | 411 | 44.984.868 |
+
+Coincidieron los argumentos, las respuestas de calzada y altura y la semilla del edificio encontrado. También coincidieron posiciones, orientaciones y variantes de los objetos comprobados y la huella SHA-256 de los vértices e índices antes de comprimirlos. La prueba cubre la preparación y la primera cámara. No recorre todos los barrios. El ajuste de volúmenes también se comparó con la versión anterior a `d8ecbce`. Las 40.678 piezas resultantes, incluido su orden, coincidieron en las 16 pasadas.
+
+#### Cuánto trabajo se evitó
+
+Pruebas aisladas con Node 22.23.2, prioridad baja, un núcleo al 35 %, 500 MiB y sin intercambio. Se midió el tiempo de CPU del hilo que hace los cálculos. Las consultas de los dos últimos grupos se repitieron con las coordenadas del registro anterior. Para medir solo las alturas se nivelaron los cruces antes de repetir la serie, sin construir los monumentos. Los tiempos se refieren a estas funciones por separado y no se suman al tiempo de apertura.
+
+| Operación sobre el plano real | Pasadas por versión | Mediana de CPU anterior | Mediana de CPU actual |
+| --- | ---: | ---: | ---: |
+| Encajar los volúmenes | 8 | 205,45 ms | 103,15 ms |
+| Consultar el borde de la calzada | 4 | 236,51 ms | 155,69 ms |
+| Consultar la altura del perfil | 2 | 519,55 ms | 162,79 ms |
+
+Se alternó el orden de las versiones. Para las alturas se usó el orden anterior, actual, actual, anterior. En el plano aproximado, el tiempo de CPU de calzadas pasó de 56,05 a 51,03 ms, pero el tiempo de reloj con el límite de CPU aumentó de 165,49 a 198,32 ms. Sigue pendiente comprobar la apertura completa en un móvil físico.
+
+Las pruebas de [geografía](../tests/geography.test.mjs) cubren el margen de la fachada y los lados del contorno. Las de [carga](../tests/carga.test.mjs) comprueban calzadas superpuestas, vías peatonales, extremos de calle, pendientes, aceras en ladera y una segunda nivelación de los mismos cruces.
