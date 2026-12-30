@@ -2,10 +2,12 @@
 // Añadir --escaleras para medir los tramos largos y los apoyos.
 // Usar --mando para el apoyo a paso corto y la transición en cuesta.
 // Usar --bordillos para medir la marcha a paso corto sobre un canto.
+// Usar --giros para las curvas, los cambios de sentido y la marcha hacia atrás.
 // Un paso de física dura 1/120 s con independencia del dibujo.
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,stride } from '../src/marcha.js'
-import { point,pose,TAU } from '../src/math.js'
+import { angle,offset,point,pose,TAU } from '../src/math.js'
+import { joint } from '../src/transfer.js'
 
 const dt=1/120,fases=64
 const sinSonido=()=>{}
@@ -233,7 +235,69 @@ function medirBordillos(){
   console.table(resultados)
 }
 
-if(process.argv.includes('--mando'))medirPalanca()
+// Giro con la palanca, giro de la cámara mientras se mantiene el rumbo
+// y desplazamiento en primera persona. Medir cada pie en el mundo.
+function medirGiros(){
+  const n=12,filas={},suelo=()=>0
+  const angulos=[15,45,75,90,120,165,180]
+  for(const modo of ['Cambio de rumbo','En curva','Primera persona']){
+    const primera=modo==='Primera persona',curva=modo==='En curva'
+    for(const v of [.05,.12,.33,.58,.68,1,2]){
+      let giro=0,salida=0,rodilla=0,altura=0,apoyo=0,bruscos=0,pasos=0
+      for(const grados of angulos)for(let j=0;j<n;j++){
+        const p={style:0,x:0,y:0,z:0,yaw:0,speed:0,phase:TAU*j/n,gait:0,vx:0,vy:0,vz:0,jump:0}
+        const a=grados*Math.PI/180,k=Math.min(1,v)
+        const recto={forward:k,right:0,run:v>1}
+        const nuevo={forward:k*Math.cos(a),right:k*Math.sin(a),run:v>1}
+        const anterior=[]
+        let h
+        for(let i=primera?-240:-192;i<=192;i++){
+          const input=primera || (i>=0 && !curva)?nuevo:recto
+          const dir=curva && i>=0?i*dt*a:0
+          const rumbo=accelerate(p,input,dir,dt)
+          const dx=p.vx*dt,dz=p.vz*dt
+          p.x+=dx
+          p.z+=dz
+          finishStep(p,dt,dx,dz,0,rumbo,dir,primera,false,false,false,sinSonido)
+          if(i< -1)continue
+          const b=posture(p,i*dt,suelo)
+          if(i>=0)altura=Math.max(altura,Math.abs(b.height-h))
+          h=b.height
+          for(const [id,f] of b.feet.entries()){
+            const yaw=p.yaw+f.yaw
+            const [x,z]=offset([p.x,p.z],f.x,f.z,p.yaw)
+            const pole=[Math.sin(f.yaw)+(id ? .094 : -.094),0,-Math.cos(f.yaw)]
+            const [r]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
+            const [rx,rz]=offset([p.x,p.z],r[0],r[2],p.yaw)
+            const plana=f.contact && Math.abs(f.pitch)<=.0001
+            const tx=x+.196*Math.sin(yaw),tz=z-.196*Math.cos(yaw)
+            const prev=anterior[id]
+            if(prev){
+              const diferencia=Math.abs(angle(yaw-prev.yaw))
+              giro=Math.max(giro,diferencia)
+              if(diferencia>Math.PI/9)bruscos++
+              if(prev.contacto && !f.contact)salida=Math.max(salida,Math.hypot(x-prev.x,f.y-prev.y,z-prev.z))
+              if(plana && prev.plana)apoyo=Math.max(apoyo,Math.hypot(tx-prev.tx,tz-prev.tz))
+              rodilla=Math.max(rodilla,Math.hypot(rx-prev.rx,r[1]-prev.ry,rz-prev.rz))
+            }
+            anterior[id]={yaw,x,y:f.y,z,rx,ry:r[1],rz,plana,tx,tz,contacto:f.contact}
+          }
+          if(i>=0)pasos++
+        }
+      }
+      assert.ok(Number.isFinite(giro+salida+rodilla+altura+apoyo))
+      const mm=t=>+(1000*t).toFixed(1)
+      filas[modo+(v>1?' · carrera':' · '+v)]={pasos,grados:+(180*giro/Math.PI).toFixed(1),bruscos,
+        puntera_mm:mm(apoyo),despegue_mm:mm(salida),rodilla_mm:mm(rodilla),cadera_mm:mm(altura)}
+    }
+  }
+  console.log(angulos.length*n,'recorridos por fila · 1/120 s · Máximos entre pasos de física · Bruscos si el giro supera 20°')
+  console.log('Puntera con la suela plana · Tobillo al despegar · Rodilla en el mundo · Altura de la cadera')
+  console.table(filas)
+}
+
+if(process.argv.includes('--giros'))medirGiros()
+else if(process.argv.includes('--mando'))medirPalanca()
 else if(process.argv.includes('--bordillos'))medirBordillos()
 else{
   console.log('Movimiento vertical de la cadera en un ciclo completo')

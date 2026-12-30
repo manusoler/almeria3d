@@ -1547,3 +1547,19 @@ En `872070b`, a paso corto se conserva la posición de salida del pie hasta la s
 - Se comprobó la altura de diez puntos de cada suela. No se midió hundimiento al redondear a milímetros. Hay más instantes sin ningún punto a menos de 1 cm del suelo. En un bordillo pasan del 0,3 al 0,7 % y en los cuatro peldaños del 1,0 al 1,9 %. Al cambiar de ritmo se mantienen en el 0,7 %. Todavía hay cambios bruscos al frenar justo sobre una arista.
 - A 144 y 180 pasos de física por segundo se repitió el bordillo con 14 fases. En ambas pruebas los cambios de tobillo mayores de 45 mm pasaron de 235 a 0. En las cinco escaleras de `--escaleras` a fondo se mantuvieron los resultados y las 3.295.160 consultas de altura.
 - Las pruebas de animación reproducen el cruce al subir y al bajar y el último ajuste al detenerse. Las dos fallan con el código anterior. También se comprueba que repetir el dibujo durante el último apoyo conserva la postura y el estado del personaje.
+
+### Medias vueltas y pasos hacia atrás · 30 de diciembre de 2026
+
+En `a95c934` la zapatilla conserva la orientación de la huella al iniciar el giro y deja de seguirla antes de que apunte en sentido opuesto. La pierna gira de forma gradual cuando la velocidad cruza el cero. Al avanzar de lado, la puntera vuelve a mirar al frente. Al retroceder en primera persona el pie llega de punta y despega de talón. La posición, el rumbo del jugador, el ritmo de los pasos y la velocidad de juego se calculan como antes.
+
+`node tools/medir-marcha.mjs --giros` reproduce 1.764 recorridos en llano. Hay siete ángulos de 15 a 180 grados, doce fases de salida, seis posiciones de la palanca al andar y una carrera a fondo. En la primera serie se cambia de rumbo de golpe. En la segunda se gira la cámara mientras se avanza, de 15 a 180 grados por segundo. En la tercera se mantiene la vista fija y se camina o corre en diferentes direcciones, incluida la marcha atrás.
+
+Se comparó con `57e3f56` a 120 pasos de física por segundo. Cada serie tiene 113.484 intervalos. Los máximos de movimiento se miden entre dos pasos consecutivos. La última columna sigue la altura del cuerpo y la anterior sigue la rodilla en el mundo.
+
+| Serie | Mayor giro del pie | Giros de más de 20° | Rodilla (mm) | Cadera (mm) |
+| --- | ---: | ---: | ---: | ---: |
+| Cambio de rumbo | 50,2° → 11,7° | 47 → 0 | 136,0 → 107,4 | 15,4 → 14,3 |
+| En curva | 50,4° → 5,0° | 22 → 0 | 130,8 → 87,8 | 7,7 → 7,7 |
+| Primera persona | 0° → 0° | 0 → 0 | 300,8 → 85,5 | 172,5 → 7,7 |
+
+Con la palanca al 58 %, al cambiar de dirección el máximo desplazamiento del tobillo al despegar pasó de 87,9 a 36,3 mm. A la carrera, en cambio, pasó de 41,6 a 46 mm. En primera persona aún puede deslizarse el pie al correr de lado. Con la suela plana se midieron hasta 49,1 mm de desplazamiento de la punta en ambas versiones. Las tres pruebas nuevas de `tests/animacion.test.mjs` fallan en la versión anterior y pasan en la actual.
