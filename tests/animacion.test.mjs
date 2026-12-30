@@ -268,10 +268,29 @@ test('Los apoyos mantienen la posición en el suelo y las rodillas respetan la l
   }
 })
 
-test('La pierna libre no tira de la cadera al extenderse y la mirada acompaña al paso',()=>{
+function brazosDePrueba(){
   const rig={look:buildLook(0,[0,0,0,0,0]),arm:'brazo',gripArm:'manga',
     hands:{loose:['izq','der'],fist:['izq','der']}}
   rig.shoulder=rig.look.shoulder
+  return rig
+}
+
+function comprobarManoLibre(rig,torso,lado,p,time,b,f,rodilla){
+  const j=lado<0?0:1
+  const eje=unit(diff(rodilla,f.hip))
+  let mano
+  arms((mesh,m)=>{if(mesh===rig.hands.loose[j])mano=m},rig,torso,lado,p,time,b,torso)
+  // La mano y el puño pasan por fuera de la pernera en ambos sentidos.
+  for(const y of [0,-.074]){
+    const v=diff(point(mano,[0,y,0]),f.hip)
+    const t=Math.max(0,Math.min(.451,dot(eje,v)))
+    const radial=diff(v,eje.map(x=>t*x))
+    assert.ok(dot(radial,radial)>.116**2,[p.speed,p.phase,lado,y].join(' '))
+  }
+}
+
+test('La pierna libre no tira de la cadera al extenderse y la mirada acompaña al paso',()=>{
+  const rig=brazosDePrueba()
   for(const speed of [1.4,2.08,2.75,3.55,4.14,5.89]){
     const p={...actor(),style:0,speed,gait:1}
     let antes
@@ -288,16 +307,7 @@ test('La pierna libre no tira de la cadera al extenderse y la mirada acompaña a
         const d=diff(tobillo,f.hip)
         assert.ok(dot(d,d)<.892**2,'queda flexión en la rodilla')
         const [rodilla]=joint(f.hip,tobillo,[Math.sin(f.yaw)+lado*.094,0,-Math.cos(f.yaw)],.451,.445)
-        const eje=unit(diff(rodilla,f.hip))
-        let mano
-        arms((mesh,m)=>{if(mesh===rig.hands.loose[j])mano=m},rig,torso,lado,p,1,b,torso)
-        // La mano y el puño pasan por fuera de la pernera en ambos sentidos.
-        for(const y of [0,-.074]){
-          const v=diff(point(mano,[0,y,0]),f.hip)
-          const t=Math.max(0,Math.min(.451,dot(eje,v)))
-          const radial=diff(v,eje.map(x=>t*x))
-          assert.ok(dot(radial,radial)>.116**2,[speed,i,lado,y].join(' '))
-        }
+        comprobarManoLibre(rig,torso,lado,p,1,b,f,rodilla)
       }
     }
   }
@@ -364,17 +374,135 @@ test('La orientación del pie en reposo varía de forma continua al pasar por el
   assert.deepEqual(p.stance,reposo)
 })
 
+function pasoEnLlano(p,input,dt,dir=0,first=true){
+  const wish=accelerate(p,input,dir,dt)
+  const dx=p.vx*dt,dz=p.vz*dt
+  p.x+=dx
+  p.z+=dz
+  finishStep(p,dt,dx,dz,3,wish,dir,first,false,false,false,()=>{})
+}
+
+test('Al desplazarse con la vista fija, el paso sigue a la palanca y la cámara conserva el rumbo',()=>{
+  const suelo=()=>3
+  for(const hz of [120,144])for(const ritmo of [.05,.33,1,2])for(const grados of [-120,-90,-45,45,90,120,180]){
+    const p=actor(),dt=1/hz,dir=.317
+    const a=grados*Math.PI/180,k=Math.min(1,ritmo)
+    const input={forward:k*Math.cos(a),right:k*Math.sin(a),run:ritmo>1}
+    const anterior=[]
+    let apoyos=0
+    for(let i=-2*hz;i<hz;i++){
+      pasoEnLlano(p,input,dt,dir)
+      if(i<0)continue
+      const b=posture(p,0,suelo)
+      for(const [j,f] of b.feet.entries()){
+        if(!f.contact || Math.abs(f.pitch)>.0001){
+          anterior[j]=null
+          continue
+        }
+        const [x,z]=offset([p.x,p.z],f.x,f.z,p.yaw)
+        const yaw=p.yaw+f.yaw
+        const punta=[x+.196*Math.sin(yaw),z-.196*Math.cos(yaw)]
+        if(anterior[j]){
+          assert.ok(distance(anterior[j],punta)<.0003,[hz,ritmo,grados,i].join(' '))
+          apoyos++
+        }else anterior[j]=punta
+      }
+    }
+    assert.ok(apoyos>7)
+    assert.equal(p.yaw,dir)
+    assert.ok(Math.abs(p.speed-(input.run?5.89:2.08)*k)<.00001)
+    const original=structuredClone(p)
+    assert.deepEqual(posture(p,1,suelo),posture(p,1,suelo))
+    assert.deepEqual(p,original)
+  }
+})
+
+test('Al parar de lado las rodillas quedan separadas y al cambiar de cámara se vuelve a la marcha frontal',()=>{
+  const dt=1/120
+  for(const signo of [-1,1])for(const run of [false,true])for(const parar of [true,false]){
+    const p=actor(),lado={forward:0,right:signo,run}
+    let antes
+    for(let i=-192;i<171;i++){
+      pasoEnLlano(p,i>=0 && parar?stop:lado,dt,0,i<0||parar)
+      if(i< -1)continue
+      const b=posture(p,0)
+      const rodillas=b.feet.map((f,k)=>{
+        const pole=[Math.sin(f.yaw)+(k?1:-1)*.094,0,-Math.cos(f.yaw)]
+        return joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)[0]
+      })
+      assert.ok(Math.hypot(...diff(...rodillas))>.122,'las rodillas no se cruzan')
+      const giros=b.feet.map(f=>p.yaw+f.yaw)
+      if(antes)for(const [k,g] of giros.entries())assert.ok(Math.abs(angle(g-antes[k]))<.23)
+      antes=giros
+      if(i===-1){
+        assert.equal(p.yaw,0)
+        assert.ok(giros.every(g=>Math.sin(g)*signo>.96))
+      }
+    }
+    assert.ok(antes.every(g=>Math.abs(angle(g-p.yaw))<.122))
+    if(parar)assert.ok(p.speed<.001)
+    else assert.ok(signo*Math.sin(p.yaw)>.99)
+  }
+})
+
+test('La mano deja sitio al muslo durante la carrera lateral y al frenar',()=>{
+  const rig=brazosDePrueba()
+  for(const s of [-1,1])for(const run of [false,true]){
+    const p=actor(),dt=1/120
+    const keys={forward:0,right:s,run}
+    for(let i=-240;i<=229;i++){
+      pasoEnLlano(p,i<116?keys:stop,dt)
+      if(i<0)continue
+      const b=posture(p,i*dt),torso=pose(b.sway,b.height,b.along,b.twist,b.pitch,b.roll)
+      for(const [k,f] of b.feet.entries()){
+        const lado=k?1:-1
+        const [rodilla]=joint(f.hip,[f.x,f.y,f.z],[Math.sin(f.yaw)+lado*.094,0,-Math.cos(f.yaw)],.451,.445)
+        comprobarManoLibre(rig,torso,lado,p,i*dt,b,f,rodilla)
+      }
+    }
+  }
+})
+
+test('La sombra y la costura del pantalón giran con las piernas al saltar de lado',()=>{
+  const people=new People({upload:()=>({}),update(){}},true)
+  people.build().next()
+  const ejes=new Map()
+  let muestras=0
+  people.rigs[0].trouser=(s,muslo,pierna)=>{
+    const anterior=ejes.get(s)
+    const alineados=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+    assert.ok(alineados(muslo,pierna)>.8,'la costura continúa en la rodilla')
+    if(anterior){
+      assert.ok(alineados(anterior[0],muslo)>.97)
+      assert.ok(alineados(anterior[1],pierna)>.97)
+    }
+    ejes.set(s,[muslo,pierna])
+    muestras++
+    return {}
+  }
+  for(const s of [-1,1]){
+    ejes.clear()
+    const p=actor(),dt=1/120
+    for(let i=-192;i<126;i++){
+      if(i===2)assert.ok(takeOff(p))
+      pasoEnLlano(p,{forward:0,right:s,run:true},dt)
+      if(i<0)continue
+      const items=[]
+      people.draw(items,p,0,i*dt,false,false,()=>3)
+      const sombra=items.find(a=>a.mesh===people.shadow || a.mesh===people.high)
+      assert.ok(sombra.model[2]*s>.98)
+    }
+  }
+  assert.equal(muestras,504)
+})
+
 test('Al correr hacia atrás con la cámara en primera persona se apoya la punta y se recoge el talón',()=>{
   const dt=1/120
   for(const a of [Math.PI,Math.PI*.92,-Math.PI*.92]){
     const p=actor(),input={forward:Math.cos(a),right:Math.sin(a),run:true}
     let altura,anterior,puntas=0,talones=0
     for(let i=-192;i<240;i++){
-      const wish=accelerate(p,input,0,dt)
-      const dx=p.vx*dt,dz=p.vz*dt
-      p.x+=dx
-      p.z+=dz
-      finishStep(p,dt,dx,dz,3,wish,0,true,false,false,false,()=>{})
+      pasoEnLlano(p,input,dt)
       if(i< -1)continue
       const b=posture(p,0)
       if(i>=0){

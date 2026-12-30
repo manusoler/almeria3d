@@ -76,7 +76,18 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const pitch=mix(mix(pump,reach,jump)-.397*land+.827*brace,.345,sit)
   const flex=.345+.118*gait+1.121*run+.024*idle+(.159+.039*run)*avance-(.107-.041*run)*lag
   const bend=mix(mix(flex,.64+.421*tuck+.172*drive,jump)+.212*land+.162*brace,1.08,sit)
-  const lift=.12+.06*gait+.12*run-(.023+.046*run)*avance+.019*idle+
+  // Abrir el brazo del lado del giro. Al cambiar de dirección o
+  // recoger los pies hay que dejar sitio para las dos rodillas.
+  const lado=p.motion?.giroPaso||0
+  let extra=0
+  if(lado || p.motion?.vistaFija){
+    const sigue=(.137+.21*run)*smooth(.014,.46,s*lado)
+    const cruza=(.181+.188*run)*smooth(.009,.63,Math.abs(Math.sin(p.motion.direction)))
+    const paso=p.stance?.move
+    const ajusta=paso ? .123*Math.sin(Math.PI*paso.t/paso.span)*paso.peso*(1-(p.stance.release||0)) : 0
+    extra=Math.max(ajusta,sigue,cruza)+.056*run*Math.abs(Math.sin(.5*p.motion.direction))
+  }
+  const lift=extra+.12+.06*gait+.12*run-(.023+.046*run)*avance+.019*idle+
     (.426-.283*rise)*jump+.169*land+.225*brace
   const shoulder=[rig.shoulder*s,.428+.008*lag+.012*run*swing,.004-(.011+.012*run)*avance]
   const goal=p.hands?.[k]

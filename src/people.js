@@ -304,6 +304,10 @@ export class People {
     }
     draw(rig.head.animated(time,speech),head)
     if(p.casco)draw(p.casco,head)
+    // La costura de las perneras y la inclinación de la sombra siguen
+    // el paso aunque la vista permanezca de frente.
+    const giroPaso=fallen || seated?0:p.motion?.giroPaso||0
+    const eje=giroPaso?[Math.cos(giroPaso),0,Math.sin(giroPaso)]:[1,0,0]
     if(!hidden && !seated){
       const elevated=p.bench?.swing && ground
       const y=elevated?ground(p.x,p.z):p.y-(p.jump||0)
@@ -311,7 +315,7 @@ export class People {
       // rotación de los tobillos al levantarse es relativa al cuerpo.
       const incline=fallen?0:(body.feet[0].incline+body.feet[1].incline)*.5
       const roll=fallen?0:(body.feet[0].roll+body.feet[1].roll)*.5
-      let model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw,incline,roll),p.size)
+      let model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw+giroPaso,incline,roll),p.size)
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
         for(let i=8;i<11;i++)model[i]*=largo
@@ -324,7 +328,7 @@ export class People {
       const f=body.feet[s>0?1:0]
       const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
       const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
-      drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,[1,0,0])),mulLocal(root,bone(knee,foot,[1,0,0])))
+      drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,eje)),mulLocal(root,bone(knee,foot,eje)))
       draw(rig.foot,mulLocal(root,pose(...foot,f.yaw,f.pitch,f.roll)))
       if(!hidden && !seated && !fallen && (ground || rig.look.detail)){
         const weight=Math.round(4-26*(f.clearance+(p.jump||0)))
