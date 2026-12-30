@@ -106,6 +106,12 @@ export function inside(x, z, poly) {
   }
   return result
 }
+// Un segmento solo queda descartado si los dos extremos rebasan el
+// mismo lado del rectángulo. Las diagonales pueden atravesarlo entero.
+export function outsideBox(a,b,x0,z0,x1,z1){
+  return a[0]<x0 && b[0]<x0 || a[0]>x1 && b[0]>x1 ||
+    a[1]<z0 && b[1]<z0 || a[1]>z1 && b[1]>z1
+}
 export function nearRing(points,x,z,r){
   // Descarta solo los lados enteros fuera del alcance. El margen
   // cubre el redondeo de la proyección en un extremo. La prueba final
@@ -114,8 +120,7 @@ export function nearRing(points,x,z,r){
   const x0=x-pad,x1=x+pad,z0=z-pad,z1=z+pad
   for(let i=0;i<points.length;i++){
     const a=points[i],b=points[(i+1)%points.length]
-    if(a[0]<x0 && b[0]<x0 || a[0]>x1 && b[0]>x1 ||
-        a[1]<z0 && b[1]<z0 || a[1]>z1 && b[1]>z1)continue
+    if(outsideBox(a,b,x0,z0,x1,z1))continue
     if(nearest(x,z,a,b).d<r)return true
   }
   return false

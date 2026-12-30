@@ -33,7 +33,7 @@ import { volumeSteps, roofRise } from './volumes.js'
 import { isChanca } from './chanca.js'
 import { cultivate } from './vega.js'
 import { StreetGrades } from './grading.js'
-import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, nearRing, offset, random, seedAt } from './math.js'
+import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, nearRing, offset, outsideBox, random, seedAt } from './math.js'
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
 import { marketWalkPlan } from './quemadero-plan.js'
@@ -91,8 +91,7 @@ function lineHits(a,b,p,clearance=0) {
   const z0=Math.min(a[1],b[1])-pad,z1=Math.max(a[1],b[1])+pad
   for (let i=0; i<p.length; i++) {
     const c=p[i],d=p[(i+1)%p.length]
-    if(c[0]<x0 && d[0]<x0 || c[0]>x1 && d[0]>x1 ||
-        c[1]<z0 && d[1]<z0 || c[1]>z1 && d[1]>z1)continue
+    if(outsideBox(c,d,x0,z0,x1,z1))continue
     if(intersection(a,b,c,d))return true
     if(clearance && (nearest(c[0],c[1],a,b).d<clearance || nearest(a[0],a[1],c,d).d<clearance ||
       nearest(b[0],b[1],c,d).d<clearance))return true

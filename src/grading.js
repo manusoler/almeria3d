@@ -13,6 +13,7 @@ export class StreetGrades {
   *build(edges,land,nivelPista){
     const grid=this.grid=new Grid(19)
     const nodes=new Map(),lines=[]
+    const anchos=!nivelPista && land.heights?.mdt?[]:null
     const level=nivelPista||((x,z)=>land.base(x,z))
     const get=n=>{
       if(!nodes.has(n))nodes.set(n,{h:level(...n.p)})
@@ -23,32 +24,41 @@ export class StreetGrades {
       if(!nivelPista && (e.road.foot || e.road.hw==='track' || e.vado))continue
       if(!nivelPista && !land.heights && (Math.min(e.a[0],e.b[0])>85 || Math.min(e.a[1],e.b[1])>1600))continue
       const n=Math.max(1,Math.ceil(e.len/(nivelPista?3.6:9.6)))
-      const step=e.len/n,profile=[get(e.from)]
-      for(let i=1;i<n;i++)profile.push({h:level(e.a[0]+step*i*e.dx,e.a[1]+step*i*e.dz)})
-      profile.push(get(e.to))
-      const paved=e.road.width*.5+1.87
-      const extent=paved+10
-      const line={e,profile,step,paved,extent,limit:step*(e.road.major?.093:.143),n}
+      const step=e.len/n,profile=new Array(n+1)
+      profile[0]=get(e.from)
+      for(let i=1;i<n;i++)profile[i]={h:level(e.a[0]+step*i*e.dx,e.a[1]+step*i*e.dz)}
+      profile[n]=get(e.to)
+      // Cada apoyo de una rueda o un pie consulta la rasante. Conservar
+      // en el perfil los datos geométricos que necesita para calcularla.
+      const {a,dx,dz,len}=e
+      const paved=e.road.width*.5+1.87,borde=e.road.width*.5+sidewalk(e.road)
+      const line={a,dx,dz,len,profile,step,paved,limit:step*(e.road.major?.093:.143)}
       lines.push(line)
-      grid.insert(line,bounds([e.a,e.b]),Math.max(extent,e.road.width*.5+sidewalk(e.road)+10.1))
+      anchos?.push(borde)
+      grid.insert(line,bounds([a,e.b]),Math.max(paved+10,borde+10.1))
     }
     this.lines=lines
     yield
     yield* this.relax()
-    if(!nivelPista && land.heights?.mdt)yield* this.ensanchar(level)
+    if(anchos)yield* this.ensanchar(level,anchos)
   }
   // En un desmonte o un terraplén la explanación abarca la acera entera.
   // La calzada, el dibujo y los peatones leen después la misma cota.
-  *ensanchar(level){
+  *ensanchar(level,anchos){
     let count=0
     for(const line of this.lines){
-      if(++count%1024===0)yield
-      const {e,profile,step}=line,borde=e.road.width*.5+sidewalk(e.road)
+      const borde=anchos[count++]
+      if(count%1024===0)yield
+      const {a,dx,dz,profile,step}=line
       if(borde+.1<=line.paved)continue
-      if(!profile.some(({h},i)=>[-borde,borde].some(u=>
-        Math.abs(level(e.a[0]+step*i*e.dx-e.dz*u,e.a[1]+step*i*e.dz+e.dx*u)-h)>DESNIVEL)))continue
-      line.paved=borde+.1
-      line.extent=line.paved+10
+      const u=dz*borde,v=dx*borde
+      for(let i=0;i<profile.length;i++){
+        const x=a[0]+step*i*dx,z=a[1]+step*i*dz,h=profile[i].h
+        if(Math.abs(level(x+u,z-v)-h)>DESNIVEL || Math.abs(level(x-u,z+v)-h)>DESNIVEL){
+          line.paved=borde+.1
+          break
+        }
+      }
     }
   }
   *relax(){
@@ -58,7 +68,8 @@ export class StreetGrades {
     // that are already within the limits.
     for(let i=0;i<38;i++){
       if(i%3===2)yield
-      for(const {profile,limit,n} of lines){
+      for(const {profile,limit} of lines){
+        const n=profile.length-1
         for(let j=0;j<n;j++){
           const k=i%2?n-1-j:j,a=profile[k],b=profile[k+1]
           const d=b.h-a.h
@@ -79,12 +90,13 @@ export class StreetGrades {
     if(this.ready || !land.heights?.mdt)return
     const affected=new Set()
     let count=0
-    for(const {e,profile,step} of this.lines){
+    for(const line of this.lines){
+      const {a,dx,dz,profile,step}=line
       if(++count%2048===0)yield
       for(let i=0;i<profile.length;i++){
         const point=profile[i]
         if(affected.has(point))continue
-        const x=e.a[0]+step*i*e.dx,z=e.a[1]+step*i*e.dz
+        const x=a[0]+step*i*dx,z=a[1]+step*i*dz
         if(!land.pads.cells.has(land.pads.key(x,z)))continue
         point.h=land.padAt(x,z,point.h)
         affected.add(point)
@@ -103,21 +115,22 @@ export class StreetGrades {
   *matchLevels(){
     const bins=new Map(),seen=new Set(),constraints=[]
     let count=0
-    for(const {e,profile,step} of this.lines){
+    for(const line of this.lines){
+      const {a,dx,dz,profile,step}=line
       if(++count%2048===0)yield
       for(let i=0;i<profile.length;i++){
         const point=profile[i]
         if(seen.has(point))continue
         seen.add(point)
-        const x=e.a[0]+step*i*e.dx,z=e.a[1]+step*i*e.dz
+        const x=a[0]+step*i*dx,z=a[1]+step*i*dz
         const k=Math.floor(x/11)+4096*Math.floor(z/11)
         for(let l=k-4096;l<=k+4096;l+=4096)for(let j=l-1;j<=l+1;j++){
           const list=bins.get(j)
           if(!list)continue
           for(const node of list){
-            const dx=x-node.x,dz=z-node.z
-            const d2=dx*dx+dz*dz
-            if(d2>=121 || node.e===e)continue
+            const u=x-node.x,v=z-node.z
+            const d2=u*u+v*v
+            if(d2>=121 || node.line===line)continue
             const d=Math.sqrt(d2)
             const limit=.11+.081*d
             if(Math.abs(node.point.h-point.h)>limit*.51 || x< -1650 || z< -2700)
@@ -126,7 +139,7 @@ export class StreetGrades {
         }
         let bin=bins.get(k)
         if(!bin)bins.set(k,bin=[])
-        bin.push({x,z,e,point})
+        bin.push({x,z,line,point})
       }
     }
     // Alternate neighbour and long-axis constraints. Also project along the
@@ -140,7 +153,8 @@ export class StreetGrades {
         const u=(d-Math.sign(d)*limit)*.528
         a.h+=u;b.h-=u
       }
-      for(const {profile,n,limit} of this.lines){
+      for(const {profile,limit} of this.lines){
+        const n=profile.length-1
         for(let j=0;j<n;j++){
           const a=profile[j],b=profile[j+1]
           const d=b.h-a.h
@@ -155,17 +169,18 @@ export class StreetGrades {
     const lines=this.grid.cell(x,z)
     let w=0,sum=0,blend=0
     for(const line of lines){
-      const {e,profile,paved,extent,step,n}=line
-      const u=x-e.a[0],v=z-e.a[1]
-      const t=clamp(u*e.dx+v*e.dz,0,e.len)
-      const dx=u-t*e.dx,dz=v-t*e.dz,d2=dx*dx+dz*dz
+      const {a,dx,dz,len,paved}=line,extent=paved+10
+      const u=x-a[0],v=z-a[1]
+      const t=clamp(u*dx+v*dz,0,len)
+      const rx=u-t*dx,rz=v-t*dz,d2=rx*rx+rz*rz
       if(d2>=extent*extent)continue
-      const a=smooth(extent,paved,Math.sqrt(d2))
-      const weight=a/((13+d2)*(13+d2))
-      const k=Math.min(n-1,Math.floor(t/step))
+      const {profile,step}=line
+      const factor=smooth(extent,paved,Math.sqrt(d2))
+      const weight=factor/((13+d2)*(13+d2))
+      const k=Math.min(profile.length-2,Math.floor(t/step))
       sum+=mix(profile[k].h,profile[k+1].h,t/step-k)*weight
       w+=weight
-      blend=Math.max(blend,a)
+      blend=Math.max(blend,factor)
     }
     return w?mix(h,sum/w,blend):h
   }

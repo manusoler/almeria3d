@@ -1,7 +1,7 @@
 import { separateTracks } from './cycleways.js'
 import { isPaseo, plataformaPeatonal } from './paseo.js'
 import { aceraCentro } from './ejes-centro.js'
-import { Grid, along, angle, bounds, clamp, distance, heading, intersection, len2, nearest, offset } from './math.js'
+import { Grid, along, angle, bounds, clamp, distance, heading, intersection, len2, nearest, offset, outsideBox } from './math.js'
 import { streetKey } from './geo.js'
 
 const minLeg=.05
@@ -263,12 +263,18 @@ export class Network {
     return best
   }
   surface(x,z,margin=0,drive=false) {
-    let best=null
+    let best=null,limit=margin
     for (const e of this.grid.cell(x,z)) {
       if (drive && e.road.foot) continue
-      const p=nearest(x,z,e.a,e.b)
-      const delta=p.d-e.road.width/2
-      if (delta<margin && (!best || delta<best.delta)) best={...p,delta,e}
+      // Comparar con el borde de cada vía, incluso si ya estamos
+      // dentro de otra. Una calzada más ancha puede ganar desde más lejos.
+      const {a,b}=e,half=e.road.width/2,r=half+limit+1e-8
+      if(outsideBox(a,b,x-r,z-r,x+r,z+r))continue
+      const p=nearest(x,z,a,b),delta=p.d-half
+      if(delta<limit){
+        best={x:p.x,z:p.z,t:p.t,d:p.d,delta,e}
+        limit=delta
+      }
     }
     return best
   }

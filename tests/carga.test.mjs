@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { coastZ, shore } from '../src/almeria.js'
-import { mix } from '../src/math.js'
+import { Grid, bounds, mix, nearest } from '../src/math.js'
+import { StreetGrades } from '../src/grading.js'
 import { Terrain } from '../src/terrain.js'
 import { Network } from '../src/network.js'
 import { base64Bytes, bytesFromBase64 } from '../src/pack.js'
@@ -86,6 +87,55 @@ test('Al norte de z=550 la altura aproximada siempre supera el recorte del model
 })
 
 const road=(name,points,attrs={})=>({name,points,hw:'residential',lanes:2,width:6,...attrs})
+
+test('El borde de la calzada respeta el ancho, los empates y la exclusión de calles peatonales',()=>{
+  const net=new Network({source:'osm',roads:[
+    road('Oeste',[[-20,0],[20,0]]),
+    road('Este',[[-20,4],[20,4]],{width:8}),
+    road('Pasaje',[[-15,1],[9,1]],{width:10,foot:true}),
+    road('Diagonal',[[8,7],[20,-2]],{width:4.7})
+  ]})
+  assert.equal(net.surface(0,1.5,0,true).e,net.edges[0])
+  assert.equal(net.surface(0,1.5).e,net.edges[2])
+  assert.equal(net.surface(0,-3,0,true),null)
+  for(const [x,z] of [[0,1.5],[0,-3],[-23,0],[8,7],[13.2,3.7],[17,0],[22,4],[28,4]]){
+    for(const drive of [false,true])for(const margin of [-2,-.01,0,1e-10,1,6,Infinity]){
+      let ref=null
+      for(const e of net.grid.cell(x,z)){
+        if(drive && e.road.foot)continue
+        const p=nearest(x,z,e.a,e.b),delta=p.d-e.road.width/2
+        if(delta<margin && (!ref || delta<ref.delta))ref={...p,delta,e}
+      }
+      assert.deepEqual(net.surface(x,z,margin,drive),ref)
+    }
+  }
+})
+
+test('La rasante nivela la acera en ladera y comparte cota en la unión de dos tramos',()=>{
+  const net=new Network({source:'osm',roads:[
+    road('Subida',[[-45,0],[0,0],[37,0]],{major:true})
+  ]})
+  const land={
+    heights:{mdt:true},pads:new Grid(83),
+    base:(x,z)=>15+x*.02+z*.5,
+    padAt:(x,z,h)=>h+2
+  }
+  land.pads.insert({},bounds([[-46,0],[38,0]]))
+  const grades=new StreetGrades(net.edges,land)
+  const comprobar=altura=>{
+    // La calle mide seis metros y la acera mayor añade otros 4,1.
+    for(const x of [-45,-27,-19,0,19,26,37])for(const z of [-7.1,0,7.1]){
+      const real=grades.height(x,z,land.base(x,z))
+      assert.ok(Math.abs(real-(altura+x*.02))<1e-10,`(${x}, ${z}) a ${real} m`)
+    }
+    assert.equal(grades.height(0,18,42),42)
+  }
+  comprobar(15)
+  grades.finish(land)
+  comprobar(17)
+  grades.finish(land)
+  comprobar(17)
+})
 
 test('El enlosado se comparte entre tramos de una vía sin tocar la importación ni las calles homónimas',()=>{
   const original=Object.freeze(road('Calle del Sol',[[0,0],[20,0],[48,-1]],{oneway:true}))
