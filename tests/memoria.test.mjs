@@ -121,6 +121,22 @@ test('Las normales conservan la precisión y el tipo de cada vector',()=>{
   }
 })
 
+test('La malla diferida reserva los índices de cada modelo y admite ampliar una reserva vacía',()=>{
+  for(const tipo of ['caja','esfera','vacía']){
+    const modelo=new LandmarkMesh()
+    if(tipo==='caja')modelo.box(0,0,0,1,1,1,0x337799)
+    if(tipo==='esfera')modelo.ellipsoid(0,0,0,1,1,1,0x337799)
+    const m=modelo.finish(0).build()
+    assert.equal(m.capacity,Math.max(1,modelo.n))
+    assert.equal(m.indices.length,Math.max(3,modelo.count))
+    const antes=m.n
+    m.floor(1,2,3,4,5,0xaabbcc)
+    assert.deepEqual([...m.data().indices.slice(-6)],[0,1,2,0,2,3].map(i=>antes+i))
+    assert.equal(m.n,antes+4)
+    assert.equal(m.floats[antes*7+1],2)
+  }
+})
+
 test('Los modelos con carga diferida conservan los mismos vértices, colores, normales e índices',()=>{
   const direct=example(new Mesh()),plan=example(new LandmarkMesh()).finish(0)
   assert.ok(plan.bytes < direct.n*28*.44)

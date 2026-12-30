@@ -111,8 +111,7 @@ export class LandmarkMesh {
   // Los edificios grandes se pueden preparar en varios turnos. Las
   // correcciones de UV y de iluminación siempre se aplican al final.
   *parts(){
-    const out=new Mesh(Math.max(this.n,1))
-    if(this.count>out.indices.length)out.indices=new Uint32Array(this.count)
+    const out=new Mesh(this.n,this.count)
     const {raw,ops:q,matrices}=this
     let i=0,first=0,index=0,matrix=0
     const copy=(v,t)=>{

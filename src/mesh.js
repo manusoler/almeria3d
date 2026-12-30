@@ -57,10 +57,12 @@ export function tint(c,factor) {
 
 // Indexed geometry with packed normals and vertex colour. Small draw-call count on integrated GPUs.
 export class Mesh {
-  constructor(size=256) {
+  constructor(size=256,indexCapacity=size*2) {
     this.n=0; this.count=0
-    this.reserve(size)
-    this.indices=new Uint32Array(size*2)
+    // Los modelos diferidos conocen ambas cantidades. Una malla
+    // inicialmente vacía también debe poder crecer al añadir una cara.
+    this.reserve(Math.max(1,size))
+    this.indices=new Uint32Array(Math.max(3,indexCapacity))
     this.transform=null
   }
   reserve(size) {
