@@ -38,17 +38,18 @@ function wrap([x,y,z]){
   const t=smooth(1.81,Math.abs(end),Math.abs(z))
   return [x,y,z+(endZ(end,x,y)-end)*t]
 }
-const radioPaso=.398,finPaso=.414
+const radioPaso=.421,finPaso=.436,interiorPaso=.438
 function arch(z) {
   const dz=Math.abs(Math.abs(z)-axle)
   if(dz>=finPaso)return .181
-  if(dz>radioPaso)return mix(.359,.181,(dz-radioPaso)/(finPaso-radioPaso))
-  return .359+.401*Math.sqrt(Math.max(0,1-(dz/radioPaso)**2))
+  if(dz>radioPaso)return mix(.354,.181,(dz-radioPaso)/(finPaso-radioPaso))
+  return .354+.425*Math.sqrt(Math.max(0,1-(dz/radioPaso)**2))
 }
 function anchoCostado(z,t){
   const flare=Math.exp(-((Math.abs(z)-axle)**2)*7)*.035
   const dx=-.009+.014*Math.sin(t*5.2)-.026*t+.024*Math.exp(-((t-.86)**2)*100)+flare*(t-.3)
-  return w(z)+dx
+  const arco=1-smooth(radioPaso,finPaso,Math.abs(Math.abs(z)-axle))
+  return w(z)+mix(dx,.005,arco*smooth(.65,1,t))
 }
 function side(z,t,s){
   return [s*anchoCostado(z,t),mix(shoulder(z)-.034,arch(z),t),z]
@@ -75,10 +76,42 @@ function secciones(...cortes){
   }
   return filas
 }
+// El borde de la aleta y el interior del paso se apoyan en las mismas
+// secciones que el costado. La parte de goma vuelve hacia el chasis.
+function pasoRueda(m,filas,zc,s){
+  const n=filas.indexOf(zc+radioPaso),pasos=n-filas.indexOf(zc-radioPaso)
+  const arco=(u,t)=>{
+    const z=filas[n-Math.round(u*pasos)],borde=side(z,1,s)
+    if(t===1)return wrap(borde)
+    const v=(z-zc)/radioPaso,alto=Math.sqrt(Math.max(0,1-v*v))
+    const f=zc+v*.398
+    const x=mix(s*(w(f)+.014),borde[0],t)+s*.003*Math.sin(Math.PI*t)
+    return wrap([x,mix(.354+.406*alto,borde[1],t),mix(f,z,t)])
+  }
+  const fondo=(u,t)=>{
+    const [x,y,z]=arco(u,0)
+    return [mix(x,s*interiorPaso,t),y,z]
+  }
+  patch(m,arco,pasos,3,paint,M.paint,s<0)
+  patch(m,fondo,pasos,1,black,M.rubber,s>0)
+  for(const u of [0,1]){
+    const v=u?-1:1,base=side(zc+v*finPaso,1,s)
+    const abajo=t=>wrap([base[0]+s*(1-t)*.031,base[1],base[2]-v*.021*(1-t)])
+    const pie=(h,t)=>{
+      const p=arco(u,t),q=abajo(t)
+      return [mix(p[0],q[0],h),mix(p[1],q[1],h),mix(p[2],q[2],h)]
+    }
+    patch(m,pie,1,3,paint,M.paint,s*v>0)
+    const [x,y,z]=abajo(0)
+    m.quad(fondo(u,0),fondo(u,1),[s*interiorPaso,y,z],[x,y,z],black,M.rubber,undefined,[0,0,-v])
+  }
+  const x=s*interiorPaso
+  m.quad([x,.151,zc-finPaso],[x,.763,zc-finPaso],[x,.763,zc+finPaso],[x,.151,zc+finPaso],rubber,M.rubber,undefined,[s,0,0])
+}
 function* shell(m,doors) {
   const margen=.011,finCapo=-1.052,inicioMaletero=1.652
-  const antes=z=>[z-finPaso,z-radioPaso,z-.39]
-  const despues=z=>[z+.39,z+radioPaso,z+finPaso]
+  const antes=z=>[z-finPaso,z-radioPaso,z-.414,z-.394]
+  const despues=z=>[z+.394,z+.414,z+radioPaso,z+finPaso]
   const frente=secciones(nose,...antes(-axle),-axle,finCapo,...despues(-axle),hinge-margen,hinge)
   const centro=secciones(hinge,hinge+margen,stile-margen,stile)
   const trasera=secciones(stile,stile+margen,...antes(axle),axle,inicioMaletero,...despues(axle),tailgate)
@@ -105,19 +138,8 @@ function* shell(m,doors) {
       patch(mesh,(u,t)=>wrap(side(z(u),t,s)),n,12,paint,M.paint,s<0,tono)
     }
     yield
-    for (const zc of [-axle,axle]) {
-      const archV=(u,t)=>{
-        const a=u*Math.PI
-        const z=zc+Math.cos(a)*(radioPaso+t*.025)
-        return [s*(w(z)+.014-t*.006),.354+Math.sin(a)*(.406+t*.026),z]
-      }
-      patch(m,archV,33,3,paint,M.paint,s<0)
-      patch(m,(u,t)=>{
-        const a=u*Math.PI
-        const z=zc+Math.cos(a)*.401
-        return [s*(w(z)+.012-t*.255),.356+Math.sin(a)*.404,z]
-      },34,1,black,M.rubber)
-    }
+    pasoRueda(m,frente,-axle,s)
+    pasoRueda(m,trasera,axle,s)
     rounded(m,s*.907,.181,0,.082,.074,1.96,.038,black,M.metal)
     rounded(m,s*.932,.211,0,.045,.055,1.897,.022,paint,M.paint)
     // Inner panel, belt, chrome pull, hinge and recessed side mirror rotate
@@ -140,9 +162,19 @@ function* shell(m,doors) {
     wingMirror(door,s,false)
     yield
   }
-  m.box(0,.202,0,1.61,.119,4.27,black,M.rubber)
-  m.box(0,.532,-1.13,1.675,.579,.506,trim,M.rubber)
-  m.box(0,.55,1.296,1.695,.62,1.064,black,M.cloth)
+  // Dejar sitio a la rueda delantera al girar a tope. Antes, al mirar
+  // desde el lado, los bajos y el salpicadero atravesaban los radios.
+  const puente=axle-finPaso,voladizo=2.135-axle-finPaso
+  const larguero=2*(interiorPaso-.012)
+  m.box(0,.202,0,1.61,.119,puente*2,black,M.rubber)
+  for(const zc of [-axle,axle]){
+    m.box(0,.202,zc,larguero,.119,finPaso*2,black,M.rubber)
+    m.box(0,.202,Math.sign(zc)*(2.135-voladizo/2),1.61,.119,voladizo,black,M.rubber)
+  }
+  m.box(0,.532,-(1.383+puente)/2,larguero,.579,1.383-puente,trim,M.rubber)
+  m.box(0,.532,-(.877+puente)/2,1.675,.579,puente-.877,trim,M.rubber)
+  m.box(0,.55,(1.828+puente)/2,larguero,.62,1.828-puente,black,M.cloth)
+  m.box(0,.55,(stile+puente)/2,1.695,.62,puente-stile,black,M.cloth)
   m.box(0,.694,-.706,1.672,.267,.639,dark,M.rubber)
   m.box(0,.387,-.041,.198,.275,1.246,trim,M.rubber)
   m.ellipsoid(-.35,.848,-.596,.32,.115,.22,dark,M.rubber,14,7)
@@ -267,51 +299,86 @@ export function coupeBody(doors,panes=null) {
   return m
 }
 
-export function wheelMesh(){
-  const m=new Mesh(3900)
-  const circle=(r,a,x)=>[x,r*Math.sin(a),r*Math.cos(a)]
-  for (const [x0,r0,x1,r1,col,mat] of [
-    [-.135,.24,-.133,.325,rubber,M.rubber],[-.133,.325,-.111,.353,rubber,M.rubber],
-    [-.111,.353,.111,.353,rubber,M.rubber],[.111,.353,.133,.325,rubber,M.rubber],
-    [.133,.325,.135,.262,0x1b1b1e,M.rubber],[.135,.262,.111,.226,0x242528,M.metal],
-    [.136,.256,.14,.245,0xb7bdc2,M.chrome],[.137,.243,.113,.234,dark,M.metal],
-    [.115,.23,.04,.234,0x1d1f24,M.metal]
-  ]) patch(m,(u,t)=>circle(mix(r0,r1,t),u*TAU,mix(x0,x1,t)),40,1,col,mat)
-  m.tube([.071,0,0],[.078,0,0],.184,.184,0x818082,M.metal,32,true)
-  m.tube([.083,0,0],[.16,0,0],.064,.051,0x4b4945,M.chrome,18,true)
-  m.tube([.16,0,0],[.166,0,0],.035,.035,0x23252a,M.metal,15,true)
-  // Drilled rotor and hub rotate with the rim. The caliper follows the
-  // steering knuckle, independently of the wheel's spin.
-  for(let i=0;i<32;i++){
-    const a=TAU*i/32
-    for(const rad of [.125,.152]){
-      const t=a+rad*2.7
-      m.tube(circle(rad,t,.078),circle(rad,t,.079),.006,.006,0x353639,M.rubber,6)
+const puntoLlanta=(r,a,x)=>[x,r*Math.sin(a),r*Math.cos(a)]
+
+// La banda de rodadura, sus canales y los dos flancos comparten filas.
+// El caucho llega hasta el radio de contacto de la suspensión.
+function neumatico(m){
+  const radio=wheelRadius,ancho=coupe.tyreWidth/2,sectores=48
+  // Mismo ancho de banda y bisel que en kerbSupport.
+  const banda=coupe.tyreWidth*coupe.treadRatio
+  // Distancia al centro, radio y tono de la goma.
+  const mitad=[
+    [.021,radio,1],[.028,radio-.002,.47],[.035,radio,1],
+    [.075,radio,1],[.082,radio-.002,.47],[.089,radio,1],
+    [banda,radio,1],[.121,radio-.007,1.08],[.132,radio-.022,1.09],
+    [ancho,radio*(1-coupe.shoulderDrop),1.05],[ancho,.315,1.56],[ancho,.31,1.12],
+    [ancho,.279,1.12],[ancho,.273,1.57],[ancho,.267,1],[.132,.249,.79]
+  ]
+  const perfil=mitad.map(([x,r,c])=>[-x,r,c]).reverse().concat(mitad)
+  const n=perfil.length-1,fila=u=>perfil[Math.round(u*n)]
+  patch(m,(u,t)=>{
+    const [x,r]=fila(u)
+    return puntoLlanta(r,t*TAU,x)
+  },n,sectores,0x181b20,M.rubber,false,u=>fila(u)[2])
+  // Las ranuras transversales siguen la circunferencia de la banda.
+  for(let i=0;i<sectores;i++){
+    const a=TAU*i/sectores
+    for(const s of [-1,1]){
+      const p=(x,t)=>puntoLlanta(radio,a+t,x*s)
+      m.quad(p(.089,.015),p(.089,.033),p(.035,.098),p(.035,.08),0x0b0e11,M.rubber,
+        undefined,[0,Math.sin(a+.055),Math.cos(a+.055)])
     }
   }
-  for(const s of [-1,1]){
-    for(const r of [.273,.313,.32])curvedLine(m,sample(t=>circle(r,t*TAU,.136*s),48),.0019,0x333333,M.rubber,4)
-    for(const x of [.028,.082])curvedLine(m,sample(t=>circle(.353,t*TAU,x*s),46),.0051,0x090b0f,M.rubber,5)
+}
+
+// En el disco solo se ve la cara exterior de cada perforación.
+function taladro(m,[x,y,z]){
+  const base=m.n
+  for(let i=0;i<6;i++){
+    const a=TAU*i/6
+    m.vertex([x,y+.006*Math.cos(a),z+.006*Math.sin(a)],[1,0,0],0x353943,M.rubber)
+    if(i>1)m.index(base,base+i-1,base+i)
   }
-  for(let j=0;j<54;j++){
-    const t=j*TAU/54
-    for(const s of [-1,1])m.tube(circle(.353,t,.096*s),circle(.353,t+.064,.03*s),.0025,.0029,black,M.rubber,4,false)
-  }
+}
+
+export function wheelMesh(){
+  const m=new Mesh(3744,13824)
+  neumatico(m)
+  for(const [x0,r0,x1,r1,col,mat] of [
+    [.135,.262,.111,.226,0x242528,M.metal],[.136,.256,.14,.245,0xb7bdc2,M.chrome],
+    [.137,.245,.113,.234,dark,M.metal],[.115,.23,-.131,.241,0x1d1f24,M.metal],
+    [-.131,.241,-.134,.25,trim,M.metal]
+  ])patch(m,(u,t)=>puntoLlanta(mix(r0,r1,t),u*TAU,mix(x0,x1,t)),48,1,col,mat,true)
+  // El disco y el buje giran con la llanta. La pinza se queda en la mangueta.
+  m.tube([.071,0,0],[.078,0,0],.184,.184,0x85888c,M.metal,40,true)
+  m.tube([.078,0,0],[.086,0,0],.097,.089,0x555962,M.metal,24,true)
+  m.tube([.083,0,0],[.16,0,0],.064,.051,0x535961,M.chrome,20,true)
+  m.tube([.16,0,0],[.166,0,0],.035,.035,0x23252a,M.metal,18,true)
+  for(let i=0;i<32;i++)for(const r of [.125,.152])
+    taladro(m,puntoLlanta(r,TAU*i/32+r*2.7,.079))
   for(let i=0;i<5;i++){
     const a=TAU*i/5
-    for(const s of [-1,1]) {
+    m.tube(puntoLlanta(.042,a,.16),puntoLlanta(.042,a,.168),.006,.006,silver,M.chrome,6)
+    for(const s of [-1,1]){
       const t=a+s*.223
-      const a1=circle(.046,a+s*.453,.13),a2=circle(.052,a+s*.018,.14)
-      const b1=circle(.244,t+s*.074,.126),b2=circle(.247,t-s*.064,.14)
-      m.quad(a1,a2,b2,b1,0x9ca5ae,M.chrome)
+      const a1=puntoLlanta(.046,a+s*.453,.13),a2=puntoLlanta(.052,a+s*.018,.137)
+      const b1=puntoLlanta(.244,t+s*.074,.126),b2=puntoLlanta(.247,t-s*.064,.135)
+      const filo=puntoLlanta(.051,a+s*.126,.146),bisel=puntoLlanta(.247,t-s*.034,.145)
+      m.quad(a1,filo,bisel,b1,0x86909c,M.metal)
+      m.quad(filo,a2,b2,bisel,0xd1dde4,M.chrome)
       m.quad(a1,b1,[.102,b1[1],b1[2]],[.107,a1[1],a1[2]],trim,M.metal)
-      m.tube(circle(.042,a,.16),circle(.042,a,.168),.006,.006,silver,M.chrome,5)
+      m.quad(b2,a2,[.107,a2[1],a2[2]],[.102,b2[1],b2[2]],trim,M.metal)
     }
   }
+  // El amanecer del emblema del capó se repite en el centro de la llanta.
+  patch(m,(u,v)=>puntoLlanta(.017+.005*v,Math.PI*u,.167),12,1,0xf1ba4a,M.chrome)
+  for(const y of [-.005,-.012])
+    m.quad([.167,y,-.021],[.167,y+.0035,-.021],[.167,y+.0035,.021],[.167,y,.021],silver,M.chrome)
   return m
 }
 function interiorMesh(){
-  const m=new Mesh()
+  const m=new Mesh(15104,34816)
   passengerCell(m)
   // The driver camera looks past a dashboard and the two A-pillars, with a clear windscreen.
   m.box(0,.747,-.746,1.79,.258,.67,0x242630,M.rubber)
@@ -383,7 +450,7 @@ function interiorMesh(){
   return m
 }
 function steeringWheel(grip=true) {
-  const m=new Mesh()
+  const m=grip?new Mesh(2880,10880):new Mesh(832,3008)
   patch(m,(u,v)=>{
     const a=u*TAU,b=v*TAU, r=steeringRadius+.017*Math.sin(b)
     return [Math.sin(a)*r,Math.cos(a)*r,.017*Math.cos(b)]
@@ -535,11 +602,6 @@ function detailing(m){
     }
     curvedLine(m,sample(blade,17),.009,black,M.rubber)
     curvedLine(m,[[s*.543,.903,-1.052],blade(.248),blade(.553)],.007,trim,M.metal)
-    for(const zc of [-axle,axle])for(const v of [-1,1]){
-      const z=zc+v*.405
-      const x=s*(w(z)+.014)
-      curvedLine(m,[[x,.365,z],[x-s*.018,.281,z+v*.012],[x-s*.04,.189,z+v*.025]],.009,black,M.rubber)
-    }
     patch(m,(u,v)=>{
       const x=.86*u,z=2.073+.124*v
       return wrap([x*s,hoodY(z,x/(w(z)*.86))+.001+.022*v,z])

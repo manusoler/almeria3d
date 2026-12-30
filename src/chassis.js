@@ -51,12 +51,12 @@ function kerbSupport(c,i,x,e,gap){
   const yaw=c.yaw+(i<2 && c.steer?wheelAngle(c.steer,b.rear-b.front,x):0)
   const sn=Math.sin(yaw),cs=Math.cos(yaw)
   const across=Math.abs(e.dx*sn-e.dz*cs),along=Math.abs(e.dx*cs+e.dz*sn)
-  const width=b.tyreWidth*across,tread=width*(b===coupe?.411:.39)
+  const width=b.tyreWidth*across,tread=width*(b.treadRatio??.39)
   // Los últimos 3 mm del costado ceden al rozar la acera. Incluso en
   // paralelo, el apoyo se reparte en una pequeña huella de contacto.
   const k=Math.max(0,-gap-tread+.003*across)
   const span=along*along+.022**2
-  const band=width*(b===coupe?.51:.5)-tread,drop=(b===coupe?.08:.10)*r
+  const band=width*(b===coupe?.51:.5)-tread,drop=(b.shoulderDrop??.10)*r
   // Máximo de (r - drop*t)² - (k - band*t)²/span en el bisel 0..1.
   const den=band*band-drop*drop*span
   const t=den>0?clamp((k*band-drop*r*span)/den,0,1):0

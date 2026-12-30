@@ -12,7 +12,7 @@ import { PlayerCar } from '../src/car.js'
 import { People, playerAppearance } from '../src/people.js'
 import { TrafficView } from '../src/traffic.js'
 import { Showroom } from '../src/showroom.js'
-import { catalogue } from '../src/body-spec.js'
+import { catalogue, coupe, halfTrack } from '../src/body-spec.js'
 import { registration } from '../src/fleet.js'
 import { newDriver } from '../src/simulation.js'
 import { serve } from '../tools/server.mjs'
@@ -231,6 +231,37 @@ test('El coche se prepara por piezas y termina con las mismas puertas, lunas e i
   assert.deepEqual(car.windows,ref.windows)
   assert.equal(car.cabin,ref.cabin)
   assert.equal(car.steering,ref.steering)
+})
+
+test('El paso de rueda deja a la vista el disco y los radios aunque gire la dirección',()=>{
+  const r=cpu(),modelo=new PlayerCar(r)
+  r.resize(192,124)
+  for(const lado of [-1,1])for(const eje of [-1,1]){
+    const delante=eje<0,z=delante?coupe.front:coupe.rear,x=lado*halfTrack(coupe,delante)
+    for(const dy of [0,.119])for(const steer of delante?[-.604,0,.604]:[0]){
+      const car={x:0,y:0,z:0,yaw:0,steer,chassis:{offsets:[dy,dy,dy,dy]}}
+      const items=[]
+      modelo.draw(items,car)
+      const rueda=items.filter(o=>(o.mesh===modelo.wheel || o.mesh===modelo.caliper) &&
+        o.model[14]*eje>0 && o.model[12]*lado>0)
+      assert.equal(rueda.length,2)
+      const vista={eye:[lado*1.93,.363+dy,z],target:[x,coupe.r+dy,z],fov:.834}
+      r.drawFrame(rueda,vista,car,0,17)
+      const referencia=r.z.slice()
+      r.drawFrame(items,vista,car,0,17)
+      // Al comprimirse la suspensión la aleta puede cubrir parte de
+      // la goma. Los bajos no deben asomar por delante de la llanta.
+      let vistos=0,tapados=0
+      for(let j=0;j<referencia.length;j++){
+        if(!referencia[j])continue
+        if(dy && (j%192-95.5)**2+(Math.floor(j/192)-61.5)**2>=30**2)continue
+        vistos++
+        if(r.z[j]>referencia[j]+1e-4)tapados++
+      }
+      assert.ok(vistos>1000)
+      assert.equal(tapados,0,JSON.stringify({lado,eje,dy,steer}))
+    }
+  }
 })
 
 test('La primera zancada actualiza la malla que se flexiona y conserva las demás al mover la cámara',()=>{

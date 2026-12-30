@@ -61,10 +61,12 @@ export const wheelDesign=style=>[0,4,5,2,6,1,4,7,3,3,6,0,3,3][style]??0
 const byId=new Map(catalogue.map(e=>[e.id,e]))
 export const personal=c=>c && !c.bus && !c.work && c.garage>=0?byId.get(c.garage):null
 
-// The coupé has different front and rear track widths. All driving,
-// parking and rendering measurements refer to the same hub centres.
+// Las vías del cupé son distintas. El semiancho de la banda se expresa
+// como fracción del ancho total y la caída del hombro como fracción del
+// radio. El dibujo y el contacto con los bordillos usan el mismo perfil.
 export const coupe={w:.96,n:2.324,front:-1.394,rear:1.394,axles:[-1.394,1.394],
-  r:.353,belt:.908,y:1.405,tyreWidth:.27,hinge:-.902,split:.764,hingeX:.915}
+  r:.353,belt:.908,y:1.405,tyreWidth:.27,treadRatio:.411,shoulderDrop:.08,
+  hinge:-.902,split:.764,hingeX:.915}
 const taxi=bodySpec(9)
 export const roadBody=c=>personal(c)?.b||(c.work?.kind==='taxi'?taxi:coupe)
 export const halfTrack=(b,front)=>b===coupe?(front?.832:.849):b.hubX??b.w-b.tyreWidth*.426

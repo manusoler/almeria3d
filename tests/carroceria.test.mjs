@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { coupe } from '../src/body-spec.js'
-import { PlayerCar } from '../src/car.js'
+import { PlayerCar,wheelMesh } from '../src/car.js'
 import { endZ,nose,tailgate } from '../src/coupe-ends.js'
 import { M,STRIDE } from '../src/mesh.js'
 
@@ -52,6 +52,23 @@ test('Ambos extremos de cada puerta cerrada siguen el perfil de la carrocería',
     assert.ok(carroceria.size>=10)
     for(const p of carroceria)assert.ok(puerta.has(p),'la puerta deja un hueco en '+p)
   }
+})
+
+test('La banda, los surcos y el flanco no sobresalen del neumático de la suspensión',()=>{
+  const m=wheelMesh()
+  let radio=0,ancho=0,banda=0,hombro=0
+  recorrer(m,M.rubber,(x,y,z)=>{
+    const r=Math.hypot(y,z)
+    if(r<.2)return
+    radio=Math.max(radio,r)
+    ancho=Math.max(ancho,Math.abs(x))
+    if(Math.abs(r-coupe.r)<1e-6)banda=Math.max(banda,Math.abs(x))
+    if(Math.abs(Math.abs(x)-coupe.tyreWidth/2)<1e-6)hombro=Math.max(hombro,r)
+  })
+  assert.ok(Math.abs(radio-coupe.r)<1e-6)
+  assert.ok(Math.abs(ancho-coupe.tyreWidth/2)<1e-6)
+  assert.ok(Math.abs(banda-coupe.tyreWidth*coupe.treadRatio)<1e-6)
+  assert.ok(Math.abs(hombro-coupe.r*(1-coupe.shoulderDrop))<1e-6)
 })
 
 test('Las ocho resistencias forman parte de la luna trasera transparente y dejan libre el parabrisas',()=>{
