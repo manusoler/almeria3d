@@ -1804,3 +1804,35 @@ Medianas de tiempo del hilo de dibujo por software en Node, en ms por imagen a 4
 | Llegada con el cupé aparcado | 9,52 | 9,05 |
 | Marquesina | 4,06 | 3,77 |
 | Lateral de la tienda | 3,92 | 2,94 |
+
+En Chromium sin red se compararon las mismas vistas con la gráfica integrada Intel en WebGL 2, en Equilibrado a 896 × 504, y por software, en Fluido a 477 × 268. Las pruebas del encuadre del garaje usan las luces y el fondo de la sala. Las de la tienda aíslan la fachada, el suelo y el vehículo. Los recuentos de WebGL incluyen las pasadas de sombras y reflejos cuando corresponden.
+
+| Encuadre | Triángulos WebGL 2 antes y ahora | Llamadas de dibujo antes y ahora | Triángulos por software antes y ahora |
+| --- | ---: | ---: | ---: |
+| Tres cuartos en el garaje | 298.296 → 232.632 | 45 → 45 | 48.951 → 41.741 |
+| Con la puerta abierta | 297.202 → 230.994 | 46 → 46 | 42.980 → 35.352 |
+| Interior | 121.276 → 99.260 | 25 → 25 | 6.925 → 6.925 |
+| Rueda delantera girada | 152.340 → 118.718 | 29 → 27 | 19.242 → 9.668 |
+| Aparcamiento y entrada | 264.396 → 184.774 | 55 → 44 | 27.196 → 23.348 |
+
+Con 24 posiciones de la cámara y WebGL 2, los puntos oscuros aislados del capó pasaron de 15,08 por imagen a cero. La suma de cambios de brillo una vez descontada la diferencia entre extremos bajó un 26 % en el trozo de chapa visto de lado. En la marquesina subió un 4,8 % pese a que los saltos mayores de 45 niveles bajaron de 63,78 a 58,78 por imagen. Con la rueda girando también subió, un 3,8 % en WebGL y un 9,7 % por software. El disco y los radios ahora recorren una zona que antes quedaba oculta. Conviene revisar visualmente estos cambios además de las cifras.
+
+Se repitieron diez encuadres con pantalla táctil emulada de 812 × 375 en Fluido. Falta repetir el recorrido en un teléfono físico.
+
+### Celdas y nivelación de calzadas vecinas · 30 de diciembre de 2026
+
+En `f818868` al crear una celda se reserva espacio para el primer objeto. En el plano real, 54.603 de las 201.519 celdas revisadas conservaban un solo objeto al montar el barrio. En el aproximado eran 36.355 de 95.013. Para nivelar las calzadas, solo se comprueban repeticiones en los extremos compartidos. Las muestras interiores se crean para un único tramo. Se enlazan en orden de llegada y el índice temporal queda disponible para el recolector de basura antes de las 55 pasadas de ajuste.
+
+Se comparó con `803b3a2` en Node 22.23.2. Para la memoria se recogió la basura en los mismos puntos de la preparación. El trabajo para encontrar calzadas vecinas se midió justo al completar la búsqueda, mientras el índice seguía presente. Los demás valores indican la memoria ocupada por objetos de JavaScript tras montar el barrio. Estas cantidades corresponden a momentos distintos y no se suman.
+
+| Medición | Antes | Ahora |
+| --- | ---: | ---: |
+| Memoria temporal al buscar los 22.660 pares del mapa real | 25.972.216 bytes | 12.546.208 bytes |
+| Barrio completo en el mapa real | 324.468.016 bytes | 319.571.480 bytes |
+| Barrio completo en el plano aproximado | 134.073.872 bytes | 130.075.704 bytes |
+
+Coincidieron los 122.242 valores de altura de las calles reales y los 7.736 del plano aproximado. También las posiciones y variantes de los 75.810 y 48.223 objetos, y los vértices e índices de las 580 y 411 mallas de la primera vista, respectivamente. Se fijó la semilla 122319 sólo para el ensayo. La vista real incorpora ya la nueva fachada.
+
+En una prueba aparte con los perfiles del mapa real antes de situar los edificios, se repitió la búsqueda de parejas y el ajuste seis veces por versión, alternando el orden. El tiempo mediano del hilo de CPU bajó de 142,31 a 92,29 ms, con idénticas alturas en los 88.230 puntos distintos. No se guardó una tabla adicional para omitir tramos estables en las demás pasadas. Apenas acortaba el cálculo y aumentaba el tiempo entre algunas cesiones del hilo.
+
+[Las pruebas de carga](../tests/carga.test.mjs) cubren la inserción y retirada en una celda compartida, la cota de los puntos interiores, el orden de ajuste de tres calzadas y el tratamiento de los enlaces una sola vez.
