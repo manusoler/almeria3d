@@ -18,14 +18,14 @@ const silver=0x9ca5a6,steel=0x60696e,black=0x202527,blue=0x144389
 const red=0xc51e32,white=0xf5f2e7,brown=0x453533
 
 function raisedSign(m){
-  const high=15.28,span=32.4
+  const high=15.91,span=32.4
   for(const x of [-14.45,-8.6,-2.61,3.8,9.52,13.4]){
-    m.box(x,13.76,47.78,.208,7.88,.27,0xd4d8d6,M.metal)
+    m.box(x,14.04,47.78,.208,8.44,.27,0xd4d8d6,M.metal)
     m.tube([x,10.15,44.68],[x,16.22,47.83],.089,.079,silver,M.metal)
     m.box(x,10.47,46.6,.374,.28,4.27,steel,M.metal)
-    for(const y of [13.64,16.51])m.box(x,y,48.15,.135,.148,.837,steel,M.metal)
+    for(const y of [14.27,17.14])m.box(x,y,48.15,.135,.148,.837,steel,M.metal)
   }
-  for(const y of [13.75,16.69])m.box(0,y,48.263,30.23,.116,.132,steel,M.metal)
+  for(const y of [14.38,17.32])m.box(0,y,48.263,30.23,.116,.132,steel,M.metal)
   // Freestanding lettering and the symbol on the right, with a dark return.
   for(let i=0;i<5;i++){
     const z=48.454+i*.121,y=high-i*.003
@@ -107,23 +107,33 @@ function cladding(m,rng){
     })
   }
   m.box(-21.74,2.574,48.72,165.88,6.418,.52,brown,M.metal)
-  // A pale, opaque curtain wall in the centre and fluted metal on the sides.
+  // Los bordes de los paneles comparten coordenadas. Las estrías
+  // verticales usan el material plegado para fundirse a distancia.
+  const base=3.4845,paso=1.597,z=49.021
+  m.box(-22.95,base+paso*2,48.937,162,paso*4,.126,0x939797,M.metal)
   for(let i=-38;i<=21;i++){
-    const x=i*2.7
-    const glass=x>=-18.9 && x<=18.9
+    const glass=Math.abs(i)<=6,l=(i-.5)*2.7,r=(i+.5)*2.7
     for(let j=0;j<4;j++){
-      const c=glass?tint(0xacc4c4,.934+.047*rng()):tint(0xaba8a1,.871+.1*rng())
-      m.box(x,4.283+j*1.597,48.958,2.693,1.589,.126,c,glass?M.body:M.metal)
+      const c=glass?tint(0xb0cbd0,.903+.026*j+.045*rng()):tint(0xb3b2ac,.907+.082*rng())
+      const b=base+j*paso,t=base+(j+1)*paso
+      m.quad([r,b,z],[r,t,z],[l,t,z],[l,b,z],c,glass?M.body:M.siding,[0,0,paso,7])
     }
-    m.box(x-1.349,6.47,49.016,.031,6.373,.069,silver,M.metal)
-    if(!glass)for(let k=-3;k<=3;k++)m.box(x+k*.355,6.477,49.04,.063,6.16,.055,0x999995,M.metal)
-    m.box(x-1.349,1.729,49.009,.019,3.627,.093,0x302926,M.rubber)
+    const alto=base+4*paso
+    m.quad([l-.053,base,49.039],[l+.053,base,49.039],[l+.053,alto,49.039],[l-.053,alto,49.039],
+      glass?0x91abb3:0x9f9e98,glass?M.body:M.metal)
+    m.quad([l,-.085,49.008],[r,-.085,49.008],[r,base,49.008],[l,base,49.008],
+      brown,M.metal,undefined,null,[.84,1,1,.84])
+  }
+  for(let i=1;i<=3;i++){
+    const y=base+i*paso
+    m.quad([-17.55,y-.052,49.029],[17.55,y-.052,49.029],[17.55,y+.052,49.029],[-17.55,y+.052,49.029],0x97afb4,M.body)
   }
   for(const [x,w,d] of [[-61.96,85.19,3.11],[0,38.94,5.344],[40.16,41.28,3.11]]){
     const v=48.97+d*.5
-    m.box(x,10.021,v,w,.447,d,0x7d8480,M.metal)
+    m.box(x,10.021,v,w,.447,d,0x7d8480,M.metal,false)
     m.box(x,10.073,48.986+d,w,.399,.27,0xdbdddc,M.metal)
-    for(let f=-w*.5+.387;f<w*.5;f+=1.015)m.box(x+f,9.781,v,.047,.094,d,0x646863,M.metal)
+    const l=x-w*.5,r=x+w*.5,b=10.021-.447*.5,k=v-d*.5,f=v+d*.5
+    m.quad([l,b,f],[l,b,k],[r,b,k],[r,b,f],0x7f8582,M.siding,[0,0,d,Math.round(w/1.015)])
     for(let u=-w*.5+2.63;u<w*.5;u+=5.82){
       m.box(x+u,9.661,v,.321,.18,.466,0x4c565f,M.metal)
       m.box(x+u,9.568,v,.277,.072,.414,0xffe6bc,M.lamp)

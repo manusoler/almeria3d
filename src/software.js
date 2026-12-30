@@ -186,10 +186,19 @@ export class SoftwareRenderer {
     })
     this.maps[M.rejilla]=greyMap(64,(x,y)=>Math.hypot(x-31.5,y-31.5)<20?69:238)
     yield
-    this.maps[M.siding]=greyMap(128,(_,v)=>{
-      const s=v/128
+    const siding=greyMap(64,(_,v)=>{
+      const s=(v+.5)/64
       return 251+13*Math.cos(s*6.283)-(Math.abs(s-.19)<.053?101:0)
     })
+    // Con dos muestras por pliegue se verían bandas al girar la cámara.
+    // Usar ya a esa escala el color medio del último nivel.
+    const base=siding.at(-1)[0],far=siding.at(-3)
+    siding.at(-2).fill(base)
+    for(let i=0;i<far.length;i++){
+      const c=((far[i]&255)+(base&255))>>1
+      far[i]=0xff000000+c*0x010101
+    }
+    this.maps[M.siding]=siding
     this.maps[M.shutter]=greyMap(128,(_,v)=>{
       const s=v*13/128%1
       return 177+14*Math.cos(s*6.283)-(Math.min(s,1-s)<.071?71:0)

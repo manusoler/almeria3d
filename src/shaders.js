@@ -867,11 +867,11 @@ void main() {
     alb*=mix(.27+.66*metal,.73,smoothstep(.22,.85,px));
     gloss=.33;power=52.;reflectivity=.038;
   } else if(kind==110){
-    // Thin folded sheet. Integrate the narrow seam at a distance to
-    // avoid a crawling pattern on long, obliquely viewed walls.
+    // Fundir la junta al bajar de tres píxeles por pliegue evita
+    // franjas que se desplazan al mirar la chapa de lado.
     float spacing=fwidth(vUV.y);
     float v=fract(vUV.y);
-    float dir=1.-smoothstep(.10,.71,spacing);
+    float dir=1.-smoothstep(.05,.32,spacing);
     float rib=abs(v-.19);
     float fold=1.-smoothstep(.019,.074+.38*min(.24,spacing),rib);
     float tint=hash(floor(vUV*vec2(.148,.0588)));

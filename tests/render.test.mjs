@@ -212,6 +212,22 @@ test('Al repartir las texturas por software se conservan las capas, los tamaños
   assert.deepEqual(new Uint8ClampedArray(brick.buffer),expected)
 })
 
+test('La chapa conserva los pliegues de cerca y un tono uniforme cuando ya no se distinguen',()=>{
+  const niveles=cpu().maps[M.siding]
+  function contraste(nivel){
+    const tonos=nivel.map(c=>c&255)
+    return Math.max(...tonos)-Math.min(...tonos)
+  }
+  const cerca=niveles[0],medio=niveles.at(-3),lejos=niveles.at(-2),fondo=niveles.at(-1)
+  assert.ok(contraste(cerca)>75)
+  assert.ok(contraste(medio)>0 && contraste(medio)<contraste(cerca)/2)
+  assert.equal(lejos.length,4)
+  assert.equal(fondo.length,1)
+  assert.ok(lejos.every(c=>c===fondo[0]))
+  const media=cerca.reduce((s,c)=>s+(c&255),0)/cerca.length
+  assert.ok(Math.abs((fondo[0]&255)-media)<3)
+})
+
 test('El coche se prepara por piezas y termina con las mismas puertas, lunas e interior',()=>{
   const renderer=()=>{
     const parts=[]

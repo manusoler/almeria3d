@@ -165,22 +165,24 @@ export function makeDecals() {
   glyphs(g)
   // Shopfront sign on the otherwise unused end of the last row of the atlas.
   g.clearRect(280,759,744,125)
-  const blue='#07428c'
+  const blue='#063779'
+  g.lineJoin='round';g.lineWidth=6.5;g.strokeStyle='#93a9bd'
   g.save()
   g.translate(360,822)
   g.beginPath()
   g.moveTo(-12,-54);g.lineTo(-67,0);g.lineTo(-12,54)
-  g.bezierCurveTo(-31,27,-31,-27,-12,-54);g.fillStyle='#dd2335';g.fill()
+  g.bezierCurveTo(-31,27,-31,-27,-12,-54);g.fillStyle='#dd2335';g.closePath();g.stroke();g.fill()
   g.beginPath();g.moveTo(-4,-53)
   g.bezierCurveTo(22,-72,55,-11,68,0)
   g.bezierCurveTo(55,11,22,72,-4,53)
   g.bezierCurveTo(6,47,10,37,8,21)
   g.bezierCurveTo(27,30,36,9,24,0)
   g.bezierCurveTo(36,-9,27,-30,8,-21)
-  g.bezierCurveTo(10,-37,6,-47,-4,-53);g.fillStyle=blue;g.fill()
+  g.bezierCurveTo(10,-37,6,-47,-4,-53);g.fillStyle=blue;g.closePath();g.stroke();g.fill()
   g.restore()
   g.fillStyle=blue;g.font='bold 119px Georgia, serif'
   g.textAlign='center';g.textBaseline='middle'
+  g.strokeText('Carrefour',720,830,563)
   g.fillText('Carrefour',720,830,563)
   rect(0,896,1024,128,'#f5f2e8')
   text('A L M E R Í A',512,965,'bold 100px sans-serif','#315778')
