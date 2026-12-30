@@ -288,7 +288,7 @@ function expresion(coords){
 function morph(m,data,id,renderer){
   const basic=renderer.upload(m)
   const puntos=expresion(data.coords)
-  let changed=null,blink=-1,open=-1
+  let changed=null,blink=-1,open=-1,grupos
   const animated=(time,speaking=0)=>{
     if(!renderer.update)return basic
     const clock=time+id*.512
@@ -309,8 +309,14 @@ function morph(m,data,id,renderer){
         m.floats[k+1]=puntos[i+2]+amount*w*.36-Math.abs(dy)*b*.021
       }
       if(!changed)changed=renderer.upload(m,true)
-      else if(renderer.updateVertices)renderer.updateVertices(changed,m)
-      else renderer.update(changed,m)
+      else if(renderer.updateVertices){
+        if(!grupos && renderer.vertexGroups){
+          const moviles=new Uint8Array(m.n)
+          for(let i=0;i<puntos.length;i+=5)moviles[(puntos[i]-1)/(STRIDE/4)]=1
+          grupos=renderer.vertexGroups(m,i=>moviles[i])
+        }
+        renderer.updateVertices(changed,m,grupos)
+      }else renderer.update(changed,m)
       blink=b;open=j
     }
     return changed

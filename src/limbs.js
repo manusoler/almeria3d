@@ -25,13 +25,17 @@ function normalEntera(x){
   return base+Number(x-base>=.5)
 }
 
+function peso(pos,i,length,span){
+  return Math.fround(smooth(-span,span,-pos[i*7+1]-length))
+}
+
 // Las costuras y los anillos repiten un peso. Agrupar una sola vez
 // permite compartir la rotación sin alterar el orden de los vértices.
 function segmentos(pos,vertices,length,span){
   const groups=new Map()
   let count=0
   for(let i=0;i<vertices;i++){
-    const t=Math.fround(smooth(-span,span,-pos[i*7+1]-length))
+    const t=peso(pos,i,length,span)
     if(!t)continue
     let ids=groups.get(t)
     if(!ids)groups.set(t,ids=[])
@@ -61,6 +65,7 @@ export function flexible(renderer,build,length,span){
   const dst=new Int8Array(mesh.bytes.buffer),out=mesh.floats
   const {weights,indices}=segmentos(pos,mesh.n,length,span)
   const sides=[{},{}]
+  let grupos
   return (s,upper,lower)=>{
     const part=sides[s>0?1:0]
     const q=relative(upper,lower)
@@ -90,8 +95,14 @@ export function flexible(renderer,build,length,span){
       }
     }
     if(!part.gpu)part.gpu=renderer.upload(mesh,true)
-    else if(renderer.updateVertices)renderer.updateVertices(part.gpu,mesh)
-    else renderer.update(part.gpu,mesh)
+    else if(renderer.updateVertices){
+      // Las dos piernas o mangas comparten índices y pesos. Cada lado
+      // mantiene su pose y sus cajas de visibilidad de forma independiente.
+      if(!grupos && renderer.vertexGroups){
+        grupos=renderer.vertexGroups(mesh,i=>peso(pos,i,length,span))
+      }
+      renderer.updateVertices(part.gpu,mesh,grupos)
+    }else renderer.update(part.gpu,mesh)
     return part.gpu
   }
 }

@@ -313,6 +313,80 @@ test('La primera zancada actualiza la malla que se flexiona y conserva las demá
   assert.deepEqual(r.buf,image)
 })
 
+test('Cada lote incluye los vértices compartidos con otros lotes al flexionar una malla',()=>{
+  const r=cpu(),m=new Mesh(8)
+  for(const p of [[-.5,-.4,-2],[.5,-.4,-2],[0,.4,-2],[-1,0,-2],[.9,0,-2]]){
+    m.vertex(p,[0,0,1],0x309cff,M.plain)
+  }
+  for(let i=0;i<24;i++)m.index(0,1,2)
+  for(let i=0;i<24;i++)m.index(1,4,0)
+  m.index(0,2,3)
+  const grupos=r.vertexGroups(m,i=>i===2)
+  const izquierda=r.upload(m),derecha=r.upload(m),quieta=derecha.bounds.slice()
+  const inicial=izquierda.bounds
+  for(const y of [.7,-.99,.24]){
+    m.floats[2*7+1]=y
+    r.updateVertices(izquierda,m,grupos)
+    const completa=r.upload(m)
+    assert.equal(izquierda.bounds,inicial)
+    assert.deepEqual(izquierda.bounds,completa.bounds)
+    assert.deepEqual(izquierda.bounds.subarray(6,12),quieta.subarray(6,12))
+    assert.notDeepEqual(izquierda.bounds.subarray(0,6),quieta.subarray(0,6))
+    assert.notDeepEqual(izquierda.bounds.subarray(12),quieta.subarray(12))
+    assert.deepEqual(derecha.bounds,quieta)
+    r.drawFrame([{mesh:izquierda}],cam,driver,0,13)
+    const imagen=r.buf.slice(),z=r.z.slice()
+    r.drawFrame([{mesh:completa}],cam,driver,0,13)
+    assert.deepEqual(r.z,z)
+    assert.deepEqual(r.buf,imagen)
+  }
+})
+
+test('Los índices de 32 bits no pierden los vértices del último lote de ocho caras',()=>{
+  const r=cpu(),m=new Mesh(65537,27)
+  m.vertex([-.5,.2,-4],[0,0,1],0xcf4212)
+  m.vertex([.5,.4,-4],[0,0,1],0xcf4212)
+  m.vertex([.2,.9,-4],[0,0,1],0xcf4212)
+  m.n=65536
+  const ultimo=m.vertex([.1,1,-4],[0,0,1],0xcf4212)
+  m.faceNormals=new Float32Array(9*3)
+  for(let i=0;i<8;i++)m.index(0,1,2)
+  m.index(0,1,ultimo)
+  const gpu=r.upload(m),inicial=gpu.bounds.slice()
+  const grupos=r.vertexGroups(m,i=>i===ultimo)
+  assert.deepEqual(grupos,Uint32Array.of(0,3,0,1,ultimo))
+  m.floats[ultimo*7+1]=1.7
+  r.updateVertices(gpu,m,grupos)
+  assert.deepEqual(gpu.bounds,r.upload(m).bounds)
+  assert.deepEqual(gpu.bounds.subarray(0,6),inicial.subarray(0,6))
+  assert.notDeepEqual(gpu.bounds.subarray(6),inicial.subarray(6))
+})
+
+test('Al doblar la ropa y gesticular las cajas coinciden con la malla completa en cada pose',()=>{
+  const r=cpu(),gente=new People(r,true)
+  gente.build().next()
+  const update=r.updateVertices.bind(r)
+  const porMalla=new Map()
+  r.updateVertices=(gpu,m,grupos)=>{
+    assert.ok(grupos)
+    if(!porMalla.has(m))porMalla.set(m,{grupos,lados:new Set()})
+    const anterior=porMalla.get(m)
+    assert.equal(grupos,anterior.grupos)
+    anterior.lados.add(gpu)
+    update(gpu,m,grupos)
+    const completa=r.upload(m)
+    assert.deepEqual(gpu.c,completa.c)
+    assert.deepEqual(gpu.bounds,completa.bounds)
+  }
+  const p={x:0,z:-2,y:0,yaw:.14,phase:0,gait:1,speed:5.89,jump:0}
+  for(let i=0;i<20;i++){
+    p.phase=.43*i
+    p.speech=.83*Math.abs(Math.sin(.42*i))
+    gente.draw([],p,0,1.42+i/42)
+  }
+  assert.deepEqual([...porMalla.values()].map(b=>b.lados.size).sort(),[1,2,2])
+})
+
 test('Al girar la pantalla se descarta la imagen parcial del tamaño anterior',()=>{
   const r=cpu(),items=[quad(r,-3,0xfe3030),quad(r,-2,0x3e4eb0)]
   const first=r.firstFrame(items,cam,driver,0,15)

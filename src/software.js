@@ -109,19 +109,30 @@ function seaNoise(values,x,z){
 // Las celdas de la sierra miden cerca de 100 m de lado. Con grupos
 // más cortos se pueden descartar las laderas que quedan detrás de la ciudad.
 const batchSize=mesh=>mesh.faceNormals?8*3:24*3
-function batchBounds(mesh) {
+function batchBounds(mesh,used,unicos) {
   const {v,idx,c:colors}=mesh,groupSize=batchSize(mesh)
   // Al animar una extremidad o una cara se mueven los vértices sin
   // cambiar los índices. Reutilizar el espacio de la pose anterior.
   const size=Math.ceil(idx.length/groupSize)*6
   const out=mesh.bounds?.length===size?mesh.bounds:new Float32Array(size)
-  let pos=0
-  for(let i=0;i<idx.length;i+=groupSize){
+  // Para una malla estática basta marcar los vértices durante la
+  // preparación. Los números negativos no coinciden con los del dibujo.
+  if(!unicos)used.fill(0,0,v.length/7)
+  const lista=unicos||idx
+  let pos=0,i=0
+  while(i<lista.length){
     let x0=1e7,x1=-1e7,y0=1e7,y1=-1e7,z0=1e7,z1=-1e7
-    const end=Math.min(idx.length,i+groupSize)
+    const cantidad=unicos?lista[i++]:groupSize
+    if(!cantidad){pos+=6;continue}
+    const end=Math.min(lista.length,i+cantidad),marca=-1-pos
     let extra=0
-    for(let j=i;j<end;j++){
-      const k=idx[j]*7,x=v[k],y=v[k+1],z=v[k+2]
+    for(;i<end;i++){
+      const indice=lista[i]
+      if(!unicos){
+        if(used[indice]===marca)continue
+        used[indice]=marca
+      }
+      const k=indice*7,x=v[k],y=v[k+1],z=v[k+2]
       const mat=colors[k*4+15]
       // Incluir los dos extremos del movimiento de position().
       if(mat===M.fountain){
@@ -338,7 +349,6 @@ export class SoftwareRenderer {
     gpu.v=new Float32Array(copy)
     gpu.s=new Int8Array(copy)
     gpu.c=new Uint8Array(copy)
-    gpu.bounds=batchBounds(gpu)
     // Cuatro valores por vértice y dos intersecciones de seis valores
     // (los dos puntos de recorte llevan también sus UV divididas por Z).
     const n=vertices.length/STRIDE+3
@@ -347,11 +357,36 @@ export class SoftwareRenderer {
       this.used=new Int32Array(n+1024)
       this.vertex=new Float64Array((n+1024)*4)
     }
+    gpu.bounds=batchBounds(gpu,this.used)
   }
   free(){}
-  updateVertices(gpu,mesh){
-    gpu.c.set(mesh.data().vertices)
-    gpu.bounds=batchBounds(gpu)
+  // Para una prenda o cara que conserva sus índices, guardar una sola
+  // referencia a cada vértice por lote. El primer número indica cuántas
+  // referencias siguen. Cero conserva la caja del lote inmóvil.
+  vertexGroups(mesh,movil){
+    const idx=mesh.indices,cuenta=mesh.count,paso=batchSize(mesh)
+    const marcas=new Uint32Array(mesh.n)
+    const Tipo=mesh.n<=65536?Uint16Array:Uint32Array
+    const lista=new Tipo(cuenta+Math.ceil(cuenta/paso))
+    let n=0
+    for(let i=0;i<cuenta;i+=paso){
+      const desde=n++,fin=Math.min(cuenta,i+paso)
+      let cambia=false
+      for(let j=i;j<fin;j++){
+        const k=idx[j]
+        if(marcas[k]===i+1)continue
+        marcas[k]=i+1
+        if(!cambia && movil(k))cambia=true
+        lista[n++]=k
+      }
+      if(!cambia)n=desde+1
+      lista[desde]=n-desde-1
+    }
+    return lista.slice(0,n)
+  }
+  updateVertices(gpu,mesh,grupos){
+    gpu.c.set(mesh.bytes.subarray(0,mesh.n*STRIDE))
+    gpu.bounds=batchBounds(gpu,this.used,grupos)
   }
   render(items,camera,car,time,hour,cabin=camera.inside){
     this.prepareMirrors(items,camera,car,time,hour,cabin)
