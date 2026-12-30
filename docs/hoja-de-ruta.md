@@ -23,7 +23,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 | Comprobación | Resultado | Qué falta |
 | --- | --- | --- |
 | [Memoria al volver al mismo sitio](#santa-rita-la-plaza-del-zapillo-y-el-patio-de-altamira) | En WebGL, 40,85 MiB menos de búferes de JavaScript y 8,02 MiB menos de mallas. Ambas cifras se estabilizaron tras dos vueltas. | Contrastar el consumo total en un teléfono físico. |
-| [Entrada en la partida](#aperturas-del-juego-con-el-mapa-incluido) | En frío, la lectura JSON más larga del HTML portátil pasó de 142,3 a 28,6 ms y la de la web de 78,0 a 21,6 ms. | Repetir la primera pulsación de **W** en el HTML con caché. Una reapertura tuvo una pausa de 329 ms tras pulsar **W**. |
+| [Entrada en la partida](#aperturas-del-juego-con-el-mapa-incluido) | En frío, la lectura JSON más larga del HTML portátil pasó de 142,3 a 28,6 ms y la de la web de 78,0 a 21,6 ms. | La [primera respuesta a W](#primer-paso-tras-la-carga--30-de-diciembre-de-2026) con caché pasó de 133,3 a 78,3 ms. Revisar la segunda imagen y las pausas de más de 50 ms en un móvil físico. |
 | [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
@@ -1299,7 +1299,7 @@ Cada fila indica la mediana de dos ensayos por versión. En cada pareja se abri�
 | Web en frío | 13.974 → 13.645 | 78,0 → 21,6 | 127,2 → 126,6 | 519,1 → 521,5 |
 | Web con caché | 10.712 → 10.624 | 47,1 → 10,6 | 121,8 → 126,2 | 546,8 → 543,7 |
 
-La lectura más larga de la ortofoto del HTML pasó de 59,9 a 9,9 ms en frío y de 92,4 a 8,4 ms con caché. Los tiempos de entrada mejoran en estas cuatro muestras, pero la primera respuesta del HTML con caché varía mucho. En una reapertura hubo una tarea de 329 ms justo después de pulsar **W**. Los dos tiempos hasta completar el siguiente dibujo fueron 339,1 y 127,4 ms. Hace falta repetir esta condición antes de atribuir el cambio a una fase concreta.
+La lectura más larga de la ortofoto del HTML pasó de 59,9 a 9,9 ms en frío y de 92,4 a 8,4 ms con caché. Los tiempos de entrada mejoran en estas cuatro muestras, pero la primera respuesta del HTML con caché varía mucho. En una reapertura hubo una tarea de 329 ms justo después de pulsar **W**. Los dos tiempos hasta completar el siguiente dibujo fueron 339,1 y 127,4 ms. Se repitió esta condición en la [prueba del primer paso](#primer-paso-tras-la-carga--30-de-diciembre-de-2026) y se midió también la distancia sin redondear.
 
 En `5787927`, se guardaron dos veces los mismos informes de 30 segundos y se compararon en el visor sin conexión. El de software tenía 891 intervalos y el de WebGL 2 con pantalla táctil emulada, 900. Se probó también una pareja con un informe antiguo. El desglose aparece solo en la columna que lo contiene. Se comprobaron siete tamaños de ventana, la lectura con las flechas y el tacto, la retirada de archivos y la interrupción de una sesión.
 
@@ -1625,3 +1625,29 @@ Los resultados corresponden a desplazamientos ya estabilizados. Al soltar la pal
 En Node.js se alternaron 15 pasadas por versión y se repitieron con el orden inverso, al 35 % de un núcleo. Para el personaje a solas (626 imágenes por pasada, cuatro pasos de simulación por imagen), la mediana de tiempo de CPU por imagen al caminar y correr de lado pasó de 42,05 a 42,12 µs en la primera serie y de 41,79 a 42,85 µs en la segunda. Se mantuvieron diez consultas de altura por imagen. En la prueba del jugador con vista fija y diez peatones (422 imágenes por pasada) se pasó de 87,23 a 86,37 µs y de 87,87 a 86,69 µs. Se mide la preparación de la postura, sin dibujar píxeles.
 
 Las [pruebas de animación](../tests/animacion.test.mjs) cubren el avance con palanca a 120 y 144 pasos de física por segundo, el frenado, la vuelta a tercera persona, el paso de la mano junto al muslo y la costura del pantalón durante el salto.
+
+### Primer paso tras la carga · 30 de diciembre de 2026
+
+En el motor por software, el primer cambio de cámara y la primera flexión de una extremidad invalidaban parte del código de dibujo que Chromium ya había optimizado durante la carga. En `ee52131` el motor prepara desde el principio las propiedades de la cámara, la luz y la escala. Los límites de una malla se estrenan con una tabla vacía compartida. Cada malla con caras conserva sus propios límites al cambiar de postura.
+
+Se compararon 50 vistas de cada uno de cuatro escenarios. Se giró la cámara, se modificaron los vértices de una malla, se cambiaron la hora y la calidad y se repitió la primera imagen. Coincidieron el color y la profundidad de 32.265.432 píxeles, los recuentos de triángulos y el espacio del búfer de vértices.
+
+En Node.js se abrió un proceso por versión y se dibujaron seis imágenes de cada escena. Se alternó el orden de las versiones y se promediaron tres pasadas. Las cifras son milisegundos de CPU del hilo de dibujo. En la primera columna de tiempos se suma la vista inicial y los dos dibujos siguientes.
+
+| Escena | Tres primeros dibujos | Media de los tres siguientes |
+| --- | ---: | ---: |
+| Anexo | 244,89 → 195,95 | 21,09 → 20,70 |
+| Pelayo | 203,25 → 185,51 | 14,54 → 14,05 |
+| Claustro | 217,73 → 204,07 | 17,83 → 17,74 |
+| Playa de noche | 278,05 → 231,57 | 16,15 → 16,73 |
+
+Se volvió a medir la [entrada en Carrefour](#aperturas-del-juego-con-el-mapa-incluido) en Chromium. Se partió del juego de `57e3f56` y se cambió solo la preparación del dibujo de `ee52131`. Se usó el HTML con mapa incluido, a pie, con tráfico, a las 17 h, en Fluido a 30 fps. Un núcleo, 1.700 MiB sin intercambio, ventana de 896 × 504 y dibujo de 477 × 268. En cada pareja se estrenó un perfil de navegador y se repitió la misma página con la caché preparada. Se alternó qué versión se abría primero.
+
+Las cuatro primeras columnas de tiempos son medianas en milisegundos de dos aperturas por versión y condición con el código de producción. La última columna usa dos aperturas adicionales por versión y condición con acceso a la distancia de la partida. Se mantuvo **W** desde que desapareció la carga. Los dos últimos tiempos parten de esa pulsación. El segundo dibujo se mide desde el primero.
+
+| Apertura | Hasta poder jugar | Primer dibujo tras W | Segundo dibujo | Contador en 1 m | Desplazamiento ≥ 1 m |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| En frío | 14.109 → 14.107 | 128,6 → 79,3 | 43,2 → 50,0 | 519,4 → 447,4 | 661,9 → 636,3 |
+| Con caché | 13.318 → 12.977 | 133,3 → 78,3 | 39,0 → 44,9 | 554,2 → 521,3 | 712,8 → 634,4 |
+
+En la copia de diagnóstico el contador cambió entre 75 y 82 cm. La distancia recorrida coincidió con la distancia en línea recta. En el primer dibujo que llegó al metro se habían recorrido entre 1,032 y 1,101 m. En la muestra de producción con el cambio, el mayor tiempo hasta el primer dibujo tras pulsar **W** fue de 85,0 ms. La mejora se concentra en el primer dibujo. El siguiente puede tardar más y todavía hay pausas superiores a 50 ms.
