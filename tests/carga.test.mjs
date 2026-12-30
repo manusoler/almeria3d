@@ -87,6 +87,27 @@ test('Al norte de z=550 la altura aproximada siempre supera el recorte del model
 
 const road=(name,points,attrs={})=>({name,points,hw:'residential',lanes:2,width:6,...attrs})
 
+test('El enlosado se comparte entre tramos de una vía sin tocar la importación ni las calles homónimas',()=>{
+  const original=Object.freeze(road('Calle del Sol',[[0,0],[20,0],[48,-1]],{oneway:true}))
+  const otra=road(original.name,[[50,0],[60,0]])
+  const mapa={source:'osm',roads:[original,otra]}
+  const net=new Network(mapa),[a,b,c]=net.edges
+  net.enlosar(a.road)
+  const piso=a.road
+  assert.equal(piso,b.road)
+  assert.deepEqual(piso,{...original,enlosado:true})
+  net.enlosar(b.road)
+  assert.equal(piso,b.road)
+  net.enlosar(b.road,true)
+  assert.deepEqual(a.road,{...original,enlosado:true,enrasada:true})
+  assert.equal(a.road,b.road)
+  assert.equal(a.road.points,original.points)
+  assert.equal(c.road,otra)
+  assert.equal(otra.enlosado,undefined)
+  assert.equal(original.enlosado,undefined)
+  assert.equal(new Network(mapa).edges[0].road,original)
+})
+
 test('La última calle puede cortar la primera tras ceder el hilo al calcular los cruces',()=>{
   const roads=[road('Primera',[[-20,0],[20,0]],{major:true})]
   for(let i=1;i<400;i++)roads.push(road('',[[80,i*5],[90,i*5]]))

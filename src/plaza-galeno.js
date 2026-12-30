@@ -58,7 +58,7 @@ function paseo(site,portales){
 export function* plazaGaleno(world){
   const {city}=world,dx=city.survey?0:desfaseGaleno
   if(city.survey)for(const e of city.net.grid.rect(-592,113,-584,146)){
-    if(e.road.name==='Calle Demóstenes')e.road.enrasada=e.road.enlosado=true
+    if(e.road.name==='Calle Demóstenes')city.net.enlosar(e.road,true)
   }
   const portales=casasGaleno(city,dx)
   yield

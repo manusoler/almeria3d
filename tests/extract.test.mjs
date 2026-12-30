@@ -38,8 +38,22 @@ const url=new URL('../assets/almeria.json.gz',import.meta.url)
 const map=existsSync(url)?await readData(readFileSync(url),{bundled:true}):null
 const regional=map && inAlmeria(map)
 const verify=(title,fn)=>test(title,{skip:regional?false:'Esta prueba requiere el extracto de Almería'},fn)
+function pavimento(){
+  const detalles=[]
+  map.roads.forEach(({name,enlosado,enrasada},i)=>{
+    if(enlosado!=null || enrasada!=null)detalles.push([i,name,enlosado,enrasada])
+  })
+  return detalles
+}
+const pavimentoOriginal=regional && pavimento()
 const city=regional?new City(map):null
 const world=city && new World(city,{upload:()=>0,free(){}})
+verify('El enlosado de la Almedina se ve en la ciudad y deja intactas las vías del mapa exportable',()=>{
+  assert.deepEqual(pavimento(),pavimentoOriginal)
+  const calles=city.net.names
+  assert.ok(calles.get('Calle Demóstenes').edges.some(e=>e.road.enrasada && e.road.enlosado))
+  if(city.land.ascent)assert.ok(calles.get('Calle Descanso').edges.some(e=>e.road.enlosado))
+})
 verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posición real',()=>{
   const plan=leerPlan(readFileSync(new URL('../docs/capital.md',import.meta.url),'utf8'))
   assert.deepEqual(new Set(plan.map(f=>f.barrio)),new Set(districts.map(([b])=>b)))

@@ -201,5 +201,5 @@ export function* casasAlmedina(city){
   // Se conservan las anchuras y los sentidos del callejero.
   const solado=new Set(['Calle Descanso','Calle Clarín','Calle Espejo','Calle Cepero',
     'Calle Molino Cepero','Calle Paz','Calle Clavel','Calle Chantre','Calle Cruces Bajas'])
-  for(const e of city.net.grid.rect(-676,-3,-437,121))if(solado.has(e.road.name))e.road.enlosado=true
+  for(const e of city.net.grid.rect(-676,-3,-437,121))if(solado.has(e.road.name))city.net.enlosar(e.road)
 }

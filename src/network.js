@@ -222,6 +222,14 @@ export class Network {
       a.axis=u;b.axis=v
     }
   }
+  // La vía puede pertenecer aún al mapa que se guarda o se vuelve a abrir.
+  // Sus tramos comparten una sola copia con el pavimento de este escenario.
+  enlosar(road,enrasada=false){
+    if(road.enlosado && (!enrasada || road.enrasada))return
+    const copia={...road,enlosado:true}
+    if(enrasada)copia.enrasada=true
+    for(const e of this.names.get(road.name)?.edges||this.edges)if(e.road===road)e.road=copia
+  }
   assignCrossings(crossings){
     for (const [x,z,signal] of crossings){
       const p=this.nearest(x,z,{drive:true,radius:7})
