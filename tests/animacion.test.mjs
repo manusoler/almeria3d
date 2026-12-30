@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,stride,takeOff } from '../src/marcha.js'
 import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
-import { basis,cross,diff,dot,offset,len2,distance,mul,point,pose,smooth,TAU,unit } from '../src/math.js'
+import { angle,basis,cross,diff,dot,offset,len2,distance,mul,point,pose,smooth,TAU,unit } from '../src/math.js'
 import { arms } from '../src/saludos.js'
 import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
@@ -290,6 +290,73 @@ test('El tobillo sale de la huella progresivamente al acelerar, frenar, girar e 
       }
       assert.ok(salidas>=2)
     }
+  }
+})
+
+test('La zapatilla abandona la huella sin giros bruscos al dar media vuelta',()=>{
+  const dt=1/120
+  for(const inicio of [{...walk,forward:.16},{...walk,forward:.58},walk,sprint])for(const signo of [-1,1]){
+    let maximo=0
+    for(let j=0;j<12;j++){
+      const p=actor(),anterior=[]
+      p.phase=TAU*j/12
+      const vuelta={...inicio,forward:-inicio.forward,right:signo*.0001}
+      for(let i=-192;i<126;i++){
+        const b=advance(p,i<0?inicio:vuelta,dt)
+        if(i< -1)continue
+        for(const [k,f] of b.feet.entries()){
+          const rumbo=p.yaw+f.yaw
+          if(i>=0)maximo=Math.max(maximo,Math.abs(angle(rumbo-anterior[k])))
+          anterior[k]=rumbo
+        }
+      }
+      assert.ok(Math.cos(p.yaw)<-.99)
+    }
+    assert.ok(maximo<.245,'giro de una zapatilla en un solo paso de física '+maximo)
+  }
+})
+
+test('La orientación del pie en reposo varía de forma continua al pasar por el rumbo opuesto',()=>{
+  const p=actor()
+  settleFeet(p,1/120,p.yaw)
+  const reposo=structuredClone(p.stance)
+  for(const [k,f] of p.stance.feet.entries()){
+    p.yaw=f.yaw+Math.PI-.0001
+    const antes=posture(p,0).feet[k]
+    p.yaw+=.0002
+    const despues=posture(p,0).feet[k]
+    assert.ok(Math.abs(angle(despues.yaw-antes.yaw))<.001)
+  }
+  assert.deepEqual(p.stance,reposo)
+})
+
+test('Al correr hacia atrás con la cámara en primera persona se apoya la punta y se recoge el talón',()=>{
+  const dt=1/120
+  for(const a of [Math.PI,Math.PI*.92,-Math.PI*.92]){
+    const p=actor(),input={forward:Math.cos(a),right:Math.sin(a),run:true}
+    let altura,anterior,puntas=0,talones=0
+    for(let i=-192;i<240;i++){
+      const wish=accelerate(p,input,0,dt)
+      const dx=p.vx*dt,dz=p.vz*dt
+      p.x+=dx
+      p.z+=dz
+      finishStep(p,dt,dx,dz,3,wish,0,true,false,false,false,()=>{})
+      if(i< -1)continue
+      const b=posture(p,0)
+      if(i>=0){
+        assert.ok(Math.abs(b.height-altura)<.012)
+        for(const [k,f] of b.feet.entries()){
+          const prev=anterior[k]
+          if(f.contact && !prev.contact && f.pitch<0)puntas++
+          if(!f.contact && prev.contact && prev.pitch>0)talones++
+        }
+      }
+      altura=b.height
+      anterior=b.feet
+    }
+    assert.ok(puntas>=6 && talones>=6)
+    assert.equal(p.yaw,0)
+    assert.ok(Math.abs(p.speed-5.89)<1e-6)
   }
 })
 

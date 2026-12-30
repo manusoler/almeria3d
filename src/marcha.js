@@ -157,7 +157,12 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
   }
   const yawRate=angle(p.yaw-old)/dt
   const direction=p.speed>mix(.263,.041,corto)?angle(Math.atan2(p.vx,-p.vz)-p.yaw):0
-  m.direction=turn(m.direction,direction,23-9*corto,dt)
+  // Al invertir la marcha, la velocidad pasa por cero antes de que
+  // la cadera termine de girar. Guiar las piernas sin adelantar el pie
+  // al otro lado del cuerpo en un solo paso de física.
+  const orienta=turn(m.direction,direction,23-9*corto,dt)
+  const limite=dt*(first?10.51:3.8)
+  m.direction+=clamp(orienta-m.direction,-limite,limite)
   m.speed=damp(before,p.speed,p.speed<before?13.51:16.87,dt)
   m.run=smooth(2.139,4.84,m.speed)
   m.head=damp(m.head,clamp(angle((wish??p.yaw)-p.yaw)*.376,-.55,.55),10,dt)
@@ -304,6 +309,15 @@ function alturaHuella(f,ground){
   return Math.max(ground(f.x+puntera*sin,f.z-puntera*cos),ground(f.x-talon*sin,f.z+talon*cos))
 }
 
+// Al dar media vuelta, la huella queda orientada al revés. Reducir
+// el giro que todavía transmite al tobillo antes de cruzar ±π.
+function giroApoyo(giro,limite){
+  const a=Math.abs(giro)>Math.PI?angle(giro):giro
+  const arco=Math.abs(a)
+  if(arco<=limite)return a
+  return Math.sign(a)*limite*(1-smooth(1.15,Math.PI,arco))
+}
+
 function soles(p,s,gait,run,air,sit,ground,anchor=false){
   const {jump,rise,tuck}=air
   const m=p.motion
@@ -311,15 +325,29 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
   const phase=(p.phase||0)/TAU+(s<0?.5:0),u=phase-Math.floor(phase)
   const length=stride(speed)
   const scale=gait*(1-jump)
-  const [step,lift,slope,contact]=scale?footPath(u,run,length):sinPaso
-  const yaw=dir*(1-smooth(.53,1.31,Math.abs(dir)))*scale
+  const across=Math.sin(dir),ahead=Math.cos(dir)
+  // Al retroceder, el pie llega de punta y despega de talón.
+  // Recorrer la misma curva en sentido inverso sin cambiar los
+  // instantes de contacto ni el ritmo que marca la simulación.
+  const reverse=scale && ahead<0?smooth(.04,.93,-ahead):0
+  let [step,lift,slope,contact]=scale?footPath(u,run,length):sinPaso
+  if(reverse){
+    const t=duty(run)-u
+    const [back,up,tilt]=footPath(t<0?1+t:t,run,length)
+    step=mix(step,-back,reverse)
+    lift=mix(lift,up,reverse)
+    slope=mix(slope,tilt,reverse)
+  }
+  // En diagonal la puntera acompaña el giro. Al dar un paso de lado
+  // vuelve a apuntar al frente sin retorcer la rodilla.
+  const yaw=ahead>0?across*(1-Math.abs(across))*scale:0
   const span=s*(.119-.023*scale)
   // Al cambiar de dirección se recoge la pierna para que no cruce la otra.
   const corto=m?.corto && !sit?m.corto*(1-smooth(.14,1.67,Math.abs(dir))):0
   const amplitud=corto?mix(gait,pasoCorto(gait),corto)*(1-jump):scale
   const lento=corto?corto*(1-smooth(.78,1,scale))*(1-smooth(.21,.82,Math.abs(dir)))*(1-jump):0
   const delta=step*amplitud
-  const side=-Math.sin(dir)*.64,ahead=Math.cos(dir)
+  const side=-across*.78
   let x=span+side*delta
   let z=.037*s*(1-scale)+ahead*delta
   let facing=yaw+s*(.097-.063*scale)
@@ -328,14 +356,18 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     // Soltar gradualmente el apoyo durante el giro sobre la punta.
     // Una vez en el aire sólo se arrastra la diferencia con la huella.
     const c=Math.cos(p.yaw),sn=Math.sin(p.yaw),lx=lock.x-p.x,lz=lock.z-p.z
-    const avance=contact?0:(2*length*u-reach(run)*length-step)*amplitud
+    const lead=reverse?mix(reach(run),2*duty(run)-reach(run),reverse):reach(run)
+    const avance=contact?0:(2*length*u-lead*length-step)*amplitud
     const dx=lx*c+lz*sn-x-side*avance,dz=lz*c-lx*sn-z-ahead*avance
     const peso=1-smooth(mix(.64,1,lento),mix(release,1.48,lento),u/duty(run))
     const firme=lento?lento*(1-.64*smooth(.02,.58,Math.abs(dir))):0
-    const adjust=Math.max(smooth(.08,.889,scale),firme)*peso*.136/Math.max(.136,len2(dx,dz))
+    // Limitar cuánto puede retrasarse el pie sin soltar a la vez
+    // su orientación. Así la puntera puede servir de pivote.
+    const pesoPie=Math.max(smooth(.08,.889,scale),firme)*peso
+    const adjust=pesoPie*.136/Math.max(.136,len2(dx,dz))
     x+=dx*adjust
     z+=dz*adjust
-    facing+=clamp(angle(lock.yaw-p.yaw-facing),-.513,.513)*adjust
+    facing+=giroApoyo(lock.yaw-p.yaw-facing,.513)*pesoPie
   }
   const rear=(m?.kick??1)!==s
   const drive=.18+.82*gait
@@ -368,7 +400,7 @@ function soles(p,s,gait,run,air,sit,ground,anchor=false){
     const [u,v]=offset([0,0],rx-p.x,rz-p.z,-p.yaw)
     x=mix(x,u,t)
     z=mix(z,v,t)
-    facing=mix(facing,clamp(angle(rest.yaw-p.yaw),-.965,.965),t)
+    facing=mix(facing,giroApoyo(rest.yaw-p.yaw,.965),t)
     pitch=mix(pitch,rest.pitch,t)
     clearance=mix(clearance,rest.lift,t)
   }
