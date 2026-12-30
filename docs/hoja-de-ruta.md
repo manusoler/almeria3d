@@ -18,7 +18,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 
 ## 1. Rendimiento
 
-### Estado al 29 de diciembre de 2026
+### Estado al 30 de diciembre de 2026
 
 | Comprobación | Resultado | Qué falta |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ La pausa, el reposo del limitador y una foto interrumpen las rachas. Se omiten l
 
 - [x] Medir por separado la simulación, la animación y el dibujo en un cruce concurrido y en una calle vacía. [Resultados en Manuel Azaña y Montserrat](#manuel-azaña-y-montserrat).
 - [x] Revisar el primer coche aparcado de cada modelo que pasa a detalle cercano. Comparar [la muestra 132 del centro de la L1](#primeros-coches-en-el-centro), junto a X = 509 y Z = 623, en el primer paso y la vuelta con y sin tráfico. Separar matrículas, carrocerías y ruedas.
-- [x] Comprobar si compensa reutilizar poses o actualizar los detalles lejanos con menos frecuencia. En Manuel Azaña animar costó 0,28 ms por fotograma. Se mantiene la frecuencia y se ahorra en [el dibujo de objetos tapados](#objetos-tapados-por-software).
+- [x] Comprobar si compensa reutilizar poses o actualizar los detalles lejanos con menos frecuencia. En Manuel Azaña animar costó 0,28 ms por fotograma. Se mantiene la frecuencia. Se reducen las asignaciones al [colocar las extremidades](#movimiento-de-varias-personas--30-de-diciembre-de-2026) y se ahorra en [el dibujo de objetos tapados](#objetos-tapados-por-software).
 - [x] Repetir [recorridos al volante del autobús y del taxi](#autobuses-taxis-y-peatones), con y sin tráfico. Comprobar que los vehículos y peatones que se acercan siguen apareciendo a tiempo.
 
 #### Cómo aislar el coste del tráfico
@@ -208,6 +208,7 @@ Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la 
 
 - [x] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
+- [x] Revisar la [marcha y la carrera](#andar-y-correr--29-de-diciembre-de-2026) al dosificar el paso, subir [bordillos](#bordillos-con-la-palanca--30-de-diciembre-de-2026), [dar media vuelta](#medias-vueltas-y-pasos-hacia-atrás--30-de-diciembre-de-2026) y [avanzar de lado](#paso-lateral-con-la-vista-fija--30-de-diciembre-de-2026).
 - [x] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
 
 Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles y las dos horas. El [comparador local](#comparador-local) permite repasar las entradas de las tiendas y las baldosas del paseo. Las pruebas de WebGL 2 en pantalla táctil se hicieron con emulación sobre un PC con gráfica integrada. Falta repetirlas en un teléfono de gama media.
@@ -1562,4 +1563,65 @@ Se comparó con `57e3f56` a 120 pasos de física por segundo. Cada serie tiene 1
 | En curva | 50,4° → 5,0° | 22 → 0 | 130,8 → 87,8 | 7,7 → 7,7 |
 | Primera persona | 0° → 0° | 0 → 0 | 300,8 → 85,5 | 172,5 → 7,7 |
 
-Con la palanca al 58 %, al cambiar de dirección el máximo desplazamiento del tobillo al despegar pasó de 87,9 a 36,3 mm. A la carrera, en cambio, pasó de 41,6 a 46 mm. En primera persona aún puede deslizarse el pie al correr de lado. Con la suela plana se midieron hasta 49,1 mm de desplazamiento de la punta en ambas versiones. Las tres pruebas nuevas de `tests/animacion.test.mjs` fallan en la versión anterior y pasan en la actual.
+Con la palanca al 58 %, al cambiar de dirección el máximo desplazamiento del tobillo al despegar pasó de 87,9 a 36,3 mm. A la carrera, en cambio, pasó de 41,6 a 46 mm. Esta prueba detectó un deslizamiento al correr de lado, que se [revisó después](#paso-lateral-con-la-vista-fija--30-de-diciembre-de-2026). Con la suela plana se midieron hasta 49,1 mm de desplazamiento de la punta en ambas versiones. Las tres pruebas nuevas de `tests/animacion.test.mjs` fallan en la versión anterior y pasan en la actual.
+
+### Pruebas de dibujo por software · 30 de diciembre de 2026
+
+#### Profundidad en bloques de 8 × 8 píxeles
+
+Se ensayó guardar la menor profundidad inversa ya comprobada en cada bloque de la imagen. Si los objetos que hay delante tapan todo el bloque, se pueden evitar consultas individuales al buscar un tramo de valla o fachada. Se probaron 384.000 rectángulos sobre diez tamaños de pantalla y se compararon 132.151.936 píxeles de 1.208 vistas de dos escenarios del juego. En ambas pruebas coincidieron las decisiones de visibilidad. También coincidieron el color y la profundidad en las vistas, incluidos los retrovisores y la marcha atrás.
+
+Se comparó con `09418a7` en Chromium sin conexión, con un núcleo y 1.700 MiB sin intercambio. Se alternó el orden de las dos versiones entre pasadas. En Manuel Azaña (`?real&offline&cpu&lugar=43&vista=Diagonal`) se midieron 30 s por pasada a las 17 h, en Fluido con el límite de 60 fps. En el paseo se repitieron la marcha y la carrera de El Zapillo en Equilibrado a 30 fps.
+
+| Recorrido | Referencia | Con la tabla adicional |
+| --- | ---: | ---: |
+| Manuel Azaña con tráfico | 32,47 fps | 32,31 fps |
+| Manuel Azaña sin tráfico | 35,89 fps | 35,90 fps |
+| Paseo con tráfico | 29,98 fps | 29,96 fps |
+| Dibujo del paseo | 23,59 ms | 23,56 ms |
+
+Se descartó la tabla. El pequeño ahorro en el paseo se pierde en la calle con tráfico y hay que mantener otros 8.160 bytes en Fluido o 14.904 en Equilibrado.
+
+#### Color uniforme en las superficies opacas
+
+También se probó a calcular una sola vez el color de toda una cara cuando no cambian la luz ni el material sobre ella. En Chromium se compararon 132.233.856 píxeles de 704 vistas principales, 422 retrovisores y 90 imágenes de marcha atrás. Coincidieron el color, la profundidad y los recuentos de triángulos.
+
+En Node.js se alternaron dos series de 78 dibujos por escena y versión. El tiempo medio del hilo de dibujo en milisegundos pasó de 32,69 a 32,20 en el Anexo, de 24,19 a 23,75 en Pelayo, de 26,53 a 26,47 en el Claustro y de 29,44 a 29,45 en la playa de noche. En el Anexo, el muestreo de asignaciones indicó entre 32 y 37 KiB más de memoria temporal por dibujo. Se descartó la variante por el coste adicional y la escasa mejora al cambiar de escenario.
+
+### Movimiento de varias personas · 30 de diciembre de 2026
+
+Al doblar una pierna o un brazo, el juego calcula la distancia entre sus extremos una sola vez. Al colocar una pieza, se aprovecha su matriz local si ya se han situado las piezas que dependen de ella. Por ejemplo, el reloj se coloca respecto al antebrazo antes de pasar el brazo entero a coordenadas del mundo. Solo cambian datos que se acaban de crear para esa postura.
+
+Se compararon `ee52131` y `4924fc8`. Coincidieron 98.304 matrices de 16.384 grupos de articulaciones y 87.013 matrices de 5.700 posturas completas. También se compararon los vértices de las prendas que se doblan. Se incluyeron cambios de ritmo, saltos, saludos, caídas, recuperación en pendiente y giros.
+
+En Node.js se alternaron dos versiones en un núcleo limitado al 35 %. Cada columna de tiempo es la mediana de 15 pasadas por versión, con cinco de calentamiento. En la segunda serie se invirtió el orden. Se midió el tiempo de CPU del hilo que prepara las posturas, sin dibujar píxeles. La memoria temporal por imagen se estimó con el muestreo de asignaciones de V8 cada 16 KiB, incluidos los objetos ya recogidos. Se usó la mediana de ocho muestras en dos procesos por versión.
+
+| Escena | Imágenes por pasada | Serie 1, µs/imagen | Serie 2, µs/imagen | Memoria temporal, KiB/imagen |
+| --- | ---: | ---: | ---: | ---: |
+| Personaje en pendiente, andando y corriendo | 760 | 46,3 → 42,1 | 67,9 → 63,0 | 35,8 → 24,6 |
+| Diez peatones andando | 540 | 63,0 → 44,0 | 78,3 → 67,6 | 208,3 → 139,4 |
+| Los once juntos | 470 | 117,0 → 90,3 | 165,1 → 148,2 | 236,9 → 174,6 |
+
+Las dos series incluyen cuatro pasos de simulación por imagen cuando hay jugador. En la escena completa se prepararon las mismas 81.572 piezas por pasada. La diferencia de carga entre las series es apreciable. Para valorar el efecto sobre los fps sigue haciendo falta medir una partida completa en el dispositivo.
+
+### Paso lateral con la vista fija · 30 de diciembre de 2026
+
+En `cd9c7e3` las piernas se orientan hacia la trayectoria mientras la cámara conserva el rumbo. Si el personaje se desplaza hacia atrás, el talón y la puntera siguen la pisada en orden inverso. Se mantiene la elección al oscilar alrededor de los 90°. Al frenar se evita que la rodilla del pie que gira se cruce con la otra. El brazo deja espacio al muslo y la costura y la sombra siguen el giro de las piernas. Se aprecia en la sombra de primera persona y al cambiar de cámara.
+
+La referencia de `node tools/medir-marcha.mjs --giros` fue `4924fc8`. En 1.176 recorridos de cambio de rumbo y en curva se mantuvieron las medidas. En otros 588 se mantuvo fija la vista y se cambió la dirección del movimiento. Por fila se midieron 16.212 intervalos en llano a 120 pasos de física por segundo. Se dan los máximos en milímetros entre dos instantes consecutivos. La puntera se mide solo durante el apoyo con la suela plana. Un cero en la tabla representa menos de 0,05 mm.
+
+| Palanca | Puntera apoyada | Tobillo al despegar | Rodilla | Altura de la cadera |
+| --- | ---: | ---: | ---: | ---: |
+| 5 % | 0,6 → 0,0 | 0,7 → 0,3 | 2,2 → 2,2 | 0,2 → 0,2 |
+| 12 % | 1,3 → 0,0 | 1,8 → 0,7 | 5,2 → 5,2 | 0,4 → 0,4 |
+| 33 % | 5,7 → 0,0 | 6,3 → 2,5 | 14,3 → 14,6 | 1,1 → 1,1 |
+| 58 % | 10,1 → 0,0 | 11,3 → 5,2 | 25,7 → 25,8 | 2,5 → 2,5 |
+| 68 % | 11,8 → 0,0 | 13,1 → 6,7 | 30,5 → 30,5 | 2,7 → 2,7 |
+| A fondo, andando | 17,3 → 0,0 | 18,7 → 9,3 | 46,3 → 46,4 | 3,3 → 3,3 |
+| A fondo, corriendo | 49,1 → 0,0 | 60,1 → 37,2 | 85,5 → 85,7 | 7,7 → 7,7 |
+
+Los resultados corresponden a desplazamientos ya estabilizados. Al soltar la palanca, hacer zigzag o cambiar de vista mientras se corre aún puede deslizarse el pie. En 164.304 posturas de cambio de dirección, zigzag, cambio de vista y frenada se comprobaron dos puntos de cada mano respecto a las dos piernas. Se mantuvo la separación de 116 mm respecto al eje del muslo. Se repitió el salto lateral con la ropa siguiendo la cadera. En la serie de carrera, el mayor giro del eje transversal de las perneras entre pasos de física bajó de 67,7° en el ensayo sin este último ajuste a 6,7° con él.
+
+En Node.js se alternaron 15 pasadas por versión y se repitieron con el orden inverso, al 35 % de un núcleo. Para el personaje a solas (626 imágenes por pasada, cuatro pasos de simulación por imagen), la mediana de tiempo de CPU por imagen al caminar y correr de lado pasó de 42,05 a 42,12 µs en la primera serie y de 41,79 a 42,85 µs en la segunda. Se mantuvieron diez consultas de altura por imagen. En la prueba del jugador con vista fija y diez peatones (422 imágenes por pasada) se pasó de 87,23 a 86,37 µs y de 87,87 a 86,69 µs. Se mide la preparación de la postura, sin dibujar píxeles.
+
+Las [pruebas de animación](../tests/animacion.test.mjs) cubren el avance con palanca a 120 y 144 pasos de física por segundo, el frenado, la vuelta a tercera persona, el paso de la mano junto al muslo y la costura del pantalón durante el salto.
