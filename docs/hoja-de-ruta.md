@@ -27,6 +27,8 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 | [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
+| [Calles y costa](#calles-sobre-el-agua-y-relleno-del-terreno--30-de-diciembre-de-2026) | La preparación del terreno usó 31,42 ms de CPU frente a 90,14 ms. Se conservaron las alturas y el perfil de la orilla. | Medir el tiempo hasta el primer paso con todos los cambios juntos. |
+| [Portales de los edificios](#portales-junto-a-la-calle--30-de-diciembre-de-2026) | La mediana de CPU para situar los portales pasó de 534,46 a 403,46 ms. | Verificar el efecto en móviles con poca memoria. |
 
 ### 1.1. Evitar tirones en movimiento
 
@@ -190,6 +192,7 @@ Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barr
 - [x] Recorrer una curva, una rotonda y una maniobra de aparcamiento con teclado, mando y pantalla táctil. Comparar a 15, 30 y 60 fps antes de ajustar la dirección.
 - [x] Revisar transiciones a pie, en bicicleta, en patinete y en coche. Mantener la opción de cámara tranquila. Confirmar que al perder el foco o desconectar el mando se sueltan los controles.
 - [x] Resolver el [contacto del coche con los peatones](#contacto-del-coche-con-los-peatones--29-de-diciembre-de-2026). Probar velocidad, giro, marcha atrás, recuperación y vuelta a la acera a distintas tasas de fotogramas.
+- [x] Probar [caídas junto a una pared](#caídas-junto-a-una-pared--30-de-diciembre-de-2026) con el morro y la zaga. Comprobar que hay sitio para extender los brazos y que se conserva parte del impulso a lo largo de la acera.
 
 ### Cómo repetir las pruebas de conducción
 
@@ -210,6 +213,8 @@ Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la 
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
 - [x] Revisar la [marcha y la carrera](#andar-y-correr--29-de-diciembre-de-2026) al dosificar el paso, subir [bordillos](#bordillos-con-la-palanca--30-de-diciembre-de-2026), [dar media vuelta](#medias-vueltas-y-pasos-hacia-atrás--30-de-diciembre-de-2026) y [avanzar de lado](#paso-lateral-con-la-vista-fija--30-de-diciembre-de-2026).
 - [x] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
+- [x] Conservar [el apoyo al saltar o bajar un escalón](#el-último-apoyo-el-salto-y-la-caída--30-de-diciembre-de-2026) y reducir el trabajo de [dibujar a los personajes por software](#ropa-expresiones-y-visibilidad-por-software--30-de-diciembre-de-2026).
+- [x] Revisar la carrocería, las puertas y las ruedas del [cupé](#el-cupé-al-girar-y-al-acercar-la-cámara--30-de-diciembre-de-2026) y el revestimiento de la [avenida del Mediterráneo](#entrada-de-la-avenida-del-mediterráneo--30-de-diciembre-de-2026).
 
 Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles y las dos horas. El [comparador local](#comparador-local) permite repasar las entradas de las tiendas y las baldosas del paseo. Las pruebas de WebGL 2 en pantalla táctil se hicieron con emulación sobre un PC con gráfica integrada. Falta repetirlas en un teléfono de gama media.
 
@@ -1888,6 +1893,20 @@ En 7.020 poses coincidieron las 108.568 matrices y los bytes de vértices e índ
 
 Se recalcularon también las cajas de cuatro escenas guardadas. Se alternó el orden de las versiones en siete pasadas con dos repeticiones por pasada. La mediana de CPU por escena pasó de 27,77 a 21,73 ms en Pelayo, de 23,89 a 17,89 en el Anexo, de 27,49 a 21,74 en el claustro y de 21,04 a 15,07 en la playa de noche. Las mallas estáticas se preparan al incorporarlas al juego. Al girar la cámara, los 28 pares de imágenes coincidieron en color y profundidad.
 
+#### Andar, correr y saltar en el paseo
+
+Con Chromium sin conexión, el mapa incluido y tráfico en el paseo del Zapillo se comparó la actualización de los límites por software de `5d4141f` con `a86dd30`. Cámara lateral, 17 h, 896 × 504, dibujo por software a 477 × 268, Fluido y Eco a 30 fps. Se usó un único núcleo al 78 %, con prioridad baja, sin intercambio para el navegador. A los tiempos medidos con `performance.now()` les afectan las pausas de planificación del sistema. Se cuentan sólo las imágenes que se dibujan.
+
+| Tramo | Imágenes antes y después | fps | Mediana de trabajo por imagen | Percentil 95 | Media de preparar al protagonista |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Andar | 441 y 441 | 29,97 → 29,97 | 19,2 → 19,1 ms | 24,3 → 23,8 ms | 0,532 → 0,261 ms |
+| Correr | 441 y 441 | 29,97 → 29,98 | 18,7 → 18,5 ms | 22,2 → 22,6 ms | 0,552 → 0,267 ms |
+| Saltar en carrera | 389 y 388 | 29,89 → 29,78 | 19,3 → 19,0 ms | 28,6 → 43,6 ms | 0,601 → 0,263 ms |
+
+En total hubo 9 y 10 intervalos de más de 50 ms, ninguno por encima de 75 ms. El peor cambio se dio al principio del tramo de saltos. En los primeros 2,5 s hubo 10 y 23 imágenes con más de 35 ms de trabajo. En las siguientes 316 imágenes de cada partida, las medias fueron 19,21 y 18,94 ms y los percentiles 95 fueron 22,3 y 22,5 ms.
+
+En la segunda pasada, 23 de las 24 imágenes de salto que superaron los 35 ms se concentraron en los primeros 2,21 s. Muchas se separaron unos 100 ms entre sí. Esta serie no registró cuándo se agotó el tiempo de CPU asignado al navegador. Hay que medir también esa limitación y repetir el recorrido en un teléfono físico antes de atribuir los picos a una causa.
+
 ### Calles sobre el agua y relleno del terreno · 30 de diciembre de 2026
 
 En `d8bd3a3` el [terreno](../src/terrain.js) registra temporalmente los cuadrados de 48 m donde se ha pintado agua. Para cada tramo de calle se considera su anchura y se añade una celda de margen. Si puede tocar el agua se hace la comprobación habitual en la cuadrícula de 3 m. Las calles conservan el paso sobre el mar y los cauces. El Cable Inglés sigue elevado. Las áreas pintadas por encima del agua conservan su superficie.
@@ -1918,3 +1937,64 @@ Se comparó `ea505f3` con `d10bbc1` al situar los 4.574 portales del mapa inclui
 | Asignaciones temporales estimadas por el muestreo de V8 | 644,20 MiB | 308,29 MiB |
 
 Para repetir la medición, preparar la ciudad hasta el comienzo de la etapa de portales, conservar los contornos y restablecer las fachadas antes de recorrer de nuevo `linkPortals`. Alternar el orden de las versiones y medir con `process.threadCpuUsage()`. Pasar el muestreador por separado. La segunda fila suma asignaciones durante la fase, incluidas las ya recogidas. No mide la memoria máxima del proceso. Comprobar la geometría con `node --test tests/pasajes.test.mjs tests/carga.test.mjs`.
+
+### Calle más cercana · 30 de diciembre de 2026
+
+Desde `c11d06a`, la [red de calles](../src/network.js) evita proyectar el punto sobre los tramos que quedan enteros más allá de la mejor distancia encontrada. El descarte se hace después de aplicar el filtro. Se mantienen el orden de las consultas, el primer resultado en un empate y la exclusión del tramo que cae justo en el límite del radio.
+
+| Mediana de CPU del hilo en Node por serie de consultas | Antes | Después |
+| --- | ---: | ---: |
+| 20.783 búsquedas para situar portales del mapa incluido | 59,31 ms | 51,31 ms |
+| 18.000 posiciones alrededor de las calles | 71,33 ms | 64,18 ms |
+
+Se compararon siete pasadas cambiando el orden tras dos de calentamiento. Las 38.783 respuestas coincidieron en la vía elegida, la distancia, las coordenadas y la posición dentro del tramo, incluidas las consultas que no devolvieron una vía. Para la segunda serie se combinaron diez radios entre 3 y 800 m, los modos a pie y en coche, las calles con nombre y un filtro por identificador. Los tiempos se refieren sólo a la búsqueda. El efecto en la entrada a la partida se mide aparte.
+
+La [prueba de carga](../tests/carga.test.mjs) incluye un cruce peatonal, dos calles a igual distancia, un tramo sin nombre, una vía rápida y la consulta desde otra celda del mapa.
+
+### Caídas junto a una pared · 30 de diciembre de 2026
+
+Desde `0cc291a`, al rozar una esquina, el peatón se aparta por el lado que queda libre según la marcha del coche. El cálculo usa la dirección del vehículo antes de desviar el impulso. Así se evita que el peatón vuelva hacia el mismo paragolpes que acaba de alcanzarlo, incluso al dar marcha atrás.
+
+Una fachada absorbe el movimiento perpendicular. El roce frena el deslizamiento a lo largo de la pared. En el paso en que se toca el muro sólo se corrige la fracción de tiempo que falta. Si el cuerpo arranca muy cerca del muro, la cadera se aparta al bajar los hombros y la sombra sigue el mismo movimiento. El coche prevé el espacio que ocuparán los brazos al terminar la caída. No se añaden mallas ni consultas del entorno durante el dibujo.
+
+En el [ensayo de golpes](../tests/golpes.test.mjs), con el coche a 12 m/s, el peatón a 30 cm del eje y la pared a 1,30 m, el avance en paralelo al muro pasó de 2,97 a 7,42 m. Antes se detenía cuando aún llevaba 8,63 m/s. Con 20° de entrada ahora avanza 4,26 m, con 45° avanza 1,17 m y de frente, 55 cm. Son distancias en el sentido de la marcha hasta que vuelve a levantarse.
+
+| Comparación con `660800f` | Contactos | Solapamientos de más de 1 mm entre el cuerpo y el coche, antes | Después |
+| --- | ---: | ---: | ---: |
+| Tres distancias, seis ángulos, cuatro puntos de contacto, siete velocidades y cuatro tasas de fotogramas | 2.016 | 113 | 0 |
+| Contactos cerca de las esquinas a 120 y 240 fps | 2.100 | 964 | 0 |
+| Posiciones y velocidades variadas, de 15 a 240 fps | 2.599 | 156 | 0 |
+
+El ensayo usa `driveCar`, `avanzarGolpes` y la pared recta de `juntoAFachada`. Se compara la huella de `standing` con `chassis` tras cada subpaso. Se cuenta cada caso una sola vez aunque el contacto dure varios pasos. Todos llegan al suelo y vuelven a ponerse en pie sin un segundo lanzamiento. Cuando apenas hay espacio el recorrido puede ser muy corto. En la última serie, 34 personas se desplazaron menos de 15 cm frente a 15 antes. Todas tenían la pared a menos de 82 cm y estuvieron tendidas al menos 1,15 s.
+
+En la serie de 2.599 colisiones, el número de casos en los que el coche retrocedió más de 3 cm bajó de 50 a 12. Se cuenta cualquier retroceso, incluido el rebote del propio coche contra la fachada. El máximo, 14,87 cm, fue el mismo en las dos versiones.
+
+#### Comprobaciones con los dos planos
+
+El [ensayo de fachadas](../tools/medir-caidas.mjs) busca ocho calles con espacio suficiente para la maniobra. Se acerca a la pared en paralelo y con un ángulo de 20°, a 8 y 12 m/s. Repite el recorrido a 15 y 60 fps. Para cada impacto comprueba la caída, al menos medio segundo tendido, la separación respecto al coche y la vuelta a pie. La persona debe retomar la marcha y andar más de un metro.
+
+```sh
+node tools/medir-caidas.mjs --fachadas
+node tools/medir-caidas.mjs --fachadas --local
+```
+
+En el mapa incluido se completaron las 64 caídas y recuperaciones. En 56 de ellas el cuerpo se deslizó más de 8 cm junto al muro. En la calle Altamira el alcance fue de 1,72 m en paralelo a 12 m/s. En la carrera del Perú llegó a 7,22 m. La comprobación de desarrollo con el plano aproximado también completó 64 recuperaciones. En ambos planos la diferencia máxima de alcance entre las dos tasas de fotogramas se redondeó a 0,00 cm.
+
+La huella del coche deja margen alrededor de la chapa. En 552 casos con el cuerpo cerca del frontal se revisaron las posiciones de los vértices del personaje. En dos casos se adentraban en el margen de la huella, hasta 3,38 cm. Durante el ajuste se contrastaron 42 posturas cercanas al frontal con los triángulos opacos del modelo del coche. La distancia mínima de los puntos comprobados a la superficie del paragolpes fue de 3,14 cm. La comprobación cubre estas posturas concretas. Para volver a probar las manos al levantarse, la marcha atrás y la aproximación a 44 m/s, ejecutar `node --test tests/golpes.test.mjs`.
+
+### Prueba de juego pendiente en un teléfono físico
+
+- Abrir el HTML portátil y la web en el mismo teléfono. Usar los ajustes Fluido y Eco a 30 fps. Primero cargar el mapa incluido en frío y luego repetir con caché.
+- En la avenida del Mediterráneo, abrir Pausa → Garaje, elegir el cupé, acercarse a una rueda con dos dedos y abrir la puerta. Volver a la carretera, girar despacio y mirar la fachada de lado. Probar el giro y el freno a la vez.
+- En el paseo del Zapillo, andar, correr, girar, subir un bordillo y encadenar dos saltos. Repetir con la cámara fija y la cámara libre. Observar el pie que se despega del suelo y la rodilla al aterrizar.
+- Probar la maniobra lenta y un contacto por encima dlos 2,2 m/s de velocidad relativa en el juego. Comparar un roce con la esquina y un golpe centrado. Comprobar que la persona tiene sitio para levantarse y retomar el paseo. Salir del coche, viajar o recuperarlo y verificar los controles.
+- Repetir una vuelta tras diez minutos. Anotar los intervalos largos, la temperatura y la respuesta táctil junto al perfil y la resolución que haya elegido el juego. Antes de atribuir una diferencia al dibujo, comprobar si ha cambiado la escala automática.
+
+### Antes de integrar la rama · 30 de diciembre de 2026
+
+El ensayo de texto frente a `ec5c4c8` de `master` encontró dos coincidencias que requieren revisión. Repetir el ensayo si cambia la rama principal.
+
+- En [actividades](../src/actividades.js), conservar `registrar`, `retrato` y `travesia`. El bloque de «Tomar las uvas» va dentro de `activities`, justo después de crear `add`. Conservar la importación de `nochevieja`, el aviso en destacados y el control de fecha al iniciar la actividad.
+- En la [tabla de barrios](capital.md), conservar S01 de `arranque-mapa` con la terraza de Santa Clara y S02 de `master` con el recorrido desde La Guinda. Las dos filas son cambios independientes.
+
+Después de integrar, probar que el álbum abre los retratos, que se puede elegir la travesía de la Faluca y que las campanadas sólo aparecen en su fecha. La compilación de esta rama se prueba por separado.
