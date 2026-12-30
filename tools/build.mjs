@@ -1,59 +1,66 @@
-import { build } from 'esbuild'
+import { build, stop } from 'esbuild'
 import { readFile,writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { textures } from '../src/mesh.js'
 import { laminas } from '../src/misiones.js'
 import { assemble } from '../src/pack.js'
 import { gamePage } from './creditos.mjs'
+import { makeImages, makeWeb, writeWeb } from './web.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const medir=process.argv.includes('--medir')
-if(medir && (process.argv.includes('--web') || process.argv.includes('--servidor')))
+const servidor=process.argv.includes('--servidor')
+const web=servidor || process.argv.includes('--web')
+if(medir && web)
   throw Error('El medidor solo se incluye en la copia de diagnóstico local.')
 const output=medir?'Almeria-fluidez.html':'Almeria.html'
 const bundle=async entry=>(await build({absWorkingDir:root,entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
   charset:'utf8',write:false,minify:true,legalComments:'inline'})).outputFiles[0].text
 const [worker,app]=await Promise.all([bundle('src/read-worker.js'),bundle(medir?'tools/medir-partida.js':'src/main.js')])
+const lector=medir?await bundle('tools/visor-fluidez.js'):null
+// El empaquetador ya no interviene en la conversión de texturas ni del plano.
+await stop()
 const js='globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+app
-const css=await readFile(root+'src/style.css','utf8')
-let html=await gamePage()
-const files={}
-for(const name of textures.concat('cielo',laminas)){
-  const img=await readFile(root+'assets/'+name+'.webp')
-  files[name]='data:image/webp;base64,'+img.toString('base64')
+
+async function resources(){
+  const files={}
+  for(const name of textures.concat('cielo',laminas))
+    files[name]=await readFile(root+'assets/'+name+'.webp')
+  files.avisos=await readFile(root+'assets/avisos.bin')
+  return makeImages(root,files)
 }
-const voices=await readFile(root+'assets/avisos.bin')
-files.avisos='data:application/octet-stream;base64,'+voices.toString('base64')
-html=html.replace(/  <script id="local-launch">.*?<\/script>\n/,'')
+
+const css=await readFile(root+'src/style.css','utf8')
+const template=(await gamePage()).replace(/  <script id="local-launch">.*?<\/script>\n/,'')
   .replace('<link rel="stylesheet" href="src/style.css">',()=>'<style>\n'+css+'</style>')
   .replace('<script type="module" src="src/main.js"></script>','<!--game-scripts-->')
 const data=await readFile(root+'assets/almeria.json.gz').catch(err=>{
   if(err.code!=='ENOENT')throw err
   return null
 })
-const template=html
-// La copia de un solo archivo lleva las mismas texturas que la web.
-const {makeImages}=await import('./web.mjs')
-const {normal}=await makeImages(root,files)
-const inline=Object.fromEntries(Object.entries(files).map(([name,uri])=>
-  [name,uri.slice(0,uri.indexOf(',')+1)+normal[name].toString('base64')]))
-html=assemble(template,inline,js,data?.toString('base64'))
+// Reutilizar las texturas en ambos formatos. Codificar en base64 solo
+// al final, cuando ya se ha comprimido la cartografía de la web.
+const images=await resources()
+const entries=web?makeWeb(template,js,images,data):null
+const inline={}
+for(const [name,bytes] of Object.entries(images.normal)){
+  const mime=name==='avisos'?'application/octet-stream':'image/webp'
+  inline[name]='data:'+mime+';base64,'+bytes.toString('base64')
+}
+const html=assemble(template,inline,js,data?.toString('base64'))
 await writeFile(root+output,html)
 console.log(output+' · '+(Buffer.byteLength(html)/1048576).toFixed(1)+' MiB · '+(data?'Mapa incluido':'Descarga del mapa al abrir'))
 
 if(medir){
   const visor=await readFile(root+'tools/visor-fluidez.html','utf8')
-  const lector=await bundle('tools/visor-fluidez.js')
   await writeFile(root+'Almeria-informes.html',visor.replace(
     '<script type="module" src="./visor-fluidez.js"></script>',()=>'<script>'+lector+'</script>'))
   console.log('Almeria-informes.html · Comparador de mediciones sin conexión')
 }
 
-if(process.argv.includes('--servidor') || process.argv.includes('--web')){
-  const {makeWeb,writeWeb}=await import('./web.mjs')
-  const entries=await makeWeb(root,template,js,files,data)
+if(entries){
   await writeWeb(root,entries)
-  if(process.argv.includes('--servidor')){
+  if(servidor){
     const {serverPackage}=await import('./servidor.mjs')
     await serverPackage(root,entries,html)
   }

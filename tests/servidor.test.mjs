@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inflateRawSync,crc32,gunzipSync,gzipSync } from 'node:zlib'
-import { forWeb } from '../tools/web.mjs'
+import { forWeb, makeWeb } from '../tools/web.mjs'
 import { readWebData } from '../src/data.js'
 import { textures } from '../src/mesh.js'
 import { laminas } from '../src/misiones.js'
@@ -102,6 +102,21 @@ test('El paquete de alojamiento solo necesita el índice y recursos con rutas re
   assert.throws(()=>archive(new Map([['../README.md',Buffer.from('X')]])))
   assert.throws(()=>archive(new Map([['.cache/geo/orden.bin',Buffer.from('X')]])))
   assert.throws(()=>webFiles('','',{},null))
+})
+
+test('La web reutiliza las dos resoluciones preparadas para el juego y conserva sus bytes',()=>{
+  const images={normal:{cielo:Buffer.from('cielo'),piedra:Buffer.from('alta'),avisos:Buffer.from('voz')},
+    light:{piedra:Buffer.from('baja')}}
+  const map=gzipSync(JSON.stringify({roads:[],buildings:[],areas:[]}))
+  const plantilla='<body><!--game-scripts--></body>'
+  const archivos=makeWeb(plantilla,'const juego=true',images,map)
+  for(const [prefijo,bytes] of [['cielo',images.normal.cielo],['piedra',images.normal.piedra],
+    ['movil-piedra',images.light.piedra],['avisos',images.normal.avisos]]){
+    const rutas=[...archivos.keys()].filter(k=>k.startsWith('recursos/'+prefijo+'-'))
+    assert.equal(rutas.length,1)
+    assert.deepEqual(archivos.get(rutas[0]),bytes)
+  }
+  assert.throws(()=>makeWeb(plantilla,'',images,null),/Falta el mapa/)
 })
 
 test('El mapa ligero conserva la precisión y deja las ortofotos para cuando se necesiten',()=>{

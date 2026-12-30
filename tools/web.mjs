@@ -41,12 +41,8 @@ export async function makeImages(root,files){
   const { default:sharp }=await import('sharp')
   const cache=join(root,'.cache','texturas-web')
   await mkdir(cache,{recursive:true})
-  const light={},normal={}
+  const light={},normal={...files}
   const names=Object.keys(files)
-  for(const name of names){
-    const uri=files[name]
-    normal[name]=Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
-  }
   // Preserve manifest order even if the image encoders finish out of order.
   for(const name of names)if(!['avisos','cielo',...laminas].includes(name))light[name]=null
   let next=0
@@ -78,10 +74,9 @@ export async function makeImages(root,files){
   return {normal,light}
 }
 
-export async function makeWeb(root,template,code,files,data){
+export function makeWeb(template,code,{normal,light},data){
   if(!data)throw Error('Falta el mapa para publicar la web.')
   const {city,aerial,relief}=forWeb(data)
-  const {normal,light}=await makeImages(root,files)
   return webFiles(template,code,normal,city,{light,aerial,relief})
 }
 
