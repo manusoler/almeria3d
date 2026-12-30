@@ -8,7 +8,7 @@ import { passengerCell, cluster, gaugeCharacters } from './cockpit.js'
 import { wingMirror, wingTransform, warningIcon } from './mirrors.js'
 import { letters } from './lettering.js'
 import { clamp, mix, mul, pose, smooth, TAU } from './math.js'
-import { M, Mesh, rgb } from './mesh.js'
+import { M, Mesh, rgb, STRIDE } from './mesh.js'
 
 export const finishes=[
   ['Coral',0xf34623], ['Océano',0x1273ba], ['Marfil',0xf7f4e8], ['Grafito',0x414953],
@@ -38,42 +38,77 @@ function wrap([x,y,z]){
   const t=smooth(1.81,Math.abs(end),Math.abs(z))
   return [x,y,z+(endZ(end,x,y)-end)*t]
 }
+const radioPaso=.398,finPaso=.414
 function arch(z) {
   const dz=Math.abs(Math.abs(z)-axle)
-  if (dz>.414) return .181
-  if (dz>.397) return mix(.362,.181,(dz-.397)/.017)
-  return .359+.401*Math.sqrt(Math.max(0,1-(dz/.398)**2))
+  if(dz>=finPaso)return .181
+  if(dz>radioPaso)return mix(.359,.181,(dz-radioPaso)/(finPaso-radioPaso))
+  return .359+.401*Math.sqrt(Math.max(0,1-(dz/radioPaso)**2))
 }
-function side(z,t,s){
-  const high=shoulder(z)-.034
-  const y=mix(high,arch(z),t)
+function anchoCostado(z,t){
   const flare=Math.exp(-((Math.abs(z)-axle)**2)*7)*.035
   const dx=-.009+.014*Math.sin(t*5.2)-.026*t+.024*Math.exp(-((t-.86)**2)*100)+flare*(t-.3)
-  return [s*(w(z)+dx),y,z]
+  return w(z)+dx
+}
+function side(z,t,s){
+  return [s*anchoCostado(z,t),mix(shoulder(z)-.034,arch(z),t),z]
+}
+// El surco de la junta se modela en la propia chapa para que la
+// sombra se suavice con el color del coche al alejar la cámara.
+const nerviosCapo=[0,.14,.275,.409,.516,.595,.63,.645,.655,.67,.705,.794,.9,1]
+const nerviosMaletero=[0,.14,.275,.409,.516,.615,.69,.78,.85,.862,.872,.884,.94,1]
+const divisionesHombro=6
+const tapa=(z,v,s)=>wrap([s*w(z)*.86*v,hoodY(z,v),z])
+function hombro(z,t,s){
+  const a=t*Math.PI/2,ancho=.86*w(z)
+  return wrap([s*mix(ancho,anchoCostado(z,0),Math.sin(a)),shoulder(z)-.034*(1-Math.cos(a)),z])
 }
 const {hinge,split:stile,hingeX}=coupe
+// Una sola retícula longitudinal por panel. Los extremos del paso
+// de rueda necesitan más muestras que la zona plana de la puerta.
+function secciones(...cortes){
+  const filas=[cortes[0]]
+  for(let i=1;i<cortes.length;i++){
+    const a=cortes[i-1],b=cortes[i],n=Math.ceil((b-a)*25)
+    for(let j=1;j<n;j++)filas.push(mix(a,b,j/n))
+    filas.push(b)
+  }
+  return filas
+}
 function* shell(m,doors) {
+  const margen=.011,finCapo=-1.052,inicioMaletero=1.652
+  const antes=z=>[z-finPaso,z-radioPaso,z-.39]
+  const despues=z=>[z+.39,z+radioPaso,z+finPaso]
+  const frente=secciones(nose,...antes(-axle),-axle,finCapo,...despues(-axle),hinge-margen,hinge)
+  const centro=secciones(hinge,hinge+margen,stile-margen,stile)
+  const trasera=secciones(stile,stile+margen,...antes(axle),axle,inicioMaletero,...despues(axle),tailgate)
   for(const s of [-1,1]) {
     const door=doors[s]
-    for(const [z0,z1] of [[nose,-1.052],[1.652,tailgate]]){
-      const top=(u,v)=>{
-        const z=mix(z0,z1,u)
-        return wrap([s*w(z)*.86*v,hoodY(z,v),z])
+    for(const [filas,mesh] of [[frente,m],[centro,door],[trasera,m]]){
+      const n=filas.length-1,z=u=>filas[Math.round(u*n)]
+      if(filas!==centro){
+        const frontal=filas===frente,perfil=frontal?nerviosCapo:nerviosMaletero
+        const inicio=frontal?0:filas.indexOf(inicioMaletero),fin=frontal?filas.indexOf(finCapo):n
+        const pasos=fin-inicio,junta=frontal?7:9
+        const columna=t=>Math.round(t*(perfil.length-1))
+        const top=(u,t)=>tapa(filas[inicio+Math.round(u*pasos)],perfil[columna(t)],s)
+        const sombra=(u,t)=>{
+          const j=columna(t)
+          return j===junta || j===junta+1 ? 1-.266*smooth(0,frontal?.088:.157,u) : 1
+        }
+        patch(m,top,pasos,perfil.length-1,paint,M.paint,s<0,sombra)
       }
-      patch(m,top,Math.ceil((z1-z0)*25),12,paint,M.paint,s<0)
-    }
-    for(const [z0,z1,mesh] of [[nose,hinge,m],[hinge,stile,door],[stile,tailgate,m]]){
-      patch(mesh,(u,t)=>{
-        const z=mix(z0,z1,u)
-        return wrap([s*w(z)*(.86+.131*Math.sin(t*Math.PI/2)),shoulder(z)-.034*(1-Math.cos(t*Math.PI/2)),z])
-      },Math.ceil((z1-z0)*25),6,paint,M.paint,s<0)
-      patch(mesh,(u,t)=>wrap(side(mix(z0,z1,u),t,s)),Math.ceil((z1-z0)*46),12,paint,M.paint,s<0,(u,t)=>1-.33*t*t)
+      const junta=u=>u===0 && filas!==frente || u===1 && filas!==trasera
+      const borde=(u,t)=>junta(u)?1-.342*t*t:1
+      const tono=(u,t)=>(1-.33*t*t)*borde(u,1)
+      patch(mesh,(u,t)=>hombro(z(u),t,s),n,divisionesHombro,paint,M.paint,s<0,borde)
+      patch(mesh,(u,t)=>wrap(side(z(u),t,s)),n,12,paint,M.paint,s<0,tono)
     }
     yield
     for (const zc of [-axle,axle]) {
       const archV=(u,t)=>{
         const a=u*Math.PI
-        const z=zc+Math.cos(a)*(.398+t*.025)
+        const z=zc+Math.cos(a)*(radioPaso+t*.025)
         return [s*(w(z)+.014-t*.006),.354+Math.sin(a)*(.406+t*.026),z]
       }
       patch(m,archV,33,3,paint,M.paint,s<0)
@@ -94,15 +129,6 @@ function* shell(m,doors) {
     m.box(s*.838,.214,-.068,.164,.081,1.676,trim,M.rubber)
     m.box(s*.821,.544,.803,.067,.611,.084,black,M.rubber)
     m.box(s*.821,.547,-.933,.074,.636,.062,black,M.rubber)
-    // Door gaps and a rising crease in the rear wing.
-    for(const z of [hinge,stile]) {
-      const pt=t=>{
-        const a=side(z,t*.92,s)
-        a[0]+=s*.004
-        return a
-      }
-      curvedLine(door,sample(pt,14),.0042,0x331f1e,0,4)
-    }
     const vent=(u,t,d=.004)=>{
       const z=mix(-.855,-.617,u)
       const p=skin(z,.391+.169*t*(1-u*.77)-u*.046)
@@ -138,13 +164,31 @@ function canopyPos(z,s) {
   const t=clamp((center-hood(z))/.28,0,1)
   return [s*half,center-(.012+.043*t)*s*s,z]
 }
+// Las ocho resistencias quedan integradas en el cristal. La franja
+// central de cada una toma un tono cobre que se funde con la luneta.
+function luneta(m,inicio,fin,transparente){
+  const filas=[inicio,.879,.94],resistencias=[]
+  for(let i=0;i<8;i++){
+    const z=1.006+i*.076
+    resistencias.push(filas.length+1)
+    filas.push(z-.013,z,z+.013)
+  }
+  filas.push(1.6,fin)
+  const base=m.n,n=filas.length-1,div=16
+  patch(m,(u,v)=>canopyPos(filas[Math.round(u*n)],v*2-1),n,div,
+    transparente?0x354f60:glass,transparente?M.autoGlass:M.glass)
+  const cobre=rgb(transparente?0x995d47:0x5d493f)
+  for(const i of resistencias)for(let j=1;j<div;j++)
+    m.bytes.set(cobre,(base+i*(div+1)+j)*STRIDE+16)
+}
 function cabin(m,doors,panes){
   for(const [z0,z1,col,mat] of [
     [-1.095,-1.03,black,M.rubber],[-1.03,-.31,glass,M.glass],[-.31,-.27,black,M.rubber],
     [-.27,.766,paint,M.paint],[.766,.819,black,M.rubber],[.819,1.649,glass,M.glass],[1.649,1.731,black,M.rubber]
   ]){
     const window=mat===M.glass && panes
-    patch(window?panes.body:m,(u,v)=>canopyPos(mix(z0,z1,u),v*2-1),16,16,
+    if(mat===M.glass && z0>0)luneta(window?panes.body:m,z0,z1,!!window)
+    else patch(window?panes.body:m,(u,v)=>canopyPos(mix(z0,z1,u),v*2-1),16,16,
       window?0x354f60:col,window?M.autoGlass:mat)
   }
   for(const s of [-1,1]) {
@@ -181,13 +225,21 @@ function cabin(m,doors,panes){
 }
 
 function bumper(m,end){
-  // Continue the bonnet and both shoulder fillets into the end panel.
+  // El paragolpes y la chapa comparten los mismos puntos a lo largo
+  // de la unión. Dos curvas muestreadas aparte dejaban huecos al girar.
+  const perfil=end===nose?nerviosCapo:nerviosMaletero
+  const n=perfil.length-1,mitad=n+divisionesHombro
+  const borde=sample(u=>{
+    const i=Math.round(u*2*mitad)-mitad,j=Math.abs(i),s=i<0?-1:1
+    return j<=n?tapa(end,perfil[j],s):hombro(end,(j-n)/divisionesHombro,s)
+  },2*mitad)
+  const ancho=borde[2*mitad][0]
   patch(m,(u,t)=>{
-    const q=2*u-1,v=Math.abs(q)*.991
-    const top=v<.86?hoodY(end,v/.86):shoulder(end)-.034*(1-Math.sqrt(Math.max(0,1-((v-.86)/.131)**2)))
-    const x=q*side(end,t,1)[0],y=mix(top,.181,t)
+    const punto=borde[Math.round(u*2*mitad)]
+    if(!t)return punto
+    const x=punto[0]/ancho*anchoCostado(end,t),y=mix(punto[1],.181,t)
     return [x,y,endZ(end,x,y)]
-  },84,18,paint,M.paint,end>0,(u,t)=>1-.224*t*t)
+  },2*mitad,12,paint,M.paint,end>0,(u,t)=>1-.224*t*t)
   if(end===nose)frontTrim(m)
   else rearTrim(m)
 }
@@ -206,8 +258,11 @@ function* carroceria(m,doors,panes){
   detailing(m)
 }
 
+// La versión con puertas independientes necesita menos espacio. Las
+// reservas son orientativas y crecen si se añade detalle a una pieza.
+const chapa=()=>new Mesh(28672,114688)
 export function coupeBody(doors,panes=null) {
-  const m=new Mesh(24000)
+  const m=doors?chapa():new Mesh(39936,153600)
   for(const _ of carroceria(m,doors,panes)){}
   return m
 }
@@ -376,9 +431,9 @@ export class PlayerCar {
   }
   *prepare(r) {
     this.renderer=r
-    const doors={[-1]:new Mesh(3100),1:new Mesh(3100)}
-    const panes={body:new Mesh(2112),[-1]:new Mesh(780),1:new Mesh(780)}
-    const m=new Mesh(24000)
+    const doors={[-1]:new Mesh(4736,16896),1:new Mesh(4736,16896)}
+    const panes={body:new Mesh(1152,6144),[-1]:new Mesh(192,864),1:new Mesh(192,864)}
+    const m=chapa()
     yield* carroceria(m,doors,panes)
     yield
     this.body=r.upload(m)
@@ -480,40 +535,25 @@ function detailing(m){
     }
     curvedLine(m,sample(blade,17),.009,black,M.rubber)
     curvedLine(m,[[s*.543,.903,-1.052],blade(.248),blade(.553)],.007,trim,M.metal)
-    if(s===1)for(let i=0;i<8;i++){
-      const z=1.006+i*.076
-      const line=sample(u=>{const p=canopyPos(z,.878*(2*u-1));p[1]-=.003;return p},16)
-      curvedLine(m,line,.00145,0x684d3c,M.metal,4)
-    }
-    const trunk=t=>{
-      const z=1.716+t*.526,x=w(z)*.746
-      return wrap([s*x,hoodY(z,.746/.86)+.003,z])
-    }
-    curvedLine(m,sample(trunk,16),.0042,0x41292a,M.rubber)
     for(const zc of [-axle,axle])for(const v of [-1,1]){
       const z=zc+v*.405
       const x=s*(w(z)+.014)
       curvedLine(m,[[x,.365,z],[x-s*.018,.281,z+v*.012],[x-s*.04,.189,z+v*.025]],.009,black,M.rubber)
     }
-    const seam=sample(t=>{
-      const z=mix(-2.218,-1.052,t)
-      return wrap([s*w(z)*.86*.658,hoodY(z,.658)+.002,z])
-    },32)
-    curvedLine(m,seam,.00267,0x44332f,M.rubber,5)
     patch(m,(u,v)=>{
       const x=.86*u,z=2.073+.124*v
       return wrap([x*s,hoodY(z,x/(w(z)*.86))+.001+.022*v,z])
-    },21,4,paint,M.paint)
+    },21,4,paint,M.paint,s>0)
     curvedLine(m,sample(t=>wrap([t*s*.86,hoodY(2.197,t/w(2.197))+.024,2.197]),25),.008,black,M.metal)
   }
   // Passenger-side fuel filler flap and a tiny pull notch.
-  const fuel=t=>{
-    const z=1.013+.069*Math.cos(t*TAU),y=.783+.069*Math.sin(t*TAU)
+  const fuel=(t,r=.069)=>{
+    const z=1.013+r*Math.cos(t*TAU),y=.783+r*Math.sin(t*TAU)
     const p=side(z,(shoulder(z)-.034-y)/(shoulder(z)-.034-arch(z)),1)
     p[0]+=.003
     return p
   }
-  curvedLine(m,sample(fuel,38),.0025,0x302927,M.rubber,5)
+  patch(m,(u,v)=>fuel(u,.061+.016*v),32,3,paint,M.paint,false,(u,v)=>v>0 && v<1 ? .633 : 1)
   m.ellipsoid(...fuel(.503),.005,.014,.006,trim,M.metal,9,6)
   // Emblem of the fictional Costa, a sunrise over the Mediterranean.
   const z=-2.182,y=hoodY(z,0)+.004

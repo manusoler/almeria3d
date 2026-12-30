@@ -89,8 +89,9 @@ export function frontTrim(m){
     patch(m,(u,v)=>lamp(s,.071+.868*u,.811+.096*v,.019),28,1,led,M.head)
     patch(m,(u,v)=>lamp(s,.047+.029*u+.033*v,.189+.708*v,.018),2,7,led,M.head)
     for(let i=0;i<3;i++)patch(m,(u,v)=>lamp(s,.673+i*.089+.049*u+.033*v,.364+.3*v,.015),3,2,0xa1b8c5,M.chrome)
-    const line=sample(u=>face(s*(.29+u*.536),.501+.034*u-.028*Math.sin(Math.PI*u),.004),19)
-    curvedLine(m,line,.003,0x3e3735,M.rubber,4)
+    // La junta del paragolpes sigue el color de la carrocería.
+    patch(m,(u,v)=>face(s*(.29+u*.536),.501+.034*u-.028*Math.sin(Math.PI*u)+(.5-v)*.025,.003),
+      19,3,0xffffff,M.paint,s<0,(u,v)=>v>0 && v<1 ? .698 : 1)
   }
 }
 
