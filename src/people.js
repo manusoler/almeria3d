@@ -7,7 +7,7 @@ import { dibujarKart, mallasKart } from './kart-malla.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
-import { mul, point, pose, smooth, TAU } from './math.js'
+import { mul, mulLocal, point, pose, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
 import { apoyarCaida, apoyarManos, caidaPose, caidaPostura } from './golpes.js'
 import { hopFrame } from './rayuela.js'
@@ -284,13 +284,13 @@ export class People {
     const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
     const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
     draw(rig.chest,torso)
-    if(p.pizza)arm(this.cajaPizza??=cajaParaLlevar(this.renderer),mul(torso,pose(0,.239,-.628)))
+    if(p.pizza)arm(this.cajaPizza??=cajaParaLlevar(this.renderer),mulLocal(torso,pose(0,.239,-.628)))
     if(rest?.book)drawBook(this,draw,torso,rest)
     if(rest?.cup)arm(this.drink(rest),mul(root,rest.cup))
     if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mul(root,rest.churro))
     if(rest?.cherigan)arm(this.cherigan??=cherigan(this.renderer),mul(root,rest.cherigan))
     if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))
-    const head=mul(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
+    const head=mulLocal(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
     if(rig.head.cap)draw(rig.head.cap,head)
@@ -324,14 +324,14 @@ export class People {
       const f=body.feet[s>0?1:0]
       const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
       const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
-      drawLeg(draw,rig,s,mul(root,bone(f.hip,knee,[1,0,0])),mul(root,bone(knee,foot,[1,0,0])))
-      draw(rig.foot,mul(root,pose(...foot,f.yaw,f.pitch,f.roll)))
+      drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,[1,0,0])),mulLocal(root,bone(knee,foot,[1,0,0])))
+      draw(rig.foot,mulLocal(root,pose(...foot,f.yaw,f.pitch,f.roll)))
       if(!hidden && !seated && !fallen && (ground || rig.look.detail)){
         const weight=Math.round(4-26*(f.clearance+(p.jump||0)))
         if(weight>0){
           const centre=pose(f.x,f.floor+f.shadowLift,f.z,f.yaw,f.incline,f.roll)
           const offset=.144*Math.sin(f.pitch-f.incline)
-          const model=mul(root,mul(centre,pose(0,0,offset)))
+          const model=mulLocal(root,mulLocal(centre,pose(0,0,offset)))
           items.push({mesh:this.contacts[weight-1],model,blend:true})
         }
       }
@@ -341,7 +341,7 @@ export class People {
         const [elbow,hand]=joint(shoulder,wrist,[s*.68,-1,.504],.29,.261)
         const right=[root[0],root[1],root[2]]
         drawArm(draw,rig,s,bone(shoulder,elbow,right),bone(elbow,hand,right))
-        draw(rig.grips[s>0?1:0],mul(root,pose(.212*s,1.007,-.44)))
+        draw(rig.grips[s>0?1:0],mulLocal(root,pose(.212*s,1.007,-.44)))
         continue
       }
       arms(arm,rig,torso,s,p,time,body,chest)

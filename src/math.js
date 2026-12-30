@@ -178,11 +178,23 @@ export class Grid {
 
 // Column-major transforms for WebGL.
 export const identity = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1])
-export function mul(a,b) {
-  const c = new Float32Array(16)
-  for (let i=0; i<16; i+=4) for (let j=0; j<4; j++)
-    c[i+j] = a[j]*b[i]+a[j+4]*b[i+1]+a[j+8]*b[i+2]+a[j+12]*b[i+3]
+function product(a,b,c) {
+  for(let i=0;i<16;i+=4){
+    const x=b[i],y=b[i+1],z=b[i+2],w=b[i+3]
+    c[i]=a[0]*x+a[4]*y+a[8]*z+a[12]*w
+    c[i+1]=a[1]*x+a[5]*y+a[9]*z+a[13]*w
+    c[i+2]=a[2]*x+a[6]*y+a[10]*z+a[14]*w
+    c[i+3]=a[3]*x+a[7]*y+a[11]*z+a[15]*w
+  }
   return c
+}
+export function mul(a,b) {
+  return product(a,b,new Float32Array(16))
+}
+// La matriz local es de un solo uso. Leer una columna entera antes
+// de sustituirla por la misma columna en coordenadas del mundo.
+export function mulLocal(parent,local) {
+  return product(parent===local?parent.slice():parent,local,local)
 }
 export function pose(x,y,z,yaw=0,pitch=0,roll=0) {
   const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),r=Math.cos(roll),t=Math.sin(roll)

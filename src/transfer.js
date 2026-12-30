@@ -1,11 +1,11 @@
 import { personal } from './body-spec.js'
 import { steeringPose, steeringRadius } from './chassis.js'
 import { drawArm, drawLeg } from './limbs.js'
-import { angle, basis, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit } from './math.js'
+import { angle, basis, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit3 } from './math.js'
 
 const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
-const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k)
-const length=a=>Math.hypot(...a)
+const add=(a,b,k)=>Array.isArray(a)?[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]:a.map((v,i)=>v+b[i]*k)
+const length=a=>Math.hypot(a[0],a[1],a[2])
 
 function position(state,t){
   state.t=t
@@ -76,18 +76,29 @@ export function transferView(sim,after){
 }
 
 export function joint(from,to,pole,upper,lower){
-  const delta=diff(to,from),d=clamp(length(delta),Math.abs(upper-lower)+.002,upper+lower-.0001)
-  const dir=length(delta)<1e-8?[0,-1,0]:unit(delta),along=(d*d+upper*upper-lower*lower)/(2*d)
-  const perpendicular=unit(cross(across(dir,pole),dir))
-  const bend=add(add(from,dir,along),perpendicular,Math.sqrt(Math.max(0,upper*upper-along*along)))
+  // Tanto el alcance como la dirección parten de la distancia sin
+  // recortar. La resta ya ha creado un vector propio para esta articulación.
+  const dir=diff(to,from),dist=length(dir)
+  const d=clamp(dist,Math.abs(upper-lower)+.002,upper+lower-.0001)
+  if(dist<1e-8){
+    dir[0]=0;dir[1]=-1;dir[2]=0
+  }else{
+    dir[0]/=dist;dir[1]/=dist;dir[2]/=dist
+  }
+  const along=(d*d+upper*upper-lower*lower)/(2*d)
+  const perpendicular=normalize(cross(across(dir,pole),dir))
+  const bend=add(from,dir,along)
+  const h=Math.sqrt(Math.max(0,upper*upper-along*along))
+  for(let i=0;i<3;i++)bend[i]+=perpendicular[i]*h
   return [bend,add(from,dir,d)]
 }
+const normalize=v=>unit3(v[0],v[1],v[2],v)
 function across(y,axis){
   const z=cross(y,axis)
   return length(z)>.00001?z:cross(y,Math.abs(y[2])<.9?[0,0,1]:[0,1,0])
 }
 export function bone(a,b,right){
-  const y=unit(diff(a,b)),z=unit(across(right,y)),x=cross(y,z)
+  const y=normalize(diff(a,b)),z=normalize(across(right,y)),x=cross(y,z)
   return basis(x,y,z,a)
 }
 function keys(t,frames){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,settleFeet,stride,takeOff } from '../src/marcha.js'
 import { promenade, Strollers } from '../src/paseantes.js'
 import { Neighbours } from '../src/vecindario.js'
-import { angle,basis,cross,diff,dot,offset,len2,distance,mul,point,pose,smooth,TAU,unit } from '../src/math.js'
+import { angle,basis,cross,diff,dot,offset,len2,distance,mul,mulLocal,point,pose,smooth,TAU,unit } from '../src/math.js'
 import { arms } from '../src/saludos.js'
 import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
@@ -21,6 +21,40 @@ test('Los ejes y el origen de cada articulación ocupan columnas independientes'
   otra.fill(0)
   assert.deepEqual(m,new Float32Array([0,0,1,0,0,1,0,0,-1,0,0,0,3,-4,.5,1]))
   assert.deepEqual(point(m,[1,2,-3]),[6,-2,1.5])
+})
+
+test('Al situar una pieza se puede reutilizar su matriz sin mover las demás',()=>{
+  const parent=pose(823,7,1250,.88,-.17,.064),original=parent.slice()
+  const pieces=[pose(.25,.414,-.18,.81,.314),bone([1,2,-1],[1,.2,-.8],[1,0,0])]
+  for(const local of pieces){
+    const reference=new Float32Array(16)
+    for(let i=0;i<16;i+=4)for(let j=0;j<4;j++){
+      reference[i+j]=parent[j]*local[i]+parent[j+4]*local[i+1]+parent[j+8]*local[i+2]+parent[j+12]*local[i+3]
+    }
+    const before=local.slice()
+    assert.deepEqual(mul(parent,local),reference)
+    assert.deepEqual(local,before)
+    assert.equal(mulLocal(parent,local),local)
+    assert.deepEqual(local,reference)
+    assert.deepEqual(parent,original)
+  }
+  assert.deepEqual(mulLocal(parent,parent),mul(original,original))
+})
+
+test('Flexionar una articulación respeta los puntos de entrada y conserva la precisión de cada vector',()=>{
+  for(const make of [a=>a,a=>Float32Array.from(a)]){
+    const a=make([.45,.6,-.13]),pole=make([1,0,0])
+    for(const to of [a,make([.849,-.04,.1]),make([2,.6,-.13])]){
+      const saved=[a.slice(),to.slice(),pole.slice()]
+      const [knee,end]=joint(a,to,pole,.451,.445)
+      assert.equal(knee.constructor,a.constructor)
+      assert.equal(end.constructor,a.constructor)
+      assert.ok(bone(a,knee,pole).every(Number.isFinite))
+      assert.ok(Math.abs(Math.hypot(...diff(knee,a))-.451)<1e-6)
+      assert.ok(Math.abs(Math.hypot(...diff(end,knee))-.445)<1e-6)
+      assert.deepEqual([a,to,pole],saved)
+    }
+  }
 })
 
 test('Al caer y levantarse, la ropa, los zapatos y las manos apoyan sin hundirse en la calzada',()=>{
