@@ -232,10 +232,12 @@ let broken=false
 function loading(percent,message){
   if(broken)return
   byId('loading').hidden=false
-  byId('progress').style.width=percent+'%'
-  byId('progress').parentElement.classList.remove('waiting')
-  byId('progress').parentElement.setAttribute('aria-valuenow',Math.round(percent))
-  write(byId('loadingNote'),message)
+  // Mantener el ancho de la barra evita recalcular el diseño al avanzar.
+  const progress=byId('progress'),bar=progress.parentElement
+  progress.style.transform='scaleX('+percent/100+')'
+  bar.classList.remove('waiting')
+  bar.setAttribute('aria-valuenow',Math.round(percent))
+  if(message)write(byId('loadingNote'),message)
 }
 
 function selectedQuality(){
@@ -1398,11 +1400,13 @@ async function start(){
     resize()
   }
   await pause()
+  loading(40,'Preparando el coche y los peatones…')
   const nextCar=new PlayerCar()
   await prepare(nextCar.prepare(renderer))
   car=nextCar
   huellas=new HuellasView(renderer)
   await pause()
+  loading(45)
   people=new People(renderer,true,appearance)
   await prepare(people.build())
   trafficView=new TrafficView(renderer,people)
@@ -1468,6 +1472,7 @@ async function start(){
     await pause()
   }
   // Incluir también el tiempo de preparar los objetos de la primera imagen.
+  loading(91)
   await draw(.1,28,null,performance.now())
   // Si cambió el tamaño durante la primera imagen, completar el nuevo encuadre.
   if(dirty)draw(.1,28)
