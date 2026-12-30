@@ -127,6 +127,29 @@ test('La orilla respeta el ancho de las vías y los huecos de los polígonos có
   assert.deepEqual(land.parcelas,[{points:plaza.points,type:SURFACE.plaza}])
 })
 
+test('La calle más cercana conserva los empates, el radio estricto y el orden del filtro',()=>{
+  const net=new Network({source:'osm',roads:[
+    road('Sur',[[-14,2],[14,2]]),road('Norte',[[-14,-2],[14,-2]]),
+    road('Paso',[[-14,0],[14,0]],{foot:true}),
+    road('',[[-14,9],[14,9]]),
+    road('Ronda',[[4,20],[13,26]],{hw:'motorway'}),
+    road('Lejos',[[84,71],[90,71]])
+  ]})
+  const [sur,norte,paso,sinNombre,ronda,lejos]=net.edges
+  assert.equal(net.nearest(0,0).e,paso)
+  assert.equal(net.nearest(0,0,{drive:true,radius:2}),null)
+  assert.deepEqual(net.nearest(0,0,{drive:true,radius:2+1e-10}),{x:0,z:2,t:.5,d:2,e:sur})
+  assert.equal(net.nearest(0,9).e,sinNombre)
+  assert.equal(net.nearest(0,9,{named:true}).e,sur)
+  const vistos=[]
+  const q=net.nearest(0,0,{drive:true,radius:8,filter:e=>{vistos.push(e);return e!==sur}})
+  assert.equal(q.e,norte)
+  assert.deepEqual(vistos,net.grid.cell(0,0).filter(e=>!e.road.foot))
+  assert.equal(net.nearest(4,20,{walk:true,filter:e=>e===ronda}),null)
+  const esperado=nearest(76,53,lejos.a,lejos.b)
+  assert.deepEqual(net.nearest(76,53,{radius:32}),{...esperado,e:lejos})
+})
+
 test('El borde de la calzada respeta el ancho, los empates y la exclusión de calles peatonales',()=>{
   const net=new Network({source:'osm',roads:[
     road('Oeste',[[-20,0],[20,0]]),
