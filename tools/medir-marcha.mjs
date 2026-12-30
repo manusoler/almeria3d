@@ -3,9 +3,10 @@
 // Usar --mando para el apoyo a paso corto y la transición en cuesta.
 // Usar --bordillos para medir la marcha a paso corto sobre un canto.
 // Usar --giros para las curvas, los cambios de sentido y la marcha hacia atrás.
+// Usar --saltos para saltar tras frenar, repetir el impulso y caer en escaleras.
 // Un paso de física dura 1/120 s con independencia del dibujo.
 import assert from 'node:assert/strict'
-import { accelerate,finishStep,posture,stride } from '../src/marcha.js'
+import { accelerate,finishStep,posture,stride,takeOff } from '../src/marcha.js'
 import { angle,offset,point,pose,TAU } from '../src/math.js'
 import { joint } from '../src/transfer.js'
 
@@ -296,7 +297,82 @@ function medirGiros(){
   console.table(filas)
 }
 
-if(process.argv.includes('--giros'))medirGiros()
+// Cuatro saltos en llano, dos sobre escaleras y una caída sin impulso. Los
+// rumbos de 90°, 120° y 180° mantienen la cámara en primera persona.
+function medirSaltos(){
+  const filas={},alto=.166,ancho=.32,quieto={forward:0,right:0}
+  const mm=d=>+(1000*d).toFixed(1)
+  for(const modo of ['En marcha','Frenando','Tras parar','Doble','Subida','Bajada','Saliente']){
+    const signo=modo==='Subida'?1:modo==='Bajada'?-1:0,saliente=modo==='Saliente'
+    const n=signo?17:saliente?58:32
+    let recorridos=0,pasos=0,apoyos=0,salida=0,altura=0,rodilla=0,espacio=Infinity,inversiones=0,hundimiento=0,lecturas=0,vuelo=0
+    const velocidades=signo?[1,2]:saliente?[.16,.5,.8,1,2]:[.16,1,2]
+    const direcciones=saliente?[0,120,180]:[0,90,120,180]
+    for(const v of velocidades)for(const grados of direcciones)for(let j=0;j<n;j++){
+      const p={style:0,x:0,y:0,z:0,yaw:0,speed:0,phase:TAU*j/n,gait:0,vx:0,vy:0,vz:0,jump:0}
+      const a=grados*Math.PI/180,k=Math.min(1,v),u=Math.sin(a),w=-Math.cos(a)
+      const input={forward:-w*k,right:u*k,run:v>1}
+      const suelta=modo==='Frenando'?-Math.round(.31*j/n/dt)-1:
+        modo==='Tras parar'?-Math.round((.142+.56*j/n)/dt):Infinity
+      let inicio=Infinity,antes,nivel
+      const suelo=saliente?(x,z)=>x*u+z*w>inicio?-.48:0:
+        signo?(x,z)=>alto*signo*Math.max(0,Math.min(11,Math.ceil((x*u+z*w-inicio)/ancho))):()=>0
+      const terreno=(x,z)=>{lecturas++;return suelo(x,z)}
+      const evento=e=>{if(e==='land')apoyos++}
+      const ultimo=modo==='Doble'?208:152
+      for(let i=-196;i<=ultimo;i++){
+        if(i===-24 && saliente)inicio=p.x*u+p.z*w+p.speed*24*dt+.00001
+        if(i===0 && signo)inicio=p.x*u+p.z*w+p.speed*(.442+.385*j/n)
+        if(i===0 && !saliente || modo==='Doble' && i===100)assert.ok(takeOff(p,terreno))
+        const rumbo=accelerate(p,i>=suelta?quieto:input,0,dt)
+        const dx=p.vx*dt,dz=p.vz*dt
+        p.x+=dx
+        p.z+=dz
+        finishStep(p,dt,dx,dz,suelo(p.x,p.z),rumbo,0,grados!==0,false,false,false,evento,terreno)
+        if(i< -1)continue
+        const b=posture(p,i*dt,terreno)
+        if(antes)altura=Math.max(altura,Math.abs(p.y+b.height-nivel))
+        nivel=p.y+b.height
+        for(const [id,f] of b.feet.entries()){
+          const eje=[Math.sin(f.yaw)+(id ? .094 : -.094),0,-Math.cos(f.yaw)]
+          const [r,pie]=joint(f.hip,[f.x,f.y,f.z],eje,.451,.445)
+          const [x,z]=offset([p.x,p.z],r[0],r[2],p.yaw)
+          f.rodilla=[x,p.y+r[1],z]
+          if(!antes)continue
+          const anterior=antes.feet[id]
+          const [rx,ry,rz]=anterior.rodilla
+          rodilla=Math.max(rodilla,Math.hypot(x-rx,p.y+r[1]-ry,z-rz))
+          if(i===0)salida=Math.max(salida,Math.hypot(f.x-anterior.x,f.y-anterior.y,f.z-anterior.z))
+          espacio=Math.min(espacio,f.hip[1]-pie[1])
+          if(f.hip[1]<=pie[1])inversiones++
+          if(!signo && !saliente)continue
+          const zapato=pose(...pie,f.yaw,f.pitch,f.roll)
+          for(const [d,h] of suela){
+            const [lx,y,lz]=point(zapato,[0,h,d])
+            const [cx,cz]=offset([p.x,p.z],lx,lz,p.yaw)
+            const dentro=suelo(cx,cz)-p.y-y
+            if(p.airY!=null)vuelo=Math.max(vuelo,dentro)
+            else hundimiento=Math.max(hundimiento,dentro)
+          }
+        }
+        antes=b
+        if(i>=0)pasos++
+      }
+      recorridos++
+    }
+    assert.ok(Number.isFinite(salida+altura+rodilla+espacio+hundimiento+vuelo))
+    assert.equal(apoyos,recorridos*(modo==='Doble'?2:1))
+    filas[modo]={recorridos,pasos,aterrizajes:apoyos,lecturas,salida_mm:mm(salida),cadera_mm:mm(altura),rodilla_mm:mm(rodilla),
+      margen_mm:mm(espacio),inversiones,vuelo_mm:signo || saliente?mm(vuelo):'—',suela_mm:signo || saliente?mm(hundimiento):'—'}
+  }
+  console.log('Máximos por paso de 1/120 s · Tobillo al despegar respecto al cuerpo · Altura de la cadera y movimiento de la rodilla en el mundo')
+  console.log('Lecturas del terreno para animar la pisada · Margen vertical mínimo hasta la cadera · Inversiones si la supera el tobillo')
+  console.log('Suela bajo el peldaño en vuelo y tras aterrizar · Una postura por paso desde el instante previo a la salida')
+  console.table(filas)
+}
+
+if(process.argv.includes('--saltos'))medirSaltos()
+else if(process.argv.includes('--giros'))medirGiros()
 else if(process.argv.includes('--mando'))medirPalanca()
 else if(process.argv.includes('--bordillos'))medirBordillos()
 else{

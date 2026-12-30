@@ -1836,3 +1836,35 @@ Coincidieron los 122.242 valores de altura de las calles reales y los 7.736 del 
 En una prueba aparte con los perfiles del mapa real antes de situar los edificios, se repitió la búsqueda de parejas y el ajuste seis veces por versión, alternando el orden. El tiempo mediano del hilo de CPU bajó de 142,31 a 92,29 ms, con idénticas alturas en los 88.230 puntos distintos. No se guardó una tabla adicional para omitir tramos estables en las demás pasadas. Apenas acortaba el cálculo y aumentaba el tiempo entre algunas cesiones del hilo.
 
 [Las pruebas de carga](../tests/carga.test.mjs) cubren la inserción y retirada en una celda compartida, la cota de los puntos interiores, el orden de ajuste de tres calzadas y el tratamiento de los enlaces una sola vez.
+
+### El último apoyo, el salto y la caída · 30 de diciembre de 2026
+
+Al frenar, el personaje recoge los pies de uno en uno. Si se pulsa salto antes de acabar, [la marcha](../src/marcha.js) conserva el desplazamiento del tobillo y lo suelta durante los primeros 152 ms (`6e1efee`). Un segundo salto arranca con la flexión que le quedaba al aterrizaje. Sobre un escalón, el talón libre se recoge antes de superar la cadera. El cálculo deja sitio para la zapatilla y mantiene la rodilla orientada hacia delante (`8e94e52`).
+
+En primera persona, al caminar hacia atrás el brazo que avanza vuelve a acompañar a la pierna contraria (`6c928d5`). Al virar se abre un poco el brazo interior. Al aterrizar de lado, los hombros acompañan el giro de la cadera y dejan paso a la rodilla. La cámara mantiene el rumbo que eligió el jugador.
+
+Al bajar de un saliente se conserva la posición del último apoyo aunque en ese instante no se haya dibujado ninguna imagen (`80a8c7b`). Se sostiene el extremo de la zapatilla que aún está encima del borde. Si la altura del siguiente peldaño cambia la previsión de aterrizaje, las piernas se extienden de forma gradual y amortiguan la diferencia al caer. La sombra de contacto queda en la cota del apoyo. Se conserva la trayectoria del salto y se sigue cayendo sin impulso al perder pie.
+
+#### Cómo repetir las comprobaciones
+
+Ejecutar `node tools/medir-marcha.mjs --saltos`. La prueba recorre 2.678 casos con 3.062 aterrizajes y 431.238 pasos de 1/120 s a partir de la salida. Se comparó con la marcha de `2768b78` usando el mismo [programa de medida](../tools/medir-marcha.mjs). En llano se combinan 32 fases de la zancada, tres velocidades y cuatro direcciones. En la escalera se varía el punto de llegada ante 11 peldaños de 16,6 cm con huella de 32 cm. El saliente mide 48 cm y se recorre sin pulsar salto, en cinco velocidades, tres direcciones y 58 fases.
+
+| Movimiento | Casos | Tobillo al salir, mm | Cadera, mm | Rodilla, mm | Tobillo a la altura de la cadera o por encima |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| En marcha | 384 | 4,5 → 3,7 | 34,2 → 34,2 | 98,7 → 89,3 | 0 → 0 |
+| Frenando | 384 | 310,2 → 41,4 | 42,5 → 37,6 | 262,5 → 83,7 | 0 → 0 |
+| Tras parar | 384 | 308,6 → 29,2 | 51,2 → 36,7 | 220,6 → 64,5 | 0 → 0 |
+| Dos saltos seguidos | 384 | 4,5 → 3,7 | 157,6 → 42,6 | 201,1 → 89,3 | 0 → 0 |
+| Subida | 136 | 126,6 → 126,6 | 272,1 → 63,2 | 831,4 → 228,9 | 194 → 0 |
+| Bajada | 136 | 4,4 → 3,8 | 139 → 92,7 | 855 → 170,3 | 216 → 0 |
+| Saliente | 870 | 452,4 → 4,1 | 448,5 → 38,8 | 453,9 → 134,6 | 0 → 0 |
+
+El tobillo se mide respecto al personaje entre el instante previo y el primer paso. Para la cadera se toma el mayor cambio vertical entre pasos consecutivos y para la rodilla su mayor desplazamiento en el espacio, ambos en el mundo y durante toda la secuencia. La última columna cuenta cada pie en cada paso que cumple la condición. Al caer en subida todavía se registran casos de hasta 22,9 cm de movimiento de la rodilla entre dos pasos. La prueba busca los extremos de cada medida.
+
+Tras aterrizar, el mayor hundimiento de los puntos de la suela medidos sobre la escalera de subida pasó de 67,1 mm a 0 y en el saliente, de 141 mm a 0. En vuelo sobre el saliente pasó de 128,2 mm a 0. Las cifras se redondean a décimas de milímetro. En superficies distintas o entre los puntos de muestra aún puede haber separaciones o cruces con una arista.
+
+En los siete ejercicios, las consultas de terreno para animar la pisada pasaron de 2.181.596 a 1.993.483 (−8,6 %) con una postura por paso. En el saliente subieron de 928.702 a 935.787 (+0,8 %). Se conserva la prueba `--escaleras` para andar y correr sin saltar. En sus 395.520 pasos coincidió el informe completo, incluidas las 3.295.160 consultas.
+
+Una comprobación local aparte repitió 1.344 secuencias a 30, 60, 90, 120, 144, 165 y 240 Hz. Coincidieron la posición, la velocidad, el rumbo, la fase de la zancada, la altura y los avisos de pisada y aterrizaje en 629.568 pasos. Repetir la misma postura para otra cámara tampoco alteró el resultado. Las [pruebas de animación](../tests/animacion.test.mjs) cubren la recogida de pies, los saltos seguidos, el apoyo en escaleras, la caída a distintas velocidades, la sombra y la marcha hacia atrás.
+
+Con una altura de suelo sintética y cuatro pasos de simulación por imagen, se midió en Node 22.23.2 el tiempo de CPU del hilo que prepara el personaje antes del dibujo. Dos procesos alternaron el orden de las versiones en once tandas tras cinco de calentamiento. Al saltar cada 1,1 segundos la mediana subió de 47,3 a 49,4 µs en uno y de 41,1 a 43,5 µs en el otro. Bajaron las consultas al suelo de 9,09 a 8,54 por imagen. Sin saltar, las medianas fueron 47,0 → 43,1 µs y 43,9 → 44,0 µs para el jugador. Al sumar diez peatones, 106,7 → 88,1 µs y 90,4 → 100,9 µs. Estas mediciones no incluyen el coste de consultar la cartografía ni rasterizar el mundo. Queda por comprobar el juego en un móvil físico.
