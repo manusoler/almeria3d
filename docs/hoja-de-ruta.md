@@ -1737,3 +1737,17 @@ Pruebas aisladas con Node 22.23.2, prioridad baja, un núcleo al 35 %, 500 MiB y
 Se alternó el orden de las versiones. Para las alturas se usó el orden anterior, actual, actual, anterior. En el plano aproximado, el tiempo de CPU de calzadas pasó de 56,05 a 51,03 ms, pero el tiempo de reloj con el límite de CPU aumentó de 165,49 a 198,32 ms. Sigue pendiente comprobar la apertura completa en un móvil físico.
 
 Las pruebas de [geografía](../tests/geography.test.mjs) cubren el margen de la fachada y los lados del contorno. Las de [carga](../tests/carga.test.mjs) comprueban calzadas superpuestas, vías peatonales, extremos de calle, pendientes, aceras en ladera y una segunda nivelación de los mismos cruces.
+
+### Pausas en la copia sin conexión · 30 de diciembre de 2026
+
+Se abrieron en Chromium tres copias del mismo juego de `ee52131`. La segunda añade la preparación por etapas de `796c085`. La tercera suma el cambio de formato de `28e8980`. Se midieron de la tercera a la primera y de la primera a la tercera. Cada vez se abrió un perfil nuevo y se repitió la entrada en el mismo perfil. Las doce aperturas se hicieron sin conexión exterior, con el mapa incluido, llegada a Carrefour, dibujo por software en Fluido a las 17 h, ventana de 896 × 504, un núcleo y un máximo de 1.700 MiB sin intercambio.
+
+El tramo de preparación va desde «Iluminando la ciudad» hasta «Trazando las calles». Incluye el motor de dibujo, coche y personas y la espera hasta que está disponible el mapa. Se contaron las tareas largas de Chromium que coinciden con ese tramo, incluidas las que cruzaron un extremo. Para cada versión se indican el total de tareas largas y la duración de la más larga en cuatro aperturas. Los demás valores son medianas en milisegundos desde que se abre la página, salvo la duración del tramo.
+
+| Versión | Inicio de «Preparando el Mediterráneo» | Duración del tramo | Tareas de 50 ms o más en el tramo | Mayor de ellas | Listo al abrir | Listo al recargar |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Referencia | 1.650 | 691 | 9 | 391 | 14.059 | 13.457 |
+| Preparación por etapas | 1.651,5 | 704 | 3 | 77 | 13.934,5 | 13.390,5 |
+| También con archivos en texto | 1.341 | 556,5 | 0 | — | 13.949,5 | 12.820 |
+
+Repartir el trabajo permitió atender al navegador durante la preparación, aunque su duración mediana subió 13 ms en la segunda versión. Con solo cuatro observaciones queda por comprobar cuánto contribuyó el cambio de formato a evitar las otras tres pausas. En la tercera versión el primer dibujo después de pulsar W tardó 79,8 ms de mediana, frente a 78,4 ms de la referencia. Sigue habiendo pausas fuera del tramo. Al recargar se registraron tareas de hasta 1.005 ms antes de preparar el Mediterráneo y en las cuatro entradas al plano se registraron 14 tareas largas al construir la ciudad y nueve en la llegada. Queda abierta la revisión del arranque en el navegador y la comprobación en un móvil físico.
