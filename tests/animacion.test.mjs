@@ -739,8 +739,9 @@ test('La huella de llegada permanece fija durante el vuelo del pie en una carrer
   }
 })
 
+const perfilSuela=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
+
 function recorrerEscalera(n,huella,peldaño,input,fases,limite,holgura){
-  const secciones=[[-.206,-.071],[-.165,-.086],[-.084,-.087],[.054,-.087],[.079,-.078]]
   for(const sentido of [-1,1]){
     const suelo=(x,z)=>sentido*peldaño*Math.max(0,Math.min(n,Math.ceil(-z/huella)))
     for(let i=0;i<fases;i++){
@@ -754,7 +755,7 @@ function recorrerEscalera(n,huella,peldaño,input,fases,limite,holgura){
         altura=y
         for(const f of b.feet){
           const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)
-          for(const [z,h] of secciones){
+          for(const [z,h] of perfilSuela){
             const [u,v,w]=point(zapato,[0,h,z])
             assert.ok(v>=suelo(u,w)-holgura,'la suela salva el peldaño')
           }
@@ -771,6 +772,36 @@ test('Al pisar escaleras el talón y la puntera salvan el canto y la cadera repa
 
 test('La puntera salva dos contrahuellas en los tramos largos de Puerto Sur',()=>{
   recorrerEscalera(17,.314,5.986/34,sprint,12,()=>.078,.01)
+})
+
+test('Al aterrizar corriendo en una escalera, el talón libre queda por debajo de la cadera',()=>{
+  for(const sentido of [-1,1])for(const signo of [-1,1])for(const avance of [2.77,3.54,3.94,4.23,4.69]){
+    const p=actor(),dt=1/120
+    const input={...sprint,forward:sentido}
+    for(let i=0;i<180;i++)pasoEnLlano(p,input,dt)
+    const inicio=p.z-sentido*avance
+    const suelo=(x,z)=>3+signo*.166*Math.max(0,Math.min(11,Math.ceil(sentido*(inicio-z)/.32)))
+    assert.ok(takeOff(p))
+    let apoyos=0
+    for(let i=0;i<166;i++){
+      const wish=accelerate(p,input,0,dt),dz=p.vz*dt
+      p.z+=dz
+      finishStep(p,dt,0,dz,suelo(p.x,p.z),wish,0,true,false,false,false,()=>{})
+      const b=posture(p,i*dt,suelo)
+      if(p.airY!=null)continue
+      for(const f of b.feet){
+        assert.ok(f.hip[1]-f.y>.15,'el tobillo deja sitio para flexionar la rodilla')
+        assert.ok(Math.hypot(f.x-f.hip[0],f.y-f.hip[1],f.z-f.hip[2])>.247)
+        if(f.contact)apoyos++
+        const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)
+        for(const [z,h] of perfilSuela){
+          const [u,v,w]=point(zapato,[0,h,z])
+          assert.ok(v>=suelo(u,w)-.01,[sentido,signo,avance,i,'la suela salva el peldaño'].join(' '))
+        }
+      }
+    }
+    assert.ok(apoyos>0)
+  }
 })
 
 test('Un pie se eleva sobre el peldaño y el otro queda en la cota anterior',()=>{

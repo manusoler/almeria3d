@@ -571,12 +571,15 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
       // Acompañar el descenso hasta que el pie reciba el peso.
       if(libre && run && z<0)offsetY+=Math.max(0,m.escalon-.022)*libre*run*smooth(0,.21,-z)*.36
     }
-    // La puntera puede cruzar dos contrahuellas antes que el cuerpo.
-    // Descontar la altura que ya ha ganado al despegar.
-    const techo=offsetY>.32 && z<0?clamp(apoyo-clearance,.32,.32+.08*scale):.32
+    // Un pie puede cruzar dos contrahuellas antes que el cuerpo. Al
+    // retroceder la punta casi vertical necesita margen hasta el extremo
+    // de la zapatilla. Descontar la altura que ya ha ganado al despegar.
+    const techo=offsetY>.32 && (z<0 || reverse)?
+      clamp(apoyo-clearance+.012*reverse,.32,.32+.08*scale):.32
     floor=clamp(offsetY,-.222,techo)*(1-jump)
-    // Dejar la sombra en la huella al adelantar el despegue.
-    relieve=Math.max(0,floor-apoyo*(1-jump))
+    // La sombra se queda en la huella. Si se ha recortado la subida
+    // del pie, esa parte de la elevación ya está ocupada por el peldaño.
+    relieve=floor-apoyo*(1-jump)
     if(smoothFloor){
       incline=Math.atan2(dh,largo)*(1-jump)
       // Talón, puntera y apoyo del cuerpo definen el plano sin otra
@@ -612,7 +615,7 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
   }
   const planted=rest?clearance<.001 && p.airY==null:contact && !jump && gait>.024
   return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,roll,contact:planted,floor,incline,
-    shadowLift:shadowLift-relieve,clearance:clearance+relieve}
+    shadowLift:shadowLift-relieve,clearance:Math.max(0,clearance+relieve)}
 }
 
 // La marcha, los bancos y los aparatos respetan el mismo alcance de la
@@ -628,6 +631,18 @@ export function placeHips(feet,height,sway,pelvis=0,suspended=false,along=0){
   }
   for(let i=0;i<feet.length;i++)feet[i].hip[1]=height
   return height
+}
+
+// Al recibir el peso en un escalón, la cadera ya está baja. Plegar
+// menos el talón libre para que la rodilla siga mirando hacia delante.
+// Redondear el límite durante 72 mm y reservar un margen bajo la suela.
+function recogerTalon(pie,techo){
+  const sobra=pie.y-techo
+  if(pie.clearance<=.012)return
+  const quita=sobra<.072?sobra*sobra/.144:sobra-.036
+  const baja=Math.min(pie.clearance-.012,quita)
+  pie.y-=baja
+  pie.clearance-=baja
 }
 
 export function posture(p,time,ground,sit=0){
@@ -669,6 +684,11 @@ export function posture(p,time,ground,sit=0){
   const pelvis=lateral-Math.cos(phase+.094+.311*run)*.118*stride
   const giro=Math.cos(phase+.182+.47*run)*(.134+.063*run)*stride+.679*lateral
   const height=placeHips(feet,mix(h,.304,sit),sway,pelvis,sit,along)
+  if(!sit){
+    const techo=height-.304
+    if(feet[0].y>techo)recogerTalon(feet[0],techo)
+    if(feet[1].y>techo)recogerTalon(feet[1],techo)
+  }
   return {feet,height,sway,along,phase,gait,run,jump,rise,tuck,sit,land,
     twist:giro+.013*idle*Math.sin(1.48*time)+jump*.185*gait*(m?.kick||1),
     pitch:-.039-pendiente*.62-.04*gait-.135*run-base*(.016+.012*run)*stride-
