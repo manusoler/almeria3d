@@ -223,6 +223,7 @@ export class Simulation {
   constructor(city,{announce=()=>{},event=()=>{},traffic=null}={}) {
     this.city=city
     this.announce=announce; this.event=event
+    this.walkFloor=(x,z)=>this.groundY(x,z)
     this.walkSound=(name,value)=>{
       const p=this.walker
       if(name==='step'){
@@ -1188,7 +1189,7 @@ export class Simulation {
     if(this.walker.bench)return rise(this.walker)
     if(this.ride||this.passenger||this.rider)return
     this.transfer=null
-    if(!this.drive)takeOff(this.walker)
+    if(!this.drive)takeOff(this.walker,this.walker.onDeck?null:this.walkFloor)
   }
   look(dx,dy){
     if(this.roomState?.practica)return
@@ -1524,7 +1525,7 @@ export class Simulation {
     const target=p.onDeck?deckAt(p.x,p.z,this.city.cable).y:this.groundY(p.x,p.z)
     const belt=onBelt || conveyor?.(...this.room.local(p.x,p.z))
     this.distanceWalked+=finishStep(p,dt,p.x-x0,p.z-z0,target,wish,dir,this.view===2,
-      training,belt,this.room,this.walkSound)
+      training,belt,this.room,this.walkSound,p.onDeck?null:this.walkFloor)
     restStep(p,dt,wish==null && !training && !belt && !this.transfer && !this.neighbours.contact,
       !this.room && this.hour>9 && this.hour<19 && !this.city.hallAt(p.x,p.z))
   }

@@ -187,7 +187,7 @@ export class People {
       if(camera.roomState.playing)return
     }
     if(camera.roomState?.piano && camera.roomState.playing)return drawPianist(items,this.rigs[0],camera)
-    const ground=(x,z)=>sim.groundY(x,z)
+    const ground=sim.walkFloor||((x,z)=>sim.groundY(x,z))
     const activity=sim.walker.bench
     if(!sim.room && sim.city.instruments)for(const {seat,sticks} of sim.city.instruments){
       if(activity?.t && activity.seat===seat)continue
@@ -331,7 +331,8 @@ export class People {
       drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,eje)),mulLocal(root,bone(knee,foot,eje)))
       draw(rig.foot,mulLocal(root,pose(...foot,f.yaw,f.pitch,f.roll)))
       if(!hidden && !seated && !fallen && (ground || rig.look.detail)){
-        const weight=Math.round(4-26*(f.clearance+(p.jump||0)))
+        // Al saltar, la distancia al apoyo ya incluye la altura del vuelo.
+        const weight=Math.round(4-26*(f.clearance+(p.airY==null?p.jump||0:0)))
         if(weight>0){
           const centre=pose(f.x,f.floor+f.shadowLift,f.z,f.yaw,f.incline,f.roll)
           const offset=.144*Math.sin(f.pitch-f.incline)

@@ -17,18 +17,21 @@ const release=1.16
 const toe=-.196,heel=.072
 const talon=.081,puntera=.209
 const sinPaso=[0,0,0,false],enSuelo={jump:0,rise:0,tuck:0}
-const gravity=9.81,soltarPie=.152
+const gravity=9.81,soltarPie=.152,soltarSuelo=.192
+// Altura libre sobre el terreno a partir de la cual la zancada queda
+// fuera del alcance de los peldaños. Un saliente aún puede quedar detrás.
+const libreEnVuelo=.466
 
 export function locomotion(p){
   return p.motion??={
     phase:0,speed:0,run:0,corto:0,forward:0,pendiente:0,escalon:0,bank:0,head:0,direction:0,ground:p.y,
-    vistaFija:false,giroPaso:0,air:0,kick:1,land:0,landing:1,impact:0,contact:0,brace:0,locks:[null,null]
+    vistaFija:false,giroPaso:0,air:0,ajusteY:0,kick:1,land:0,landing:1,impact:0,contact:0,brace:0,locks:[null,null]
   }
 }
 
-export function takeOff(p){
+export function takeOff(p,ground){
   if(p.jump>.001 || p.vy>0 || p.airY!=null)return false
-  launch(p,locomotion(p),3.79)
+  launch(p,locomotion(p),3.79,ground)
   return true
 }
 
@@ -43,13 +46,26 @@ function soltarHuella(p,m,s,i){
   return {x:pie.x-libre.x,z:pie.z-libre.z,yaw:pie.yaw-libre.yaw}
 }
 
-function launch(p,m,impulse){
+function launch(p,m,impulse,ground,dx=0,dz=0){
+  // Al perder pie ya se ha avanzado un paso de simulación. Reconstruir
+  // el último apoyo en la posición anterior, aunque nadie lo dibujara.
+  const antes=impulse?p:{...p,x:p.x-dx,z:p.z-dz}
+  m.saliente=null
+  m.origen=null
+  if(ground){
+    const pie=s=>soles(antes,s,p.gait||0,m.run,enSuelo,0,ground)
+    m.origen={pies:[pie(-1),pie(1)],suelo:clamp(m.ground-p.y,-.014,.014),escalon:m.escalon}
+    if(!impulse && (dx || dz)){
+      const distancia=len2(dx,dz)
+      m.saliente={x:p.x-.5*dx,z:p.z-.5*dz,u:dx/distancia,v:dz/distancia,h:m.ground}
+    }
+  }
   // Conservar la flexión si se encadenan dos saltos. Si un pie se
   // estaba recogiendo, llevarlo con el cuerpo, sin anclarlo al suelo.
   m.flexion=m.land
-  if(p.stance)p.stance.salida={x:p.x,z:p.z,rumbo:p.yaw+(m.giroPaso||0)}
+  if(p.stance)p.stance.salida={x:antes.x,z:antes.z,rumbo:p.yaw+(m.giroPaso||0)}
   m.despegue=m.locks[0] || m.locks[1]?
-    [soltarHuella(p,m,-1,0),soltarHuella(p,m,1,1)]:null
+    [soltarHuella(antes,m,-1,0),soltarHuella(antes,m,1,1)]:null
   p.vy=impulse
   p.airY=p.y
   m.air=0
@@ -90,22 +106,28 @@ export function accelerate(p,input,dir,dt){
   return meta>inicioPaso?Math.atan2(vx,-vz):null
 }
 
-function vertical(p,target,m,dt,event){
+function vertical(p,target,m,dt,event,ground,dx,dz){
   if(p.airY==null && m.ground-target>.289 && p.y>target+.25){
     // Step off a ledge. Short stairs are followed by the planted feet.
-    launch(p,m,0)
+    launch(p,m,0,ground,dx,dz)
   }
   m.ground=target
   m.landing+=dt
   if(p.airY!=null){
+    const alto=p.y+(m.ajusteY||0)
     m.air+=dt
     p.airY+=p.vy*dt-.5*gravity*dt*dt
     p.vy-=gravity*dt
     // Predict the remaining flight against the actual landing level. A
     // step down needs an extension, without the tuck of a deliberate leap.
     const height=Math.max(0,p.airY-target)
-    m.remaining=(p.vy+Math.sqrt(p.vy*p.vy+2*gravity*height))/gravity
-    const t=m.air/(m.air+m.remaining)
+    const falta=(p.vy+Math.sqrt(p.vy*p.vy+2*gravity*height))/gravity
+    const t=m.air/(m.air+falta)
+    // Un peldaño puede adelantar de golpe la previsión de aterrizaje.
+    // Filtrar sólo la extensión de las piernas. El reloj sigue en tiempo real.
+    const previo=(m.remaining||0)-dt
+    m.remaining=m.air===dt || !falta || Math.abs(previo-falta)<.00001?falta:
+      Math.min(falta*1.6+.012,damp(previo,falta,18,dt))
     p.phase=mix(m.departure,m.touchdown,smooth(.08,.84,t))
     if(p.airY<=target && p.vy<0){
       p.y=target
@@ -119,10 +141,21 @@ function vertical(p,target,m,dt,event){
       p.jump=height
       p.y=Math.max(target,p.airY)
     }
+    // Si al subir nos recibe un escalón más alto que la trayectoria,
+    // completar ese ascenso con las rodillas, sin mover al jugador.
+    m.ajusteY=clamp(alto+dt*4.01-p.y,-.163,0)
     if(m.despegue && (m.air>=soltarPie || p.airY==null))m.despegue=null
+    if(m.origen && m.air>=soltarSuelo)m.origen=null
   }else{
     p.jump=p.vy=0
     p.y=damp(p.y,target,42,dt)
+    if(m.origen)m.origen=null
+    const borde=m.saliente
+    if(borde && (m.landing>1.3 || len2(p.x-borde.x,p.z-borde.z)>1.3))m.saliente=null
+    if(m.ajusteY){
+      m.ajusteY=damp(m.ajusteY,0,24,dt)
+      if(m.ajusteY>-.0001)m.ajusteY=0
+    }
   }
   // Compliant landing. Almost all the downward impulse is absorbed
   // during the first 90 ms, with a slower rise after the knees flex.
@@ -172,7 +205,7 @@ function pasoLateral(m,direccion,giro,dt){
 
 // Resolves animation after collision, so pressing W against a wall
 // doesn't keep playing footsteps or store up a sprint on release.
-export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,indoor,event){
+export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,indoor,event,ground){
   const m=locomotion(p),corto=m.corto||0
   const step=conveyor && p.jump<.08?len2(p.vx,p.vz)*dt:len2(dx,dz)
   const before=m.speed,previous=p.phase
@@ -226,7 +259,7 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
     if(Math.abs(m.pendiente)<1e-5)m.pendiente=0
   }
   const altura=p.y
-  vertical(p,target,m,dt,event)
+  vertical(p,target,m,dt,event,ground,dx,dz)
   // Una arista cambia la cota de los pies antes que la del tronco.
   // Al bajar hay que absorber el cambio antes del siguiente apoyo.
   if(m.escalon || Math.abs(rise)>Math.max(.027,step*.34)){
@@ -282,7 +315,7 @@ function flight(p){
   const m=p.motion
   if(p.airY==null || !m?.air)return p.jump?{jump:smooth(0,.561,p.jump),rise:0,tuck:0}:enSuelo
   const rise=clamp(p.vy/3.79,-1,1)
-  const jump=smooth(0,.192,m.air)*smooth(0,.233,m.remaining)
+  const jump=smooth(0,soltarSuelo,m.air)*smooth(0,.233,m.remaining)
   const tuck=m.impulse?1-rise*rise:0
   return {jump,rise,tuck}
 }
@@ -433,7 +466,7 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     z+=dz*adjust
     facing+=giroApoyo(lock.yaw-rumbo-facing,.513)*pesoPie
   }
-  if(jump && m?.despegue){
+  if(p.airY!=null && m?.despegue){
     const previo=m.despegue[s>0?1:0]
     if(previo){
       const t=1-smooth(0,soltarPie,m.air)
@@ -487,15 +520,29 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     facing=s*mix(angulo,tope,smooth(0,.164,Math.abs(lateral)+anterior))
   }
   x=s*clamp(s*x,.059,.298)
-  let floor=0,incline=0,roll=0,relieve=0
+  const rodilla=jump*(.074*tuck+(rear?.079*drive:(.096+.21*drive)*tuck+.065*rise))
+  const vuelo=p.airY!=null
+  let floor=0,incline=0,roll=0,relieve=vuelo?p.jump||0:0
   const c=Math.cos(facing),sn=Math.sin(facing)
-  if(ground && jump<.999 && !sit){
+  // En el aire sólo necesitamos el relieve hasta que la suela deja
+  // atrás los escalones. Conservar la inclinación durante el despegue.
+  const origen=vuelo && ground && !sit && m.origen
+  if(origen){
+    const f=origen.pies[s>0?1:0],t=1-smooth(0,soltarSuelo,m.air)
+    floor=f.floor*t
+    incline=f.incline*t
+    roll=f.roll*t
+    relieve+=floor
+  }
+  if(ground && !sit && (vuelo?p.jump<libreEnVuelo || m.saliente:jump<.999)){
     let [X,Z]=offset([p.x,p.z],x,z,rumbo)
     const aim=rumbo+facing,sin=Math.sin(aim),cos=Math.cos(aim)
-    const base=p.airY==null?p.y:m.ground
+    const base=vuelo?m.ground:p.y
     const punta=puntera+.008*mix(smooth(.1,.77,-pitch),1,lento),largo=punta+talon
     const proximo=lento>.1
-    if(!rest && !contact && (scale>.26 || proximo) && Math.abs(dir)<.481){
+    // En el despegue ya conocemos la huella. Sólo el paso corto usa
+    // su destino también para corregir el avance horizontal.
+    if(!rest && !contact && (proximo || !origen && scale>.26) && Math.abs(dir)<.481){
       // Medir la salida y el destino del paso. Cruzar el escalón con
       // el pie en alto, sin sumarle otra vez toda la elevación del paso.
       const support=duty(run),progress=(u-support)/(1-support)
@@ -579,12 +626,17 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     // de la zapatilla. Descontar la altura que ya ha ganado al despegar.
     const techo=offsetY>.32 && (z<0 || reverse)?
       clamp(apoyo-clearance+.012*reverse,.32,.32+.08*scale):.32
-    floor=clamp(offsetY,-.222,techo)*(1-jump)
+    // Con la punta aún arriba, el talón puede estar ya sobre el vacío.
+    // No estirar la pierna hasta el suelo inferior antes de perder pie.
+    const corte=apoyo+base-(m?.ground??base)
+    const maximo=corte>.36?Math.max(techo,Math.min(.536,apoyo-clearance+.012)):techo
+    if(!origen)floor=clamp(offsetY,corte<-.36?-.045:-.222,maximo)*(1-jump)
     // La sombra se queda en la huella. Si se ha recortado la subida
     // del pie, esa parte de la elevación ya está ocupada por el peldaño.
     relieve=floor-apoyo*(1-jump)
-    if(smoothFloor){
-      incline=Math.atan2(dh,largo)*(1-jump)
+    if(!origen && smoothFloor){
+      const peso=vuelo?(1-jump)*(1-smooth(.367,libreEnVuelo,p.jump)):1-jump
+      incline=Math.atan2(dh,largo)*peso
       // Talón, puntera y apoyo del cuerpo definen el plano sin otra
       // consulta de terreno. Evitar el caso casi colineal y los bordillos.
       const side=x*c+z*sn
@@ -593,8 +645,36 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
         const slope=(levelAtFoot-centre+along*dh/largo)/side
         if(Math.abs(slope)<.31){
           const support=smooth(.018,.051,Math.abs(side))*(1-smooth(.234,.31,Math.abs(slope)))
-          roll=Math.atan(slope*Math.cos(incline))*support*(1-jump)
+          roll=Math.atan(slope*Math.cos(incline))*support*peso
         }
+      }
+    }
+    if(vuelo){
+      const margen=p.y-base
+      if(!origen)floor=Math.max(0,floor-margen)
+      const limite=apoyo-margen-clearance-rodilla
+      const reserva=clamp(clearance+rodilla,0,Math.min(.012,.4*m.air))
+      floor=Math.max(floor+m.ajusteY,limite+reserva)
+      relieve=floor-apoyo+margen
+    }else if(m?.landing<.1 && (floor<0 || m.ajusteY)){
+      // El pie libre termina de buscar el suelo al amortiguar la caída.
+      const limite=apoyo-clearance+Math.min(clearance,.012)
+      floor=Math.max(limite,mix(m.ajusteY,floor,smooth(0,.1,m.landing)))
+      relieve=floor-apoyo
+    }
+    if(m?.saliente){
+      // Sostener el extremo de la zapatilla que aún no ha cruzado
+      // el borde. Después, soltarla a lo largo del siguiente paso.
+      const l=m.saliente
+      const proy=cos*l.v-sin*l.u
+      const d=(X-l.x)*l.u+(Z-l.z)*l.v-Math.max(punta*proy,-talon*proy)
+      const hueco=l.h-p.y
+      const borde=Math.min(.52,hueco)-clearance-rodilla
+      if(borde>floor && hueco>.015){
+        const peso=(1-smooth(0,.128+.054*speed,d))*smooth(.015,.136,hueco)
+        const sube=(borde-floor)*peso
+        relieve+=sube
+        floor+=sube
       }
     }
   }
@@ -608,17 +688,16 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
   const shadowLift=roll || incline?(dx*Math.tan(roll)-dz*Math.sin(incline))/Math.cos(incline):0
   x+=c*dx-sn*dz
   z+=sn*dx+c*dz
-  const kneeLift=.074*tuck+(rear?.079*drive:(.096+.21*drive)*tuck+.065*rise)
-  let y=floor+ankle*Math.cos(flexion)+pivot*(Math.sin(flexion)-Math.sin(incline))+clearance+jump*kneeLift
+  let y=floor+ankle*Math.cos(flexion)+pivot*(Math.sin(flexion)-Math.sin(incline))+clearance+rodilla
   if(sit){
     x=mix(x,s*.112,sit)
     z=mix(z,-.325,sit)
     y=mix(y,-.187,sit)
     facing=mix(facing,s*.094,sit)
   }
-  const planted=rest?clearance<.001 && p.airY==null:contact && !jump && gait>.024
+  const planted=!vuelo && (rest?clearance<.001:contact && !jump && gait>.024)
   return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,roll,contact:planted,floor,incline,
-    shadowLift:shadowLift-relieve,clearance:Math.max(0,clearance+relieve)}
+    shadowLift:shadowLift-relieve,clearance:Math.max(0,clearance+relieve+(vuelo?rodilla:0))}
 }
 
 // La marcha, los bancos y los aparatos respetan el mismo alcance de la
@@ -667,10 +746,15 @@ export function posture(p,time,ground,sit=0){
   // Repartir el desnivel entre los tobillos, la cadera y el tronco.
   // Al pasar una arista la cabeza acompaña más al cuerpo que al pie libre.
   const pendiente=ground?(m?.pendiente||0)*stride:0
-  if(ground && m?.ground!=null && stride && p.airY==null){
-    const suelo=clamp(m.ground-p.y,-.014,.014)
+  if(ground && m?.ground!=null && stride){
+    const origen=p.airY!=null && m.origen
+    if(origen)bed=(origen.pies[0].floor+origen.pies[1].floor)*.5*(1-jump)
+    else if(p.airY!=null)bed=0
+    const suelo=origen?origen.suelo:p.airY==null?clamp(m.ground-p.y,-.014,.014):0
     bed=mix(bed,suelo,stride*.78)-pendiente*pendiente*.84
-    if(m.escalon)bed+=m.escalon*stride
+    const escalon=origen?origen.escalon:m.escalon
+    if(escalon)bed+=escalon*stride
+    if(m.landing<.096)bed*=smooth(0,.096,m.landing)
   }
   // El balanceo se mide entre las piernas, sea cual sea el rumbo.
   let along=pendiente*.81
@@ -684,6 +768,7 @@ export function posture(p,time,ground,sit=0){
   const flexion=.084*run*(1-run)
   let h=mix(relaxed,.937-.028*run+bounce-flexion,stride)+bed
   h=mix(h,.943-.051*tuck,jump)-land*.174-.041*(m?.brace||0)-.139*(p.crouch||0)
+  if(m?.ajusteY)h+=m.ajusteY
   // Con la cámara fija, el pecho y los brazos invierten el balanceo
   // al retroceder. Al aterrizar de lado el torso acompaña a la cadera.
   const frente=m?.vistaFija?Math.cos(m.direction):1

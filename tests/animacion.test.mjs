@@ -187,7 +187,7 @@ function advance(p,input=walk,dt=1/120,dir=0,callback=()=>{},floor=3,blocked=fal
   p.x+=dx
   p.z+=dz
   const ground=typeof floor==='function'?floor:null
-  finishStep(p,dt,dx,dz,ground?ground(p.x,p.z):floor,wish,dir,false,false,false,false,callback)
+  finishStep(p,dt,dx,dz,ground?ground(p.x,p.z):floor,wish,dir,false,false,false,false,callback,ground)
   return posture(p,0,ground)
 }
 
@@ -835,13 +835,15 @@ test('Al aterrizar corriendo en una escalera, el talón libre queda por debajo d
     for(let i=0;i<180;i++)pasoEnLlano(p,input,dt)
     const inicio=p.z-sentido*avance
     const suelo=(x,z)=>3+signo*.166*Math.max(0,Math.min(11,Math.ceil(sentido*(inicio-z)/.32)))
-    assert.ok(takeOff(p))
-    let apoyos=0
+    assert.ok(takeOff(p,suelo))
+    let apoyos=0,altura=p.y+posture(p,0,suelo).height
     for(let i=0;i<166;i++){
       const wish=accelerate(p,input,0,dt),dz=p.vz*dt
       p.z+=dz
-      finishStep(p,dt,0,dz,suelo(p.x,p.z),wish,0,true,false,false,false,()=>{})
+      finishStep(p,dt,0,dz,suelo(p.x,p.z),wish,0,true,false,false,false,()=>{},suelo)
       const b=posture(p,i*dt,suelo)
+      assert.ok(Math.abs(p.y+b.height-altura)<.099)
+      altura=p.y+b.height
       if(p.airY!=null)continue
       for(const f of b.feet){
         assert.ok(f.hip[1]-f.y>.15,'el tobillo deja sitio para flexionar la rodilla')
@@ -1049,6 +1051,71 @@ test('Al bajar de un saliente la gravedad actúa sin impulso de salto',()=>{
   }
   assert.equal(low,2.53)
   assert.equal(p.airY,null)
+})
+
+test('Al perder pie se suelta la cota anterior sin hundir el talón que queda sobre el borde',()=>{
+  for(const hz of [120,165])for(const ritmo of [.16,1,2])for(const sentido of [-1,1]){
+    const dt=1/hz,input={forward:sentido*Math.min(1,ritmo),right:0,run:ritmo>1}
+    for(const fase of [.02,.29,.62,.85]){
+      const p=actor()
+      p.phase=TAU*fase
+      for(let i=0;i<hz*1.5;i++)pasoEnLlano(p,input,dt)
+      const borde=p.z-sentido*(24*p.speed*dt+.00001)
+      const suelo=(x,z)=>sentido*(borde-z)>0?2.52:3
+      let anterior,caidas=0
+      const sonido=e=>{if(e==='land')caidas++}
+      for(let i=-24;i<hz*.67;i++){
+        const wish=accelerate(p,input,0,dt),dz=p.vz*dt
+        p.z+=dz
+        finishStep(p,dt,0,dz,suelo(p.x,p.z),wish,0,true,false,false,false,sonido,suelo)
+        const b=posture(p,i*dt,suelo)
+        if(i===0){
+          assert.ok(p.airY!=null && p.vy<0)
+          assert.ok(Math.abs(p.y+b.height-3-anterior.height)<.005)
+          assert.deepEqual(posture(p,i*dt,suelo),b)
+        }
+        if(i>=0)for(const [id,f] of b.feet.entries()){
+          if(p.airY!=null)assert.ok(!f.contact)
+          if(i===0){
+            const q=anterior.feet[id]
+            assert.ok(Math.hypot(f.x-q.x,f.y-q.y,f.z-q.z)<.01)
+          }
+          const zapato=pose(p.x+f.x,p.y+f.y,p.z+f.z,f.yaw,f.pitch,f.roll)
+          for(const [z,h] of perfilSuela){
+            const [u,v,w]=point(zapato,[0,h,z])
+            assert.ok(v>=suelo(u,w)-.01,[hz,ritmo,sentido,fase,i,id,v].join(' '))
+          }
+        }
+        anterior=b
+      }
+      assert.equal(caidas,1)
+      assert.equal(p.airY,null)
+      assert.equal(p.y,2.52)
+    }
+  }
+})
+
+test('La sombra de cada pie conserva el punto de apoyo al despegar y al volver al suelo',()=>{
+  const p=actor(),suelo=()=>3,dt=1/120
+  for(let i=0;i<80;i++)advance(p,walk,dt,0,undefined,suelo)
+  const inicio=posture(p,0,suelo)
+  assert.ok(takeOff(p,suelo))
+  const salida=posture(p,0,suelo)
+  for(const [id,f] of salida.feet.entries()){
+    const q=inicio.feet[id]
+    assert.ok(Math.hypot(f.x-q.x,f.y-q.y,f.z-q.z)<.00001)
+    assert.ok(!f.contact)
+  }
+  let cerca=0
+  for(let i=0;i<120;i++){
+    const b=advance(p,walk,dt,0,undefined,suelo)
+    if(p.jump>0 && p.jump<.16)for(const f of b.feet){
+      assert.ok(Math.abs(p.y+f.floor+f.shadowLift-3)<.00001)
+      assert.ok(f.clearance>=0 && Number.isFinite(f.clearance))
+      cerca++
+    }
+  }
+  assert.ok(cerca>=16)
 })
 
 test('La articulación conserva el largo de los huesos incluso si el objetivo y el polo coinciden',()=>{
