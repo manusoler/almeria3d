@@ -20,6 +20,7 @@ const profiles=[
   {pixels:651000,near:135,far:395}
 ]
 const white=[1,1,1,0],id=identity()
+const emptyBounds=new Float32Array(0)
 function pixels(img) {
   if(img.bytes)return img.bytes
   // La ortofoto ya está en un lienzo del tamaño que vamos a leer.
@@ -245,10 +246,18 @@ export class SoftwareRenderer {
     // allá. Sumar los 23 m de reutilización del mundo y el brazo del poste.
     this.lightRadius=86
     this.lightSources=this.pavement=this.lightGrid=null
-    // drawFrame asigna el tiempo antes de dibujar. Reservar desde aquí un
-    // número de coma flotante evita que V8 recompile el dibujo al pasar
-    // del instante inicial (0) a la primera fracción de segundo.
-    this.time=NaN
+    // La cámara, la luz y los límites cambian entre la primera vista
+    // y el primer paso. Prepararlos como campos variables para que V8
+    // conserve las funciones de dibujo que optimizó durante la carga.
+    this.eye=this.target=this.cam=this.right=this.up=null
+    this.light=this.car=this.rider=null
+    this.aerial=this.fwdX=this.fwdZ=NaN
+    this.mesh=this.model=this.ownCar=this.distant=null
+    this.innerAim=0
+    this.coveredParking=false
+    // El reloj pasa de 0 a una fracción y la escala puede no ser entera.
+    this.time=this.sunDot=this.far=this.normalScale=NaN
+    this.focal=this.sx=this.sy=this.hx=this.hy=NaN
     this.poly=new Int32Array(4)
     this.color=new Float32Array(6)
     this.tint=new Float64Array(4)
@@ -282,7 +291,9 @@ export class SoftwareRenderer {
     this.covered=new Uint16Array(2*Math.max(128,h))
   }
   upload(mesh){
-    const gpu={}
+    // Los límites se rellenan de nuevo al flexionar las extremidades.
+    // Compartir solo la tabla vacía hasta asignar la de cada malla.
+    const gpu={bounds:emptyBounds}
     this.update(gpu,mesh)
     return gpu
   }

@@ -189,6 +189,39 @@ test('La primera imagen por software se presenta completa con sus transparencias
   assert.deepEqual(r.ctx.image.data,image)
   assert.deepEqual(r.z,depth)
 })
+test('La primera zancada actualiza la malla que se flexiona y conserva las demás al mover la cámara',()=>{
+  const r=cpu(),m=new Mesh(8)
+  const left=r.upload(m),right=r.upload(m)
+  assert.equal(left.bounds.length,0)
+  m.quad([-.25,-.6,0],[.25,-.6,0],[.25,.1,0],[-.25,.1,0],0x309cff)
+  r.update(left,m)
+  assert.equal(right.bounds.length,0)
+  r.update(right,m)
+  assert.notEqual(left.bounds,right.bounds)
+  const objects=[{mesh:left,model:pose(-.34,0,-2)},{mesh:right,model:pose(.34,0,-2)}]
+  for(const _ of r.firstFrame(objects,cam,driver,0,13)){}
+  const initial=r.z.slice(),still=right.bounds.slice(),moving=left.bounds
+  for(let i=0;i<2;i++){
+    m.floats[i*7+1]+=.08
+    m.floats[i*7+2]+=.19
+  }
+  r.updateVertices(left,m)
+  assert.equal(left.bounds,moving)
+  assert.notDeepEqual(left.bounds,still)
+  assert.deepEqual(right.bounds,still)
+  const camera={eye:[.02,.04,.05],target:[0,-.05,-1],fov:1.04}
+  objects[0].model[0]=objects[0].model[5]=objects[0].model[10]=.94
+  r.render(objects,camera,driver,1/30,13.01)
+  assert.notDeepEqual(r.z,initial)
+  assert.ok(r.z.some(d=>d>.5))
+  const depth=r.z.slice(),image=r.buf.slice()
+  // Comparar con la misma pose subida de una vez y sin los límites anteriores.
+  objects[0].mesh=r.upload(m)
+  r.render(objects,camera,driver,1/30,13.01)
+  assert.deepEqual(r.z,depth)
+  assert.deepEqual(r.buf,image)
+})
+
 test('Al girar la pantalla se descarta la imagen parcial del tamaño anterior',()=>{
   const r=cpu(),items=[quad(r,-3,0xfe3030),quad(r,-2,0x3e4eb0)]
   const first=r.firstFrame(items,cam,driver,0,15)
