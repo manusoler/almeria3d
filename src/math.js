@@ -91,7 +91,8 @@ export function intersection(a, b, c, d) {
 }
 export function bounds(points) {
   let x0=Infinity, x1=-Infinity, z0=Infinity, z1=-Infinity
-  for (const [x,z] of points) {
+  for (const p of points) {
+    const x=p[0],z=p[1]
     x0 = Math.min(x0, x); x1 = Math.max(x1, x)
     z0 = Math.min(z0, z); z1 = Math.max(z1, z)
   }
@@ -104,6 +105,20 @@ export function inside(x, z, poly) {
     if ((a[1]>z)!==(b[1]>z) && (x < (b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])) result = !result
   }
   return result
+}
+export function nearRing(points,x,z,r){
+  // Descarta solo los lados enteros fuera del alcance. El margen
+  // cubre el redondeo de la proyección en un extremo. La prueba final
+  // conserva la distancia estricta, también en patios y esquinas.
+  const pad=r+1e-8
+  const x0=x-pad,x1=x+pad,z0=z-pad,z1=z+pad
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length]
+    if(a[0]<x0 && b[0]<x0 || a[0]>x1 && b[0]>x1 ||
+        a[1]<z0 && b[1]<z0 || a[1]>z1 && b[1]>z1)continue
+    if(nearest(x,z,a,b).d<r)return true
+  }
+  return false
 }
 export function area(p) {
   let a = 0

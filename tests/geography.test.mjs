@@ -6,6 +6,7 @@ import { readData, downloadCity } from '../src/data.js'
 import { readPBF, provinceURL } from '../src/pbf.js'
 import { fixturePBF } from './fixtures.mjs'
 import { embedMap } from '../tools/embed.mjs'
+import { nearRing, nearest } from '../src/math.js'
 
 test('Projection preserves centimetres, axes and diacritics in street search',()=>{
   assert.deepEqual(project(36.84,-2.464),[0,0])
@@ -376,6 +377,24 @@ test('partial towers start above the storefront, without filling a courtyard',()
   assert.equal(result.find(p=>p.height===22).minHeight,6)
   assert.equal(result.find(p=>p.type==='shed').minHeight,undefined)
   assert.equal(roofRise({...partial,roof:'gabled',points:[[0,0],[1,1],[9,0],[0,3]]},8),0)
+})
+
+test('Los volúmenes respetan el margen estricto de 33 cm junto a la fachada',()=>{
+  const solar={type:'retail',height:6,points:[[0,0],[24,0],[24,35],[0,35]]}
+  const torre=d=>({type:'yes',part:true,height:19,points:[[-d,8],[6,8],[6,16],[-d,16]]})
+  const base=d=>volumes([solar,torre(d)]).find(p=>p.part).minHeight
+  assert.equal(base(.33-1e-10),6)
+  assert.equal(base(.33),undefined)
+  assert.equal(base(.33+1e-10),undefined)
+})
+
+test('La distancia al contorno incluye el último lado, las esquinas y los vértices repetidos',()=>{
+  const ring=[[0,0],[8,0],[6,5],[6,5],[0,15]]
+  for(const [x,z] of [[-.25,9],[7,2.5],[1,1],[9,-1],[6,5],[-5,15],[0,0],[5.3,7.29]]){
+    const d=Math.min(...ring.map((a,i)=>nearest(x,z,a,ring[(i+1)%ring.length]).d))
+    for(const r of [0,.33,1.2,d,d+1e-10,Math.max(0,d-1e-10)])
+      assert.equal(nearRing(ring,x,z,r),d<r)
+  }
 })
 
 test('Parking, speed and cycle tags follow the stored direction of travel',()=>{

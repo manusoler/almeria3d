@@ -1,4 +1,4 @@
-import { Grid, area, bounds, distance, inside, nearest } from './math.js'
+import { Grid, area, bounds, distance, inside, nearRing } from './math.js'
 
 // Simple 3D Buildings maps an envelope plus volumes that occupy all or part
 // of it. Never extrude an envelope to the top of its tallest tower.
@@ -6,9 +6,9 @@ function belongs(polygon,part) {
   const edges=polygon.points,n=edges.length
   if(n*part.points.length>120000)return false
   for (const p of part.points){
-    if(!inside(...p,edges) && !edges.some((v,i)=>nearest(...p,v,edges[(i+1)%n]).d<.33))return false
+    if(!inside(p[0],p[1],edges) && !nearRing(edges,p[0],p[1],.33))return false
   }
-  return !polygon.holes?.some(ring=>part.points.every(p=>inside(...p,ring)))
+  return !polygon.holes?.some(ring=>part.points.every(p=>inside(p[0],p[1],ring)))
 }
 function footprint(b){
   let a=Math.abs(area(b.points))

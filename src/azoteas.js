@@ -1,4 +1,4 @@
-import { area, bounds, distance, inside, nearest, pick, pose, random } from './math.js'
+import { area, bounds, distance, inside, nearRing, pick, pose, random } from './math.js'
 import { M, UP, tint } from './mesh.js'
 
 // Cap each ring separately so open courtyards stay open. The outer wall is
@@ -90,7 +90,7 @@ function furniture(m,b,city,shape,axis,tone,trim,industrial,areaM,detail,r){
       const z=(z0+z1)*.5+(r()-.5)*(d-2*radius)*k
       if(taken.some(([u,v,f])=>Math.hypot(x-u,z-v)<f+radius) ||
         !inside(x,z,ring) || courts.some(p=>inside(x,z,p)))continue
-      if(shape.some(p=>p.some((a,i)=>nearest(x,z,a,p[(i+1)%p.length]).d<radius)))continue
+      if(shape.some(p=>nearRing(p,x,z,radius)))continue
       if(city.buildingAt?.(b.cx+co*x-si*z,b.cz+si*x+co*z,radius,b.height+.254))continue
       taken.push([x,z,radius])
       return [x,z]

@@ -33,7 +33,7 @@ import { volumeSteps, roofRise } from './volumes.js'
 import { isChanca } from './chanca.js'
 import { cultivate } from './vega.js'
 import { StreetGrades } from './grading.js'
-import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, offset, random, seedAt } from './math.js'
+import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, nearRing, offset, random, seedAt } from './math.js'
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
 import { marketWalkPlan } from './quemadero-plan.js'
@@ -105,8 +105,7 @@ function touches(p,q) {
   return false
 }
 function adjoins(p,q){
-  return touches(p,q) || p.some(pt=>q.some((a,i)=>nearest(...pt,a,q[(i+1)%q.length]).d<1.2)) ||
-    q.some(pt=>p.some((a,i)=>nearest(...pt,a,p[(i+1)%p.length]).d<1.2))
+  return touches(p,q) || p.some(t=>nearRing(q,t[0],t[1],1.2)) || q.some(t=>nearRing(p,t[0],t[1],1.2))
 }
 function recreation(x,z){
   return (x-1399)**2/66**2+(z-1064)**2/106**2<1 || (x-1587)**2+(z-918)**2<20**2 ||
@@ -131,20 +130,6 @@ function recreation(x,z){
 export function inPassage(b,x,z,r=0) {
   for(const entry of b.passages) {
     if(nearest(x,z,entry.a,entry.b).d<=entry.width-r)return true
-  }
-  return false
-}
-function nearRing(points,x,z,r){
-  // Descarta solo los lados enteros fuera del alcance. El margen
-  // cubre el redondeo de la proyección en un extremo. La prueba final
-  // conserva la distancia estricta, también en patios y esquinas.
-  const pad=r+1e-8
-  const x0=x-pad,x1=x+pad,z0=z-pad,z1=z+pad
-  for(let i=0;i<points.length;i++){
-    const a=points[i],b=points[(i+1)%points.length]
-    if(a[0]<x0 && b[0]<x0 || a[0]>x1 && b[0]>x1 ||
-        a[1]<z0 && b[1]<z0 || a[1]>z1 && b[1]>z1)continue
-    if(nearest(x,z,a,b).d<r)return true
   }
   return false
 }

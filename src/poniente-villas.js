@@ -1,7 +1,7 @@
 import { flatRoof } from './azoteas.js'
 import { elevationUV } from './balcones.js'
 import { M, UP, tint } from './mesh.js'
-import { along, area, distance, inside, nearest, pick, pose, random } from './math.js'
+import { along, area, distance, inside, nearRing, pick, pose, random } from './math.js'
 import { sheet } from './precinct.js'
 import { fachada } from './poniente-fachadas.js'
 
@@ -156,7 +156,7 @@ function tejado(m,ring,y,detail){
 
 function pergola(m,b,ring,y){
   const origin=[b.cx,b.cz]
-  if(!inside(...origin,ring) || ring.some((a,i)=>nearest(...origin,a,ring[(i+1)%ring.length]).d<2.34))return false
+  if(!inside(...origin,ring) || nearRing(ring,origin[0],origin[1],2.34))return false
   const wood=0x986548
   m.polygon(ring,y+.01,0xd5a38c,M.rooftop,3.126)
   m.at(pose(b.cx,y,b.cz,Math.atan2(ring[1][1]-ring[0][1],ring[1][0]-ring[0][0])),()=>{

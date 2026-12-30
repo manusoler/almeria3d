@@ -1,5 +1,5 @@
 import { EXTENT } from './geo.js'
-import { angle, clamp, inside, nearest, damp, offset } from './math.js'
+import { angle, clamp, inside, nearRing, damp, offset } from './math.js'
 
 // Look-at point, yaw, horizontal distance, height above the subject.
 // Match the same landmarks as the on-foot entrances, but centre the
@@ -65,7 +65,7 @@ export function roofLevel(city,x,z){
   let y=base
   for(const b of city.blocks.cell(x,z)){
     if(x<b.x0-.772 || x>b.x1+.772 || z<b.z0-.772 || z>b.z1+.772)continue
-    if(!inside(x,z,b.points) && !b.points.some((a,i)=>nearest(x,z,a,b.points[(i+1)%b.points.length]).d<.772))continue
+    if(!inside(x,z,b.points) && !nearRing(b.points,x,z,.772))continue
     if(b.holes?.some(ring=>inside(x,z,ring)))continue
     const datum=b.datum||[b.cx,b.cz]
     y=Math.max(y,city.land.base(...datum)+b.height+(b.monument?1.046:3.665))
