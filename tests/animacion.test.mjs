@@ -902,6 +902,57 @@ test('El salto sale con la rodilla adelantada y vuelve a apoyar ese pie sin cong
   }
 })
 
+test('Al saltar después de frenar se suelta la huella sin recolocar los dos pies de golpe',()=>{
+  const suelo=()=>3
+  for(const hz of [120,144])for(const grados of [0,90,120,180])for(const run of [false,true]){
+    const a=grados*Math.PI/180,dt=1/hz
+    const keys={forward:Math.cos(a),right:Math.sin(a),run}
+    for(const pausa of [.134,.191,.27,.39,.51,.64]){
+      const p=actor()
+      p.phase=TAU*pausa
+      for(let i=0;i<hz;i++)pasoEnLlano(p,keys,dt)
+      for(let i=0;i<Math.round(pausa*hz);i++)pasoEnLlano(p,stop,dt)
+      let antes=posture(p,0,suelo)
+      assert.ok(takeOff(p))
+      for(let i=0;i<hz*.19;i++){
+        pasoEnLlano(p,stop,dt)
+        const b=posture(p,i*dt,suelo)
+        for(const [k,f] of b.feet.entries()){
+          const prev=antes.feet[k]
+          assert.ok(!f.contact)
+          const d=Math.hypot(f.x-prev.x,f.y-prev.y,f.z-prev.z)
+          assert.ok(d<8.5*dt,[hz,grados,run,pausa,i,k,d].join(' '))
+        }
+        antes=b
+      }
+      assert.ok(!p.stance)
+    }
+  }
+})
+
+test('Un segundo salto conserva la flexión del aterrizaje al despegar',()=>{
+  for(const hz of [60,120,240])for(const teclas of [stop,walk,sprint]){
+    const p=actor(),dt=1/hz
+    const sonido=[]
+    const paso=()=>advance(p,teclas,dt,0,e=>{if(e==='land')sonido.push(e)})
+    for(let i=0;i<hz;i++)paso()
+    assert.ok(takeOff(p))
+    for(let i=0;i<Math.round(.85*hz);i++)paso()
+    const antes=posture(p,0)
+    assert.ok(antes.land>.8)
+    assert.ok(takeOff(p))
+    const b=paso()
+    assert.ok(b.land>.76 && b.land<=antes.land)
+    assert.ok(Math.abs(b.height-antes.height)<2.1*dt)
+    assert.ok(b.feet.every(f=>!f.contact))
+    for(let i=0;i<Math.round(.17*hz);i++)paso()
+    assert.equal(posture(p,0).land,0)
+    for(let i=0;i<hz;i++)paso()
+    assert.deepEqual(sonido,['land','land'])
+    assert.equal(p.y,3)
+  }
+})
+
 test('Al bajar de un saliente la gravedad actúa sin impulso de salto',()=>{
   const p=actor()
   let low=3

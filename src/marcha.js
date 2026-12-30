@@ -17,7 +17,7 @@ const release=1.16
 const toe=-.196,heel=.072
 const talon=.081,puntera=.209
 const sinPaso=[0,0,0,false],enSuelo={jump:0,rise:0,tuck:0}
-const gravity=9.81
+const gravity=9.81,soltarPie=.152
 
 export function locomotion(p){
   return p.motion??={
@@ -32,7 +32,24 @@ export function takeOff(p){
   return true
 }
 
+// La huella puede retener el tobillo mientras el cuerpo frena o gira.
+// Medir sólo la corrección, en los ejes de la zancada, antes de soltarla.
+function soltarHuella(p,m,s,i){
+  if(!m.locks[i])return null
+  const tobillo=()=>pisada(p,s,p.gait||0,m.run,enSuelo,0,null,true,m.giroPaso||0)
+  const pie=tobillo()
+  m.locks[i]=null
+  const libre=tobillo()
+  return {x:pie.x-libre.x,z:pie.z-libre.z,yaw:pie.yaw-libre.yaw}
+}
+
 function launch(p,m,impulse){
+  // Conservar la flexión si se encadenan dos saltos. Si un pie se
+  // estaba recogiendo, llevarlo con el cuerpo, sin anclarlo al suelo.
+  m.flexion=m.land
+  if(p.stance)p.stance.salida={x:p.x,z:p.z,rumbo:p.yaw+(m.giroPaso||0)}
+  m.despegue=m.locks[0] || m.locks[1]?
+    [soltarHuella(p,m,-1,0),soltarHuella(p,m,1,1)]:null
   p.vy=impulse
   p.airY=p.y
   m.air=0
@@ -92,19 +109,22 @@ function vertical(p,target,m,dt,event){
       m.impact=clamp(-p.vy/4,.125,1.52)
       m.landing=0
       event('land',m.impact)
+      if(p.stance?.salida)p.stance=null
       p.airY=null
       p.jump=p.vy=0
     }else{
       p.jump=height
       p.y=Math.max(target,p.airY)
     }
+    if(m.despegue && (m.air>=soltarPie || p.airY==null))m.despegue=null
   }else{
     p.jump=p.vy=0
     p.y=damp(p.y,target,42,dt)
   }
   // Compliant landing. Almost all the downward impulse is absorbed
   // during the first 90 ms, with a slower rise after the knees flex.
-  m.land=m.impact*smooth(0,.086,m.landing)*(1-smooth(.086,.346,m.landing))
+  m.land=p.airY!=null?m.flexion*(1-smooth(0,soltarPie,m.air)):
+    m.impact*smooth(0,.086,m.landing)*(1-smooth(.086,.346,m.landing))
 }
 
 function plant(p,m,s,index,prev,conveyor){
@@ -224,11 +244,11 @@ export function finishStep(p,dt,dx,dz,target,wish,dir,first,training,conveyor,in
   // Al reanudar la marcha o invertir el sentido se abandona la postura
   // de reposo en el mismo tiempo, también con un mando analógico.
   const camina=corto && wish!=null?p.speed>inicioPaso:p.speed>.085 && (corto>.32 || p.speed>=m.speed)
-  if(p.airY!=null || conveyor || training)p.stance=null
-  else if(p.stance && (p.stance.release || p.speed>.48 || camina)){
-    p.stance.release=(p.stance.release||0)+dt/.152
+  if(conveyor || training)p.stance=null
+  else if(p.stance && (p.stance.release || p.airY!=null || p.speed>.48 || camina)){
+    p.stance.release=(p.stance.release||0)+dt/soltarPie
     if(p.stance.release>=1)p.stance=null
-  }else if(p.speed<=.48 && !camina)settleFeet(p,dt,old)
+  }else if(p.airY==null && p.speed<=.48 && !camina)settleFeet(p,dt,old)
   if((left || right || conveyor && Math.floor(previous/Math.PI)!==Math.floor(p.phase/Math.PI)) &&
       m.landing>.155 && p.speed>.29)event('step',p.speed)
   return step
@@ -410,6 +430,15 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     z+=dz*adjust
     facing+=giroApoyo(lock.yaw-rumbo-facing,.513)*pesoPie
   }
+  if(jump && m?.despegue){
+    const previo=m.despegue[s>0?1:0]
+    if(previo){
+      const t=1-smooth(0,soltarPie,m.air)
+      x+=previo.x*t
+      z+=previo.z*t
+      facing+=previo.yaw*t
+    }
+  }
   const rear=(m?.kick??1)!==s
   const drive=.18+.82*gait
   z+=jump*(rear?.073+drive*(.33+.112*rise):-.112-drive*(.204-.126*rise))
@@ -438,10 +467,11 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
         anticipa=t*smooth(0,.105,Math.min(u,1-u))
       }
     }
-    const [u,v]=offset([0,0],rx-p.x,rz-p.z,-rumbo)
+    const origen=p.stance.salida||p,base=p.stance.salida?.rumbo??rumbo
+    const [u,v]=offset([0,0],rx-origen.x,rz-origen.z,-base)
     x=mix(x,u,t)
     z=mix(z,v,t)
-    facing=mix(facing,giroApoyo(rest.yaw-rumbo,.965),t)
+    facing=mix(facing,giroApoyo(rest.yaw-base,.965),t)
     pitch=mix(pitch,rest.pitch,t)
     clearance=mix(clearance,rest.lift,t)
   }
@@ -580,7 +610,7 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     y=mix(y,-.187,sit)
     facing=mix(facing,s*.094,sit)
   }
-  const planted=rest?clearance<.001:contact && !jump && gait>.024
+  const planted=rest?clearance<.001 && p.airY==null:contact && !jump && gait>.024
   return {x,y,z,pitch:mix(flexion,-.075,sit),yaw:facing,roll,contact:planted,floor,incline,
     shadowLift:shadowLift-relieve,clearance:clearance+relieve}
 }
