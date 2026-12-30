@@ -1651,3 +1651,58 @@ Las cuatro primeras columnas de tiempos son medianas en milisegundos de dos aper
 | Con caché | 13.318 → 12.977 | 133,3 → 78,3 | 39,0 → 44,9 | 554,2 → 521,3 | 712,8 → 634,4 |
 
 En la copia de diagnóstico el contador cambió entre 75 y 82 cm. La distancia recorrida coincidió con la distancia en línea recta. En el primer dibujo que llegó al metro se habían recorrido entre 1,032 y 1,101 m. En la muestra de producción con el cambio, el mayor tiempo hasta el primer dibujo tras pulsar **W** fue de 85,0 ms. La mejora se concentra en el primer dibujo. El siguiente puede tardar más y todavía hay pausas superiores a 50 ms.
+
+### Preparación del coche y las texturas · 30 de diciembre de 2026
+
+En `796c085` se reparte la preparación del coche y de las texturas por software. El programa comprueba si toca devolver el control al navegador cuando termina una pieza o un material. La regla sigue siendo ceder a partir de 14 ms. La cámara recibe el modelo y el motor de dibujo una vez terminados. Se conservan los constructores directos para las herramientas y las pruebas.
+
+En Node se compararon los bytes de los 64 materiales con el constructor anterior, incluidas las versiones reducidas. Se comprobaron también los vértices e índices de las 32 piezas del coche (75.501 vértices y 84.986 triángulos), y el modelo con las puertas unidas. Coincidieron todos. Una pasada por tamaño, con tiempos de CPU del hilo en milisegundos, dio estos resultados.
+
+| Tamaño de textura | Materiales en bytes | 47 tramos de texturas | Mayor tramo | 14 tramos de coche | Mayor tramo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 512 × 512 | 21.057.616 | 91,29 | 10,88 | 88,42 | 15,59 |
+| 1024 × 1024 | 69.289.168 | 112,82 | 9,87 | 86,58 | 14,10 |
+
+[Las pruebas de dibujo](../tests/render.test.mjs) comparan los dos caminos de construcción. El informe de `npm run memoria` separa la preparación del coche. Los tramos marcan cuándo se puede interrumpir el trabajo. Una tarea del navegador puede agrupar varios y ocupar más tiempo de reloj.
+
+### Archivos de la copia sin conexión · 30 de diciembre de 2026
+
+En `28e8980` el HTML usa texto para el mapa y los 42 recursos de imágenes y sonido. El mapa se guarda en fragmentos de 256 KiB de texto base64. Los elementos que contienen los datos se retiran tras leerlos. Las herramientas de juego e importación reconocen también el formato anterior. La web sigue enviando archivos por separado.
+
+Se compararon la cartografía descomprimida, el relieve y la ortofoto del HTML y de la web. Coincidieron con el archivo original de 7.088.650 bytes comprimidos. Se conservaron las 10.164 vías, 48.562 edificios y 2.546 áreas. Se comprobó el manifiesto de los 85 archivos de la web. Las [pruebas de cartografía](../tests/geography.test.mjs) cubren la sustitución del mapa, la retirada de los datos, los fragmentos truncados y el tratamiento de etiquetas dentro de los textos.
+
+### Guardar el juego con el mapa activo · 30 de diciembre de 2026
+
+La comparación de la descarga de **Cartografía → Guardar juego con mapa** con el archivo inicial reveló dos cambios del escenario que llegaban al mapa exportado. Quince vías de la Almedina adquirían el atributo de enlosado y dos de ellas, en Demóstenes, el de acera enrasada. Se habían añadido 272 bytes al JSON original.
+
+En `fe780a3` los tramos de la vía comparten una copia con los detalles del escenario. Se deja intacta la calzada que se leyó del archivo. Se mantienen los puntos, la anchura, los sentidos y las referencias entre tramos. Las [pruebas de carga](../tests/carga.test.mjs) usan una vía congelada y otra con el mismo nombre. La [prueba del plano incluido](../tests/extract.test.mjs) compara los atributos de todas las vías antes y después de construir el escenario y comprueba el acabado en la calle.
+
+Se repitió la descarga en Chromium sin conexión exterior. Coincidieron los 24.951.376 bytes de cartografía descomprimida, la plantilla, el programa y los 42 recursos. El navegador y Node usan compresiones diferentes y por eso puede cambiar el tamaño del HTML.
+
+### Movimiento de la barra de carga · 30 de diciembre de 2026
+
+En `2b0e229` se revisó la pantalla de entrada. El fondo de la carga es opaco. Se retiró el desenfoque de la escena que quedaba detrás y se mantuvo el de los menús translúcidos. El indicador se llena de izquierda a derecha con una transformación. El cuadro que lo contiene conserva su tamaño. Se añadieron pasos al preparar el coche, los personajes y la primera vista, y la barra incluye como descripción accesible el texto que explica qué se está haciendo.
+
+Para separar el trabajo de la interfaz del coste de montar el barrio se cargaron el HTML y el CSS del juego en Chromium con una escena de color liso. Se reprodujeron las 37 actualizaciones de las texturas y seis cambios de fase más, con un número fijo de oportunidades de repintado. Se alternaron dos pasadas de cada versión, en orden inverso para la segunda ventana. Se limitó el proceso al 35 % de un núcleo y 375 MiB sin intercambio. La tabla muestra medias de dos pasadas. Los tiempos son de CPU del hilo principal en milisegundos.
+
+| Ventana | Recálculos de distribución | Tiempo de distribución | Tiempo total de tareas |
+| --- | ---: | ---: | ---: |
+| 896 × 504 | 98 → 43 | 15,56 → 7,41 | 108,24 → 93,07 |
+| 375 × 812 | 101 → 43 | 14,38 → 7,54 | 105,58 → 95,32 |
+
+El navegador puede seguir actualizando estilos durante la transición. En estas pruebas pasó de 96–101 a 111 recálculos de estilo. Con el ajuste del sistema para reducir el movimiento se comprobó que la transición estaba desactivada. Las dos ventanas acabaron con el 81 % indicado visualmente y en el atributo de accesibilidad. Se midió únicamente la interfaz. Al abrir el juego completo se registraron 44 valores crecientes entre el 7 % y el 100 % y se comprobó la descripción asociada a la barra.
+
+### Memoria al preparar la entrega · 30 de diciembre de 2026
+
+El empaquetador de JavaScript seguía en memoria al convertir las texturas y comprimir la cartografía. La compilación de la web también preparaba las imágenes dos veces. A partir de `4ef529b`, [la compilación](../tools/build.mjs) cierra esbuild al terminar los programas, conserva las imágenes como bytes para la web y prepara las direcciones base64 al montar el HTML. El servidor y la copia portátil usan los mismos recursos de alta resolución.
+
+Se compararon los dos programas de compilación con la misma versión del juego (`fe780a3`), la caché de texturas preparada, Node 22.23.2, un 40 % de un núcleo y un límite de 955 MiB sin intercambio. Se invocaron con `--web` en el orden nuevo, anterior, anterior, nuevo. Se midió el grupo de procesos completo, incluidos los procesos hijos y los archivos en caché que el sistema le atribuye.
+
+| Compilación | Pico de memoria (MiB) | CPU total (s) | Tiempo de reloj (s) |
+| --- | ---: | ---: | ---: |
+| Anterior | 815,71 y 818,92 | 4,39 y 5,06 | 10,98 y 12,62 |
+| Actual | 440,13 y 440,13 | 4,92 y 4,60 | 12,30 y 11,50 |
+
+El pico se redujo un 46 %. Las diferencias de tiempo son menores que la variación entre pasadas. Este ahorro se produce al construir el paquete en el equipo de desarrollo. Las cuatro pasadas dieron el mismo HTML y el mismo manifiesto SHA-256. Se verificaron los 85 archivos en cada una.
+
+En dos ejecuciones independientes de `npm run servidor` y `npm run medir`, el grupo alcanzó 471,64 y 472,48 MiB, respectivamente. Se verificó el ZIP local y la coincidencia del HTML con `para-subir/index.html`. La instrumentación de partidas aparece únicamente en la copia de diagnóstico.
