@@ -1887,3 +1887,21 @@ Mediana por imagen en nueve pasadas tras cinco de calentamiento. Node 22.23.2, p
 En 7.020 poses coincidieron las 108.568 matrices y los bytes de vértices e índices con la referencia. Las 306 vistas comparadas, incluidas 77 de espejo, dieron el mismo color y profundidad en los 11.145.744 píxeles. [Las pruebas de dibujo](../tests/render.test.mjs) incluyen una malla con más de 65.536 vértices, lotes parcialmente inmóviles, dos lados de una prenda y una cara hablando.
 
 Se recalcularon también las cajas de cuatro escenas guardadas. Se alternó el orden de las versiones en siete pasadas con dos repeticiones por pasada. La mediana de CPU por escena pasó de 27,77 a 21,73 ms en Pelayo, de 23,89 a 17,89 en el Anexo, de 27,49 a 21,74 en el claustro y de 21,04 a 15,07 en la playa de noche. Las mallas estáticas se preparan al incorporarlas al juego. Al girar la cámara, los 28 pares de imágenes coincidieron en color y profundidad.
+
+### Calles sobre el agua y relleno del terreno · 30 de diciembre de 2026
+
+En `d8bd3a3` el [terreno](../src/terrain.js) registra temporalmente los cuadrados de 48 m donde se ha pintado agua. Para cada tramo de calle se considera su anchura y se añade una celda de margen. Si puede tocar el agua se hace la comprobación habitual en la cuadrícula de 3 m. Las calles conservan el paso sobre el mar y los cauces. El Cable Inglés sigue elevado. Las áreas pintadas por encima del agua conservan su superficie.
+
+| Trabajo al entrar en el mapa incluido | Antes | Ahora |
+| --- | ---: | ---: |
+| Tramos de vía que se recorren paso a paso | 60.985 | 2.589 |
+| Puntos de muestreo en el eje de la vía | 471.997 | 26.146 |
+| Celdas candidatas antes de recortar por los límites del mapa | 10.841.517 | 601.522 |
+| CPU del ajuste de las vías | 59,47 ms | 7,65 ms |
+| CPU de toda la preparación del terreno | 90,14 ms | 31,42 ms |
+
+La tabla temporal ocupa 39.144 bytes. Tras recortar los extremos se visitaron 596.590 celdas y se convirtieron 1.848 en muelle o suelo urbano. En 38.958 de las 42.081 filas pintadas bastaba con dos cruces. Al reservar el par y ordenar sólo las filas más complejas, la memoria asignada al pintar pasó de unos 55,69 a 11,64 MiB por carga. Es una estimación por muestreo de V8 en cuatro pasadas e incluye los objetos que se liberan durante la carga.
+
+Medianas del hilo de JavaScript en Node 22.23.2. Se alternaron diez pasadas por versión tras tres de calentamiento con prioridad baja, el 35 % de un núcleo y sin intercambio. El plano aproximado prescinde de la tabla de agua. En once pasadas al 25 % de un núcleo, preparar su terreno pasó de 13,05 a 8,20 ms de CPU. La lectura del archivo y las mallas de la ciudad quedan fuera de estas mediciones.
+
+Coincidieron las 9.976.428 celdas, el perfil de costa y la posición del Anexo en cada uno de los dos planos. Se compararon además 32 planos de prueba con 6.208 vías, incluidos bordes del mapa, cruces, tramos de longitud cero y avenidas de hasta 74 m de ancho, y se pintaron 640 áreas tras la carga. [La prueba de la orilla](../tests/carga.test.mjs) comprueba una calle tangente, una diagonal, dos superficies con agua, el entrante de una parcela y una plaza añadida después.
