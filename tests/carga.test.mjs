@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { coastZ, shore } from '../src/almeria.js'
 import { Grid, bounds, mix, nearest } from '../src/math.js'
 import { StreetGrades } from '../src/grading.js'
-import { Terrain } from '../src/terrain.js'
+import { EXTENT } from '../src/geo.js'
+import { Terrain, SURFACE } from '../src/terrain.js'
 import { Network } from '../src/network.js'
 import { base64Bytes, bytesFromBase64 } from '../src/pack.js'
 import { layerWriter, opaqueWebP } from '../src/render.js'
@@ -87,6 +88,44 @@ test('Al norte de z=550 la altura aproximada siempre supera el recorte del model
 })
 
 const road=(name,points,attrs={})=>({name,points,hw:'residential',lanes:2,width:6,...attrs})
+
+test('La orilla respeta el ancho de las vías y los huecos de los polígonos cóncavos',()=>{
+  // Cada punto está en el borde de una celda de 3 m, junto al límite
+  // noroeste del mapa. El canal y el mar ocupan zonas contiguas.
+  const punto=(x,z)=>[EXTENT[0]+x*3,EXTENT[1]+z*3]
+  const zona=(kind,pts)=>({kind,points:pts.map(([x,z])=>punto(x,z))})
+  const areas=[
+    zona('water',[[0,16],[32,16],[32,48],[20,48],[20,24],[12,24],[12,48],[0,48]]),
+    zona('sea',[[32,16],[32,48],[64,48],[64,16]]),
+    zona('park',[[36,18],[40,18],[40,22],[36,22]])
+  ]
+  const roads=[
+    road('Tangente',[punto(-4,15.5),punto(68,15.5)],{width:2}),
+    road('Diagonal',[punto(-3.5,50.5),punto(64.5,16.5)]),
+    road('Borde exterior',[punto(-1.5,25),punto(-1.5,38)]),
+    road('Ancha',[punto(67.5,43.5),punto(67.5,49.5)],{width:20})
+  ]
+  const land=new Terrain({source:'osm',coast:[],areas,roads})
+  const tipo=(x,z)=>land.type(...punto(x+.5,z+.5))
+  assert.equal(tipo(10,16),SURFACE.town)
+  assert.equal(tipo(10,17),SURFACE.water)
+  assert.equal(tipo(35,16),SURFACE.quay)
+  assert.equal(tipo(47,17),SURFACE.sea)
+  assert.equal(tipo(16,25),SURFACE.town)
+  assert.equal(tipo(11,25),SURFACE.water)
+  assert.equal(tipo(0,30),SURFACE.town)
+  assert.equal(tipo(1,30),SURFACE.water)
+  assert.equal(tipo(30,33),SURFACE.town)
+  assert.equal(tipo(50,23),SURFACE.quay)
+  assert.equal(tipo(63,45),SURFACE.quay)
+  assert.equal(tipo(62,45),SURFACE.sea)
+  assert.equal(tipo(37,20),SURFACE.park)
+  const plaza=zona('plaza',[[24,24],[28,24],[28,28],[24,28]])
+  land.paint(plaza.points,SURFACE.plaza)
+  assert.equal(tipo(25,25),SURFACE.plaza)
+  assert.equal(tipo(29,25),SURFACE.water)
+  assert.deepEqual(land.parcelas,[{points:plaza.points,type:SURFACE.plaza}])
+})
 
 test('El borde de la calzada respeta el ancho, los empates y la exclusión de calles peatonales',()=>{
   const net=new Network({source:'osm',roads:[

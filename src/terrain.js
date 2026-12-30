@@ -17,6 +17,21 @@ const [WEST, NORTH, EAST, SOUTH] = EXTENT
 const STEP = 3
 const W = Math.ceil((EAST-WEST)/STEP), H = Math.ceil((SOUTH-NORTH)/STEP)
 
+// Durante la carga basta saber qué cuadrados de 48 m han recibido agua.
+// Los solapes posteriores pueden secarlos. La decisión final siempre se
+// toma en la cuadrícula de 3 m, con el ancho y la posición de cada calle.
+const LADO=16,COLUMNAS=Math.ceil(W/LADO),FILAS=Math.ceil(H/LADO)
+function tocaAgua(agua,a,b,radio){
+  // Una celda extra cubre el redondeo de los extremos de la interpolación.
+  const paso=STEP*LADO,borde=(radio+1)*STEP
+  const x0=Math.max(0,Math.floor((Math.min(a[0],b[0])-WEST-borde)/paso))
+  const x1=Math.min(COLUMNAS-1,Math.floor((Math.max(a[0],b[0])-WEST+borde)/paso))
+  const z0=Math.max(0,Math.floor((Math.min(a[1],b[1])-NORTH-borde)/paso))
+  const z1=Math.min(FILAS-1,Math.floor((Math.max(a[1],b[1])-NORTH+borde)/paso))
+  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(agua[z*COLUMNAS+x])return true
+  return false
+}
+
 export function coastPolygon(lines) {
   // Coastline ways in OSM face east on this shore, keeping land on the left.
   const key=p=>Math.round(p[0]*10)+','+Math.round(p[1]*10)
@@ -61,7 +76,8 @@ export class Terrain {
     this.channel=new Channel(map.river,survey)
     this.grid=new Uint8Array(W*H)
     this.pads=new Grid(83)
-    this.paint(this.coast.points,SURFACE.sea)
+    const agua=map.source==='local'?null:new Uint8Array(COLUMNAS*FILAS)
+    this.paint(this.coast.points,SURFACE.sea,agua)
     if (this.coast.coarse) for (const q of quays) this.paint(q,SURFACE.quay)
     this.ramblasGredos=[]
     let painted=0
@@ -74,7 +90,7 @@ export class Terrain {
         points.length===15 && distance(points[0],[863.87,-1732.85])<.1 ||
         points.length===22 && distance(points[0],[847.44,-1423.01])<.1)
       if(rambla)this.ramblasGredos.push(a)
-      this.paint(points,rambla?SURFACE.river:SURFACE[kind] || 0)
+      this.paint(points,rambla?SURFACE.river:SURFACE[kind] || 0,agua)
       if(++painted%256===0)yield
     }
     for(const p of this.channel.outlines)this.paint(p,SURFACE.river)
@@ -83,21 +99,26 @@ export class Terrain {
     this.parcelas=[]
     // Keep imported ways at the shoreline on solid ground, even if a coast extract is incomplete.
     yield
-    if (map.source!=='local') {
+    if(agua){
+      const grid=this.grid
       let count=0
       for (const r of map.roads) {
         if(++count%512===0)yield
         if(survey && sobreCable(r))continue
+        const radius=Math.ceil((r.width*.5+2)/STEP)
         for (let i=1;i<r.points.length;i++) {
           const a=r.points[i-1], b=r.points[i]
-          const n=Math.ceil(distance(a,b)/3), radius=Math.ceil((r.width*.5+2)/STEP)
+          if(!tocaAgua(agua,a,b,radius))continue
+          const n=Math.ceil(distance(a,b)/STEP)
+          if(!n)continue
           for (let j=0;j<=n;j++) {
             const x=Math.floor((mix(a[0],b[0],j/n)-WEST)/STEP), z=Math.floor((mix(a[1],b[1],j/n)-NORTH)/STEP)
-            for (let dz=-radius;dz<=radius;dz++) for (let dx=-radius;dx<=radius;dx++) {
-              const k=x+dx+(z+dz)*W
-              if(x+dx<0 || x+dx>=W || z+dz<0 || z+dz>=H)continue
-              if(this.grid[k]===SURFACE.sea)this.grid[k]=SURFACE.quay
-              if(this.grid[k]===SURFACE.water)this.grid[k]=SURFACE.town
+            const x0=Math.max(0,x-radius),x1=Math.min(W-1,x+radius)
+            for(let v=Math.max(0,z-radius),fin=Math.min(H-1,z+radius);v<=fin;v++){
+              for(let k=v*W+x0,final=v*W+x1;k<=final;k++){
+                if(grid[k]===SURFACE.sea)grid[k]=SURFACE.quay
+                else if(grid[k]===SURFACE.water)grid[k]=SURFACE.town
+              }
             }
           }
         }
@@ -153,12 +174,16 @@ export class Terrain {
     for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)if((i||j) && !this.bajoSolado(x+i*r,z+j*r))return false
     return true
   }
-  paint(points,value) {
+  paint(points,value,agua) {
     if (points.length<3) return
     this.parcelas?.push({points,type:value})
     const {z0,z1}=bounds(points)
     const start=Math.max(0,Math.floor((z0-NORTH)/STEP)),end=Math.min(H-1,Math.ceil((z1-NORTH)/STEP))
-    const rows=[]
+    if(!(start<=end))return
+    const humedo=agua && (value===SURFACE.water || value===SURFACE.sea)
+    // Casi todas las filas cruzan dos lados. Reservar la pareja y
+    // ordenar sólo cuando el contorno entra y sale más de una vez.
+    const rows=new Array(end+1-start)
     for (let i=0,j=points.length-1;i<points.length;j=i++) {
       const [x,z]=points[j], [u,v]=points[i]
       const lo=Math.max(start,Math.ceil((Math.min(z,v)-NORTH)/STEP-.5))
@@ -166,13 +191,25 @@ export class Terrain {
       for (let row=lo;row<hi;row++) {
         const t=(NORTH+(row+.5)*STEP-z)/(v-z)
         const col=clamp(Math.round((mix(x,u,t)-WEST)/STEP),0,W)
-        ;(rows[row-start]??=[]).push(col)
+        const p=row-start,fila=rows[p]
+        if(!fila)rows[p]=[col,-1]
+        else if(fila[1]===-1)fila[1]=col
+        else fila.push(col)
       }
     }
     for (let j=0;j<rows.length;j++) {
-      if (!rows[j]) continue
-      const cols=rows[j].sort((a,b)=>a-b), k=(j+start)*W
-      for (let i=0;i<cols.length-1;i+=2) this.grid.fill(value,k+cols[i],k+cols[i+1])
+      if(!rows[j] || rows[j][1]===-1)continue
+      const cols=rows[j], k=(j+start)*W
+      if(cols.length>2)cols.sort((a,b)=>a-b)
+      for(let i=0;i<cols.length-1;i+=2){
+        const x=cols[i],u=cols[i+1]
+        const a=Math.min(x,u),b=Math.max(x,u)
+        this.grid.fill(value,k+a,k+b)
+        if(humedo){
+          const m=Math.floor((j+start)/LADO)*COLUMNAS
+          agua.fill(1,m+Math.floor(a/LADO),m+Math.ceil(b/LADO))
+        }
+      }
     }
   }
   type(x,z) {
