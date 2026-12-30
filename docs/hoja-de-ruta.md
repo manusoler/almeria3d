@@ -1905,3 +1905,16 @@ La tabla temporal ocupa 39.144 bytes. Tras recortar los extremos se visitaron 59
 Medianas del hilo de JavaScript en Node 22.23.2. Se alternaron diez pasadas por versión tras tres de calentamiento con prioridad baja, el 35 % de un núcleo y sin intercambio. El plano aproximado prescinde de la tabla de agua. En once pasadas al 25 % de un núcleo, preparar su terreno pasó de 13,05 a 8,20 ms de CPU. La lectura del archivo y las mallas de la ciudad quedan fuera de estas mediciones.
 
 Coincidieron las 9.976.428 celdas, el perfil de costa y la posición del Anexo en cada uno de los dos planos. Se compararon además 32 planos de prueba con 6.208 vías, incluidos bordes del mapa, cruces, tramos de longitud cero y avenidas de hasta 74 m de ancho, y se pintaron 640 áreas tras la carga. [La prueba de la orilla](../tests/carga.test.mjs) comprueba una calle tangente, una diagonal, dos superficies con agua, el entrante de una parcela y una plaza añadida después.
+
+### Portales junto a la calle · 30 de diciembre de 2026
+
+Durante la preparación de la ciudad se repiten muchas consultas en la misma acera. Al asociar los portales a los edificios se conservan los límites de las parcelas de cuatro celdas recientes. Se recorren sus polígonos y patios en el mismo orden y se libera la referencia al terminar la fase. Una consulta normal de la partida sigue leyendo la geometría del momento. Para buscar una salida a la calle se reutilizan una cola y una marca por casilla, con 24.843 bytes en total. Se mantiene la cesión del hilo al recorrer los portales.
+
+Se comparó `ea505f3` con `d10bbc1` al situar los 4.574 portales del mapa incluido. En las 405.062 consultas se obtuvo el mismo edificio o la misma ausencia de edificio. Coincidieron la asignación y el orden de las 4.318 fachadas resultantes. En 150 planos de prueba también coincidieron 1.344.348 consultas y 18.772 frentes, incluidos patios, pasajes y fachadas en diagonal.
+
+| Preparar los portales con el mapa incluido | Antes | Después |
+| --- | ---: | ---: |
+| Mediana de CPU del hilo, cinco pasadas | 534,46 ms | 403,46 ms |
+| Asignaciones temporales estimadas por el muestreo de V8 | 644,20 MiB | 308,29 MiB |
+
+Para repetir la medición, preparar la ciudad hasta el comienzo de la etapa de portales, conservar los contornos y restablecer las fachadas antes de recorrer de nuevo `linkPortals`. Alternar el orden de las versiones y medir con `process.threadCpuUsage()`. Pasar el muestreador por separado. La segunda fila suma asignaciones durante la fase, incluidas las ya recogidas. No mide la memoria máxima del proceso. Comprobar la geometría con `node --test tests/pasajes.test.mjs tests/carga.test.mjs`.
