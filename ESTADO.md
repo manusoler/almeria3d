@@ -1,5 +1,29 @@
 # Almería · A tu aire
 
+## Del último disco al reloj de la Catedral · 31 de diciembre de 2026
+
+[De Palo Santo al reloj](http://127.0.0.1:4173/?real&offline&plan=PaseoReloj) · 59 m. Desde la puerta de la discoteca avanza unos metros hacia Conde Xiquena. Pulsa **GPS al reloj de la Catedral**. Cruza hacia el hotel y, antes de llegar a las mesas, pasa al lado de las palmeras. Al final se ve [la esfera de la torre](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=EsferaCatedral).
+
+En el plano real se puede hacer este tramo todo el año, por separado o después de los dos paseos de pubs. Si eliges llegar en coche a una de las seis vistas, bajas en Eduardo Pérez y el GPS continúa a pie desde la discoteca. El 31 de diciembre, hora de Almería, si estás a pie y miras al reloj, aparece **Tomar las uvas**. La partida de las campanadas conserva su acceso directo en ambos planos.
+
+## Un mirador al final de la cuesta · 31 de diciembre de 2026
+
+[Desde Encuentro a los prismáticos](http://127.0.0.1:4173/?real&offline&plan=PaseoCuevas) · 187 m. El paseo comienza donde termina el de Sereno. Pulsa **GPS al Mesón Gitano** para continuar. Cruza dos veces y toma la acera alta de Fernández. Al final, [sube los 43 peldaños](http://127.0.0.1:4173/?real&offline&barrio=La%20Chanca&vista=EscaleraMeson) y gira a la izquierda tras el pasamanos. El GPS pasa por delante de las cuevas y termina en los [prismáticos del Mesón Gitano](http://127.0.0.1:4173/?real&offline&barrio=La%20Chanca&vista=Prismaticos). Para ver el puerto, usa la acción de interacción. Vuelve a pulsar para dejar el visor.
+
+Se conservan la explanada, la escalera y el visor ya modelados. En el mapa real ahora se llega desde Clarín encadenando [Cruces Bajas](http://127.0.0.1:4173/?real&offline&plan=PaseoCruces), [Sereno](http://127.0.0.1:4173/?real&offline&plan=PaseoSereno) y este tramo. Al cambiar de paseo, el coche permanece aparcado y la hora sigue avanzando.
+
+## Casas de colores en Sereno · 31 de diciembre de 2026
+
+[Del pasaje de Santa María al callejón del Sereno](http://127.0.0.1:4173/?real&offline&plan=PaseoSereno) · 98 m. En el pasaje, pulsa **GPS por Sereno**. Baja junto a las casas de puerta y ventana. El primer paso queda antes de la unión con el Reducto. Tras el segundo se sube por la izquierda del callejón. El último giro permite ver [los rombos de la fachada](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=RombosSereno), las terrazas y la buganvilla [desde Encuentro](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=FloresEncuentro).
+
+La reserva de terreno del castillo ocultaba 73 edificios del plano incluido. Se han recuperado sus plantas y alturas entre Cruces Bajas, el Reducto y Encuentro. La esquina frente a la marquesina y las dos hileras de Sereno dejan paso por la acera. Las salidas a Pendiente y a Fernández permanecen abiertas.
+
+## Una puerta entre dos calles · 31 de diciembre de 2026
+
+El [paseo de Cruces Bajas](http://127.0.0.1:4173/?real&offline&plan=PaseoCruces) comienza en el mismo descansillo donde termina [el de Chantre](http://127.0.0.1:4173/?real&offline&plan=PaseoChantre). En el descansillo elige **GPS por Cruces Bajas**. Desde el farol, junto a las rejas verdes, se ve cómo la calle se divide a ambos lados de [la casa de dos colores](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=EntreCalles). El zócalo de la puerta estrecha sigue las dos pendientes. Al doblar la esquina se leen los nombres de las calles.
+
+Cruza Santa María y continúa por el ramal de la derecha. Después de la casa del 24 y las terrazas termina el paseo junto al pasaje. El camino de vuelta aprovecha el mismo cruce. Quien prefiera conducir el microbús de la L1 puede recorrer la calzada entre la Alcazaba y Reducto.
+
 ## Una noche en el Centro · 31 de diciembre de 2026
 
 En el [plan de la capital](http://127.0.0.1:4173/docs/capital.html), abre la ficha de una zona con seis visitas o más. El filtro **Visitas de la zona** reconoce una calle o un local sin tildes. Si buscas «Porrón», puedes elegir **Actividades** para los dardos o **Paseos** para llegar a pie.

@@ -33,13 +33,16 @@ export function betweenStops(a,b){
     }
     for(const e of n.edges){
       const r=e.road,reverse=e.to===n
+      // De la Alcazaba al Reducto la L1 atraviesa el tramo estrecho
+      // de Cruces Bajas con el microbús. Evitar el atajo por Sereno.
+      const almedina=r.crucesBajas && a.ref===409 && b.ref===410
       if(e===inbound || r.foot || r.private || r.parking || (reverse && r.oneway) ||
-        r.hw==='track' || r.width<3.19)continue
+        r.hw==='track' || r.width<3.19 && !almedina)continue
       const next=reverse?e.from:e.to
       if(seen.has(e.id*2+Number(reverse)))continue
       const turn=Math.abs(angle(e.yaw+(reverse?Math.PI:0)-heading))
       if(turn>2.66)continue
-      const factor=r.hw==='service'?5.22:r.major?1:r.width<5.4?1.66:1.161
+      const factor=r.hw==='service'?5.22:r.major?1:r.width<5.4 && !almedina?1.66:1.161
       add(next,cost+e.len*factor+turn*turn*3.89,current,e,reverse)
     }
   }

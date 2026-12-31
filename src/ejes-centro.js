@@ -116,7 +116,7 @@ export function aceraCentro(e,real){
     return
   }
   if(real && e.road.sebastian)return aceraSebastian(e)
-  if(real && e.road.chantre){
+  if(real && (e.road.chantre || e.road.crucesBajas || e.road.sereno)){
     e.luzEnFachada=true
     e.terrazo=0xd2c7af
     e.pavement=[1.58,1.92]

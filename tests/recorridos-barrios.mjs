@@ -63,6 +63,10 @@ import { checkCanicas } from './canicas.mjs'
 import { checkAlondra } from './paseo-alondra.mjs'
 import { checkTaller } from './torculo.mjs'
 import { checkPoliclinica } from './paseo-policlinica.mjs'
+import { checkReloj } from './paseo-reloj.mjs'
+import { checkCuevas } from './paseo-cuevas.mjs'
+import { checkSereno } from './paseo-sereno.mjs'
+import { checkCruces } from './paseo-cruces.mjs'
 import { checkChantre } from './paseo-chantre.mjs'
 import { checkJover } from './paseo-jover.mjs'
 import { checkPaloSanto } from './palo-santo.mjs'
@@ -356,6 +360,10 @@ export function checkDistricts(check,city,world,plan){
   checkPaloSanto(check,city,plan)
   checkJover(check,city,plan)
   checkChantre(check,city,plan)
+  checkCruces(check,city,plan)
+  checkSereno(check,city,plan)
+  checkCuevas(check,city,plan)
+  checkReloj(check,city,plan)
   checkPoliclinica(check,city,plan)
   checkTaller(check,city,plan)
   checkAlondra(check,city,plan)

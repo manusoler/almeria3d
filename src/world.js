@@ -163,6 +163,10 @@ import { paseoResidencial } from './paseo-residencial.js'
 import { paseoOrbera } from './paseo-orbera.js'
 import { dibujarTaller, tallerArte } from './taller-arte.js'
 import { paseoPoliclinica } from './paseo-policlinica.js'
+import { paseoReloj } from './paseo-reloj.js'
+import { paseoCuevas } from './paseo-cuevas.js'
+import { paseoSereno } from './paseo-sereno.js'
+import { paseoCruces } from './paseo-cruces.js'
 import { paseoChantre } from './paseo-chantre.js'
 import { paseoJover } from './paseo-jover.js'
 import { paseoMasnou } from './paseo-masnou.js'
@@ -498,6 +502,14 @@ export class World {
     yield* paseoMasnou(city)
     yield
     yield* paseoVueltaNoche(this)
+    yield
+    yield* paseoCruces(city)
+    yield
+    yield* paseoSereno(city)
+    yield
+    yield* paseoCuevas(city)
+    yield
+    yield* paseoReloj(city)
     yield
     yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)
