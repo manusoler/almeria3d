@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del Vértice a la puerta de Palo Santo · 31 de diciembre de 2026
+
+El [segundo paseo de los pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoPaloSanto) empieza junto al Vértice. Mira hacia los impares, donde se ve la funda de [El Duende](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AntiguoDuende). Un poco más arriba, [El Oráculo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Oraculo) ocupa el antiguo Rincón del Vago. Las tres balconeras del número 6 pertenecen a la antigua sede de [La Independencia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Independencia). En coche se puede girar hacia el solar y aparcar detrás de la fachada.
+
+Al subir por la otra acera aparecen las rejas del [Mayorazgo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Mayorazgo) y el rótulo de [Palo Santo Club](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PaloSanto). Busca los discos de Bibelot y Bombo Club junto a la puerta del 20. La cartografía incluida enlaza ambos paseos y permite regresar a La Parada.
+
 ## Las dos aceras de las Cuatro Calles · 31 de diciembre de 2026
 
 El [paseo de los pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoCuatroCalles) empieza al otro lado de Real, donde acaba [Trajano](http://127.0.0.1:4173/?real&offline&plan=PaseoTrajano). En el lado de los impares, [La Parada](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PubParada) guarda un vinilo con el nombre de Sonido Giratorio. Un poco más arriba, las tijeras de [Serafín](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Serafin) quedan entre el disco y las luces de [Mamá Ya Lo Sabe](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MamaYa).

@@ -663,6 +663,13 @@ export function* surveyRoads(map){
         [-71.75,249.61],[-81.494,251.113],[-83.075,263.714],[-93.362,294.843],
         [-101.586,297.999],[-109.728,312.759],[-119.76,316.74]]}
     }
+    // La esquina del 20 de Eduardo Pérez quedaba abierta en la
+    // planta baja por el eje de Conde Xiquena, pegado al chaflán.
+    if(road.name==='Calle Conde Xiquena' && road.oneway && road.points.length===3 &&
+      distance(road.points[1],[-232.76,138.66])<.08 && distance(road.points[2],[-234.52,173.97])<.08){
+      return {...road,width:2.543,lanes:1,kerbs:[-1,-1],
+        points:[road.points[0],road.points[1],[-233.475,145.741],[-235.479,168.661],road.points[2]]}
+    }
     // A la salida de Real, el ancho de seis metros de Eduardo Pérez
     // se metía en el número 2. Centrar el carril entre los dos portales.
     if(road.name==='Calle Eduardo Pérez' && road.oneway && road.points.length===5 &&

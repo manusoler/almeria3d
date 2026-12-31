@@ -76,9 +76,8 @@ function siete(o){
   }
 }
 
-export function* frentesEduardo(city,bares){
-  const finca=fincasCentro(city)
-  function fachada(x,z,i,ancho,modelo){
+export function fachadasEduardo(city){
+  return (x,z,i,ancho,modelo)=>{
     const b=city.blocks.cell(x,z).find(t=>Math.hypot(t.cx-x,t.cz-z)<.013 && !t.modelo && !t.modelled && !t.passages)
     if(!b || typeof b.frentesCentro?.[i]==='function')return
     const p=contorno(b)
@@ -87,6 +86,11 @@ export function* frentesEduardo(city,bares){
     ;(b.frentesCentro??=[])[i]=modelo
     return b
   }
+}
+
+export function* frentesEduardo(city,bares){
+  const finca=fincasCentro(city)
+  const fachada=fachadasEduardo(city)
   const calle='Calle Eduardo Pérez'
   const casa=fachada(-153.615,211.67,16,15,esquina)
   const local=casa?.facades?.get(16)?.find(t=>t.title==='La Parada')

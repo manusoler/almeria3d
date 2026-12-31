@@ -4,10 +4,12 @@ import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
 
 const calle='Calle Eduardo Pérez'
-const p=(u,v)=>offset([-138.85,200.31],u,v,Math.atan2(-16.28,-60))
+export const ejeEduardo=Math.atan2(-16.28,-60)
+export const enEduardo=(u,v)=>offset([-138.85,200.31],u,v,ejeEduardo)
 
 export function* paseoEduardo(city){
   if(!city.survey)return
+  const p=enEduardo
   const zona=paseoBarrio(city,'Centro',21.933)
   const eva=city.vistasBarrio.get('Centro')?.get('EvaTrajano')
   if(!eva?.parkWalk)return

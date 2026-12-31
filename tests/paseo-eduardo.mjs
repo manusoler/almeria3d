@@ -46,7 +46,7 @@ export function checkEduardo(check,city,plan){
     }
     const bar=addressEntry(city,'Vértice',[-169,189]).premise
     assert.ok(bar.number==='4' && distance(bar.wall,[-165,188])<3.12)
-    assert.ok(city.frontage.some(t=>t.title==='Bibelot' && t.street===bar.street))
+    assert.ok(city.frontage.some(t=>t.nombres?.includes('Bibelot') && t.street===bar.street))
   })
   check(titulo+'Rótulos retroiluminados y vanos en ambas mallas',()=>{
     for(const [x,z,i,luz] of [[-153.615,211.67,16,true],[-163.84,207.885,7,true],
