@@ -1,3 +1,4 @@
+import { traseraUnion } from './casas-union.js'
 import { forecourt } from './forecourt.js'
 import { porton, vitrina } from './huecos-tiendas.js'
 import { paño, volumen } from './levante-arquitectura.js'
@@ -159,9 +160,14 @@ function mobiliario({m,p,h,y,a,city,at,prop}){
 // Frente sur hacia Ricardos. Los huecos quedan detrás de las bandas
 // horizontales de antepecho, con algunas persianas echadas.
 function ricardos(m,b,city,detalle){
-  return volumen(m,b,city,0xc7ac93,({i,w,wall,low,base})=>{
+  return volumen(m,b,city,0xc7ac93,({i,x,z,yaw,w,wall,low,base})=>{
     wall()
     if(w<5)return
+    const trasera=i===1 && Math.abs(w-26.022)<.05
+    if(trasera){
+      const nivel=city.land.base(x,z)-base
+      traseraUnion(m,w,u=>city.land.base(...offset([x,z],u,0,yaw))-nivel,detalle)
+    }
     const n=Math.max(2,Math.round(w/2.63))
     for(let j=0;j<n;j++){
       const x=w*((j+.5)/n-.5)
@@ -170,7 +176,7 @@ function ricardos(m,b,city,detalle){
         if(j===6)porton(m,x,y-.131,1.758,3.426-y,detalle,0x433d3a,true)
         else if(j===4 || j>8)paño(m,x,(3.654+y)/2,.087,w/n-.133,3.759-y,0xb6aba2,M.shutter)
         else vitrina(m,x,y-.117,w/n-.196,3.613-y,detalle,metal,M.workshops,0,.184+.064*j,j%3===0)
-      }else paño(m,x,base+1.601,.041,w/n-.238,3.226,0x625756,M.window)
+      }else if(!trasera)paño(m,x,base+1.601,.041,w/n-.238,3.226,0x625756,M.window)
       for(let piso=0;piso<5;piso++){
         const t=5.28+piso*3.018
         paño(m,x,t,.03,w/n-.147,2.216,0x5e4d44,M.window)
