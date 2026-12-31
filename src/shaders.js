@@ -4,7 +4,9 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalMaterial;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
+layout(location=4) in uvec2 cell;
 uniform mat4 uMatrix, uModel;
+uniform vec4 uOrigin;
 uniform vec3 uEye;
 uniform vec4 uTime;
 out vec3 vPos, vNormal, vColor;
@@ -15,7 +17,11 @@ void main(){
   // Solo las normales tienen signo. Recuperar el cuarto octeto tal como
   // se escribió, también para los materiales a partir del 128.
   kind=int(normalMaterial.w)&255;
-  vec4 p=uModel*vec4(position,1.);
+  // Las mallas estáticas guardan la posición en pasos de 1/4096 m desde
+  // un origen propio: 22 bits para X y Z y 20 para la altura.
+  vec3 local=uOrigin.w>0.?uOrigin.xyz+vec3(float(cell.x&0x3fffffu),
+    float(cell.x>>22u|cell.y>>22u<<10u),float(cell.y&0x3fffffu))*.000244140625:position;
+  vec4 p=uModel*vec4(local,1.);
   vNormal=mat3(uModel)*(normalMaterial.xyz/127.);
   if(kind==8 || kind==9){
     float amp=kind==8?uv.x:(1.-uv.y);
@@ -1352,6 +1358,13 @@ void main() {
   }
   frag=vec4(atmosphere(color,V,dist,night),alpha);
 }`
+
+// Las mismas cuentas sin ningún descarte, para los grupos de triángulos
+// que solo usan materiales opacos. Véase cutGroups en frustum.js.
+export const solidFragment=sceneFragment.replace(/\bdiscard;/g,';')
+export const castFragment=`#version 300 es
+precision highp float;
+void main(){}`
 
 export const fullscreen = `#version 300 es
 out vec2 texcoord;

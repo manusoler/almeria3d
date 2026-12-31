@@ -1,6 +1,7 @@
 import { presets } from '../src/render.js'
 import { groupBounds } from '../src/frustum.js'
 import { compact } from '../src/compact.js'
+import { packVertices } from '../src/vertice.js'
 
 // Una actualización de una malla dinámica sustituye los datos anteriores.
 // Las referencias débiles permiten medir sin prolongar la vida de las mallas.
@@ -67,7 +68,8 @@ export function medirMallas(quality=0,recuperacion=false){
     savedBytes:0,
     gl:true,supportProbe:true,quality,profile:presets[quality],width:1357,height:627,
     upload(m,dynamic=false,transient=false){
-      const {vertices,indices}=m.data()
+      let {vertices,indices}=m.data()
+      if(!dynamic)vertices=packVertices(vertices)?.vertices||vertices
       const packed=!dynamic && m.n<=65535?new Uint16Array(indices):indices
       const bytes=vertices.byteLength+packed.byteLength
       const mesh={count:m.count,bytes,groups:dynamic?null:groupBounds(m)}

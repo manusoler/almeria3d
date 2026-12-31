@@ -63,12 +63,47 @@ El grupo de Linux incluye el navegador, sus procesos auxiliares, el servidor loc
 
 Como contraste de la compactación, en Chromium se repitieron dos arranques independientes. Al volante en Puerta de Purchena, las mallas bajaron de 112,46 a 102,46 MiB, con 1.714 búferes frente a los 1.898 anteriores. En San Pedro (`?barrio=Centro&vista=CalleEsclavas`, Fluido, 960 × 600, 17 h) bajaron de 93,80 a 83,77 MiB. Las llamadas de sombra en San Pedro apenas cambiaron, de 206,30 a 205,24 por actualización. La tasa pasó de 52,12 a 51,80 FPS y la llegada de 27,97 a 29,10 s. Una muestra por versión no permite atribuir una diferencia de velocidad al cambio. Las sombras requieren una medición aparte.
 
+### Cambios de la segunda iteración
+
+Se parte de `c15843a`. Mismo equipo, mismas pruebas y el mismo guion. Las cifras de Node son de una pasada por versión, alternando versiones para descartar la carga del equipo.
+
+| MiB en la prueba de Node, plano incluido | `c15843a` | Segunda iteración |
+| --- | ---: | ---: |
+| Mallas a la llegada | 71,15 | 63,46 |
+| Pico de mallas | 287,65 | 258,39 |
+| Mallas al regresar, segunda vuelta | 246,38 | 222,12 |
+| De ellas, interiores | 72,39 | 64,01 |
+| ArrayBuffer al regresar, segunda vuelta | 112,69 | 111,91 |
+| Copias de recuperación al regresar | 17,22 | 15,50 |
+| Montón de JavaScript a la llegada | 317,99 | 291,03 |
+| Montón de JavaScript tras la segunda vuelta | 340,13 | 313,18 |
+
+En el plano aproximado el pico de mallas pasó de 180,73 a 159,21 MiB, el regreso de 167,19 a 147,33 MiB y el montón tras la segunda vuelta de 142,45 a 135,92 MiB.
+
+| Chromium, ANGLE e Intel, 844 × 390 CSS con tacto, Automático, 20 s acelerando desde Puerta de Purchena | `c15843a` | Segunda iteración |
+| --- | ---: | ---: |
+| Atlas de texturas (37 capas de 512 px con sus niveles) | 49,3 MiB | 5,6 MiB |
+| Búferes de mallas al terminar | 103,4 y 104,8 MiB | 90,1 y 90,1 MiB |
+| Pico de búferes | 113,8 y 115,2 MiB | 99,4 y 99,4 MiB |
+| Montón de JavaScript del navegador | 201 a 203 MiB | 187 a 188 MiB |
+| Carga hasta poder jugar | 7,38 y 7,39 s | 7,53 y 7,65 s |
+
+Dos parejas alternadas. Los búferes se cuentan en las llamadas a `bufferData` y `deleteBuffer`. Las dos versiones mantuvieron 60 fotogramas por segundo con la sincronía vertical, sin intervalos de más de 50 ms y sin errores de WebGL. Con la sincronía desactivada tampoco hubo diferencia (86 a 87 llamadas por segundo en ambas). Esta gráfica no permite medir el efecto del programa opaco.
+
+- **Posición en dos enteros.** Las mallas estáticas guardan cada eje en pasos de 1/4096 m desde un origen de metros enteros, con 22 bits para X y Z y 20 para la altura ([vertice.js](../src/vertice.js)). El vértice pasa de 28 a 24 bytes. La diferencia con el flotante original queda por debajo de 0,123 mm y es nula entre 2 y 4 km del origen del plano. Las mallas de más de 1 km o 256 m de alto y las animadas conservan los tres flotantes. El motor por software no cambia.
+- **Texturas ASTC en el tamaño ligero.** Si la gráfica ofrece `WEBGL_compressed_texture_astc`, el modo ligero carga las capas ya comprimidas con bloques de 6 × 6 y sus niveles ([astc.js](../src/astc.js), [tools/astc.mjs](../tools/astc.mjs)). No se descodifican imágenes ni se generan niveles. Tras un corte, la extensión se vuelve a activar y se reutilizan los mismos bytes. En dos cortes seguidos a 960 × 600, la vuelta a la partida tardó 2,15 y 2,09 s con ASTC y 2,58 y 2,44 s con las imágenes. Si falta la extensión o falla una capa se usan las imágenes WebP, igual que en la copia portátil y con `?rgba`. **Coste:** la primera descarga del modo ligero crece de 2,15 a 5,86 MB de texturas (5,52 MB con gzip). A 1024 px ocuparían 23 MB frente a unos 9,7 MB de las imágenes, así que la calidad alta sigue con RGBA.
+- **Programa opaco.** Los triángulos de materiales que pueden descartar fragmentos (copas, barandillas, rótulos, chorros, horizonte) pasan al final de cada malla al subirla, sin cambiar el orden dentro de cada clase. Los grupos opacos se dibujan primero con una copia del programa sin `discard` y los demás después con el programa habitual. En las sombras, los opacos usan un fragmento vacío. En el recorrido de la prueba de memoria, el 14,2 % de los triángulos puede descartar, y sin el horizonte el 4,4 %. Las llamadas de dibujo por fotograma subieron de 179 a 211 en Puerta de Purchena. Seis vistas (calle, playa, garaje, parada, conducción) se compararon con las de `c15843a`. Las diferencias se limitan al vaivén de las copas y al atuendo aleatorio del personaje. **Falta medirlo en un iPhone**, que es donde se espera el beneficio.
+- **Montón de JavaScript.** Al terminar de nivelar, las rasantes de las calles pasan de un objeto por muestra a una sola tabla de números. Las listas de las rejillas espaciales y de los cruces se ajustan a su tamaño al final de la carga: una lista que crece con `push` reserva sitio para 17 elementos al recibir el segundo.
+- **Coste en la carga y al circular.** La preparación del escenario pasó de unos 4,3 a unos 4,4 s de CPU en Node y la del coche de 87 a 100 ms. En `npm run fluidez -- --dos-vueltas`, la media por muestra pasó de 0,79 a 0,85 ms y el percentil 99 de 4,67 a 4,99 ms, sin muestras de más de 33,3 ms en ninguna versión. El máximo de mallas en esos recorridos bajó de 155,8 a 137,2 MiB.
+
+**Medido y sin cambios.** Se contaron los dibujos repetidos de una misma malla: entre 75 y 140 de los 260 a 390 por fotograma, casi todos piezas de 24 a 160 triángulos. Todo el envío de dibujo ocupó entre el 3 y el 4 % del tiempo de CPU de un fotograma en Chromium, y las copas son el 1,8 % de los triángulos. Dibujarlos por instancias obligaría a cambiar el vértice de todos los programas para ahorrar en torno a un 1 %. También se midió cuánto de la preparación al circular corresponde a los edificios singulares, lo único que se puede construir en otro hilo sin duplicar la ciudad: 444 de 6.130 ms en los cuatro recorridos, con un máximo de 6,6 ms en un fotograma. Ninguna de las 12 muestras de más de 8 ms se debió a ellos. Un hilo de trabajo añade además memoria propia. Ninguno de los dos cambios se ha incorporado.
+
 ## Repetir las pruebas
 
 Ejecutar por turnos. Las pruebas ordinarias usan Node. La última abre un Chromium temporal, usa la web compilada en `dist/`, corta la red tras el arranque y comprueba tres recuperaciones, la intervención manual en la tercera y una única navegación. Necesita un Chromium con WebGL 2 y la extensión de prueba. Puppeteer es opcional, solo para el equipo de desarrollo.
 
 ```sh
-node --test --experimental-test-isolation=none tests/compact.test.mjs tests/contexto.test.mjs tests/memoria.test.mjs tests/ortofoto.test.mjs
+node --test --experimental-test-isolation=none tests/astc.test.mjs tests/compact.test.mjs tests/contexto.test.mjs tests/frustum.test.mjs tests/memoria.test.mjs tests/ortofoto.test.mjs
 npm run memoria -- --json
 npm run memoria -- --local --json
 npm run fluidez -- --dos-vueltas --json

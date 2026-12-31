@@ -47,7 +47,7 @@ function engine(){
     bindBuffer(key,b){bound.set(key,b);if(key===2)this.vao.ib=b},
     bufferData(key,data){buffers.set(bound.get(key),data.slice())},
     bufferSubData(key,start,data,pos,size){buffers.get(bound.get(key)).set(data.subarray(pos,pos+size),start)},
-    enableVertexAttribArray(){},vertexAttribPointer(){},deleteVertexArray(){},
+    enableVertexAttribArray(){},disableVertexAttribArray(){},vertexAttribPointer(){},vertexAttribIPointer(){},deleteVertexArray(){},
     deleteBuffer(b){assert.ok(buffers.delete(b))}
   }
   const renderer=Object.assign(Object.create(Renderer.prototype),{
@@ -112,4 +112,30 @@ test('La estimación incluye la cadena de niveles de texturas rectangulares y la
   assert.equal(textureBytes(1024,1024),4*1024*1024)
   assert.equal(textureBytes(12,5,true),4*(60+12+3+1))
   assert.equal(textureBytes(1,4,true),4*7)
+})
+
+test('La posición compacta coincide con el flotante a menos de 0,123 mm y conserva el resto del vértice',async()=>{
+  const {packVertices,unpackPosition,PACKED}=await import('../src/vertice.js')
+  const mesh=new Mesh()
+  let seed=7
+  const rnd=()=>(seed=Math.imul(seed,1103515245)+12345>>>0)/2**32
+  for(let i=0;i<4000;i++)mesh.vertex([-1800+rnd()*900,-3.5+rnd()*200,3100+rnd()*1000],[0,1,0],0x123456+i,i%131,rnd()*700-90,rnd()*3)
+  const {vertices}=mesh.data(),{vertices:packed,origin}=packVertices(vertices)
+  assert.equal(packed.byteLength,4000*PACKED)
+  const words=new Uint32Array(packed.buffer),p=[0,0,0]
+  for(let i=0;i<4000;i++){
+    unpackPosition(words,i,origin,p)
+    for(let k=0;k<3;k++)assert.ok(Math.abs(p[k]-mesh.floats[i*7+k])<=.000123)
+    assert.deepEqual(packed.subarray(i*PACKED+8,(i+1)*PACKED),vertices.subarray(i*28+12,(i+1)*28))
+  }
+  // Entre 2 y 4 km del origen del plano el paso de un flotante es el mismo.
+  for(let i=0;i<4000;i++)if(Math.abs(mesh.floats[i*7+2])>=2048)assert.equal(unpackPosition(words,i,origin,p)[2],mesh.floats[i*7+2])
+  const wide=new Mesh()
+  wide.vertex([0,0,0],[0,1,0],0);wide.vertex([1024.5,0,0],[0,1,0],0)
+  assert.equal(packVertices(wide.data().vertices),null)
+  const tall=new Mesh()
+  tall.vertex([0,.2,0],[0,1,0],0);tall.vertex([0,255.99,0],[0,1,0],0)
+  assert.ok(packVertices(tall.data().vertices))
+  tall.vertex([0,256.3,0],[0,1,0],0)
+  assert.equal(packVertices(tall.data().vertices),null)
 })

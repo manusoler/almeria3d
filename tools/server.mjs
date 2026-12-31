@@ -7,7 +7,7 @@ import { gamePage } from './creditos.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
-  '.txt':'text/plain; charset=utf-8','.bin':'application/octet-stream','.webp':'image/webp','.gz':'application/gzip','.jpg':'image/jpeg','.mp4':'video/mp4','.md':'text/plain; charset=utf-8'}
+  '.txt':'text/plain; charset=utf-8','.bin':'application/octet-stream','.webp':'image/webp','.astc':'application/octet-stream','.gz':'application/gzip','.jpg':'image/jpeg','.mp4':'video/mp4','.md':'text/plain; charset=utf-8'}
 
 // A player seeking within a local film asks for a single range of bytes.
 // Ignore unsupported ranges and return 416 for a well-formed range past EOF.
@@ -23,7 +23,7 @@ export function serve(req,res){
   const path=(req.url||'/').split('?')[0]
   const relative=path==='/'?'index.html':path.slice(1)
   if(!['GET','HEAD'].includes(req.method)) {res.writeHead(405);res.end();return}
-  if(!/^(?:index\.html|Almeria\.html|(?:README|GUIA)\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capital\.(?:html|md|js)|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas|deporte|estabilidad|hoja-de-ruta)\.md)|assets\/(?:avisos\.bin|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
+  if(!/^(?:index\.html|Almeria\.html|(?:README|GUIA)\.md|docs\/(?:licencia-mediapipe\.txt|galeria\.html|capital\.(?:html|md|js)|capturas\/gal[a-zA-Z0-9_-]+\.jpg|(?:cambios|regiones-molinos|goleta|interiores|juventud|mediterraneo|transporte|portada|movilidad|conductor|garaje|comercio|norte|universidad|azana|aereas|estadio|casco|zapillo|playa|movimiento|rutas|clima|almeria)\.jpg|(?:paseo|movilidad|conductor|movimiento)\.mp4|(?:referencias|texturas|deporte|estabilidad|hoja-de-ruta)\.md)|assets\/(?:avisos\.bin|astc\/[a-z0-9_-]+\.astc|[a-z0-9_-]+\.webp|almeria\.json\.gz)|src\/[a-zA-Z0-9_-]+\.(?:js|css))$/.test(relative)){
     res.writeHead(404);res.end();return
   }
   const file=root+relative

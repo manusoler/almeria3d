@@ -88,3 +88,42 @@ test('Los tramos visibles mantienen el orden de los índices y el último lote p
   drawRanges(null,mesh,null,out)
   assert.deepEqual(out,[0,mesh.count])
 })
+
+test('Los triángulos que pueden descartarse pasan al final y el resto se dibuja con el programa opaco',async()=>{
+  const {cutLast,cutGroups,drawRanges,groupBounds,groupSize}=await import('../src/frustum.js')
+  const {Mesh,M}=await import('../src/mesh.js')
+  const mesh=new Mesh()
+  for(let i=0;i<1600;i++)mesh.tri([i,0,0],[i+1,0,0],[i,1,0],0xffffff,i%10===3?M.rail:i%10===7?M.tree:M.plaster)
+  const before=mesh.indices.slice(0,mesh.count)
+  const sorted=cutLast(mesh)
+  const kind=i=>mesh.bytes[sorted[i]*28+15]
+  assert.equal(sorted.length,before.length)
+  for(let i=0;i<1280*3;i++)assert.equal(kind(i),M.plaster)
+  // Dentro de cada clase se conserva el orden original.
+  for(let i=3;i<1280*3;i+=3)assert.ok(sorted[i]>sorted[i-3])
+  for(let i=1281*3;i<sorted.length;i+=3)assert.ok(sorted[i]>sorted[i-3])
+  assert.deepEqual([...sorted].sort((a,b)=>a-b),[...before].sort((a,b)=>a-b))
+  const order={indices:sorted,floats:mesh.floats,bytes:mesh.bytes,count:mesh.count}
+  const gpu={groups:groupBounds(order),cut:cutGroups(order),count:mesh.count}
+  assert.deepEqual([...gpu.cut],[0,1,1])
+  const solid=[],cut=[],all=[]
+  drawRanges(null,gpu,null,solid,1)
+  drawRanges(null,gpu,null,cut,2)
+  drawRanges(null,gpu,null,all)
+  assert.deepEqual(solid,[0,groupSize])
+  assert.deepEqual(cut,[groupSize,mesh.count])
+  assert.deepEqual(all,[0,mesh.count])
+  const plain=new Mesh()
+  plain.tri([0,0,0],[1,0,0],[0,1,0],0xffffff,M.plaster)
+  assert.equal(cutLast(plain),null)
+  assert.equal(cutGroups(plain),null)
+  const none=[]
+  drawRanges(null,{groups:groupBounds(plain),cut:null,count:3},null,none,2)
+  assert.deepEqual(none,[])
+  // Una malla animada no tiene grupos y se clasifica entera.
+  const moving={count:3,cut:cutGroups(mesh,true)}
+  drawRanges(null,moving,null,none,1)
+  assert.deepEqual(none,[])
+  drawRanges(null,moving,null,none,2)
+  assert.deepEqual(none,[0,3])
+})

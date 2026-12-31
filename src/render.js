@@ -1,15 +1,17 @@
 import { DownloadError, download } from './red.js'
 import { bytesFromBase64 } from './pack.js'
 import { clamp, cross, diff, dot, identity, look, mix, mul, ortho, perspective, smooth, unit } from './math.js'
-import { frustum, groupBounds, drawRanges } from './frustum.js'
+import { frustum, groupBounds, cutGroups, cutLast, drawRanges } from './frustum.js'
 import { compact, expand } from './compact.js'
 import { STRIDE, textures } from './mesh.js'
+import { PACKED, packVertices } from './vertice.js'
+import { astcFormat, readAstc } from './astc.js'
 import { backing, backupView } from './reverse.js'
 import { mirrorViews } from './mirrors.js'
 import { glyphs } from './lettering.js'
 import { StreetLights } from './lights.js'
 import { lampReach } from './faros.js'
-import { meshVertex, depthFragment, sceneFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
+import { meshVertex, depthFragment, sceneFragment, solidFragment, castFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
 
 // Each face of the reflection texture is one viewport in a 3 × 2 atlas.
 const faces=[
@@ -117,7 +119,9 @@ export function startShaders(gl) {
   const pending={}
   try{
     pending.scene=submit(gl,meshVertex,sceneFragment)
+    pending.solid=submit(gl,meshVertex,solidFragment)
     pending.depth=submit(gl,meshVertex,depthFragment)
+    pending.cast=submit(gl,meshVertex,castFragment)
     pending.sky=submit(gl,fullscreen,skyFragment)
     pending.finish=submit(gl,fullscreen,finishFragment)
     pending.capture=submit(gl,meshVertex,captureFragment)
@@ -155,6 +159,18 @@ function compile(gl,{p,shaders}) {
     vec4:(name,x,y,z,w)=>gl.uniform4f(at(name),x,y,z,w),
     mat:(name,v)=>gl.uniformMatrix4fv(at(name),false,v)
   }
+}
+
+// La escena se dibuja con dos programas que comparten todos los valores.
+// Anotar las llamadas una vez y repetirlas en cada uno.
+function shared(){
+  const calls=[]
+  const note=kind=>(...args)=>{calls.push(kind,args)}
+  return {int:note('int'),float:note('float'),vec2:note('vec2'),vec3:note('vec3'),vec4:note('vec4'),mat:note('mat'),
+    apply(program){
+      program.use()
+      for(let i=0;i<calls.length;i+=2)program[calls[i]](...calls[i+1])
+    }}
 }
 
 export function makeDecals() {
@@ -257,17 +273,62 @@ export function layerWriter(gl,g,size){
     else return data
   }
 }
-export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true) {
-  // Para volver a subir el atlas sin conexión basta el WebP comprimido.
+// Con ASTC la gráfica guarda las 37 capas tal como llegan, sin descodificar
+// ni generar los niveles. Devuelve null si hay que volver a las imágenes.
+async function loadCompressed(gl,files,size,progress,bytesOf,sky,current){
+  // Cada contexto nuevo debe volver a activar la extensión. Descartar
+  // también el aviso de pérdida que queda pendiente tras recuperarlo.
+  if(!gl.getExtension('WEBGL_compressed_texture_astc'))return null
+  gl.getError()
+  let atlas=null,format=0,total=0,next=0,done=0,failed=false
+  async function fill(){
+    while(!failed && current() && next<textures.length){
+      const i=next++
+      const {block,levels}=readAstc(await bytesOf(files(textures[i])))
+      if(failed || !current())return
+      if(levels[0].size!==size)throw new Error('Textura comprimida de otro tamaño.')
+      if(!atlas){
+        format=astcFormat(block)
+        atlas=gl.createTexture()
+        gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+        gl.texStorage3D(gl.TEXTURE_2D_ARRAY,levels.length,format,size,size,textures.length)
+      }
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+      for(const [level,{size:side,data}] of levels.entries()){
+        gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,level,0,0,i,side,side,1,format,data)
+        total+=data.length
+      }
+      progress(++done,textures.length)
+    }
+  }
+  const pending=Array.from({length:6},fill)
+  let error=null
+  try{await Promise.all(pending)}
+  catch(cause){
+    failed=true
+    error=cause
+    await Promise.allSettled(pending)
+  }
+  if(!current())return null
+  const state=gl.isContextLost()?gl.CONTEXT_LOST_WEBGL:gl.getError()
+  if(!error && state===gl.NO_ERROR)return {size,layers:null,atlas,atlasBytes:total,sky:await sky,decal:makeDecals()}
+  if(atlas && !gl.isContextLost())gl.deleteTexture(atlas)
+  if(state===gl.OUT_OF_MEMORY || state===gl.CONTEXT_LOST_WEBGL)throw new Error('No hay memoria gráfica para las texturas.')
+  if(error instanceof DownloadError && globalThis.ALMERIA_MAP_URL)throw error
+  return null
+}
+
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,compressed=null) {
+  // Para volver a subir el atlas sin conexión basta el fichero comprimido.
   // En la copia portátil ya está incluido en el HTML.
-  async function source(name,reload=false){
-    const url=asset(name)
+  async function bytesOf(url,reload=false){
     if(url.startsWith(embeddedImage))return bytesFromBase64(url.slice(embeddedImage.length))
     if(!reload && cache?.has(url))return cache.get(url)
     const bytes=new Uint8Array(await download(url,{reload,retrying}))
     cache?.set(url,bytes)
     return bytes
   }
+  const source=(name,reload=false)=>bytesOf(asset(name),reload)
   async function decoded(name){
     const bytes=await source(name)
     return {image:await createImageBitmap(new Blob([bytes])),opaque:opaqueWebP(bytes)}
@@ -288,6 +349,10 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       throw new DownloadError('Imagen dañada: '+name,{cause})
     }finally{URL.revokeObjectURL(url)}
     return img
+  }
+  if(gl && compressed){
+    const result=await loadCompressed(gl,compressed,size,progress,bytesOf,load('cielo'),current)
+    if(result || !current())return result
   }
   // Keep the number of decoded originals alive at once small. The final
   // layers are already 140 MiB at full resolution before GPU upload.
@@ -362,16 +427,18 @@ export class Renderer {
     const gl=this.gl
     const {size,layers}=surfaces
     this.atlas=surfaces.atlas||allocateAtlas(gl,size,layers.length)
-    this.textureSizes.set(this.atlas,textureBytes(size,size,true)*(layers?.length??textures.length))
+    this.textureSizes.set(this.atlas,surfaces.atlasBytes||textureBytes(size,size,true)*(layers?.length??textures.length))
     try{
       this.programs=shaders||startShaders(gl)
       for(const [name,program] of Object.entries(this.programs))this[name]=compile(gl,program)
       this.empty=gl.createVertexArray()
+      // Sin búfer, un atributo entero debe tener también un valor entero.
+      gl.vertexAttribI4ui(4,0,0,0,0)
       this.drawCalls=0
       this.triangles=0
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
       if(layers)for(let i=0;i<layers.length;i++)putLayer(gl,i,size,layers[i])
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+      if(!surfaces.atlasBytes)gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
       const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
       if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
       this.skyTexture=this.imageTexture(surfaces.sky,true)
@@ -516,11 +583,28 @@ export class Renderer {
     g.bindVertexArray(gpu.vao)
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,gpu.ib)
-    for (const [i,n,type,norm,offset] of [[0,3,g.FLOAT,false,0],[1,4,g.BYTE,false,12],[2,4,g.UNSIGNED_BYTE,true,16],[3,2,g.FLOAT,false,20]]) {
-      g.enableVertexAttribArray(i)
-      g.vertexAttribPointer(i,n,type,norm,STRIDE,offset)
-    }
+    gpu.layout=null
     this.meshCount++
+  }
+  // El formato compacto sustituye los tres flotantes de la posición por
+  // dos enteros. Los demás atributos se adelantan cuatro bytes.
+  layout(gpu,packed){
+    const g=this.gl
+    gpu.layout=packed
+    const stride=packed?PACKED:STRIDE,skip=packed?4:0
+    if(packed){
+      g.disableVertexAttribArray(0)
+      g.enableVertexAttribArray(4)
+      g.vertexAttribIPointer(4,2,g.UNSIGNED_INT,stride,0)
+    }else{
+      g.disableVertexAttribArray(4)
+      g.enableVertexAttribArray(0)
+      g.vertexAttribPointer(0,3,g.FLOAT,false,stride,0)
+    }
+    for (const [i,n,type,norm,offset] of [[1,4,g.BYTE,false,12],[2,4,g.UNSIGNED_BYTE,true,16],[3,2,g.FLOAT,false,20]]) {
+      g.enableVertexAttribArray(i)
+      g.vertexAttribPointer(i,n,type,norm,stride,offset-skip)
+    }
   }
   transfer(gpu,vertices,indices,dynamic){
     const g=this.gl
@@ -530,6 +614,8 @@ export class Renderer {
       g.bindVertexArray(gpu.vao)
       g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     }
+    const packed=!!gpu.origin
+    if(gpu.layout!==packed)this.layout(gpu,packed)
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
     g.bufferData(g.ARRAY_BUFFER,vertices,target)
     g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
@@ -540,20 +626,29 @@ export class Renderer {
     this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
   }
   forget(gpu){
-    if(gpu.groups)this.groupBytes-=gpu.groups.byteLength
+    if(gpu.groups)this.groupBytes-=gpu.groups.byteLength+(gpu.cut?.byteLength||0)
     if(gpu.saved)this.savedBytes-=gpu.saved.vertices.byteLength+gpu.saved.indices.byteLength
-    gpu.source=gpu.saved=gpu.groups=null
+    gpu.source=gpu.saved=gpu.groups=gpu.cut=null
   }
   update(gpu,mesh,dynamic=true,transient=false) {
-    const {vertices,indices:input}=mesh.data()
+    let {vertices,indices:input}=mesh.data()
+    const sorted=dynamic?null:cutLast(mesh)
+    const order=sorted?{indices:sorted,floats:mesh.floats,bytes:mesh.bytes,count:mesh.count}:mesh
+    if(sorted)input=sorted
     // WebGL 2 reserva el índice máximo para reiniciar las primitivas.
     const short=!dynamic && mesh.n<=65535
     const indices=short?new Uint16Array(input):input
     this.forget(gpu)
-    if(dynamic)gpu.source=mesh
-    else{
-      gpu.groups=groupBounds(mesh)
-      this.groupBytes+=gpu.groups.byteLength
+    gpu.origin=null
+    if(dynamic){
+      gpu.source=mesh
+      gpu.cut=cutGroups(mesh,true)
+    }else{
+      const packed=packVertices(vertices)
+      if(packed)({vertices,origin:gpu.origin}=packed)
+      gpu.groups=groupBounds(order)
+      gpu.cut=cutGroups(order)
+      this.groupBytes+=gpu.groups.byteLength+(gpu.cut?.byteLength||0)
       if(!transient){
         gpu.saved={vertices:compact(vertices),indices:compact(indices,true)}
         this.savedBytes+=gpu.saved.vertices.byteLength+gpu.saved.indices.byteLength
@@ -569,7 +664,7 @@ export class Renderer {
     this.transfer(gpu,expand(vertices),expand(indices),false)
   }
   updateVertices(gpu,mesh){
-    if(gpu.generation!==this.generation)return this.update(gpu,mesh)
+    if(gpu.generation!==this.generation || gpu.origin)return this.update(gpu,mesh)
     const g=this.gl
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bufferSubData(g.ARRAY_BUFFER,0,mesh.bytes,0,mesh.n*STRIDE)
@@ -608,13 +703,13 @@ export class Renderer {
     program.vec4('uTime',time,light.warm,light.night,Math.min(.36,(zoom-1)*.088))
     program.int('uSky',1)
   }
-  draw(items,program,planes,shadow=false) {
+  draw(items,program,planes,shadow=false,pass=0) {
     const g=this.gl,ranges=[]
-    let mat=null, tint=null, transparent=false, far=0
+    let mat=null, tint=null, transparent=false, far=0, origin
     for (const obj of items) {
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
-      drawRanges(planes,mesh,obj.model,ranges)
+      drawRanges(planes,mesh,obj.model,ranges,pass)
       if(!ranges.length)continue
       if (!shadow && !!obj.blend!==transparent) {
         transparent=!transparent
@@ -633,6 +728,11 @@ export class Renderer {
         else program.vec4('uTint',1,1,1,0)
       }
       if(mesh.generation!==this.generation)this.restoreMesh(mesh)
+      if(origin!==mesh.origin){
+        origin=mesh.origin
+        if(origin)program.vec4('uOrigin',origin[0],origin[1],origin[2],1)
+        else program.vec4('uOrigin',0,0,0,0)
+      }
       g.bindVertexArray(mesh.vao)
       const bytes=mesh.indexType===g.UNSIGNED_SHORT?2:4
       for(let i=0;i<ranges.length;i+=2){
@@ -772,11 +872,14 @@ export class Renderer {
       g.clear(g.DEPTH_BUFFER_BIT)
       g.enable(g.POLYGON_OFFSET_FILL)
       g.polygonOffset(1.35,2.1)
-      this.depth.use()
-      this.depth.mat('uMatrix',shadowMatrix)
-      this.depth.vec4('uTime',time,light.warm,light.night,0)
-      this.depth.int('uTexture',0)
-      this.draw(items,this.depth,frustum(shadowMatrix),true)
+      const cone=frustum(shadowMatrix)
+      for(const [program,pass] of [[this.cast,1],[this.depth,2]]){
+        program.use()
+        program.mat('uMatrix',shadowMatrix)
+        program.vec4('uTime',time,light.warm,light.night,0)
+        program.int('uTexture',0)
+        this.draw(items,program,cone,true,pass)
+      }
       g.disable(g.POLYGON_OFFSET_FILL)
     }
 
@@ -788,45 +891,50 @@ export class Renderer {
     this.bindTexture(7,this.ortho||this.decal)
     this.bindTexture(6,this.backup?this.reverseBuffer.rgb:this.dash||this.decal)
     g.clear(g.DEPTH_BUFFER_BIT)
-    this.scene.use()
-    this.environment(this.scene,time,light,camera.zoom)
-    this.scene.int('uTexture',0)
-    this.scene.int('uDecal',2)
-    this.scene.int('uShadow',3)
-    this.scene.int('uProbe',4)
-    this.scene.int('uMirror',5)
-    this.scene.int('uDashboard',6)
-    this.scene.int('uOrtho',7)
-    this.scene.int('uShowMap',this.backup?2:this.dash?1:0)
-    if(this.backup)this.scene.vec4('uGuide',...this.backup.guide)
-    this.scene.float('uProbeSize',camera.room?0:this.probeSize)
+    const scene=shared()
+    this.environment(scene,time,light,camera.zoom)
+    scene.int('uTexture',0)
+    scene.int('uDecal',2)
+    scene.int('uShadow',3)
+    scene.int('uProbe',4)
+    scene.int('uMirror',5)
+    scene.int('uDashboard',6)
+    scene.int('uOrtho',7)
+    scene.int('uShowMap',this.backup?2:this.dash?1:0)
+    if(this.backup)scene.vec4('uGuide',...this.backup.guide)
+    scene.float('uProbeSize',camera.room?0:this.probeSize)
     // El garaje es una vista independiente. No hereda la sala ni el
     // aparcamiento que se estaba visitando al abrirlo.
     const hall=camera.studio?null:this.hall
-    this.scene.int('uRoom',camera.studio?-2:camera.room?.id||(hall?.carPark?-1:hall?.skylight?37:0))
-    this.scene.float('uShadowSize',size)
-    this.scene.float('uFar',this.profile.far)
+    scene.int('uRoom',camera.studio?-2:camera.room?.id||(hall?.carPark?-1:hall?.skylight?37:0))
+    scene.float('uShadowSize',size)
+    scene.float('uFar',this.profile.far)
     const inner=this.profile.far
-    this.scene.vec4('uNearTiles',target[0],target[2],inner*.94,camera.aerial?Math.min(inner+56,302):0)
-    this.scene.mat('uMatrix',matrix)
-    this.scene.mat('uLight',shadowMatrix)
-    this.scene.vec3('uEye',eye)
-    this.scene.vec4('uCar',car.x,car.z,Math.sin(car.yaw),-Math.cos(car.yaw))
-    this.scene.vec3('uLamps',lampReach(car))
+    scene.vec4('uNearTiles',target[0],target[2],inner*.94,camera.aerial?Math.min(inner+56,302):0)
+    scene.mat('uMatrix',matrix)
+    scene.mat('uLight',shadowMatrix)
+    scene.vec3('uEye',eye)
+    scene.vec4('uCar',car.x,car.z,Math.sin(car.yaw),-Math.cos(car.yaw))
+    scene.vec3('uLamps',lampReach(car))
     const lamp=camera.rider
-    this.scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?lamp.power??1:-1):0)
-    if(lamp)this.scene.vec3('uRiderAxis',[lamp.dx,lamp.pitch,lamp.dz])
-    this.scene.vec4('uEffects',car.y,car.lights?1:0,Math.tan(car.pitch||0),backing(car)||car.speed<-.12?-1:car.brake?1:0)
+    scene.vec4('uRider',lamp?.x||0,lamp?.y||0,lamp?.z||0,lamp?(lamp.on?lamp.power??1:-1):0)
+    if(lamp)scene.vec3('uRiderAxis',[lamp.dx,lamp.pitch,lamp.dz])
+    scene.vec4('uEffects',car.y,car.lights?1:0,Math.tan(car.pitch||0),backing(car)||car.speed<-.12?-1:car.brake?1:0)
     if(hall){
-      this.scene.vec4('uHall',hall.x,hall.z,hall.w,hall.d)
-      this.scene.vec4('uInterior',hall.cos,hall.sin,hall.y,hall.h)
-    }else this.scene.vec4('uHall',0,0,0,0)
+      scene.vec4('uHall',hall.x,hall.z,hall.w,hall.d)
+      scene.vec4('uInterior',hall.cos,hall.sin,hall.y,hall.h)
+    }else scene.vec4('uHall',0,0,0,0)
     const transparent=items.filter(it=>it.blend)
-    const glow=this.lights.prepare(this.scene,items,camera,car,light.night,right,up,time)
+    const glow=this.lights.prepare(scene,items,camera,car,light.night,right,up,time)
     if(glow)transparent.push(glow)
     const opaque=items.filter(it=>!it.blend)
     const planes=frustum(matrix,eye)
-    this.draw(opaque,this.scene,planes)
+    // Primero lo que nunca descarta un fragmento. Lo recortado llega con
+    // la profundidad de las fachadas y los suelos ya escrita.
+    scene.apply(this.solid)
+    this.draw(opaque,this.solid,planes,false,1)
+    scene.apply(this.scene)
+    this.draw(opaque,this.scene,planes,false,2)
     if(camera.room?.polished){
       const reflect=new Float32Array(this.id)
       reflect[5]=-1

@@ -180,6 +180,16 @@ export class Grid {
       if(i>=0)list.splice(i,1)
     })
   }
+  // Una lista que crece con push reserva sitio para 17 elementos al recibir
+  // el segundo. Al terminar la carga, dejar cada celda con su tamaño justo.
+  // Cede el hilo cada pocos miles de celdas.
+  *compact() {
+    let count=0
+    for(const [key,list] of this.cells){
+      if(list.length>1)this.cells.set(key,list.slice())
+      if(++count%4096===0)yield
+    }
+  }
   // For a read-only scan within one cell, its list is already unique.
   scan(x0,z0,x1,z1) {
     const key=this.key(x0,z0)

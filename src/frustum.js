@@ -50,6 +50,50 @@ export function groupBounds(mesh){
   return boxes
 }
 
+// Materiales cuyo fragmento puede descartarse en la escena o en la sombra.
+// El resto se dibuja con un programa sin «discard», que deja a las gráficas
+// por teselas eliminar lo que queda tapado antes de sombrearlo.
+const cutout=new Uint8Array(256)
+for(const m of [M.frond,M.tree,M.shade,M.decal,M.lampGlow,M.trail,M.farWall,M.farLand,M.surf,M.jet,M.cover,
+  M.signLED,M.backlit,M.fountain,M.briseSoleil,M.rail,M.ortho])cutout[m]=1
+// Una marca por grupo, o null si toda la malla es opaca. Las mallas
+// animadas no tienen grupos y se clasifican enteras.
+export function cutGroups(mesh,whole=false){
+  const {indices,bytes,count}=mesh
+  const marks=new Uint8Array(whole?1:Math.ceil(count/groupSize))
+  let any=0
+  for(let i=0;i<count;i++)if(cutout[bytes[indices[i]*28+15]]){
+    const g=whole?0:Math.floor(i/groupSize)
+    marks[g]=any=1
+    if(whole)break
+    i=(g+1)*groupSize-1
+  }
+  return any?marks:null
+}
+
+// Los triángulos recortados quedan salpicados entre los opacos. Llevarlos
+// al final, sin cambiar el orden dentro de cada clase, deja casi toda la
+// malla en grupos opacos. Devuelve null si no hay nada que mover.
+export function cutLast(mesh){
+  const {indices,bytes,count}=mesh
+  const marks=new Uint8Array(count/3)
+  let cut=0
+  for(let i=0,t=0;i<count;i+=3,t++){
+    if(cutout[bytes[indices[i]*28+15]] || cutout[bytes[indices[i+1]*28+15]] || cutout[bytes[indices[i+2]*28+15]]){
+      marks[t]=1
+      cut++
+    }
+  }
+  if(!cut || cut===marks.length)return null
+  const sorted=new Uint32Array(count)
+  let a=0,b=count-cut*3
+  for(let i=0,t=0;i<count;i+=3,t++){
+    if(marks[t]){sorted[b++]=indices[i];sorted[b++]=indices[i+1];sorted[b++]=indices[i+2]}
+    else{sorted[a++]=indices[i];sorted[a++]=indices[i+1];sorted[a++]=indices[i+2]}
+  }
+  return sorted
+}
+
 function visible(planes,boxes,i,m){
   let x=boxes[i],y=boxes[i+1],z=boxes[i+2]
   let w=boxes[i+3],h=boxes[i+4],d=boxes[i+5]
@@ -73,14 +117,27 @@ function visible(planes,boxes,i,m){
 
 // Return pairs of [first, end) in a reusable list. Bridge small holes to
 // avoid replacing the saved geometry with many tiny draw calls.
-export function drawRanges(planes,mesh,model,out){
+// «pass» 1 deja solo los grupos opacos y 2 los que pueden descartar. Un
+// hueco nunca se salva por encima de un grupo de la otra clase.
+export function drawRanges(planes,mesh,model,out,pass=0){
   out.length=0
-  const {groups,count}=mesh
-  if(!groups || !planes){out.push(0,count);return}
-  for(let i=0,first=0;i<groups.length;i+=7,first+=groupSize){
-    if(!visible(planes,groups,i,model))continue
+  const {groups,count,cut}=mesh
+  if(pass===2 && !cut)return
+  if(!groups){
+    if(pass!==1 || !cut)out.push(0,count)
+    return
+  }
+  if(!planes && !(pass && cut)){
+    if(pass!==2)out.push(0,count)
+    return
+  }
+  let blocked=false
+  for(let i=0,g=0,first=0;i<groups.length;i+=7,g++,first+=groupSize){
+    if(pass && cut && (pass===2)!==!!cut[g]){blocked=true;continue}
+    if(planes && !visible(planes,groups,i,model))continue
     const end=Math.min(first+groupSize,count)
-    if(out.length && first-out[out.length-1]<=groupSize)out[out.length-1]=end
+    if(out.length && !blocked && first-out[out.length-1]<=groupSize)out[out.length-1]=end
     else out.push(first,end)
+    blocked=false
   }
 }

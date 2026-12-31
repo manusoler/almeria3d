@@ -87,7 +87,11 @@ export class StreetGrades {
   finish(land){for(const _ of this.finishing(land)){}}
   // The same work in stages, so that the loader can yield between them.
   *finishing(land){
-    if(this.ready || !land.heights?.mdt)return
+    if(this.ready)return
+    if(!land.heights?.mdt){
+      this.freeze()
+      return
+    }
     const affected=new Set()
     let count=0
     for(const line of this.lines){
@@ -109,7 +113,24 @@ export class StreetGrades {
     yield* this.relax()
     yield
     yield* this.matchLevels()
+    this.freeze()
     this.ready=true
+  }
+  // Mientras se nivelan, los tramos comparten un objeto por cruce. Al
+  // terminar basta la cota de cada muestra: ocho bytes en una sola tabla
+  // en vez de un objeto por muestra.
+  freeze(){
+    if(this.heights)return
+    let total=0
+    for(const line of this.lines)total+=line.profile.length
+    const heights=this.heights=new Float64Array(total)
+    let next=0
+    for(const line of this.lines){
+      line.first=next
+      line.samples=line.profile.length
+      for(const point of line.profile)heights[next++]=point.h
+      line.profile=null
+    }
   }
   // Las calzadas separadas no comparten nodos. En laderas, limitar la
   // diferencia de altura a través de la mediana evita saltos entre vías.
@@ -193,8 +214,13 @@ export class StreetGrades {
       const {profile,step}=line
       const factor=smooth(extent,paved,Math.sqrt(d2))
       const weight=factor/((13+d2)*(13+d2))
-      const k=Math.min(profile.length-2,Math.floor(t/step))
-      sum+=mix(profile[k].h,profile[k+1].h,t/step-k)*weight
+      if(profile){
+        const k=Math.min(profile.length-2,Math.floor(t/step))
+        sum+=mix(profile[k].h,profile[k+1].h,t/step-k)*weight
+      }else{
+        const k=line.first+Math.min(line.samples-2,Math.floor(t/step)),heights=this.heights
+        sum+=mix(heights[k],heights[k+1],t/step-(k-line.first))*weight
+      }
       w+=weight
       blend=Math.max(blend,factor)
     }

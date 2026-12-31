@@ -2,6 +2,12 @@
 
 Las texturas se empaquetan en WebP para su uso local. Las imágenes generadas con la herramienta integrada se documentan a continuación con sus indicaciones originales.
 
+## Copias en ASTC
+
+`assets/astc/` guarda cada capa del atlas a 512 píxeles con todos sus niveles, comprimida en ASTC con bloques de 6 × 6. El juego las usa en el modo ligero cuando la gráfica lo admite. Son copias derivadas de las imágenes WebP de esta página y comparten su origen y su licencia.
+
+Para regenerarlas hace falta el codificador [astcenc](https://github.com/ARM-software/astc-encoder) de Arm (Apache-2.0, versión 5.3.0 en la última tanda) en `.cache/astcenc/bin/astcenc-avx2` o en la variable `ASTCENC`. Ejecutar `node tools/astc.mjs` para todas o `node tools/astc.mjs arbol palma` para algunas. Cada fichero anota la huella de su WebP y [la prueba](../tests/astc.test.mjs) falla si alguna ha quedado atrasada. Ni la compilación ni el juego necesitan el codificador.
+
 ### recuerdos.webp, descubrir.webp y encargos.webp
 
 El álbum de **Hoy en Almería** reúne [capturas del juego](capturas/). [El generador](../tools/recuerdos.mjs) las reparte en tres láminas de cinco columnas y seis filas según el orden de [las misiones](../src/misiones.js). Cada postal mide 480 × 270 píxeles. La interfaz carga cada lámina cuando necesita mostrar una de sus postales y la conserva sin reducir en la versión ligera.

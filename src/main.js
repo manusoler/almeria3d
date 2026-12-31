@@ -1378,8 +1378,14 @@ async function resources(gl){
   byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
   for(const nombre of laminas)document.body.style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
   const size=light?512:1024
-  const result=await loadSurfaces(path,size,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying,gl?webp:null)
-  if(gl)surfacesSource={path,size}
+  // En el tamaño ligero, la web y el servidor local ofrecen las capas ya
+  // comprimidas en ASTC. La copia portátil solo lleva las imágenes.
+  // `?rgba` permite comparar ambas.
+  const packed=globalThis.ALMERIA_ASTC||(globalThis.ALMERIA_FILES?null:name=>'assets/astc/'+name+'.astc')
+  const astc=light && gl && packed && !options.has('rgba') && gl.getExtension('WEBGL_compressed_texture_astc')?
+    (typeof packed==='function'?packed:name=>packed[name]):null
+  const result=await loadSurfaces(path,size,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying,gl?webp:null,undefined,astc)
+  if(gl)surfacesSource={path,size,astc:result.atlasBytes?astc:null}
   loading(33,'Iluminando la ciudad…')
   return result
 }
@@ -1433,11 +1439,11 @@ const recovery=new ContextRecovery({
   },
   async rebuild(current){
     const {gl}=renderer
-    const {path,size}=surfacesSource
+    const {path,size,astc}=surfacesSource
     const shaders=startShaders(gl)
     let surfaces
     try{
-      surfaces=await loadSurfaces(path,size,(i,n)=>loading(12+60*i/n,'Recuperando las texturas · '+i+' / '+n),gl,retrying,webp,current)
+      surfaces=await loadSurfaces(path,size,(i,n)=>loading(12+60*i/n,'Recuperando las texturas · '+i+' / '+n),gl,retrying,webp,current,astc)
     }catch(error){
       if(current() && !gl.isContextLost())discardShaders(gl,shaders)
       throw error

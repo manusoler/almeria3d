@@ -133,7 +133,7 @@ import { drawBay } from './bahia.js'
 import { placeFlocks } from './bandadas.js'
 import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
-import { along, clamp, len2, offset, outOfView, pose } from './math.js'
+import { Grid, along, clamp, len2, offset, outOfView, pose } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
 import { Mesh, uploadCached } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
@@ -555,6 +555,19 @@ export class World {
     indexRail(this,city.map.rail)
     this.solid=new Mesh(8192)
     this.shade=new Mesh(256)
+    // La ciudad ya no recibe más piezas. Ajustar las listas de las rejillas
+    // y de los cruces, que al crecer reservaron varias veces lo que usan.
+    for(const owner of [city,city.land,city.net,city.land.grades,this]){
+      for(const value of Object.values(owner))if(value instanceof Grid){
+        yield* value.compact()
+        yield
+      }
+    }
+    for(const node of city.net.nodes){
+      if(node.edges.length)node.edges=node.edges.slice()
+      if(node.id%8192===8191)yield
+    }
+    yield
     this.connect()
   }
   // La gráfica consulta las luces y los reflejos del mundo que se dibuja.

@@ -71,13 +71,16 @@ export async function makeImages(root,files){
     }
   }
   await Promise.all(Array.from({length:3},encode))
-  return {normal,light}
+  // Las capas en ASTC se generan con tools/astc.mjs y se versionan.
+  const astc={}
+  for(const name of Object.keys(light))astc[name]=await readFile(join(root,'assets','astc',name+'.astc'))
+  return {normal,light,astc}
 }
 
-export function makeWeb(template,code,{normal,light},data){
+export function makeWeb(template,code,{normal,light,astc},data){
   if(!data)throw Error('Falta el mapa para publicar la web.')
   const {city,aerial,relief}=forWeb(data)
-  return webFiles(template,code,normal,city,{light,aerial,relief})
+  return webFiles(template,code,normal,city,{light,astc,aerial,relief})
 }
 
 // Build from an allow-list in an empty staging directory. No source code,

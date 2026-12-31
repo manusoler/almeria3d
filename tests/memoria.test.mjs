@@ -73,7 +73,7 @@ test('La medida recoge el pico, distingue los índices dinámicos y detecta libe
   const renderer=medirMallas(),m=new Mesh()
   m.floor(0,0,0,2,2,0xffffff)
   const small=renderer.upload(m),dynamic=renderer.upload(m,true)
-  assert.equal(small.bytes,4*28+6*2)
+  assert.equal(small.bytes,4*24+6*2)
   assert.equal(dynamic.bytes,4*28+6*4)
   assert.equal(renderer.bytes,small.bytes+dynamic.bytes)
   renderer.free(small)

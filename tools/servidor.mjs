@@ -41,7 +41,7 @@ export function archive(entries){
   return Buffer.concat([...payload,...index,end])
 }
 
-export function webFiles(template,js,files,city,{light={},aerial=null,relief=null}={}){
+export function webFiles(template,js,files,city,{light={},astc={},aerial=null,relief=null}={}){
   if(!city?.length)throw new Error('Falta el mapa de Almería para el servidor.')
   const entries=new Map()
   const asset=(name,ext,body)=>{
@@ -58,12 +58,16 @@ export function webFiles(template,js,files,city,{light={},aerial=null,relief=nul
   }
   const small={}
   for(const [name,bytes] of Object.entries(light))small[name]=asset('movil-'+name,'webp',bytes)
+  // Algunos alojamientos solo sirven .js, .webp y .bin.
+  const packed={}
+  for(const [name,bytes] of Object.entries(astc))packed[name]=asset('astc-'+name,'bin',bytes)
   const ortho=aerial?asset('vista','bin',aerial):null
   const map=asset('ciudad','bin',city)
   const grid=relief?asset('relieve','bin',relief):null
   const manifest=asset('datos','js',[
     'globalThis.ALMERIA_FILES='+JSON.stringify(resources)+';',
     'globalThis.ALMERIA_LIGHT='+JSON.stringify(small)+';',
+    'globalThis.ALMERIA_ASTC='+(Object.keys(packed).length?JSON.stringify(packed):'null')+';',
     'globalThis.ALMERIA_AERIAL_URL='+JSON.stringify(ortho)+';',
     'globalThis.ALMERIA_RELIEF_URL='+JSON.stringify(grid)+';',
     'globalThis.ALMERIA_MAP_URL='+JSON.stringify(map)+';',
