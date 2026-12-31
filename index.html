@@ -72,6 +72,15 @@ a:hover { color:var(--accent) }
   background:linear-gradient(to bottom,#0d182d4a 0%,transparent 16%,transparent 65%,#060b1221 80%,#04091469 100%);
 }
 #hud button,#hud a { pointer-events:auto }
+@media (pointer:coarse) {
+  /* El borde deja los mandos dentro de la zona útil sin recortar la escena
+     ni su degradado. Las actividades de pantalla completa tienen su propio encuadre. */
+  body:not(.playing,.cometa,.canine,.skating,.sailing) #hud {
+    border:solid transparent;background-origin:border-box;
+    border-width:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)
+  }
+  body:not(.playing,.cometa,.canine,.skating,.sailing) #byline {left:var(--edge);right:var(--edge)}
+}
 body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 #optics {
   position:absolute;inset:0;pointer-events:none;
@@ -89,7 +98,7 @@ body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 
 /* Al leer el bronce, dejar el suelo libre y mantener las dos acciones a
    mano también en un móvil apaisado, donde se suelen ocultar las pistas. */
-#hud.placa :is(#radar,#touch,#footStatus,#doorHint,.brand),#hud.placa~#available {display:none}
+#hud.placa :is(#radar,#touch,#footStatus,#doorHint,.brand,#available) {display:none}
 #hud.placa #locality {
   top:var(--edge);bottom:auto;left:var(--edge);flex-direction:row;align-items:center;
   gap:11px;background:#0b141ee6;padding:10px 15px;border-radius:12px;
@@ -275,7 +284,8 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .mapCredit {position:absolute;right:var(--edge);bottom:9px;font-size:11px;text-shadow:0 1px 5px #000}
 
 /* Menús */
-.overlay,#loading {display:grid;place-items:center;background:rgba(9,15,21,.58);backdrop-filter:blur(6px);padding:16px}
+.overlay,#loading {display:grid;place-items:center;padding:16px}
+.overlay {background:rgba(9,15,21,.58);backdrop-filter:blur(6px)}
 .panel {padding:30px;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
 .panel header {margin-bottom:24px}
 /* Álbum de retratos. Las acciones quedan a mano también en horizontal. */
@@ -292,7 +302,7 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 }
 .albumBook header {flex:none;padding:10px var(--gutter);color:var(--accent)}
 .albumBook h1 {font-size:clamp(16px,2.4vw,20px);color:var(--paper)}
-#albumClose {margin:0 -3px 0 2px;color:var(--paper);width:40px;height:40px}
+#albumClose {margin:0 -3px 0 2px;padding:0;color:var(--paper);width:40px;height:40px}
 #albumPages {width:100%;min-height:0;padding:var(--gutter);background:#fff3db;color:#172e37;scrollbar-color:#918572 #e2d4b8}
 #albumIntro {font-weight:550;font-size:15px;line-height:1.42;margin-bottom:17px}
 #albumGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,17px)}
@@ -327,6 +337,40 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .albumBook footer button {padding:0 15px;min-height:45px;border-radius:10px;font-size:15px;font-weight:750}
 .albumBook footer button:not(.primary) {background:#ffffff10}
 #albumList {margin-right:auto}
+/* Crónica del Zapillo. La foto procede de la lámina de postales ya incluida. */
+#albumStoryLink {
+  display:flex;width:100%;margin-bottom:16px;padding:10px 12px;gap:8px;
+  border:1px solid #12646550;border-radius:8px;color:#0c5659;background:#d6e8df;font-weight:750
+}
+#albumStoryLink small {margin-left:auto;white-space:nowrap}
+#albumStoryLink:hover,#albumHeadlines button:hover {background:#badfd2}
+.storyLead {display:grid;grid-template-columns:39% 1fr;gap:var(--gutter);align-items:center}
+.storyLead figure {margin:0;padding:7px;background:#fffaf0;box-shadow:0 2px 6px #54341225;transform:rotate(-1.3deg)}
+.storyLead figcaption {padding-top:6px;color:#644f3b;font:italic 14px Georgia,serif;text-align:center}
+#albumByline {font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#126465}
+#albumHeadline {margin:6px 0 10px;font:700 clamp(24px,3vw,34px)/1.07 Georgia,serif;letter-spacing:-.03em}
+#albumHeadline:focus {outline:0}
+#albumStoryText,#albumWarning {font-size:15px;line-height:1.42}
+#albumRecord:not(:empty),#albumWarning {margin-top:12px;font-size:14px;font-weight:700;color:#963a20}
+#albumSteps,#albumHeadlines {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+#albumSteps {list-style:none;padding:14px 0 0;border-top:1px dashed #a99a7c;font-size:14px;line-height:1.3}
+#albumSteps li {padding:8px;border-radius:6px;background:#7250250a}
+#albumSteps .done {color:#11605a}
+#albumSteps [aria-current] {color:#fffaf0;background:#126465;font-weight:700}
+#albumHeadlines button {min-height:45px;padding:10px;border:1px solid #126465;border-radius:8px;color:#164c49;background:#fffaf0;font:700 17px/1.2 Georgia,serif}
+#albumStoryFoot {flex-wrap:wrap}
+#albumStoryBack {margin-right:auto}
+#albumPages :is(#albumStoryLink,#albumHeadlines button):focus-visible,body.padNav #albumPages :is(#albumStoryLink,#albumHeadlines button):focus {outline:3px solid #11746c;outline-offset:1px}
+@media (max-width:499px){
+  .storyLead,#albumSteps,#albumHeadlines {grid-template-columns:1fr;gap:6px}
+  .storyLead figure {width:min(78%,31vh);justify-self:center;margin-bottom:8px}
+  .storyLead figcaption {font-size:12px}
+  #albumHeadline {margin-bottom:6px}
+  #albumSteps,#albumHeadlines {margin-top:10px}
+  #albumSteps {padding-top:10px}
+  #albumStoryFoot:has(#albumStoryStop:not([hidden])) button {flex:1 1 43%}
+  #albumStoryLink {font-size:14px;padding:10px 7px;gap:5px}
+}
 @media (max-width:620px) {
   #albumGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
   #albumCard {display:block;text-align:center}
@@ -348,6 +392,10 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 @media (max-width:499px) and (max-height:645px) {
   .albumBook {--gutter:10px}
   .albumBook header,.albumBook footer {padding-block:5px}
+  .storyLead figure {width:23vh;margin-bottom:3px}
+  .storyLead figcaption {display:none}
+  #albumStoryText,#albumSteps {font-size:13px}
+  #albumSteps li {padding:6px 8px}
   #albumFrame {width:clamp(94px,calc(100vh - 457px),141px);margin-bottom:10px}
   #albumStatus {padding:6px 0;letter-spacing:.055em}
   #albumName {font-size:21px}
@@ -361,6 +409,13 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 @media (max-height:510px) and (min-width:500px) {
   .albumBook {--gutter:12px}
   .albumBook header,.albumBook footer {padding-block:5px}
+  .storyLead {grid-template-columns:30% 1fr}
+  .storyLead figcaption {font-size:12px}
+  #albumHeadline {margin:4px 0;font-size:22px}
+  #albumSteps,#albumHeadlines,#albumRecord:not(:empty) {margin-top:8px}
+  #albumSteps {padding-top:8px;gap:4px}
+  #albumStoryText,#albumSteps,#albumRecord {font-size:13px}
+  #albumSteps li {padding:5px 8px}
   #albumCard {display:grid;grid-template-columns:min(31%,max(128px,100vh - 181px)) 1fr;align-items:center;min-height:0;text-align:left}
   #albumGrid {grid-template-columns:repeat(4,minmax(0,1fr))}
   #albumFrame {width:auto;max-width:100%;margin:2px 0}
@@ -369,6 +424,11 @@ button.primary:hover {background:#ffda8b;color:#19232c}
   #albumQuote {margin-top:10px;font-size:21px}
   #albumAbout,#albumClue {margin-top:8px;font-size:13px}
   #albumClue {padding-top:7px}
+}
+@media (max-height:380px) and (min-width:500px){
+  .storyLead {grid-template-columns:24% 1fr}
+  .storyLead figcaption {display:none}
+  #album .albumBook:has(#albumStory:not([hidden])) {--gutter:10px}
 }
 /* Primeros pasos. Sólo se desplaza el texto, siempre se puede salir. */
 #tutorial {
@@ -580,7 +640,8 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #loading .brand strong {font-size:37px}
 #loading .brand svg {width:58px;height:48px}
 .bar {height:3px;width:230px;border-radius:10px;background:#ffffff21;overflow:hidden}
-#progress {display:block;height:100%;width:7%;background:var(--accent);transition:width .34s}
+#progress {display:block;height:100%;background:var(--accent);transform-origin:left center;transform:scaleX(.07);transition:transform .34s}
+.bar[aria-valuenow="100"] #progress {transition:none}
 #loadingNote {font-weight:500;letter-spacing:.02em;font-size:13px;color:#bfced7;max-width:65vw;text-align:center}
 #loading > button {padding:11px 20px;min-height:44px;border-radius:9px;font-weight:600}
 #loading > button:not(.primary) {background:#ffffff14}
@@ -1195,6 +1256,7 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
 }
 #dialogue.speaking {animation:notify .23s ease-out;padding:var(--frame) calc(var(--frame) + 6px)}
 #dialogue kbd {grid-column:2;grid-row:1;align-self:center}
+#invite {grid-column:1;color:var(--accent);font-size:14px;font-weight:750}
 #words {grid-column:1;font-size:14px;font-weight:600;line-height:1.26;white-space:normal;text-wrap:balance}
 #dialogue.speaking #words {font-size:clamp(17px,1.52vw,25px)}
 body:has(#dialogue:not([hidden])) :is(#tips,#footStatus,#toast){display:none}
@@ -1418,8 +1480,7 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
 
 /* Reservar el centro de la pantalla para la función, incluso cuando la
    pantalla apaisada es más baja que el ancho del teatrillo. */
-#hud.teatro :is(#locality,#tips,#radar,#footStatus,#navigation,.brand,.utilities time,#scooterTouch,#brakeTouch),
-#hud.teatro~#available {display:none}
+#hud.teatro :is(#locality,#tips,#radar,#footStatus,#navigation,.brand,.utilities time,#scooterTouch,#brakeTouch,#available) {display:none}
 #hud.teatro #doorHint {bottom:max(24px,5vh);max-width:62vw;background:#101b28ed}
 #hud.teatro~#toast {top:max(10px,env(safe-area-inset-top));padding:9px 16px}
 @media (max-width:720px) {
@@ -2451,11 +2512,46 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
   .mapStatus button {position:relative}
   .mapStatus button::after {content:"";position:absolute;inset:-12px -8px}
 }
-@media (pointer:coarse) and (max-height:340px) and (min-width:481px) {
+@media (pointer:coarse) and (max-height:340px) and (min-width:460px) {
   /* Con tan poca altura, las luces van a la izquierda del cuadro. */
   body:not(.cockpit) {--meter:88px}
   body:not(.cockpit) #hazardTouch {top:0;left:-26px}
   body:not(.cockpit) #riderLight {left:-44px;top:48px}
+}
+@media (pointer:coarse) and (max-height:300px) and (min-width:601px) {
+  body:not(.cockpit) {--meter:80px}
+  body:not(.cockpit) #meter {bottom:150px}
+}
+@media (max-width:459px),(pointer:coarse) and (max-height:340px) {
+  body:not(.cockpit) #gear {bottom:8%;padding-block:1px}
+}
+@media (pointer:coarse) and (min-width:460px) and (max-height:395px) {
+  body:not(.cockpit) #sonar {bottom:0;right:calc(100% + 24px)}
+  @media (max-height:340px) {
+    body:not(.cockpit) #sonar {right:calc(100% + 54px)}
+  }
+}
+@media (pointer:coarse) and (max-width:660px) {
+  body.cockpit .readout {display:grid;justify-items:center;gap:0;transform:none}
+  body.cockpit .readout small {font-size:8px}
+  /* Dos filas a la derecha dejan ver la carretera por el centro del parabrisas. */
+  @media (min-width:460px) and (min-height:300px) and (max-height:550px) {
+    body.cockpit #toast {min-width:0;max-width:calc(100% - 360px);padding:7px;font-size:12px}
+    body.cockpit:not(.scooting) #meter {
+      display:grid;bottom:clamp(158px,100% - 144px,165px);grid-template-columns:44px 60px 44px;grid-template-rows:44px 44px;
+      gap:0 4px;justify-items:center
+    }
+    body.cockpit #turnLeft {order:initial}
+    body.cockpit #sonar:not([hidden])~#gear {display:none}
+    body.cockpit #sonar {
+      position:static;grid-column:2;grid-row:1;display:grid;grid-template-columns:auto auto;gap:0 3px;width:auto;
+      padding:0;border:none;background:none;box-shadow:none
+    }
+    body.cockpit #sonar div {grid-row:1;grid-column:1/-1;justify-self:center}
+  }
+  @media (max-width:459px) and (max-height:550px) {
+    body:not(.cockpit) #sonar {bottom:72px;right:calc(100% + 24px)}
+  }
 }
 @media (max-width:600px) and (min-height:551px) {
   #toast {top:max(25%,212px)}
@@ -2478,7 +2574,7 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
 }
 
 /* Hoy en Almería. El aviso inicial no tapa la ruta ni abre un menú. */
-#todayProgress {margin-left:auto;font-size:12px;color:var(--accent);white-space:nowrap}
+#todayProgress,#chronicleProgress {margin-left:auto;font-size:12px;color:var(--accent);white-space:nowrap}
 #matches .openToday {
   grid-column:1/-1;min-width:0;justify-content:start;padding:11px 9px;
   background:#ffcb5515;border-radius:10px;text-align:left;color:var(--accent);font-size:14px
@@ -2486,6 +2582,7 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
 #matches .openToday:hover {background:#ffcb5525}
 .openToday span {display:grid;gap:3px;min-width:0;flex:1}
 .openToday small {font-size:12px;color:var(--paper);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#routeInfo,#nearbyActions {display:contents}
 #todayChip {
   position:absolute;left:var(--edge);top:var(--edge);padding:10px 12px;border-radius:13px;
   width:max-content;max-width:min(305px,29%);text-align:left;color:var(--accent);background:#0b1c29ed
@@ -2512,20 +2609,100 @@ body:not(.keyNav):not(.padNav) #tutorial button:focus {outline:none}
 body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
 @media (max-width:750px) and (min-width:601px){
   #todayChip {max-width:40%;padding:7px 10px}
-  #hud:has(#todayChip:not([hidden])) #navigation {top:96px}
+  #routeInfo:has(:where(#todayChip:not([hidden]))) #navigation {top:96px}
 }
 @media (pointer:coarse),(max-width:600px){
   #todayChip {left:auto;right:var(--edge);top:calc(var(--edge) + 52px);max-width:52%;padding:8px 10px;gap:6px}
   #todayChip>span:nth-child(2) {font-size:12px}
   #todayChip>span:last-child {display:none}
-  #hud:has(#todayChip:not([hidden])) #navigation {top:calc(var(--edge) + 142px);max-width:52%}
-  body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:max(25%,242px)}
+  #routeInfo:has(:where(#todayChip:not([hidden]))) #navigation {top:calc(var(--edge) + 142px);max-width:52%}
+  body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:max(25%,242px + env(safe-area-inset-top,0px))}
 }
 @media (max-height:550px) and (min-width:580px){
   #todayChip {top:64px;left:auto;right:var(--edge);max-width:30%;padding:7px 9px}
   #todayChip>span:first-child {display:none}
-  #hud:has(#todayChip:not([hidden])) #navigation {top:14px;max-width:32%}
+  #routeInfo:has(:where(#todayChip:not([hidden]))) #navigation {top:14px;max-width:32%}
   body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:96px}
+}
+/* Reservar el espacio entre el plano y la hora para la ruta. Un objetivo
+   de dos líneas no debe quedar debajo de las luces o los pedales. */
+@media (pointer:coarse) and (max-height:550px),(max-width:600px) and (max-height:550px) {
+  #routeInfo {
+    position:absolute;display:flex;justify-content:center;align-items:flex-start;gap:6px;top:11px;
+    left:calc(var(--edge) + var(--radar) + 10px);right:calc(var(--edge) + 168px)
+  }
+  #routeInfo :is(#navigation,#todayChip) {
+    position:static;transform:none;width:max-content;max-width:min(100%,270px);min-width:0;
+    min-height:44px;padding:5px 8px;gap:6px
+  }
+  #todayChip>span:first-child {display:none}
+  #todayChip>span:nth-child(2) {min-width:0}
+  @media (min-width:751px) {
+    #routeInfo {right:calc(var(--edge) + 257px)}
+  }
+  @media (max-width:660px) {
+    #routeInfo {flex-direction:column;align-items:center;gap:4px}
+    #hud:not(.placa) .placeText {max-width:min(172px,100vw - 325px)}
+    #hud:not(.placa) .placeText strong {max-width:100%}
+    body:has(#todayChip:not([hidden])):has(#navigation:not([hidden])) #toast {top:42%;min-width:0;max-width:46%;font-size:12px;padding:7px}
+  }
+  @media (min-width:460px) and (max-width:660px) and (max-height:340px) {
+    /* En cabina queda una sola fila. El paso sigue abriendo la ficha completa. */
+    #routeInfo {flex-direction:row;align-items:stretch}
+    #routeInfo:has(#navigation:not([hidden])) #todayChip {flex:0 1 36%;text-align:center;text-wrap:balance}
+    #routeInfo:has(#navigation:not([hidden])) #todayChip b {
+      position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+    }
+    #routeInfo:has(#todayChip:not([hidden])) #navigation {flex:1 1 64%}
+    @media (max-width:600px) {
+      #routeInfo:has(#todayChip:not([hidden])) #navigation i {
+        position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+      }
+    }
+  }
+  @media (max-width:660px) and (max-height:310px) {
+    #hud:not(.placa) .placeText strong {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  }
+  @media (max-width:459px) {
+    #routeInfo {left:auto;top:55px;right:var(--edge);width:53%}
+  }
+}
+@media (max-width:459px) {
+  body:not(.cockpit) {--meter:clamp(88px,50vw - 72px,115px)}
+  body:not(.cockpit) #riderLight {left:-19px}
+  #hud:not(.placa) .placeText {max-width:calc(46vw - 2*var(--edge))}
+}
+/* Las opciones de una parada y el cambio de plano pueden aparecer a la vez.
+   En vertical se agrupan junto al cuadro. En horizontal caben entre los mandos. */
+@media (pointer:coarse),(max-width:600px) {
+  #hud:not(.teatro) #nearbyActions {
+    display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 8px;
+    position:absolute;left:var(--edge);right:calc(var(--edge) + var(--meter) + 32px);
+    bottom:calc(var(--bottom) + 160px)
+  }
+  @media (max-width:459px),(min-height:551px) {
+    body.cockpit #hud:not(.teatro) #nearbyActions {right:var(--edge);bottom:calc(var(--bottom) + 202px)}
+    body.cockpit #hud:has(#sonar:not([hidden])) #nearbyActions {right:calc(var(--edge) + 128px)}
+    body.walking #hud:not(.teatro) #nearbyActions:has(#doorHint:not([hidden])) {right:var(--edge)}
+  }
+  #nearbyActions #platformControls {display:contents}
+  #hud:not(.teatro) #nearbyActions button {
+    position:relative;inset:auto;transform:none;width:max-content;max-width:100%;
+    min-width:0;min-height:36px;font-size:12px;padding:6px 9px
+  }
+  #nearbyActions button span {min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #nearbyActions button::after {content:"";position:absolute;inset:-4px -3px}
+  @media (min-width:460px) and (max-height:550px) {
+    #hud:not(.teatro) #nearbyActions {left:132px;right:240px;bottom:36px;row-gap:8px}
+    #hud:not(.teatro) #nearbyActions #available {line-height:1.15;padding:4px 7px}
+    /* En la parada, las líneas quedan sobre la fila de subir y bajar. */
+    #nearbyActions #platformControls {
+      display:flex;transform:none;left:calc(100% + 8px);bottom:70px;width:max-content;max-width:220px
+    }
+  }
+  @media (min-width:460px) and (max-width:580px) and (max-height:340px) {
+    #hud:has(#lineAssist:not([hidden])) .placeText {max-width:112px;padding-inline:5px}
+  }
 }
 /* Las postales se imprimen sobre el mismo papel del álbum de retratos. */
 #today {
@@ -3010,10 +3187,12 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
         </button>
         <button id="pauseBtn" data-icon="pause" title="Pausa (Esc)" aria-label="Pausa"></button>
       </div>
-      <button id="todayChip" class="glass" data-action="today" aria-controls="today" hidden>
-        <span data-icon="today"></span><span aria-live="polite" aria-atomic="true"><small></small><b></b></span><span data-icon="right"></span>
-      </button>
-      <button id="navigation" hidden title="Ver ruta"></button>
+      <div id="routeInfo">
+        <button id="todayChip" class="glass" data-action="today" aria-controls="today" hidden>
+          <span data-icon="today"></span><span aria-live="polite" aria-atomic="true"><small></small><b></b></span><span data-icon="right"></span>
+        </button>
+        <button id="navigation" hidden title="Ver ruta"></button>
+      </div>
       <button id="runPanel" class="glass" hidden title="Salir de la vuelta o repetir al terminar (U)" data-action="assist">
         <span><b id="runTime">0:00,00</b><strong id="runMeters"></strong></span>
         <span id="runLine" aria-hidden="true"><i></i></span>
@@ -3103,14 +3282,18 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
       <div id="tips"></div>
       <button id="dialogue" class="glass" hidden data-action="talk">
         <span id="words" aria-live="polite"></span>
+        <small id="invite" hidden>¿Te vienes a la faluca? · Ver plan</small>
         <kbd>B</kbd>
       </button>
-      <div id="platformControls">
-        <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
-        <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+      <div id="nearbyActions">
+        <div id="platformControls">
+          <button id="otherLine" class="glass" data-action="horn" hidden><kbd>B</kbd><span>Otra línea</span></button>
+          <button id="driveBus" class="glass" data-action="service" hidden><kbd>Y</kbd><span>Conducir</span></button>
+        </div>
+        <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
+        <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
+        <button id="available" hidden>Calles reales listas · Activar</button>
       </div>
-      <button id="lineAssist" data-action="assist" class="glass" hidden title="Cambiar asistencia de dirección"><kbd>U</kbd><span></span></button>
-      <button id="doorHint" class="glass" data-action="enter" hidden><kbd>F</kbd><span>Entrar</span></button>
       <div id="meter">
         <div id="sonar" class="glass" hidden aria-label="Sensores de marcha atrás">
           <b>R</b><div><i></i><i></i><i></i><i></i><i></i></div><span></span>
@@ -3141,7 +3324,6 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
       </div>
     </div>
     <div id="toast" role="status" hidden></div>
-    <button id="available" hidden>Calles reales listas · Activar</button>
 
     <section id="map" role="dialog" aria-modal="true" aria-label="Mapa de la ciudad" hidden>
       <canvas id="atlas"></canvas>
@@ -3371,8 +3553,26 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
         <div class="panel" id="albumPages">
           <div id="albumIndex">
             <p id="albumIntro"></p>
+            <button id="albumStoryLink" hidden><span data-icon="sail"></span>Crónica del Zapillo<small></small><span data-icon="right"></span></button>
             <div id="albumGrid"></div>
           </div>
+          <article id="albumStory" hidden>
+            <div class="storyLead">
+              <figure>
+                <div id="albumSea" class="postcardArt"></div>
+                <figcaption>Faluca Almariya · El Palmeral</figcaption>
+              </figure>
+              <div>
+                <p id="albumByline"></p>
+                <h2 tabindex="-1" id="albumHeadline"></h2>
+                <p id="albumStoryText"></p>
+                <p id="albumRecord"></p>
+              </div>
+            </div>
+            <div id="albumHeadlines" role="group" aria-label="Elige un único titular para tu recorte" hidden></div>
+            <ol id="albumSteps"></ol>
+            <p id="albumWarning" role="status" hidden></p>
+          </article>
           <article id="albumCard" hidden>
             <div id="albumFrame">
               <div id="albumPortrait" class="albumArt"></div>
@@ -3392,11 +3592,17 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
             </div>
           </article>
         </div>
-        <footer>
+        <footer id="albumFoot">
           <button id="albumList"><span data-icon="album"></span>Álbum</button>
-          <button id="albumRoute"><span data-icon="nav"></span>Ruta GPS</button>
+          <button id="albumRoute"><span data-icon="nav"></span><span id="albumRouteText">Ruta GPS</span></button>
           <button id="albumGo" class="primary">Ir</button>
           <button id="albumReturn" class="primary">Seguir</button>
+        </footer>
+        <footer id="albumStoryFoot" hidden>
+          <button id="albumStoryBack">Volver</button>
+          <button id="albumStoryStop" hidden>Dejar plan</button>
+          <button id="albumStoryGPS">Ruta GPS</button>
+          <button id="albumStoryGo" class="primary">Empezar allí</button>
         </footer>
       </div>
     </section>
@@ -3523,6 +3729,7 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
             <button id="todayButton" data-action="today" aria-controls="today"><span data-icon="today"></span>Hoy en Almería<small id="todayProgress"></small></button>
             <button id="albumButton" data-action="album" aria-controls="album"><span data-icon="album"></span>Gente de Almería<small id="albumProgress"></small></button>
+            <button id="chronicleButton" data-action="cronica" aria-controls="album" hidden><span data-icon="sail"></span>Crónica del Zapillo<small id="chronicleProgress"></small></button>
             <button id="tutorialButton" data-action="tutorial" aria-controls="tutorial"><span data-icon="walk"></span>Tutorial</button>
             <button data-action="garage"><span data-icon="car"></span>Garaje<kbd>I</kbd></button>
             <button data-action="air"><span data-icon="flight"></span>Cámara aérea<kbd>O</kbd></button>
@@ -3861,7 +4068,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
     </section>
     <div id="loading">
       <div class="brand"><svg><use href="#brand"/></svg><strong>ALMERÍA</strong></div>
-      <div class="bar waiting" role="progressbar" aria-label="Carga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7"><span id="progress"></span></div>
+      <div class="bar waiting" role="progressbar" aria-label="Carga" aria-describedby="loadingNote" aria-valuemin="0" aria-valuemax="100" aria-valuenow="7"><span id="progress"></span></div>
       <div id="loadingNote">Preparando la ciudad…</div>
       <noscript>Activa JavaScript para jugar.</noscript>
     </div>
@@ -3881,7 +4088,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-c668a17bf3b2ef.js"></script>
-<script id="game-code" src="recursos/juego-d145430b55df17.js"></script>
+  <script src="recursos/datos-925c8cf5472990.js"></script>
+<script id="game-code" src="recursos/juego-2760d64b3bf12d.js"></script>
 </body>
 </html>
