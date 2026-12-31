@@ -254,6 +254,7 @@ export class City {
     this.parkedCars=new Grid(20)
     this.streetProps=[]
     this.halls=[]
+    this.hallIndex=null
     this.courts=[]
     this.transit=[]
     this.pitches=[]
@@ -535,11 +536,33 @@ export class City {
     }
     return eye
   }
+  // Para cada apoyo sólo hay que consultar las salas de la celda del pie.
+  // El orden de inserción decide qué suelo usar si se solapan dos salas.
+  indexHalls(){
+    const grid=new Grid(128)
+    for(const r of this.halls){
+      const c=Math.abs(r.cos),s=Math.abs(r.sin)
+      const u=r.w*c+r.d*s,v=r.w*s+r.d*c
+      // Cubrir también la celda contigua si el giro deja una esquina en el límite.
+      grid.insert(r,{x0:r.x-u,x1:r.x+u,z0:r.z-v,z1:r.z+v},1e-8)
+    }
+    this.hallIndex={grid,halls:this.halls,count:this.halls.length}
+  }
   hallAt(x,z,range=0) {
-    return this.halls.find(r=>{
-      const u=x-r.x,v=z-r.z
-      return Math.abs(u*r.cos+v*r.sin)<r.w+range && Math.abs(v*r.cos-u*r.sin)<r.d+range
-    })
+    let list=this.halls
+    // La cámara puede buscar más allá de la celda. Durante la preparación
+    // de la ciudad también pueden añadirse salas después de una consulta.
+    if(!range && list.length){
+      const index=this.hallIndex
+      if(index?.halls!==list || index.count!==list.length)this.indexHalls()
+      const {grid}=this.hallIndex
+      list=grid.cells.get(grid.key(x,z))
+      if(!list)return
+    }
+    for(let i=0;i<list.length;i++){
+      const r=list[i],u=x-r.x,v=z-r.z
+      if(Math.abs(u*r.cos+v*r.sin)<r.w+range && Math.abs(v*r.cos-u*r.sin)<r.d+range)return r
+    }
   }
   // Fit a landmark to a vacant plot. On imports the road layout takes priority.
   site(x,z,w,d,yaw=0,range=12){

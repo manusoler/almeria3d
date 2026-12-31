@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { City } from '../src/city.js'
 import { Grid,bounds } from '../src/math.js'
 import { M,Mesh,UP } from '../src/mesh.js'
 import { clipKerbs } from '../src/kerb.js'
@@ -237,4 +238,51 @@ test('La base de un nudo en ladera no asoma sobre la calzada',()=>{
     assert.ok(!(cota(losa,x,z)>.004),`${x},${z}: ${cota(losa,x,z)}`)
   // La acera del extremo sigue apoyada en la base.
   assert.ok(cota(losa,0,4.3)>-.2)
+})
+
+test('Las salas giradas conservan el orden del plano al caminar y al ampliar la búsqueda de la cámara',()=>{
+  const city=new City()
+  const primera={x:-128,z:128,cos:.8,sin:.6,w:12,d:3}
+  const sala=x=>({x,z:128,cos:1,sin:0,w:4,d:6})
+  city.halls=[primera,sala(-128),sala(260),sala(480)]
+  // El borde largo de la sala cruza los dos ejes de la cuadrícula.
+  for(const u of [-11,0,11])assert.equal(city.hallAt(-128+u*.8,128+u*.6),primera)
+  assert.equal(city.hallAt(0,0),undefined)
+  const ultima=sala(640)
+  city.halls.push(ultima)
+  assert.equal(city.hallAt(640,128),ultima)
+  assert.equal(city.hallAt(644,128),undefined)
+  assert.equal(city.hallAt(686,128,43),ultima)
+  assert.equal(city.hallAt(700,128,57),ultima)
+  city.halls=[sala(-320),...city.halls.slice(1)]
+  assert.equal(city.hallAt(-320,128),city.halls[0])
+  assert.equal(city.hallAt(-128,128),city.halls[1])
+  // Con la esquina sobre el eje, ambas celdas deben dejar que el
+  // contorno decida. La resta de la posición puede redondear a cada lado.
+  const cos=.8,sin=.6,w=4,d=1.5
+  const salaGirada={x:w*cos+d*sin,z:w*sin-d*cos,w,d,cos,sin}
+  city.halls=[salaGirada]
+  for(const x of [-Number.EPSILON,0,Number.EPSILON]){
+    const u=x-salaGirada.x,v=-salaGirada.z
+    const dentro=Math.abs(u*cos+v*sin)<w && Math.abs(v*cos-u*sin)<d
+    assert.equal(city.hallAt(x,0),dentro?salaGirada:undefined)
+  }
+})
+
+test('Al pisar una calzada se respetan el carril bici, la bocacalle y la plataforma que se cruzan',()=>{
+  const calle=via(1,[-18,0],[18,0],{width:7})
+  const acera=via(2,[-18,4],[18,4],{width:5})
+  const senda=via(3,[0,-15],[0,15],{width:2,hw:'footway',foot:true})
+  const bici=via(4,[0,-8],[0,8],{width:2,hw:'cycleway',foot:true})
+  bici.from.bikeY=bici.to.bikeY=.129
+  const entrada={...senda,anden:2,bocacalleReyes:true}
+  const paseo={...senda,plataforma:6}
+  for(const [cruce,altura] of [[senda,.013],[bici,.135],[entrada,.016],[paseo,.058]]){
+    const tramos=[calle,acera,cruce]
+    const normal=ciudad(tramos,()=>0),inverso=ciudad(tramos.reverse(),()=>0)
+    for(const {net} of [normal,inverso]){
+      assert.equal(pathLevel(net,0,0),altura)
+      assert.equal(pathLevel(net,5,0),cruce===paseo ? .058 : .013)
+    }
+  }
 })

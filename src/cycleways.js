@@ -148,17 +148,21 @@ function enReserva(e,side,along,d){
 export function pathLevel(net,x,z){
   let lane=false,kerb=null,foot=null
   for(const e of net.grid.cell(x,z)){
+    const road=e.road
+    if(road.foot && e.plataforma && sobrePlataforma(e,x,z))return nivelPaseo
+    // La calzada gana a las aceras y las sendas. Aún puede pasar por
+    // encima un carril bici, la plataforma del Paseo o una bocacalle.
+    if(lane && (!road.foot || road.hw!=='cycleway' && !e.bocacalleReyes))continue
     const p=nearest(x,z,e.a,e.b)
-    if(e.road.foot){
-      if(sobrePlataforma(e,x,z))return nivelPaseo
+    if(road.foot){
       const anden=e.anden && (!e.fin || p.t*e.len<e.len-e.fin)
-      const bike=e.road.hw==='cycleway',off=p.d-(anden?e.anden:e.road.width*.5)
+      const bike=road.hw==='cycleway',off=p.d-(anden?e.anden:road.width*.5)
       if(bike?off>=bisel:off>.036)continue
       const h=bike?mix(trackHeight(e,p.t)+.006,-.1,Math.max(0,off/bisel)):
-        e.bocacalleReyes && anden?nivelBocacalle:e.road.hw==='path'?-.058:-.042
+        e.bocacalleReyes && anden?nivelBocacalle:road.hw==='path'?-.058:-.042
       foot=foot==null?h:Math.max(foot,h)
-    }else if(p.d<=e.road.width*.5)lane=true
-    else if(!lane && !e.road.parking){
+    }else if(p.d<=road.width*.5)lane=true
+    else if(!road.parking){
       const side=e.dx*(z-e.a[1])-e.dz*(x-e.a[0])
       if(e.reservas && enReserva(e,side,p.t*e.len,p.d)){
         lane=true
@@ -166,7 +170,7 @@ export function pathLevel(net,x,z){
       }
       const off=p.d-outerKerb(e,side)
       if(off>=bisel)continue
-      const rasa=e.sanLeonardo || e.road.enrasada
+      const rasa=e.sanLeonardo || road.enrasada
       const h=mix(rasa?.013:.102,-.1,Math.max(0,off/bisel))
       kerb=kerb==null?h:Math.max(kerb,h)
     }
