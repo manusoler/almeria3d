@@ -216,7 +216,7 @@ Las [mediciones del paseo](#qué-cambia-al-acercarse) muestran cómo cambian las
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
 - [x] Revisar la [marcha y la carrera](#andar-y-correr--29-de-diciembre-de-2026) al dosificar el paso, subir [bordillos](#bordillos-con-la-palanca--30-de-diciembre-de-2026), [dar media vuelta](#medias-vueltas-y-pasos-hacia-atrás--30-de-diciembre-de-2026) y [avanzar de lado](#paso-lateral-con-la-vista-fija--30-de-diciembre-de-2026).
 - [x] Mejorar la variedad de fachadas y los gestos cercanos con las mallas y texturas disponibles. Comparar de día y de noche en Fluido y Equilibrado, con WebGL 2 y por software.
-- [x] Conservar [el apoyo al saltar o bajar un escalón](#el-último-apoyo-el-salto-y-la-caída--30-de-diciembre-de-2026) y reducir el trabajo de [dibujar a los personajes por software](#ropa-expresiones-y-visibilidad-por-software--30-de-diciembre-de-2026).
+- [x] Conservar [el apoyo al saltar o bajar un escalón](#el-último-apoyo-el-salto-y-la-caída--30-de-diciembre-de-2026), [suavizar la caída en las escaleras](#al-saltar-por-las-escaleras--31-de-diciembre-de-2026) y reducir el trabajo de [dibujar a los personajes por software](#ropa-expresiones-y-visibilidad-por-software--30-de-diciembre-de-2026).
 - [x] Revisar la carrocería, las puertas y las ruedas del [cupé](#el-cupé-al-girar-y-al-acercar-la-cámara--30-de-diciembre-de-2026) y el revestimiento de la [avenida del Mediterráneo](#entrada-de-la-avenida-del-mediterráneo--30-de-diciembre-de-2026).
 
 Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles y las dos horas. El [comparador local](#comparador-local) permite repasar las entradas de las tiendas y las baldosas del paseo. Las pruebas de WebGL 2 en pantalla táctil se hicieron con emulación sobre un PC con gráfica integrada. Falta repetirlas en un teléfono de gama media.
@@ -2103,3 +2103,66 @@ Con el plano aproximado, la primera entrada tardó 0,26 s más y la recarga, 0,1
 Al medir las mallas del plano aproximado por separado en Node.js se observó mucha variación entre construcciones individuales. Para reducirla se midieron tandas de siete construcciones seguidas, alternando el orden de las versiones y limitando la prueba al 22 % de un núcleo. Se descartaron las cuatro primeras tandas. En las doce siguientes, la mediana de CPU por construcción pasó de 16,07 a 12,08 ms en WebGL y de 14,23 a 11,93 ms por software.
 
 En el plano incluido cambió el signo de la diferencia de memoria al invertir el orden. Dos sesiones por caso no bastan para atribuir un aumento o una reducción del consumo total a las mallas. El ahorro de reservas del paisaje y el tiempo de preparación de la estación se midieron por separado. Queda por repetir la entrada en un teléfono de gama media.
+
+En las 16 salidas, la tarea más larga del navegador incluyó el cambio de «Preparando la ciudad» a «Preparando el Mediterráneo». Duró entre 387 y 541 ms en las ocho primeras aperturas, con una mediana de 471 ms. En las ocho recargas duró entre 710 y 898 ms, con una mediana de 746 ms. Es una medida de la copia sin conexión. Para elegir qué dividir conviene medir por separado la lectura de la página, la de los archivos incluidos y el comienzo del programa.
+
+### Al saltar por las escaleras · 31 de diciembre de 2026
+
+Cuando el personaje aterrizaba de lado, la puntera podía alcanzar el segundo escalón antes de que subiera el cuerpo. El tobillo cambiaba de altura de golpe y la rodilla lo seguía. Al retroceder ocurría algo parecido cuando el pie dejaba atrás el canto de un peldaño.
+
+En [la animación de marcha](../src/marcha.js) el pie libre empieza a subir al acercarse al borde. Al salir por el otro lado, la punta conserva parte del apoyo hasta salvarlo. Una vez localizado el canto, se deja de medir en cuanto el pie tiene altura suficiente para pasar por encima. En una caída de espaldas en carrera, la cadera deja más espacio a la pierna que está en el aire. El impulso, la gravedad y el instante de tocar suelo se calculan igual que antes.
+
+#### Cómo repetir los saltos
+
+Ejecutar `node tools/medir-marcha.mjs --saltos`. La prueba sitúa los peldaños 24 pasos de simulación antes del despegue, con el personaje ya a velocidad constante. Antes aparecían en el momento de saltar. Eso movía el suelo de un fotograma al siguiente y falseaba el resultado del tobillo al despegar.
+
+Para comparar las dos animaciones se utilizó esa misma prueba en ambas. En cada sentido se hicieron 136 saltos, andando y corriendo, con cuatro orientaciones y 17 instantes de despegue. Los escalones miden 16,6 cm de alto y 32 cm de fondo.
+
+| Mayor desplazamiento de la rodilla en 1/120 s | Antes | Después |
+| --- | ---: | ---: |
+| Al subir | 22,89 cm | 13,58 cm |
+| Al bajar | 17,03 cm | 13,47 cm |
+
+Con `node tools/medir-marcha.mjs --saltos --perfiles` se comprobaron también cinco perfiles con el fondo, la altura y el número de peldaños de un tramo de las escaleras de El Puche, Machado, Puerto Sur, Cortijo y Aljibe. Para cada frecuencia se combinaron seis orientaciones, dos ritmos, dos sentidos y nueve instantes de impulso. La física sigue avanzando con pasos de hasta 1/120 s y el dibujo toma una muestra por imagen.
+
+| Frecuencia | Saltos | Mayor desplazamiento de la rodilla entre dos imágenes antes | Después |
+| ---: | ---: | ---: | ---: |
+| 30 fps | 1.080 | 44,78 cm | 41,69 cm |
+| 60 fps | 1.080 | 28,02 cm | 23,54 cm |
+| 120 fps | 1.080 | 24,27 cm | 13,53 cm |
+
+Se mide el movimiento de la rodilla en el mundo, incluido el avance del personaje. Para cada fila se compara la misma frecuencia. A menor frecuencia pasa más tiempo entre imágenes.
+
+En estas 3.240 pruebas se midieron diez puntos del perfil de la suela. El mayor hundimiento observado pasó de 3,1 mm a menos de 0,1 mm. El espacio vertical mínimo entre tobillo y cadera pasó de 12,9 a 15,52 cm. También se repitieron `--giros`, `--mando` y `--bordillos` sin cambios en sus resultados.
+
+#### Subir andando, correr y retroceder
+
+Con `node tools/medir-marcha.mjs --escaleras` se repitieron los recorridos sin saltar. En las veinte combinaciones de tramo, sentido y ritmo, el mayor cambio vertical del tobillo se redujo en nueve y siguió igual en once. En los 395.520 pasos de simulación, la cadera se desplazó más de 45 mm en 3.384 ocasiones frente a 3.424 antes. Su mayor desplazamiento siguió siendo de 74 mm.
+
+En ese recorrido se consultó el suelo 3.270.762 veces frente a 3.295.160 antes. En la prueba de 3.240 saltos, la búsqueda del borde de los escalones elevó las consultas de 1.465.497 a 1.505.688. La diferencia equivale a 0,13 consultas más por imagen. Se comparó el tiempo de la postura completa después de revisar también cómo se encuentra la altura de una calle y de un interior.
+
+#### Buscar el suelo de la calle y de los interiores
+
+La [consulta de aceras](../src/cycleways.js) recorre las calles que pasan por la celda del pie. Una vez encontrada una calzada, las demás calzadas y las sendas ordinarias ya no cambian la altura. Se siguen comprobando los carriles bici, la plataforma del Paseo y las bocacalles de Reyes Católicos, aunque estén al final de la lista.
+
+Las [salas de la ciudad](../src/city.js) se agrupan en celdas de 128 m. Una sala girada puede tocar más de una. Si una esquina cae en la separación se comprueba su contorno en ambas celdas. Se conserva el orden del plano cuando coinciden dos interiores. La cámara puede ampliar la búsqueda y consultar todas las salas, también las de la celda vecina.
+
+Se comprobó la altura de la calle en 219.397 puntos del plano incluido y 20.030 del aproximado, con 93.411 y 2.727 comprobaciones junto a bordes. Todos dieron el mismo resultado. En el plano incluido se alternó el orden de las versiones en siete tandas de 10.300 consultas por grupo, tras tres de calentamiento. La mediana de CPU por consulta pasó de 5,43 a 3,60 µs en calzada, de 9,17 a 8,27 µs en la acera y de 10,74 a 9,57 µs en carril bici.
+
+#### Tiempo de la postura completa
+
+Se midió el prototipo con el plano incluido en Node.js 22.23.2, en un Intel Core 7 240H al 61 % de un núcleo. Se comparó con la marcha y las consultas de suelo de `a023da7`. Las 21 salas ocuparon 32 celdas. Se compararon las consultas de sala y de peldaño en 68.920 puntos y 1.656 posturas calculadas con la misma animación y ambos métodos de consultar el suelo. Todas coincidieron.
+
+La tabla incluye la animación y las consultas desde los dos pies. El cálculo de la física y el dibujo se dejaron fuera del cronómetro. Se avanzó a 120 pasos por segundo y se guardó una postura cada cuatro pasos. Se alternó el orden de las versiones en tres rondas de calentamiento y nueve de medida, con 4.200 posturas por ronda en la calle y 25.200 en las escaleras. Se indica la mediana de tiempo de CPU por postura.
+
+| Movimiento | Antes (µs) | Después (µs) |
+| --- | ---: | ---: |
+| Andar | 18,89 | 12,00 |
+| Correr | 22,70 | 14,10 |
+| De pie | 9,36 | 6,47 |
+| Saltar al subir por Puerto Sur | 3,12 | 2,99 |
+| Saltar al bajar por Puerto Sur | 2,03 | 2,03 |
+
+En el código integrado, las celdas vacías se consultan sin crear una lista y se admite un margen de redondeo en la cuadrícula de salas. En los saltos de Puerto Sur se alternaron la marcha y la carrera, de frente y de espaldas. Son medidas del hilo de JavaScript. Sigue pendiente medir la partida completa en un móvil físico.
+
+Para repetir las comprobaciones de apoyo, cruces y alcance de la búsqueda de la cámara, ejecutar `node --test tests/animacion.test.mjs tests/suelo-vias.test.mjs`.
