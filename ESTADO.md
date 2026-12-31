@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Las dos aceras de las Cuatro Calles · 31 de diciembre de 2026
+
+El [paseo de los pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoCuatroCalles) empieza al otro lado de Real, donde acaba [Trajano](http://127.0.0.1:4173/?real&offline&plan=PaseoTrajano). En el lado de los impares, [La Parada](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PubParada) guarda un vinilo con el nombre de Sonido Giratorio. Un poco más arriba, las tijeras de [Serafín](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Serafin) quedan entre el disco y las luces de [Mamá Ya Lo Sabe](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MamaYa).
+
+Cruza por el paso de arriba y busca la puerta roja del [Vértice](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Vertice) bajo el toldo. Las partidas que apuntaban al local junto a la casa del Mayorazgo ahora llevan al número 4. La calzada deja sitio al balcón del 2 y a la acera de vuelta. Son 60 metros en la cartografía incluida.
+
 ## Un desayuno en la plaza de los Derechos Humanos · 31 de diciembre de 2026
 
 El [paseo de la placeta](http://127.0.0.1:4173/?real&offline&plan=PaseoPlaceta) arranca en la losa de piedra de [La Gitanilla](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Gitanilla). Sigue la acera de los bajos del bloque de ladrillo. Busca la S roja de [Sandra](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Sandra), el portal del 3, la cancela blanca de Mar-Mar y las [cajas de fruta](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=FruteriaPlaceta). El tramo va de Pablo Iglesias hacia Juan del Olmo.

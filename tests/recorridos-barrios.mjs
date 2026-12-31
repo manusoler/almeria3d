@@ -65,6 +65,7 @@ import { checkTaller } from './torculo.mjs'
 import { checkPoliclinica } from './paseo-policlinica.mjs'
 import { checkChantre } from './paseo-chantre.mjs'
 import { checkJover } from './paseo-jover.mjs'
+import { checkEduardo } from './paseo-eduardo.mjs'
 import { checkTrajano } from './paseo-trajano.mjs'
 import { checkCazard } from './paseo-cazard.mjs'
 import { checkAzcona } from './paseo-azcona.mjs'
@@ -296,6 +297,7 @@ export function checkDistricts(check,city,world,plan){
   checkAzcona(check,city,plan)
   checkCazard(check,city,plan)
   checkTrajano(check,city,plan)
+  checkEduardo(check,city,plan)
   checkJover(check,city,plan)
   checkChantre(check,city,plan)
   checkPoliclinica(check,city,plan)
