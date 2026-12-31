@@ -27,7 +27,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 | [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
-| [Calles y costa](#calles-sobre-el-agua-y-relleno-del-terreno--30-de-diciembre-de-2026) | La preparación del terreno usó 31,42 ms de CPU frente a 90,14 ms. Se conservaron las alturas y el perfil de la orilla. | Medir el tiempo hasta el primer paso con todos los cambios juntos. |
+| [Calles y costa](#calles-sobre-el-agua-y-relleno-del-terreno--30-de-diciembre-de-2026) | La preparación del terreno usó 31,42 ms de CPU frente a 90,14 ms. Se conservaron las alturas y el perfil de la orilla. | Repetir la [entrada hasta el primer paso](#desde-que-se-abre-el-juego-hasta-el-primer-paso) en un móvil físico. |
 | [Portales de los edificios](#portales-junto-a-la-calle--30-de-diciembre-de-2026) | La mediana de CPU para situar los portales pasó de 534,46 a 403,46 ms. | Verificar el efecto en móviles con poca memoria. |
 
 ### 1.1. Evitar tirones en movimiento
@@ -80,6 +80,7 @@ Para comprobar la imagen desde el servidor local, abrir `?real&offline&webgl` y 
 - [x] Hacer dos vueltas por el mismo recorrido y alternar entre el garaje, interiores, la calle y la vista aérea. Registrar por separado la memoria de JavaScript, las mallas y los recursos de la gráfica.
 - [x] Revisar qué teselas y modelos siguen en memoria al alejarse. Reutilizar los búferes de trabajo y comprobar que cambiar de mapa libera los anteriores.
 - [x] Comparar el pico y la memoria retenida tras cada vuelta. Aceptar cambios cuando la memoria se estabilice y volver a una zona visitada siga siendo fluido.
+- [x] Reservar de una vez las mallas del [mar y las laderas de la sierra](#el-mar-y-las-laderas-de-la-sierra--31-de-diciembre-de-2026). Verificar la geometría de ambos sistemas de dibujo y comparar seis vistas por software.
 
 #### Cómo repetir las dos vueltas
 
@@ -111,6 +112,7 @@ En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar 
 
 - [x] Medir el tiempo hasta que se puede mover el personaje en la primera apertura y al repetir con caché. Separar descarga, lectura del mapa, texturas, construcción de la ciudad y primera vista.
 - [x] Repartir la construcción de calles, pendientes, manzanas y recintos. Dar prioridad al suelo y a lo visible desde la posición inicial o recuperada.
+- [x] Repartir la búsqueda de la [red principal de calles](#red-principal-de-calles--31-de-diciembre-de-2026) al enlazar las estaciones. Verificar que se conservan los accesos del GPS y el taxi en ambos planos.
 - [x] Aislar el primer paso de simulación y dibujo por software en [la pista del Anexo](#dibujo-por-software-en-la-pista-del-anexo) y comprobar el resultado al abrir el HTML.
 - [x] Validar el HTML portátil y la versión web, el mapa incluido y el plano aproximado. Comprobar que se puede actuar en cuanto desaparece la pantalla de carga.
 - [ ] Seguir reduciendo los bloqueos de más de 50 ms. Medir por separado la lectura del mapa, el trabajo de los generadores y la primera vista, con el navegador en frío y con caché.
@@ -166,9 +168,9 @@ El manejo del jugador, la interfaz, el sonido y la espera hasta el siguiente fot
 
 ## 2. Jugabilidad
 
-**Estado a 29 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
+La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) se publicó el 31 de diciembre con los [controles de conducción](#3-controles-y-conducción), los [gráficos del paseo](#4-gráficos) y el [recorrido de Santa Clara](#5-vida-y-realismo-de-la-ciudad).
 
-La rama `controles-conduccion` incorpora la crónica y las comprobaciones del [paso 3](#3-controles-y-conducción). La rama `graficos-paseo` se creó sobre ella. Antes de publicar, repasar [las comprobaciones pendientes](#antes-de-integrar-la-crónica).
+Para continuar, repetir el recorrido [desde la playa al muelle](#próxima-comprobación-de-la-crónica) en un móvil de gama media y en un PC modesto.
 
 - [x] **Planes encadenados.** Probar un recorrido corto que empiece en tierra y termine en la faluca del Zapillo. Ofrecer el paso siguiente al acabar cada tramo, sin obligar a abrir el mapa. Permitir abandonar el plan y seguir explorando.
 - [x] **Progresión.** Conectar el álbum, los lugares descubiertos y las marcas personales. Probar una recompensa opcional por completar la ruta y comprobar que no se concede dos veces al recargar.
@@ -208,7 +210,7 @@ Para [repetir las caídas y recuperaciones](#cómo-repetir-los-choques-en-la-cal
 
 ## 4. Gráficos
 
-Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la rama local `graficos-paseo`, dentro de `.cache/worktrees/graficos-paseo`.
+Las [mediciones del paseo](#qué-cambia-al-acercarse) muestran cómo cambian las palmeras y los palmitos al acercarse. Para probarlos en el juego, seguir los [dos recorridos en movimiento](#dos-recorridos-en-movimiento).
 
 - [x] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
@@ -221,7 +223,7 @@ Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles
 
 ## 5. Vida y realismo de la ciudad
 
-El piloto de [Santa Clara y las Tres Torres](#santa-clara-y-las-tres-torres--29-de-diciembre-de-2026) está en la rama local `vida-santa-clara`, dentro de `.cache/worktrees/vida-santa-clara`. Para comparar la terraza a distintas horas, sentarse en la silla central y mirar hacia las mesas de los lados a las 8 y a las 17 h.
+El piloto de [Santa Clara y las Tres Torres](#santa-clara-y-las-tres-torres--29-de-diciembre-de-2026) está incluido en el juego desde el 31 de diciembre. Para comparar la terraza a distintas horas, sentarse en la silla central y mirar hacia las mesas de los lados a las 8 y a las 17 h.
 
 - [x] Elegir una manzana piloto y recorrerla a pie desde dos accesos. Corregir primero cruces, entradas y escalones que impidan orientarse o llegar al destino.
 - [x] Diferenciar la actividad de la calle según la hora con los personajes y objetos que ya se dibujan. Medir el coste en el cruce más concurrido.
@@ -731,10 +733,10 @@ En el HTML portátil normal, después de leer la ficha y cambiar del plano aprox
 
 En `fff4d0a`, con Node.js 22.23.2, `npm test` terminó con **1985 pruebas superadas y ninguna omitida**. Incluye los 21 recorridos de la crónica en los dos planos. Se limitó la ejecución al 75 % de un núcleo, con prioridad baja, un máximo de 3400 MiB y sin intercambio.
 
-#### Antes de integrar la crónica
+#### Próxima comprobación de la crónica
 
-1. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto.
-2. Revisar los cambios posteriores a `d0a1bc5` en `master`, en especial la guía y los recorridos de barrios. Al integrar, seguir el proceso de publicación atómica del proyecto.
+1. Repetir el paseo desde la playa al retrato y desde el retrato al muelle. Anotar los intervalos de más de 50 ms y su posición para poder volver al mismo punto.
+2. Guardar a mitad del recorrido. Tras cerrar y abrir el juego, comprobar la indicación del siguiente tramo y que se mantiene el progreso del álbum.
 
 ### Controles y conducción · 29 de diciembre de 2026
 
@@ -1313,7 +1315,7 @@ En `5787927`, se guardaron dos veces los mismos informes de 30 segundos y se com
 
 #### Del primer contacto a la vuelta a la acera
 
-La rama local `arranque-mapa` contiene esta prueba. Al entrar en contacto, el giro puede llevar una de las esquinas de la carrocería contra una persona aunque se pueda avanzar en línea recta. Antes se descartaba ese caso. Los vecinos que saludan tampoco recibían el impulso. Y al mantener el acelerador, una sola caída podía provocar hasta 17 eventos de choque en el ensayo de la explanada.
+Al entrar en contacto, el giro puede llevar una de las esquinas de la carrocería contra una persona aunque se pueda avanzar en línea recta. Antes se descartaba ese caso. Los vecinos que saludan tampoco recibían el impulso. Y al mantener el acelerador, una sola caída podía provocar hasta 17 eventos de choque en el ensayo de la explanada.
 
 - **Coche y peatón.** Desde `c4c39ff`, se usa la velocidad en el punto de contacto junto con la normal, el movimiento a pie, la masa y la inercia del coche. El roce de una esquina y el golpe de frente producen desplazamientos distintos. Por debajo de 2,2 m/s de acercamiento de la carrocería se conserva la maniobra lenta sin derribo.
 - **Caída.** El cuerpo gira sobre la cadera, recibe parte del impulso hacia un lado, sube, cae y pierde velocidad al deslizar. La huella se alarga con la inclinación. Un contacto sostenido deja que termine la caída. El coche frena si vuelve a alcanzar a la persona. Junto a una pared se busca espacio para la cabeza y los pies. Se conservan los obstáculos fijos, incluidos los carritos.
@@ -1993,6 +1995,13 @@ La huella del coche deja margen alrededor de la chapa. En 552 casos con el cuerp
 
 ### Integración de los paseos y las campanadas · 31 de diciembre de 2026
 
+| Cambios publicados | Código en `master` | Copia en `web` | Pruebas superadas |
+| --- | --- | --- | ---: |
+| Crónica del Zapillo, conducción, paseo, contacto con peatones y marcha | `6cdc0ce` | `de67128` | 2.639 |
+| [Caída desde mitad de la zancada y vuelta a la acera](#de-la-zancada-al-suelo--31-de-diciembre-de-2026) | `7885271` | `d17f01d` | 2.704 |
+
+En ambas entregas se comprobaron los archivos de `dist/` frente a la rama publicada y los scripts que servía el sitio web. Sigue pendiente la [prueba en un teléfono físico](#prueba-de-juego-pendiente-en-un-teléfono-físico).
+
 En `35f4186` se incorporaron las novedades de `master` hasta `46c7583`. En [actividades](../src/actividades.js) se mantienen los accesos directos a los retratos y a la faluca. El 31 de diciembre, en hora de Almería, «Tomar las uvas» encabeza la lista. Al empezar el plan se vuelve a comprobar la fecha por si cambió el día mientras estaba abierto el menú.
 
 La [tabla de barrios](capital.md) conserva la terraza de Santa Clara en S01 y el recorrido desde La Guinda en S02. El cambio `76e620b` añade también la Policlínica y el paseo hasta la Estación.
@@ -2029,3 +2038,68 @@ Para comprobarlo, ejecutar `node --test tests/golpes.test.mjs tests/animacion.te
 Comprobación local de 768 combinaciones de velocidad de marcha, intensidad del golpe, orientación y fase del paso sobre suelo llano. Se mide el salto de postura sin adelantar el reloj, con las posiciones relativas al cuerpo y redondeadas al milímetro. En otro ensayo se revisaron los vértices próximos al pavimento, la pared y el frontal del coche en 240 caídas y 432 incorporaciones. En las muestras comprobadas no hubo penetraciones superiores a 1 mm.
 
 En Node.js se alternaron once tandas de 3.500 dibujos por versión tras tres de calentamiento. La mediana de CPU por personaje pasó de 3,63 a 3,62 µs al caminar, de 6,09 a 6,10 µs durante el giro y de 6,24 a 5,33 µs ya en el suelo. La comprobación de distancia con el coche en movimiento añadió 0,07 µs por avance de un peatón caído en esa escena. Estas medidas cubren la preparación de las posturas en el equipo de desarrollo. Queda por medir el tiempo de fotograma en un móvil de gama media.
+
+### Red principal de calles · 31 de diciembre de 2026
+
+[El enlace entre las estaciones](../src/estacion-enlace.js) necesita saber qué aceras llevan al resto de la ciudad. En el mapa incluido, [la búsqueda](../src/network.js) puede devolver el control cada 2.048 tramos recorridos. Al pasar por zonas ya resueltas o sin acceso, hace otra pausa cada 12.288 tramos examinados. Cada cruce se abre una sola vez. Para evitar copiar listas de calles, basta guardar dónde empieza y termina cada grupo en la cola de búsqueda.
+
+Gana el grupo con más metros de calle. En caso de empate sigue ganando el primero. El GPS y el taxi pueden pedir el resultado completo y reutilizarlo. Una búsqueda que ha cedido el hilo conserva sus datos provisionales en local.
+
+| Plano | Tramos accesibles de la red principal a pie | En coche | CPU de las dos búsquedas antes | Después |
+| --- | ---: | ---: | ---: | ---: |
+| Mapa incluido | 59.227 | 36.029 | 30,73 ms | 25,87 ms |
+| Aproximado | 7.455 | 6.849 | 2,26 ms | 1,75 ms |
+
+Se comprobó la selección tramo por tramo, 61.019 en el mapa incluido y 7.465 en el aproximado. Se alternó el orden de las versiones en Node.js y se vació la caché de rutas antes de cada cálculo. La tabla recoge la mediana de seis tandas después de dos de calentamiento. Se hicieron cuatro cálculos por modo de viaje y tanda con el mapa incluido y 25 con el aproximado. La medida suma el trabajo de calcular ambas redes una vez. El juego las prepara cuando las necesita.
+
+En dos comparaciones con el mapa incluido, el trabajo de la estación Intermodal se repartió en 58 tandas en vez de 25. La tanda más larga pasó de 41,76 a 5,13 ms de CPU en la primera comparación y de 28,37 a 4,99 ms en la segunda. Se midió sólo la preparación de la estación. Para comparar todo el mobiliario entre arranques conviene repetir el mismo [sorteo de plazas en el Hospital Torrecárdenas](../src/aparcar-hospital.js).
+
+Para revisar las restricciones de acceso y la pausa en mitad del paseo, ejecutar `node --test tests/carga.test.mjs`. [Las pruebas](../tests/carga.test.mjs) cubren un circuito con desvíos, dos rutas empatadas, una calle sólo peatonal y dos consultas que se solapan.
+
+### El mar y las laderas de la sierra · 31 de diciembre de 2026
+
+[El paisaje](../src/ground.js) se prepara por filas. Para dibujar los dos triángulos de cada celda basta conocer las esquinas de esa fila y de la anterior. Al avanzar, se conservan los extremos que después cierran la montaña por los costados. Cada nueve filas el juego devuelve el control a la pantalla de carga.
+
+Antes de dibujar se conoce el tamaño del mar, las tres laderas y sus cierres. [Las mallas](../src/mesh.js) reservan los vértices y los índices de una vez. Con las alturas del mapa incluido y WebGL se evitan 17 ampliaciones que copiaban 7,83 MiB.
+
+| Plano y dibujo | Reservas acumuladas antes | Después | Memoria de las mallas terminadas antes | Después |
+| --- | ---: | ---: | ---: | ---: |
+| Incluido con WebGL | 15,94 MiB | 7,69 MiB | 8,12 MiB | 7,69 MiB |
+| Incluido por software | 5,47 MiB | 2,36 MiB | 3,00 MiB | 2,36 MiB |
+| Aproximado con WebGL | 7,94 MiB | 2,17 MiB | 4,12 MiB | 2,17 MiB |
+| Aproximado por software | 1,67 MiB | 0,66 MiB | 1,01 MiB | 0,66 MiB |
+
+La primera cuenta suma todos los bloques de vértices, índices y normales que se piden durante la construcción, incluidos los que se sustituyen al crecer. La segunda mide los bloques que siguen en uso al terminar. El pico de memoria del proceso depende también de la recogida de basura y de las otras partes de la ciudad.
+
+La comparación usa el mapa incluido y el paisaje de `783e0ec` como referencia. Se alternaron doce tandas en Node.js 22.23.2 en un Intel Core 7 240H, con un límite del 28 % de un núcleo y sin intercambio. Se descartaron las tres primeras. La mediana de CPU para construir las dos mallas pasó de 43,89 a 26,51 ms en WebGL y de 23,21 a 20,83 ms por software. Las dos versiones produjeron los mismos vértices, índices, normales y límites de visibilidad en ambos planos.
+
+Para comparar la luz, el color y la profundidad de seis vistas y comprobar las reservas, ejecutar `node --test --test-name-pattern=sierra tests/render.test.mjs`.
+
+#### Comprobación antes de mover el personaje
+
+Se comparó `569c4fb` con `b860ba8`. En ambas versiones del plano incluido se contaron 50.804 edificios y 75.868 objetos de calle. En el aproximado coincidieron los 20.434 edificios y los 48.228 objetos. Se comprobó el número de edificios y, para cada objeto, el tipo, la posición, la orientación, el radio, la altura y la variante, en el mismo orden. También coincidieron la cuadrícula de alturas y los tramos seleccionados para caminar y conducir.
+
+Para que el azar no cambiara los coches de Torrecárdenas entre mediciones se pasó `random(31122026)` a [`sortearHuecos`](../src/aparcar-hospital.js) en la prueba. En el juego se mantienen libres una o dos plazas elegidas al entrar.
+
+#### Desde que se abre el juego hasta el primer paso
+
+Se abrieron las dos copias portátiles desde disco en Chromium, sin conexión, con tráfico, calidad automática y el límite de 30 fps de la opción Ahorro. Se usó un Intel Core 7 240H, sin aceleración gráfica, en una ventana de 608 × 340. El navegador y la prueba compartieron el 74 % de un núcleo, sin intercambio para esos procesos.
+
+Cada sesión empezó con un perfil limpio. Al ocultarse la pantalla de carga se pulsó W en Carrefour y se soltó al aparecer `1 m` en el [contador del paseo](../src/hud.js), que [redondea la distancia](../src/simulation.js). Se recargó el juego y se repitió la salida. Se alternó el orden de las versiones y se hicieron dos sesiones por versión y plano. En las 16 salidas se comprobó el movimiento con el contador, sin errores ni peticiones externas.
+
+La tabla recoge las medias en segundos. La espera va desde la navegación hasta el cambio del contador. La CPU se midió en el hilo del navegador que ejecuta el juego, al consultar el estado después del primer paso.
+
+| Plano y apertura | Espera antes | Espera después | Tiempo de CPU antes | Tiempo de CPU después |
+| --- | ---: | ---: | ---: | ---: |
+| Incluido · primera apertura | 17,426 | 17,531 | 6,215 | 6,173 |
+| Incluido · recarga | 16,012 | 16,029 | 5,945 | 5,846 |
+| Aproximado · primera apertura | 9,683 | 9,941 | 3,285 | 3,431 |
+| Aproximado · recarga | 8,697 | 8,577 | 3,288 | 3,246 |
+
+Con el plano incluido, el grupo completo llegó a 1296 y 1440 MiB en las dos sesiones anteriores y a 1351 y 1416 MiB en las actuales. Con el plano aproximado se midieron 1073 y 1074 MiB antes y 1063 y 1013 MiB después. Cada pico incluye la recarga, que puede coincidir con memoria aún ocupada por la partida anterior.
+
+Con el plano aproximado, la primera entrada tardó 0,26 s más y la recarga, 0,12 s menos. En la primera entrada, los rótulos del Estadio y el Palacio y de los árboles y señales permanecieron en pantalla 135 y 102 ms más de media. El de los barrios estuvo visible 134 ms menos. El [aviso de los árboles y señales](../src/city.js) sigue visible al [preparar la sierra](../src/world.js). Cada aviso cubre varias tareas y el navegador decide cuándo actualizar la pantalla.
+
+Al medir las mallas del plano aproximado por separado en Node.js se observó mucha variación entre construcciones individuales. Para reducirla se midieron tandas de siete construcciones seguidas, alternando el orden de las versiones y limitando la prueba al 22 % de un núcleo. Se descartaron las cuatro primeras tandas. En las doce siguientes, la mediana de CPU por construcción pasó de 16,07 a 12,08 ms en WebGL y de 14,23 a 11,93 ms por software.
+
+En el plano incluido cambió el signo de la diferencia de memoria al invertir el orden. Dos sesiones por caso no bastan para atribuir un aumento o una reducción del consumo total a las mallas. El ahorro de reservas del paisaje y el tiempo de preparación de la estación se midieron por separado. Queda por repetir la entrada en un teléfono de gama media.

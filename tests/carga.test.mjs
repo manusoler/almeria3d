@@ -277,6 +277,47 @@ test('El enlosado se comparte entre tramos de una vía sin tocar la importación
   assert.equal(new Network(mapa).edges[0].road,original)
 })
 
+test('La red principal cuenta metros sin duplicar cruces y respeta los accesos a pie y en coche',()=>{
+  const net=new Network({source:'osm',roads:[
+    road('Plaza',[[0,0],[4,0],[4,3],[0,3],[0,0]]),
+    road('Rambla',[[0,0],[-8,0]],{foot:true}),
+    road('Autovía',[[0,3],[0,13]],{hw:'motorway_link'}),
+    road('Avenida',[[30,0],[52,0]]),
+    road('Ronda',[[60,0],[83,0]])
+  ]})
+  const pie=net.mainComponent(false),coche=net.mainComponent(true)
+  assert.deepEqual([...pie],[0,0,0,0,0,0,0,1])
+  assert.deepEqual([...coche],[1,1,1,1,0,1,0,0])
+  assert.equal(net.mainComponent(false),pie)
+  assert.equal(net.mainComponent(true),coche)
+  // Ambos recorridos miden 22 metros. Gana el primero aunque tenga menos tramos.
+  const empate=new Network({source:'osm',roads:[
+    road('Primera',[[0,0],[22,0]]),
+    road('Segunda',[[0,10],[3,10],[10,10],[22,10]])
+  ]})
+  assert.deepEqual([...empate.mainComponent(false)],[1,0,0,0])
+})
+
+test('Un paseo largo reparte la búsqueda en varios turnos y no deja rutas a medio calcular',()=>{
+  const puntos=Array.from({length:6300},(_,i)=>[i*.5,0])
+  const net=new Network({source:'osm',roads:[road('Paseo',puntos,{foot:true})]})
+  const otro=net.prepareComponent(false)
+  assert.equal(otro.next().done,false)
+  let pausas=0
+  for(const _ of net.prepareComponent(false)){
+    assert.equal(net.components.has(false),false)
+    pausas++
+  }
+  assert.ok(pausas>0)
+  const pie=net.mainComponent(false)
+  assert.ok(pie.every(v=>v===1))
+  // Retomar una búsqueda suspendida mantiene la referencia que ya usa el GPS.
+  for(const _ of otro){}
+  assert.equal(net.mainComponent(false),pie)
+  assert.ok(net.mainComponent(true).every(v=>v===0))
+  assert.ok(net.prepareComponent(false).next().done)
+})
+
 test('La última calle puede cortar la primera tras ceder el hilo al calcular los cruces',()=>{
   const roads=[road('Primera',[[-20,0],[20,0]],{major:true})]
   for(let i=1;i<400;i++)roads.push(road('',[[80,i*5],[90,i*5]]))

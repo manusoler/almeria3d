@@ -19,8 +19,9 @@ export function* enlaceEstaciones({world,city,p:q,real}){
   const {Reloj,Anden}=estacion.views,reloj=Reloj.access,anden=Anden.access
   const calles=[],tramos=[],plan={}
   const paso=(nombre,...puntos)=>tramos.push([nombre,...puntos])
+  const red=city.net
+  const main=red.imported ? yield* red.prepareComponent(false) : null
   const calle=(nombre,q,...destino)=>{
-    const red=city.net,main=red.imported && red.mainComponent(false)
     const cerca=red.nearest(...q,{walk:true,radius:5,filter:e=>!main || main[e.id] && !e.road.private})
     if(!cerca)return
     const camino=walkingPath([cerca.x,cerca.z])

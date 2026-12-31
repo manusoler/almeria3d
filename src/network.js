@@ -336,29 +336,51 @@ export class Network {
     return null
   }
   mainComponent(drive){
-    if(this.components.has(drive))return this.components.get(drive)
-    let largest=[],length=0
-    const seen=new Uint8Array(this.edges.length)
-    for (const e of this.edges){
-      if(seen[e.id] || !allowed(e,drive))continue
-      const parts=[e]
-      seen[e.id]=1
+    if(!this.components.has(drive))for(const _ of this.prepareComponent(drive)){}
+    return this.components.get(drive)
+  }
+  // Elegir por metros de calle. En caso de empate se conserva la
+  // primera red. El GPS sólo puede consultar el resultado completo.
+  *prepareComponent(drive){
+    const {edges,components}=this
+    if(components.has(drive))return components.get(drive)
+    const seen=new Uint8Array(edges.length),visited=new Uint8Array(this.nodes.length)
+    // La cola guarda los tramos de cada red seguidos. Así basta recordar
+    // el intervalo ganador. Cada cruce y cada acceso se examinan una vez.
+    const queue=new Uint32Array(edges.length)
+    let first=0,last=0,length=0,tail=0
+    for(let i=0;i<edges.length;i++){
+      if(i && i%12288===0)yield
+      if(seen[i])continue
+      const e=edges[i]
+      seen[i]=1
+      if(!allowed(e,drive))continue
+      const start=tail
+      queue[tail++]=e.id
       let total=e.len
-      for(let j=0;j<parts.length;j++){
-        for(const n of [parts[j].from,parts[j].to])for(const q of n.edges){
-          if(!seen[q.id] && allowed(q,drive)){
+      for(let j=start;j<tail;j++){
+        if(j && j%2048===0)yield
+        const part=edges[queue[j]]
+        for(let lado=0;lado<2;lado++){
+          const n=lado?part.to:part.from
+          if(visited[n.id])continue
+          visited[n.id]=1
+          for(const q of n.edges){
+            if(seen[q.id])continue
             seen[q.id]=1
-            parts.push(q)
+            if(!allowed(q,drive))continue
+            queue[tail++]=q.id
             total+=q.len
           }
         }
       }
-      if(total>length){largest=parts;length=total}
+      if(total>length){first=start;last=tail;length=total}
     }
-    const flags=new Uint8Array(this.edges.length)
-    for(const e of largest)flags[e.id]=1
-    this.components.set(drive,flags)
-    return flags
+    seen.fill(0)
+    for(let i=first;i<last;i++)seen[queue[i]]=1
+    // Otra consulta pudo terminar mientras se cedía el hilo.
+    if(!components.has(drive))components.set(drive,seen)
+    return components.get(drive)
   }
   path(from,to,drive,bike=false) {
     const a=from.e,b=to.e
