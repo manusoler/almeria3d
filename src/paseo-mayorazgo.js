@@ -1,5 +1,6 @@
 import { solarEduardo } from './casona-eduardo.js'
 import { frentesMayorazgo } from './frentes-mayorazgo.js'
+import { salaPaloSanto } from './palo-santo.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { enEduardo as p } from './paseo-eduardo.js'
 import { walkingPath } from './paseos.js'
@@ -50,6 +51,7 @@ export function* paseoMayorazgo(world){
   vista('Bibelot','Un disco por Bibelot y otro por Bombo Club',subida,6,p(94.215,5.371),-.117)
   const fin=vista('EntradaPaloSanto','La entrada de la discoteca junto a la Catedral',regreso,4,club.face,-.093)
   if(!inicio || !fin)return
+  salaPaloSanto(city,club,fin)
   yield
 
   const r=walkingPath(inicio.access)

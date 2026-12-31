@@ -180,6 +180,7 @@ export class People {
   }
   drawPlayer(items,sim,camera,reparto=false){
     this.eye=camera.eye
+    if(camera.room?.actuar?.(items,this,sim,camera))return
     if(camera.room?.juego?.actores(items,this,camera))return
     if(camera.voyage)return drawHelm(items,this.rigs[0],camera)
     if(camera.roomState?.conductor){

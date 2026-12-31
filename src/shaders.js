@@ -1111,6 +1111,29 @@ void main() {
         illumination+=vec3(.817,.54,.239)*(balcony*.719+.53*rosette);
         illumination+=vec3(.716,.558,.423)*stage*(.372+.92*beam+.62*foot);
         illumination+=vec3(.223,.278,.33)*spot*stage;
+      }else if(uRoom==1025){
+        // Dos haces suaves recorren la pista desde las barras del techo.
+        // La luz de la cabina queda estable incluso al cambiar de mezcla.
+        vec2 foco=vec2(2.28*sin(1.57079633*uTime.x),2.75*cos(.78539816*uTime.x));
+        vec2 pista=uv-vec2(0.,.29);
+        float rosa=1.-smoothstep(.38,2.77,length(pista-foco));
+        float azul=1.-smoothstep(.54,3.39,length(pista+foco));
+        float oro=1.-smoothstep(1.13,4.23,length(vec2(uv.x*.75,uv.y+5.73)));
+        illumination*=vec3(.377,.302,.451);
+        illumination+=vec3(1.33,.115,.554)*rosa+vec3(.078,.745,1.39)*azul;
+        illumination+=vec3(.961,.498,.177)*oro*(.64+.36*hemi);
+        // Los pequeños reflejos de la bola giran con ella, sin destellos
+        // bruscos. Sólo se calculan sobre el suelo que rodea la pista.
+        if(y<.02 && n.y>.93){
+          float giro=.65*uTime.x;
+          vec2 eje=vec2(cos(giro),sin(giro));
+          vec2 pie=uv+vec2(0.,.619);
+          vec2 radio=vec2(dot(pie,eje),dot(pie,vec2(-eje.y,eje.x)));
+          vec2 casilla=radio/(.82+.019*dot(pie,pie));
+          vec2 punto=fract(casilla+vec2(.5,.32))-.5;
+          float reflejo=(1.-smoothstep(.049,.161,length(punto)))*(1.-smoothstep(3.,5.6,length(pie)));
+          illumination+=vec3(.554,.628,.966)*reflejo+vec3(.279,.044,.176)*rosa+vec3(.026,.148,.352)*azul;
+        }
       }else if(uRoom==1011){
         float luz=1.-smoothstep(-7.12,-4.55,uv.y);
         float escena=length(vec2(uv.x*.932,(y-3.018)*1.1));

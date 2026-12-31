@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Una vuelta por la pista de Palo Santo · 31 de diciembre de 2026
+
+Entra por la [puerta del 20 de Eduardo Pérez](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EntradaPaloSanto) o ve [directamente a la sala](http://127.0.0.1:4173/?real&offline&plan=sala-1025). Las líneas de luz llevan hasta la [pista de baile](http://127.0.0.1:4173/?real&offline&plan=PistaPaloSanto). Cada persona lleva el compás a su manera y se ve el cambio de apoyo al dar un paso. Puedes dejar de bailar con el botón de interacción o al moverte.
+
+Rodea los altavoces por un lado para llegar a la [cabina](http://127.0.0.1:4173/?real&offline&plan=CabinaPaloSanto). Cada pulsación cambia lo que se oye. Primero se queda la percusión, después entra el bajo y al final vuelven los acordes. La música se sintetiza en el juego. La sala se prepara al entrar y se puede visitar sin conexión.
+
 ## Del Vértice a la puerta de Palo Santo · 31 de diciembre de 2026
 
 El [segundo paseo de los pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoPaloSanto) empieza junto al Vértice. Mira hacia los impares, donde se ve la funda de [El Duende](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AntiguoDuende). Un poco más arriba, [El Oráculo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Oraculo) ocupa el antiguo Rincón del Vago. Las tres balconeras del número 6 pertenecen a la antigua sede de [La Independencia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Independencia). En coche se puede girar hacia el solar y aparcar detrás de la fachada.

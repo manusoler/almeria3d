@@ -1042,6 +1042,10 @@ export class TrafficView {
     if(camera.room){
       if(traffic.enabled)for(const v of camera.room.guests){
         if(len2(player.x-v.x,player.z-v.z)>55)continue
+        if(v.actuar){
+          v.actuar(items,this.people,v,time,camera)
+          continue
+        }
         const yaw=v.yaw+.266*Math.cos(time*.54+v.phase)
         this.people.draw(items,{...v,yaw},v.style,time+v.phase)
       }

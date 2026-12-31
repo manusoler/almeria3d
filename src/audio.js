@@ -374,8 +374,8 @@ export class Sound {
       this.heardAt=sim.time
     }
     if(sim.room?.score){
-      const pulse=Math.floor(sim.time*3)
-      if(this.pulse!==pulse)sim.room.score(this,pulse)
+      const pulse=Math.floor(sim.time*(sim.room.pulsesPerSecond||3))
+      if(this.pulse!==pulse)sim.room.score(this,pulse,sim.roomState)
       this.pulse=pulse
     }else this.pulse=null
     const mill=sim.room?.mill?sim.roomState:null
