@@ -663,6 +663,13 @@ export function* surveyRoads(map){
         [-71.75,249.61],[-81.494,251.113],[-83.075,263.714],[-93.362,294.843],
         [-101.586,297.999],[-109.728,312.759],[-119.76,316.74]]}
     }
+    // A la salida de Real, el ancho de seis metros de Eduardo Pérez
+    // se metía en el número 2. Centrar el carril entre los dos portales.
+    if(road.name==='Calle Eduardo Pérez' && road.oneway && road.points.length===5 &&
+      distance(road.points[0],[-138.85,200.31])<.08 && distance(road.points[1],[-198.85,184.03])<.08){
+      return {...road,width:3.076,lanes:1,kerbs:[-1,-1],
+        points:[road.points[0],[-144.495,199.851],...road.points.slice(1)]}
+    }
     // El giro desde Séneca cortaba la esquina del número 14. Separar
     // el eje de la fachada y mantener los pasos de cebra de la plaza.
     if(road.name==='Calle Martínez Almagro' && road.oneway && road.points.length===7 &&

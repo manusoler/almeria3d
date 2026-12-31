@@ -54,6 +54,13 @@ export function sueloRambla(x,z,margen=0){
 // calzadas son de sentido único y las casas quedan a la derecha de ambas.
 // La acera interior termina antes del carril bici y de los jardines.
 export function aceraCentro(e,real){
+  // En la boca de Marín el paseo de las Claras gira hacia los
+  // soportales. Alinear los postes con el bordillo del acceso de
+  // servicio para que el quiebro quede libre también si hay señal.
+  if(real && e.road.hw==='service' && Math.abs(e.a[0]+253.51)<.08 && Math.abs(e.a[1]+88.62)<.08){
+    e.margenSenal=.239
+    return
+  }
   // La calzada norte de Níjar discurre separada de los bajos del
   // Heraldo e Indalpizza. Incluir la explanada en la malla y la pisada.
   if(real && e.road.name==='Carretera de Níjar' && e.dx<0 && e.a[0]>4398 &&
