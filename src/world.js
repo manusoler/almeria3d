@@ -165,6 +165,7 @@ import { dibujarTaller, tallerArte } from './taller-arte.js'
 import { paseoPoliclinica } from './paseo-policlinica.js'
 import { paseoChantre } from './paseo-chantre.js'
 import { paseoJover } from './paseo-jover.js'
+import { paseoMasnou } from './paseo-masnou.js'
 import { paseoLupion } from './paseo-lupion.js'
 import { paseoSeneca } from './paseo-seneca.js'
 import { paseoPubsReal } from './paseo-pubs-real.js'
@@ -484,6 +485,8 @@ export class World {
     yield* paseoSeneca(city)
     yield
     yield* paseoLupion(this)
+    yield
+    yield* paseoMasnou(city)
     yield
     yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)
