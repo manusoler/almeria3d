@@ -1,5 +1,23 @@
 # Almería · A tu aire
 
+## Las mesas blancas de La Bambalina · 31 de diciembre de 2026
+
+El [paseo hasta Padre Luque](http://127.0.0.1:4173/?real&offline&plan=PaseoBambalina) pasa por el toldo del 9 de Padre Alfonso Torres. **Bodega El Solar** y **El Ancla** llevan a la misma puerta. Después, a la derecha, están las sombrillas de [La Bambalina](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Bambalina).
+
+Hay una [mesa libre para un café](http://127.0.0.1:4173/?real&offline&plan=CafeBambalina) después del portal. Sigue hasta el barril con flores, gira hacia San Pedro y mira el [mirador de la esquina](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BalconDeLuque).
+
+## Del toldo de A Dos Ascuas a la tabla de Yo Sin Ti · 31 de diciembre de 2026
+
+Desde el [mirador de la esquina de la Unión](http://127.0.0.1:4173/?real&offline&plan=PaseoQueseria) pasa delante de la brasería del 6. Cruza la bocacalle y mira a la izquierda. Bajo la guirnalda de la [Quesería Yo Sin Ti](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=YoSinTi) hay una [tabla sobre un barril](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BarrilQueseria) con cuñas y uvas de dos colores.
+
+El buscador también reconoce **El Ajolí**. Si guardaste ese destino, al recuperar la partida llegarás a la nueva fachada en el 7. Desde allí se puede ir a las mesas de Entrefinos o volver por la Unión.
+
+## La vuelta a la casa roja · 31 de diciembre de 2026
+
+Hay dos puertas con el nombre de Entrefinos. El [paseo por la Unión](http://127.0.0.1:4173/?real&offline&plan=PaseoEntrefinos) sale de [las rejas de Gabriel Callejón](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=RejasEntrefinos). En la esquina sigue el muro hasta ver el cruce con Padre Alfonso Torres. Al girar a la derecha aparecen la banderola, el toldo y las mesas rojas del 8.
+
+En la [segunda sombrilla](http://127.0.0.1:4173/?real&offline&plan=CafeEntrefinos) te puedes sentar y tomar un café. Al levantarte, usa el plano para volver a la casa del Maestro Padilla. Se ha cerrado el falso soportal que dejaba pasar por dentro del muro de la Unión.
+
 ## Una de cada en La Mala Original · 31 de diciembre de 2026
 
 Desde el [portal de Gabriel Callejón, 10](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=LaMala) se puede [entrar en La Mala](http://127.0.0.1:4173/?real&offline&plan=sala-1028). Pasa por las mesas de lunares. En la pared del fondo, entre los estantes de la barra, está la carta de tres sabores.

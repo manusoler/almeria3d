@@ -95,6 +95,9 @@ import { checkRachid } from './rachid.mjs'
 import { checkMarbe } from './paseo-marbe.mjs'
 import { checkBares } from './paseo-bares.mjs'
 import { checkClasica } from './paseo-clasica.mjs'
+import { checkBambalina } from './paseo-bambalina.mjs'
+import { checkQueseria } from './paseo-queseria.mjs'
+import { checkEntrefinos } from './paseo-entrefinos.mjs'
 import { checkCroquetas } from './croquetas.mjs'
 import { checkCasaPadilla } from './paseo-casa-padilla.mjs'
 import { checkUnion } from './paseo-union.mjs'
@@ -209,6 +212,9 @@ export function checkDistricts(check,city,world,plan){
   checkUnion(check,city,plan)
   checkCasaPadilla(check,city,plan)
   checkCroquetas(check,city,plan)
+  checkEntrefinos(check,city,plan)
+  checkQueseria(check,city,plan)
+  checkBambalina(check,city,plan)
   checkClasica(check,city,plan)
   if(city.survey)checkBancoFlores(check,city,plan)
   if(city.survey)checkArtes(check,city,plan)
