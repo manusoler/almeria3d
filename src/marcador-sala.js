@@ -9,6 +9,9 @@ const texto=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 export function entrenamientoHelp(p,pad,touch){
   const salir=pad?'Y cambia la vista, X reinicia y B sale.':touch?
     'Usa los botones de cámara, reinicio y salida.':'V cambia la vista, R reinicia y F sale.'
+  if(p.sitio.tipo==='dardos')return 'Juega tres rondas de tres dardos. '+(pad?'Pulsa A':touch?
+    'Toca Fijar':'Pulsa Espacio')+' para detener la línea vertical. '+(touch?'Toca Lanzar':'Vuelve a pulsar')+
+    ' a la altura que quieras. El centro rojo vale 50 y el triple 20 vale 60. '+salir
   if(p.sitio.tipo==='futbolin')return 'Mueve las barras azules con '+(pad?'la palanca o la cruceta y chuta con A.':
     touch?'las flechas y pulsa Chutar.':'las flechas o A y D. Chuta con Espacio.')+' Gana quien marque tres goles. '+salir
   if(p.sitio.apoyos)return 'Sigue el aro de la siguiente presa. '+(pad?
@@ -24,6 +27,29 @@ export class MarcadorSala {
     for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Barras','Flechas','Accion','Verbo'])
       this[id]=el.querySelector('#sala'+id)
     this.botones=Array.from(this.Flechas.querySelectorAll('button'))
+  }
+  dardos(p,pad,touch){
+    const {tirados,total,fin,fase}=p
+    const tiro=tirados.at(-1),dentro=fase==='puntos'
+    const n=tirados.length-(dentro?1:0)
+    const ronda=Math.floor(n/3)+1
+    const boton=pad?'A':touch?'Fijar':'Espacio'
+    const lado=fase==='lado',altura=fase==='altura'
+    const puntos=tiro?tiro.nombre+' · +'+tiro.puntos:''
+    this.el.style.setProperty('--tono','#5de6bb')
+    texto(this.Lugar,'El Porrón')
+    texto(this.Titulo,'Ronda '+ronda+' de 3')
+    texto(this.Cuenta,total+' pts')
+    texto(this.Dato,'Dardo '+(n%3+1)+' de 3')
+    texto(this.Reloj,tirados.slice((ronda-1)*3).map(t=>t.puntos).join(' + '))
+    this.Barras.hidden=this.Flechas.hidden=this.Pulso.hidden=true
+    this.Accion.hidden=false
+    this.Accion.classList.toggle('lista',fin || lado || altura)
+    texto(this.Verbo,fin?'Repetir':lado?'Fijar':altura?'Lanzar':dentro?'+'+tiro.puntos:'En vuelo')
+    texto(this.Aviso,dentro?puntos:lado?'Elige la posición':altura?'Fija la altura':'¡Allá va!')
+    texto(this.Pista,fin?'Mejor de la visita · '+p.mejor+' pts':lado?'Pulsa '+boton+' para parar la línea':
+      altura?touch?'Toca Lanzar al cruzar el objetivo':'Pulsa '+boton+' para lanzar':
+      dentro && n%3===2?'Siguiente ronda':'Dardo '+(n%3+1)+' de 3')
   }
   futbolin(p,pad,touch){
     const {sitio:s,goles:[azul,rojo],fin,espera,iniciado}=p
@@ -53,6 +79,8 @@ export class MarcadorSala {
     const {sitio:s,fin}=p,via=!!s.apoyos
     const futbolin=s.tipo==='futbolin'
     this.el.classList.toggle('futbolin',futbolin)
+    this.el.classList.toggle('dardos',s.tipo==='dardos')
+    if(s.tipo==='dardos')return this.dardos(p,pad,touch)
     if(futbolin)return this.futbolin(p,pad,touch)
     this.Barras.hidden=true
     const n=via?p.paso:p.reps,total=via?s.pasos:s.meta

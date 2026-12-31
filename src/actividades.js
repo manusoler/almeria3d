@@ -70,6 +70,8 @@ const rooms={
   1021:['Entrar en Marbe','Pasa por la recepción de Costa de la Luz y busca el aula a la izquierda del mural.','door'],
   1022:['Entrar en El Gran Kebab Rachid','Pasa bajo el toldo de Paterna del Río y acércate a la barra del fondo.','cafe'],
   1023:['Entrar en El Gran Kebab Rachid 2','Busca la puerta con la corona en el 155 de Árbol de la Seda.','cafe'],
+  1027:['Entrar en El Porrón','Abre la puerta de Real, 67, pasa la barra y busca la máquina del fondo.','door'],
+  Dardos:['Nueve dardos en El Porrón','Fija la posición y lanza a la altura elegida. Suma puntos en tres rondas de tres dardos.','exercise'],
   1026:['Entrar en el Psychedelic','Entra por la puerta roja de Séneca, 7 y busca el mural de las guitarras.','door'],
   Futbolin:['Una partida de futbolín','Mueve las barras azules y chuta hacia arriba. Gana quien marque tres goles.','exercise'],
   1025:['Entrar en Palo Santo Club','Busca la puerta negra entre las dos fundas de vinilo de Eduardo Pérez, 20.','music'],

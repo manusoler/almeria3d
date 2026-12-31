@@ -91,6 +91,7 @@ const rooms=[
   ['Centro','EscenarioApolo','Salir al escenario del Apolo','MarquesinaApolo'],
   ['Centro','AnfiteatroApolo','Subir al anfiteatro del Apolo','MarquesinaApolo'],
   ['Centro','Tablao','Tablao de la Peña El Taranto','AljibesJayran'],
+  ['Centro','Dardos','Los dardos del Porrón','PuertaPorron'],
   ['Centro','Futbolin','Futbolín del Psychedelic','PuertaRock'],
   ['Centro','PistaPaloSanto','Bailar en la pista de Palo Santo','EntradaPaloSanto'],
   ['Centro','CabinaPaloSanto','La cabina de Palo Santo Club','EntradaPaloSanto'],

@@ -1,4 +1,5 @@
 import { frentesReal } from './frentes-real.js'
+import { salaPorron } from './porron.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
 import { soportalReal as p } from './soportal-real.js'
@@ -18,7 +19,7 @@ export function* paseoPubsReal(city){
 
   const bajo=[p(-1.78,3.126),p(-1.799,5.917),p(-1.501,9.662),p(-1.876,13.31),
     [-148.713,220.018],[-147.415,222.884],[-146.158,224.447]]
-  const acera=[[-141.769,225.954],[-142.07,226.89],[-142.953,230.131],[-143.952,232.391],[-145.165,235.304]]
+  const acera=[[-141.769,225.954],[-142.07,226.89],[-142.953,230.131],[-144.672,233.695],[-145.165,235.304]]
   const final=[[-149.385,233.854],[-151.184,235.326],[-152.396,236.749]]
   const entrada=[[-137.862,208.038],[-139.973,207.61],bajo[0]]
   const portal=[bajo.at(-1),[-143.773,225.266],acera[0]]
@@ -44,6 +45,8 @@ export function* paseoPubsReal(city){
     [portal[1],...acera.slice(0,2)])
   const fin=local('Porron','El Porrón y la diana',porron,final[2],[salida[1],final[0],final[1]],-.146)
   if(!inicio || !fin)return
+  const puerta=zona.vista('PuertaPorron','La entrada al 67 de Real',acera[3],porron.face,-.122,[salida[1],acera[4]])
+  if(puerta)salaPorron(city,porron,puerta)
   yield
   const r=walkingPath(inicio.access)
   r.leg(calle,entrada[1],...bajo,portal[1],...acera,salida[1],...final)
