@@ -1,5 +1,17 @@
 # Almería · A tu aire
 
+## Una de cada en La Mala Original · 31 de diciembre de 2026
+
+Desde el [portal de Gabriel Callejón, 10](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=LaMala) se puede [entrar en La Mala](http://127.0.0.1:4173/?real&offline&plan=sala-1028). Pasa por las mesas de lunares. En la pared del fondo, entre los estantes de la barra, está la carta de tres sabores.
+
+Para probarlas, pide las tres croquetas en el centro de la barra o [empieza con la pizarra](http://127.0.0.1:4173/?real&offline&plan=Croquetas). Cuando suene la campanilla pulsa **F**, **A** en el mando o el botón de **Probar** en la pantalla. Cada croqueta se come en dos bocados. Tú decides cuándo sigues con la próxima. Puedes alejarte de la barra, volver o dejar la degustación saliendo a la calle.
+
+## Del Late a La Mala por la casa del Maestro Padilla · 31 de diciembre de 2026
+
+Sigue [el paseo desde la Unión](http://127.0.0.1:4173/?real&offline&plan=PaseoCasaPadilla). Al dejar atrás el Late y la casa de las rejas blancas, gira a la derecha y mira el muro rosa. [La placa junto a la verja](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CasaPadilla) recuerda el nacimiento del compositor José Padilla el 23 de mayo de 1889. Prueba a buscar **Calle Zaira 6** y **Gabriel Callejón 2**.
+
+Un poco más abajo, en el 10, están [El Molino](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MolinoGabriel) y [La Mala Original](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=LaMala). Si guardaste un destino en Molino o en el bar 180°, al volver encontrarás el rótulo de las aspas.
+
 ## La cuesta de Siloy a Urrutia · 31 de diciembre de 2026
 
 [Sube desde Siloy](http://127.0.0.1:4173/?real&offline&plan=PaseoUnion) por las losas grises de la calle la Unión. Busca la [galería verde](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MiradorUnion), las [flores de la casa ocre](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=OcreUnion) y las [rejas de la casa roja](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=RojaUnion). El callejón da a la taberna de Joseba Añorga.
