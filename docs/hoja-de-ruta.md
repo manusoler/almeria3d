@@ -2181,7 +2181,9 @@ Al fijar la huella en el suelo y consultar la altura de la suela, [la marcha](..
 
 Se midió primero un prototipo que calculaba el giro al iniciar cada paso. En `8c73ccc` se calcula al fijar el pie o al consultar el suelo, lo que suceda antes. Así se omite el cálculo si el peatón no tiene una huella fija ni necesita consultar el suelo.
 
-Se volvió a medir el tiempo de CPU por postura en el plano incluido, alternando tres versiones. La tabla muestra las medianas de cada versión. Se hicieron tres rondas de calentamiento y quince de medida, con 7.600 posturas por ronda en la calle y 45.600 en las escaleras. La referencia corresponde a la marcha y al suelo de `a023da7`. Las dos últimas usan el suelo de `38e4578`. La última columna cuenta las rondas en las que reutilizar el giro redujo la duración frente a `38e4578`.
+En una prueba aparte se contaron las llamadas a `Math.sin` y `Math.cos` durante el cálculo de la postura, con contadores en las funciones de JavaScript. Se tomaron 1.350 posturas por situación en subida, bajada, marcha, curvas, frenada y asiento, más 1.000 de peatones sin consultas de suelo. En las 9.100 posturas hubo 457.456 llamadas con `38e4578`, 430.850 con el prototipo y 420.520 con `8c73ccc`. En los peatones, el prototipo pasó de 33.892 a 37.892 llamadas. El cálculo bajo demanda volvió a las 33.892 originales. Las llamadas al sentarse también volvieron al valor original. El navegador puede optimizar estas operaciones al ejecutar el juego sin contadores.
+
+La tabla muestra las medianas de tiempo de CPU por postura del ensayo con el prototipo en el plano incluido. Se alternaron las tres versiones. Se hicieron tres rondas de calentamiento y quince de medida, con 7.600 posturas por ronda en la calle y 45.600 en las escaleras. La referencia corresponde a la marcha y al suelo de `a023da7`. Las dos últimas usan el suelo de `38e4578`. La última columna cuenta las rondas en las que reutilizar el giro redujo la duración frente a `38e4578`.
 
 | Movimiento | Referencia (µs) | `38e4578` (µs) | Giro reutilizado (µs) | Rondas más rápidas |
 | --- | ---: | ---: | ---: | ---: |
