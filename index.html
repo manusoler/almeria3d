@@ -590,6 +590,7 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .stats,.credits,details p {font-size:13px;color:var(--quiet);line-height:1.45;margin-top:10px}
 .prefs {display:flex;flex-direction:column;gap:9px;font-size:14px}
 .prefs h3 {margin:4px 0 7px}
+#qualityNote {line-height:1.45;color:var(--quiet);font-size:13px}
 .prefs label,.paint {min-height:33px;padding:3px 0;font-weight:600}
 .prefs input,.prefs select,.prefs label {cursor:pointer}
 .prefs select {padding:7px 9px;border-radius:8px;background:#283740;max-width:55%}
@@ -601,6 +602,9 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 #finishes button.active {outline:2px solid #ffffffeb;outline-offset:2px}
 details {border-top:1px solid var(--line);margin-top:25px;padding-top:19px;font-size:13px}
 summary {font-size:16px;font-weight:700;cursor:pointer}
+#diagnostic button {padding:10px 15px;min-height:44px}
+#reportMessage {display:block;color:var(--accent)}
+#reportText {margin-top:8px;display:block;width:100%;resize:vertical;font:13px/1.45 monospace;border:1px solid var(--line);border-radius:8px;padding:12px;background:#0d1920;color:inherit}
 .keys {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin:17px 0}
 .keys kbd {margin-right:5px}
 .data {width:min(610px,100%)}
@@ -3870,7 +3874,8 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
           </div>
           <div class="prefs">
             <h3>Ajustes</h3>
-            <label>Gráficos<select id="quality"><option value="auto">Automático</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <label>Gráficos<select id="quality" aria-describedby="qualityNote"><option value="auto">Automático</option><option value="stable">Estable</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <small id="qualityNote" role="status" hidden></small>
             <label>Fotogramas<select id="pacing"><option value="auto">Automático</option><option value="eco">Ahorro · 30 FPS</option><option value="60">Hasta 60 FPS</option><option value="free">Sin límite</option></select></label>
             <label>Hora <b id="hourText"></b><input type="range" min="0" max="23.95" step="0.05" id="hour"></label>
             <label>Ciclo de día y noche<input type="checkbox" id="cycle"></label>
@@ -3885,6 +3890,17 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
             <div class="paint"><span>Pintura</span><div id="finishes" class="row"></div></div>
           </div>
         </div>
+        <details id="diagnostic">
+          <summary>Diagnóstico de la partida</summary>
+          <p>Si se recarga la página, vuelve a abrir este apartado en la misma pestaña. Podrás revisar la última sesión disponible y la actual.</p>
+          <p>El informe incluye navegador, sistema, zona del juego, actividad, gráficos y errores. Se guarda en esta pestaña. Solo se comparte si tú lo envías.</p>
+          <div class="row dataActions">
+            <button id="copyReport">Copiar informe</button>
+            <button id="downloadReport">Descargar informe</button>
+          </div>
+          <output id="reportMessage" role="status"></output>
+          <textarea id="reportText" aria-label="Contenido del informe de diagnóstico" rows="8" readonly spellcheck="false"></textarea>
+        </details>
         <details id="controls" open>
           <summary>Controles</summary>
           <div class="keys">
@@ -4215,7 +4231,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-94936fb9f7b67e.js"></script>
-<script id="game-code" src="recursos/juego-1b7d777810466a.js"></script>
+  <script src="recursos/datos-bb90c97897dc8a.js"></script>
+<script id="game-code" src="recursos/juego-6b5a30abadd993.js"></script>
 </body>
 </html>
