@@ -2004,3 +2004,8 @@ Para repetir la comprobación, iniciar `npm start` y abrir cada enlace con el ma
 | [Carmen de Burgos](http://127.0.0.1:4173/?real&offline&plan=Colombine) | Abrir la ficha de Carmen y cerrar el álbum para volver al paseo. |
 | [Travesía en la faluca](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-Travesia) | Comprobar el destino, el timón y el paso por las boyas. |
 | [Terraza de Santa Clara](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-TerrazaSantaClara) | Tomar un café, levantarse y retomar el paseo a pie. |
+| [Desayuno en Sandra](http://127.0.0.1:4173/?real&offline&plan=TostadaSandra) | Observar cómo la tostada pasa del plato a la mano. Levantarse a mitad del gesto y comprobar que la tostada vuelve al plato. |
+
+En `8a69a66` se incorporaron la [plaza de los Derechos Humanos](capital.md) y el desayuno en Sandra. La [prueba de la terraza](../tests/paseo-placeta.mjs) cubre los dos asientos bajo la sombrilla, a 20 y 60 imágenes por segundo. Comprueba el gesto de comer, la devolución de la tostada al plato y la vuelta a la posición de pie. También se recorrió [Santa Clara](../tests/zapillo-paseo.mjs) desde la arena y desde el coche.
+
+Antes de publicar se ejecutaron siete tandas en Node 22.23.2. Pasaron 578 pruebas de animación, gráficos, memoria, conducción, controles, actividades y mapas. Los recorridos específicos de integración añadieron 53 comprobaciones en el plano aproximado y 69 en la ciudad incluida, con [Restoy](../tests/restoy.mjs) y las dos terrazas. Ninguna quedó omitida. El proceso de la tanda más grande alcanzó 593 MiB en su grupo de control. Esta medida corresponde a las pruebas de Node sin dibujar la ciudad en pantalla. El consumo en el teléfono sigue pendiente de medición.
