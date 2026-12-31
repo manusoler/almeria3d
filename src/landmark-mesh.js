@@ -156,3 +156,20 @@ export class LandmarkMesh {
     return out
   }
 }
+
+// Un plano sin correcciones a medida solo contiene números. Los bloques
+// compactos llevan el constructor de su tabla, que no se puede enviar a
+// otro hilo: viaja su nombre.
+const tables={Uint8Array,Uint16Array,Uint32Array,Float64Array}
+const pack=block=>block.Type?{...block,Type:block.Type.name}:block
+const unpack=block=>typeof block.Type==='string'?{...block,Type:tables[block.Type]}:block
+export function exportPlan(plan){
+  if(plan.edits.length || !plan.raw.bytes)return null
+  const {raw,n,count,light,matrices}=plan
+  return {n,count,light,matrices,ops:pack(plan.ops),
+    raw:{bytes:pack(raw.bytes),indices:pack(raw.indices),n:raw.n,count:raw.count}}
+}
+export function importPlan({n,count,light,matrices,ops,raw}){
+  return Object.assign(Object.create(LandmarkMesh.prototype),{n,count,light,matrices,edits:[],ops:unpack(ops),
+    raw:{bytes:unpack(raw.bytes),indices:unpack(raw.indices),n:raw.n,count:raw.count}})
+}

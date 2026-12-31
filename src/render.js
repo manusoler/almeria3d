@@ -408,6 +408,10 @@ export function textureBytes(w,h,mips=false){
   return bytes
 }
 
+// Tamaño máximo de una pieza que se agrupa y ejemplares mínimos para que
+// compense activar los atributos del lote.
+const BATCH_INDICES=9000,BATCH_MIN=4
+const mesh_clear=mesh=>{mesh.batch=null}
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
 export class Renderer {
   constructor(gl,surfaces,quality,shaders=null) {
@@ -418,6 +422,7 @@ export class Renderer {
     this.generation=0
     this.savedBytes=this.groupBytes=0
     this.meshCount=this.meshBytes=this.peakBytes=0
+    this.drawToken=0
     this.textureSizes=new Map()
     this.initialize(surfaces,quality,shaders)
   }
@@ -434,6 +439,11 @@ export class Renderer {
       this.empty=gl.createVertexArray()
       // Sin búfer, un atributo entero debe tener también un valor entero.
       gl.vertexAttribI4ui(4,0,0,0,0)
+      // La matriz de cada ejemplar ocupa cuatro atributos. Fuera de los
+      // dibujos por lotes vale la identidad.
+      for(let i=0;i<4;i++)gl.vertexAttrib4f(5+i,i===0?1:0,i===1?1:0,i===2?1:0,i===3?1:0)
+      this.instanceBuffer=gl.createBuffer()
+      this.instanceData??=new Float32Array(16*128)
       this.drawCalls=0
       this.triangles=0
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
@@ -467,12 +477,13 @@ export class Renderer {
       if(this.lights)this.free(this.lights.gpu)
       if(this.programs)discardShaders(gl,this.programs)
       if(this.empty)gl.deleteVertexArray(this.empty)
+      if(this.instanceBuffer)gl.deleteBuffer(this.instanceBuffer)
       for(const texture of this.textureSizes.keys())gl.deleteTexture(texture)
       for(const name of targets)if(this[name])gl.deleteFramebuffer(this[name])
     }
     for(const name of Object.keys(this.programs||{}))this[name]=null
     for(const name of targets)this[name]=null
-    this.programs=this.empty=this.lights=this.shadow=this.atlas=this.skyTexture=this.decal=null
+    this.programs=this.empty=this.instanceBuffer=this.lights=this.shadow=this.atlas=this.skyTexture=this.decal=null
     this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
     this.backup=this.lastProbe=this.keptShadow=null
     this.textureSizes.clear()
@@ -704,13 +715,28 @@ export class Renderer {
     program.int('uSky',1)
   }
   draw(items,program,planes,shadow=false,pass=0) {
-    const g=this.gl,ranges=[]
+    const g=this.gl,ranges=[],batches=[],token=++this.drawToken
     let mat=null, tint=null, transparent=false, far=0, origin
     for (const obj of items) {
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
       drawRanges(planes,mesh,obj.model,ranges,pass)
       if(!ranges.length)continue
+      // Las piezas pequeñas que se repiten (ruedas, bancos, peatones
+      // lejanos) esperan al final para salir juntas en una sola llamada.
+      if(obj.model && !obj.blend && mesh.count<=BATCH_INDICES && ranges.length===2 && ranges[1]-ranges[0]===mesh.count){
+        const reach=shadow?0:obj.far||this.profile.far,paint=shadow?undefined:obj.tint
+        let batch=mesh.batchToken===token?mesh.batch:null
+        while(batch && (batch.tint!==paint || batch.far!==reach))batch=batch.next
+        if(!batch){
+          batch={mesh,tint:paint,far:reach,models:[],next:mesh.batchToken===token?mesh.batch:null}
+          mesh.batch=batch
+          mesh.batchToken=token
+          batches.push(batch)
+        }
+        batch.models.push(obj.model)
+        continue
+      }
       if (!shadow && !!obj.blend!==transparent) {
         transparent=!transparent
         if (transparent) {
@@ -742,6 +768,65 @@ export class Renderer {
       }
     }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
+    if(!batches.length)return
+    // Una sola subida con las matrices de todos los lotes de esta pasada.
+    let total=0
+    for(const batch of batches){
+      mesh_clear(batch.mesh)
+      if(batch.models.length>=BATCH_MIN)total+=batch.models.length
+    }
+    if(total){
+      if(this.instanceData.length<total*16)this.instanceData=new Float32Array(total*24)
+      let k=0
+      for(const {models} of batches)if(models.length>=BATCH_MIN)for(const model of models){
+        this.instanceData.set(model,k)
+        k+=16
+      }
+      g.bindBuffer(g.ARRAY_BUFFER,this.instanceBuffer)
+      g.bufferData(g.ARRAY_BUFFER,this.instanceData.subarray(0,total*16),g.DYNAMIC_DRAW)
+    }
+    let first=0
+    for(const {mesh,models,tint:paint,far:reach} of batches){
+      if(!shadow){
+        if(far!==reach){far=reach;program.float('uFar',far)}
+        if(tint!==paint || tint===null){
+          tint=paint
+          if(tint)program.vec4('uTint',tint[0],tint[1],tint[2],tint[3]||0)
+          else program.vec4('uTint',1,1,1,0)
+        }
+      }
+      if(mesh.generation!==this.generation)this.restoreMesh(mesh)
+      if(origin!==mesh.origin){
+        origin=mesh.origin
+        if(origin)program.vec4('uOrigin',origin[0],origin[1],origin[2],1)
+        else program.vec4('uOrigin',0,0,0,0)
+      }
+      g.bindVertexArray(mesh.vao)
+      const n=models.length
+      if(n<BATCH_MIN){
+        for(const model of models){
+          program.mat('uModel',model)
+          g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
+        }
+        mat=null
+        this.drawCalls+=n
+      }else{
+        if(mat!==this.id){program.mat('uModel',this.id);mat=this.id}
+        // Los atributos del lote solo están activos durante su dibujo. La
+        // malla se puede seguir dibujando suelta en cualquier otra pasada.
+        g.bindBuffer(g.ARRAY_BUFFER,this.instanceBuffer)
+        for(let c=0;c<4;c++){
+          g.enableVertexAttribArray(5+c)
+          g.vertexAttribPointer(5+c,4,g.FLOAT,false,64,first*64+c*16)
+          g.vertexAttribDivisor(5+c,1)
+        }
+        g.drawElementsInstanced(g.TRIANGLES,mesh.count,mesh.indexType,0,n)
+        for(let c=0;c<4;c++)g.disableVertexAttribArray(5+c)
+        first+=n
+        this.drawCalls++
+      }
+      this.triangles+=n*mesh.count/3
+    }
   }
   captureSurroundings(items,camera,car,time,hour,light,cabin=camera.inside) {
     const g=this.gl

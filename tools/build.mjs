@@ -16,11 +16,11 @@ if(medir && web)
 const output=medir?'Almeria-fluidez.html':'Almeria.html'
 const bundle=async entry=>(await build({absWorkingDir:root,entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
   charset:'utf8',write:false,minify:true,legalComments:'inline'})).outputFiles[0].text
-const [worker,app]=await Promise.all([bundle('src/read-worker.js'),bundle(medir?'tools/medir-partida.js':'src/main.js')])
+const [worker,builder,app]=await Promise.all([bundle('src/read-worker.js'),bundle('src/landmark-worker.js'),bundle(medir?'tools/medir-partida.js':'src/main.js')])
 const lector=medir?await bundle('tools/visor-fluidez.js'):null
 // El empaquetador ya no interviene en la conversión de texturas ni del plano.
 await stop()
-const js='globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+app
+const js='globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\nglobalThis.ALMERIA_BUILDER='+JSON.stringify(builder)+';\n'+app
 
 async function resources(){
   const files={}

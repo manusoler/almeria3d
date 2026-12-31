@@ -134,6 +134,7 @@ import { placeFlocks } from './bandadas.js'
 import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
 import { Grid, along, clamp, len2, offset, outOfView, pose } from './math.js'
+import { Obrador, REMOTE_MIN } from './obrador.js'
 import { extents, Occlusion } from './occlusion.js'
 import { Mesh, uploadCached } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
@@ -222,6 +223,8 @@ export class World {
     this.city=city
     this.renderer=renderer
     this.occlusion=new Occlusion(city.land)
+    this.obrador=new Obrador()
+    this.arrived=[]
     this.tiles=new Map()
     this.cache=new Map()
     this.reflectionTiles=new Map()
@@ -636,11 +639,25 @@ export class World {
     obj.last=this.frame
     if(obj.mesh || !obj.plan)return true
     const active=this.landmarkJob?.obj===obj
-    const work=active?this.landmarkJob.work:obj.plan.parts()
-    const model=buildUntil(work,late)
-    if(!model){
-      if(!active)this.landmarkJob={obj,work}
-      return false
+    let model=obj.built
+    if(model)obj.built=null
+    else{
+      // Con margen de tiempo, los modelos grandes se construyen en otro
+      // hilo. Si está ocupado, hay prisa o se está en la pantalla de
+      // carga, se sigue aquí como siempre.
+      if(late && !active && !this.preloading && obj.remote!==false && obj.plan.n>=REMOTE_MIN){
+        if(obj.remote)return false
+        if(this.obrador?.request(obj,this.receive)){
+          obj.remote=true
+          return false
+        }
+      }
+      const work=active?this.landmarkJob.work:obj.plan.parts()
+      model=buildUntil(work,late)
+      if(!model){
+        if(!active)this.landmarkJob={obj,work}
+        return false
+      }
     }
     if(active)this.landmarkJob=null
     obj.box??=extents(model)
@@ -648,7 +665,23 @@ export class World {
     this.resident+=obj.mesh?.bytes||0
     return true
   }
+  // Guardar la malla que llega hasta el siguiente fotograma que la pida.
+  // Subirla aquí podría coincidir con un corte del contexto gráfico.
+  receive=(obj,mesh)=>{
+    obj.remote=undefined
+    if(obj.mesh || !this.landmarks?.includes(obj))return
+    obj.built=mesh
+    obj.arrived=this.frame
+    (this.arrived??=[]).push(obj)
+  }
   trimLandmarks(eye){
+    // Lo que llegó cuando ya nadie lo miraba no debe quedarse en memoria.
+    if(this.arrived?.length)this.arrived=this.arrived.filter(obj=>{
+      if(!obj.built)return false
+      if(this.frame-obj.arrived<240)return true
+      obj.built=null
+      return false
+    })
     const limit=(this.renderer.ctx || this.renderer.quality===0?36:78)*1048576
     for(const obj of this.landmarks){
       if(!obj.plan || !obj.mesh || obj.last===this.frame)continue
@@ -752,6 +785,9 @@ export class World {
   }
   dispose() {
     this.clearViews()
+    this.obrador?.close()
+    for(const obj of this.arrived||[])obj.built=null
+    this.arrived=[]
     // También sirve para un mundo que no se ha terminado de construir.
     if(this.equipoPesca)for(const m of this.equipoPesca.values())this.renderer.free(m)
     if(this.segundero)this.renderer.free(this.segundero)
@@ -859,6 +895,7 @@ export class World {
       return camera.room.upload(this.renderer,camera.time,camera.roomState,camera.hour)
     }
     const list=[], {eye,target,fov}=camera
+    this.preloading=preload
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
     const {far,near}=this.renderer.profile
     const dx=target[0]-eye[0], dz=target[2]-eye[2], d=len2(dx,dz)||1

@@ -5,6 +5,9 @@ layout(location=1) in vec4 normalMaterial;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
 layout(location=4) in uvec2 cell;
+// Una matriz por ejemplar al dibujar varias copias de una pieza. Sin
+// búfer vale la identidad.
+layout(location=5) in mat4 instance;
 uniform mat4 uMatrix, uModel;
 uniform vec4 uOrigin;
 uniform vec3 uEye;
@@ -21,8 +24,8 @@ void main(){
   // un origen propio: 22 bits para X y Z y 20 para la altura.
   vec3 local=uOrigin.w>0.?uOrigin.xyz+vec3(float(cell.x&0x3fffffu),
     float(cell.x>>22u|cell.y>>22u<<10u),float(cell.y&0x3fffffu))*.000244140625:position;
-  vec4 p=uModel*vec4(local,1.);
-  vNormal=mat3(uModel)*(normalMaterial.xyz/127.);
+  vec4 p=uModel*(instance*vec4(local,1.));
+  vNormal=mat3(uModel)*(mat3(instance)*(normalMaterial.xyz/127.));
   if(kind==8 || kind==9){
     float amp=kind==8?uv.x:(1.-uv.y);
     p.xz+=vec2(.068,.034)*amp*amp*sin(uTime.x*1.72+p.z*.96+p.x*.39);
