@@ -168,9 +168,9 @@ El manejo del jugador, la interfaz, el sonido y la espera hasta el siguiente fot
 
 ## 2. Jugabilidad
 
-**Estado a 29 de diciembre de 2026.** La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) está en la rama local `jugabilidad-zapillo`, en el worktree `.cache/worktrees/jugabilidad-zapillo`. Se puede jugar abriendo su `Almeria.html`. La publicación anterior de rendimiento ya está integrada. La crónica queda pendiente de integración y publicación.
+La [Crónica del Zapillo](#cómo-probar-la-crónica-del-zapillo) se publicó el 31 de diciembre con los [controles de conducción](#3-controles-y-conducción), los [gráficos del paseo](#4-gráficos) y el [recorrido de Santa Clara](#5-vida-y-realismo-de-la-ciudad).
 
-La rama `controles-conduccion` incorpora la crónica y las comprobaciones del [paso 3](#3-controles-y-conducción). La rama `graficos-paseo` se creó sobre ella. Antes de publicar, repasar [las comprobaciones pendientes](#antes-de-integrar-la-crónica).
+Para continuar, repetir el recorrido [desde la playa al muelle](#próxima-comprobación-de-la-crónica) en un móvil de gama media y en un PC modesto.
 
 - [x] **Planes encadenados.** Probar un recorrido corto que empiece en tierra y termine en la faluca del Zapillo. Ofrecer el paso siguiente al acabar cada tramo, sin obligar a abrir el mapa. Permitir abandonar el plan y seguir explorando.
 - [x] **Progresión.** Conectar el álbum, los lugares descubiertos y las marcas personales. Probar una recompensa opcional por completar la ruta y comprobar que no se concede dos veces al recargar.
@@ -210,7 +210,7 @@ Para [repetir las caídas y recuperaciones](#cómo-repetir-los-choques-en-la-cal
 
 ## 4. Gráficos
 
-Las mediciones de [gráficos del paseo](#qué-cambia-al-acercarse) están en la rama local `graficos-paseo`, dentro de `.cache/worktrees/graficos-paseo`.
+Las [mediciones del paseo](#qué-cambia-al-acercarse) muestran cómo cambian las palmeras y los palmitos al acercarse. Para probarlos en el juego, seguir los [dos recorridos en movimiento](#dos-recorridos-en-movimiento).
 
 - [x] Suavizar los cambios de detalle de árboles, palmeras y fachadas al acercarse. Comparar en movimiento desde el paseo marítimo y desde una calle estrecha.
 - [x] Revisar el apoyo de los pies y las ruedas en pendientes y bordillos, y la posición de las manos al usar objetos.
@@ -223,7 +223,7 @@ Las [pruebas en movimiento](#dos-recorridos-en-movimiento) cubren ambos perfiles
 
 ## 5. Vida y realismo de la ciudad
 
-El piloto de [Santa Clara y las Tres Torres](#santa-clara-y-las-tres-torres--29-de-diciembre-de-2026) está en la rama local `vida-santa-clara`, dentro de `.cache/worktrees/vida-santa-clara`. Para comparar la terraza a distintas horas, sentarse en la silla central y mirar hacia las mesas de los lados a las 8 y a las 17 h.
+El piloto de [Santa Clara y las Tres Torres](#santa-clara-y-las-tres-torres--29-de-diciembre-de-2026) está incluido en el juego desde el 31 de diciembre. Para comparar la terraza a distintas horas, sentarse en la silla central y mirar hacia las mesas de los lados a las 8 y a las 17 h.
 
 - [x] Elegir una manzana piloto y recorrerla a pie desde dos accesos. Corregir primero cruces, entradas y escalones que impidan orientarse o llegar al destino.
 - [x] Diferenciar la actividad de la calle según la hora con los personajes y objetos que ya se dibujan. Medir el coste en el cruce más concurrido.
@@ -733,10 +733,10 @@ En el HTML portátil normal, después de leer la ficha y cambiar del plano aprox
 
 En `fff4d0a`, con Node.js 22.23.2, `npm test` terminó con **1985 pruebas superadas y ninguna omitida**. Incluye los 21 recorridos de la crónica en los dos planos. Se limitó la ejecución al 75 % de un núcleo, con prioridad baja, un máximo de 3400 MiB y sin intercambio.
 
-#### Antes de integrar la crónica
+#### Próxima comprobación de la crónica
 
-1. Comprobar el paseo en movimiento en un móvil de gama media y un PC modesto.
-2. Revisar los cambios posteriores a `d0a1bc5` en `master`, en especial la guía y los recorridos de barrios. Al integrar, seguir el proceso de publicación atómica del proyecto.
+1. Repetir el paseo desde la playa al retrato y desde el retrato al muelle. Anotar los intervalos de más de 50 ms y su posición para poder volver al mismo punto.
+2. Guardar a mitad del recorrido. Tras cerrar y abrir el juego, comprobar la indicación del siguiente tramo y que se mantiene el progreso del álbum.
 
 ### Controles y conducción · 29 de diciembre de 2026
 
@@ -1315,7 +1315,7 @@ En `5787927`, se guardaron dos veces los mismos informes de 30 segundos y se com
 
 #### Del primer contacto a la vuelta a la acera
 
-La rama local `arranque-mapa` contiene esta prueba. Al entrar en contacto, el giro puede llevar una de las esquinas de la carrocería contra una persona aunque se pueda avanzar en línea recta. Antes se descartaba ese caso. Los vecinos que saludan tampoco recibían el impulso. Y al mantener el acelerador, una sola caída podía provocar hasta 17 eventos de choque en el ensayo de la explanada.
+Al entrar en contacto, el giro puede llevar una de las esquinas de la carrocería contra una persona aunque se pueda avanzar en línea recta. Antes se descartaba ese caso. Los vecinos que saludan tampoco recibían el impulso. Y al mantener el acelerador, una sola caída podía provocar hasta 17 eventos de choque en el ensayo de la explanada.
 
 - **Coche y peatón.** Desde `c4c39ff`, se usa la velocidad en el punto de contacto junto con la normal, el movimiento a pie, la masa y la inercia del coche. El roce de una esquina y el golpe de frente producen desplazamientos distintos. Por debajo de 2,2 m/s de acercamiento de la carrocería se conserva la maniobra lenta sin derribo.
 - **Caída.** El cuerpo gira sobre la cadera, recibe parte del impulso hacia un lado, sube, cae y pierde velocidad al deslizar. La huella se alarga con la inclinación. Un contacto sostenido deja que termine la caída. El coche frena si vuelve a alcanzar a la persona. Junto a una pared se busca espacio para la cabeza y los pies. Se conservan los obstáculos fijos, incluidos los carritos.
@@ -1994,6 +1994,13 @@ La huella del coche deja margen alrededor de la chapa. En 552 casos con el cuerp
 - Repetir una vuelta tras diez minutos. Anotar los intervalos largos, la temperatura y la respuesta táctil junto al perfil y la resolución que haya elegido el juego. Antes de atribuir una diferencia al dibujo, comprobar si ha cambiado la escala automática.
 
 ### Integración de los paseos y las campanadas · 31 de diciembre de 2026
+
+| Cambios publicados | Código en `master` | Copia en `web` | Pruebas superadas |
+| --- | --- | --- | ---: |
+| Crónica del Zapillo, conducción, paseo, contacto con peatones y marcha | `6cdc0ce` | `de67128` | 2.639 |
+| [Caída desde mitad de la zancada y vuelta a la acera](#de-la-zancada-al-suelo--31-de-diciembre-de-2026) | `7885271` | `d17f01d` | 2.704 |
+
+En ambas entregas se comprobaron los archivos de `dist/` frente a la rama publicada y los scripts que servía el sitio web. Sigue pendiente la [prueba en un teléfono físico](#prueba-de-juego-pendiente-en-un-teléfono-físico).
 
 En `35f4186` se incorporaron las novedades de `master` hasta `46c7583`. En [actividades](../src/actividades.js) se mantienen los accesos directos a los retratos y a la faluca. El 31 de diciembre, en hora de Almería, «Tomar las uvas» encabeza la lista. Al empezar el plan se vuelve a comprobar la fecha por si cambió el día mientras estaba abierto el menú.
 
