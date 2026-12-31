@@ -32,7 +32,17 @@ test('La carga conserva la primera marca de cada fase y el visor admite informes
   const datos={etapasMs,pausas:{cantidad:3,mayorMs:139},primerDibujoMs:106.3}
   informe.inicio=datos
   assert.deepEqual(leer().inicio,datos)
+  const tramo=(cantidad=0,mayorMs=0)=>({cantidad,mayorMs})
+  const porEtapa={apertura:tramo(1,139),preparacion:tramo(),ciudad:tramo(2,81),mundo:tramo(),vista:tramo()}
+  const pausas={...datos.pausas,porEtapa}
+  informe.inicio={...datos,pausas}
+  assert.deepEqual(leer().inicio,informe.inicio)
   for(const falso of [null,[],{primerDibujoMs:-2},{etapasMs:null},{etapasMs:{...etapasMs,ciudad:380.5}},
+    {pausas},{etapasMs,pausas:{...pausas,porEtapa:null}},
+    {etapasMs,pausas:{...pausas,porEtapa:{...porEtapa,ciudad:tramo(1,81)}}},
+    {etapasMs,pausas:{...pausas,porEtapa:{...porEtapa,apertura:tramo(1,140)}}},
+    {etapasMs,pausas:{...pausas,porEtapa:{...porEtapa,vista:undefined}}},
+    {etapasMs,pausas:{...pausas,porEtapa:{...porEtapa,ciudad:tramo(2,50)}}},
     {pausas:{cantidad:0,mayorMs:70}},{pausas:{cantidad:1,mayorMs:49}},{pausas:{cantidad:1,mayorMs:1600}}]){
     informe.inicio=falso
     assert.throws(leer,/Faltan datos/)
@@ -57,6 +67,60 @@ test('El recuento incluye las pausas de carga aún en cola y descarta lo ocurrid
   assert.equal(observarPausas({}),undefined)
   Observador.prototype.observe=()=>{throw Error('Sin soporte')}
   assert.equal(observarPausas(Observador),undefined)
+})
+
+test('Cada pausa se cuenta donde empezó aunque el navegador la entregue al acabar la carga',()=>{
+  let avisar
+  class Observador{
+    static supportedEntryTypes=['longtask']
+    constructor(fn){avisar=fn}
+    observe(){}
+    takeRecords(){return [{startTime:710,duration:150},{startTime:900,duration:86}]}
+    disconnect(){}
+  }
+  const etapas=etapasCarga(90)
+  const terminar=observarPausas(Observador,etapas)
+  avisar({getEntries:()=>[{startTime:15,duration:97}]})
+  etapas.marcar(51,250)
+  etapas.marcar(62,480)
+  etapas.marcar(81,710)
+  // Una entrega atrasada alcanza la vista, pero comenzó en el escenario.
+  avisar({getEntries:()=>[{startTime:120,duration:50},{startTime:250,duration:112},
+    {startTime:395,duration:67},{startTime:620,duration:95}]})
+  assert.deepEqual(terminar(810),{cantidad:5,mayorMs:112,porEtapa:{
+    apertura:{cantidad:1,mayorMs:97},preparacion:{cantidad:0,mayorMs:0},
+    ciudad:{cantidad:2,mayorMs:112},mundo:{cantidad:1,mayorMs:95},vista:{cantidad:1,mayorMs:100}
+  }})
+  // Si faltan marcas se conserva solo el total, como en informes anteriores.
+  const parcial=observarPausas(Observador,etapasCarga(90))
+  assert.deepEqual(parcial(810),{cantidad:1,mayorMs:100})
+})
+
+test('La tarea que retira la pantalla solo cuenta hasta ese instante',()=>{
+  let avisar,cerrar,fin,cola
+  class Observador{
+    static supportedEntryTypes=['longtask']
+    constructor(fn){avisar=fn}
+    observe(){}
+    takeRecords(){return cola}
+    disconnect(){fin=true}
+  }
+  const etapas=etapasCarga(50)
+  for(const [p,ms] of [[51,100],[62,320],[81,480]])etapas.marcar(p,ms)
+  const tareas=[{startTime:710,duration:185},{startTime:932,duration:191}]
+  for(const enviadas of [0,1,2]){
+    fin=false
+    const terminar=observarPausas(Observador,etapas)
+    const salida=terminar(850,fn=>cerrar=fn)
+    assert.equal(fin,false)
+    cola=tareas.slice(enviadas)
+    avisar({getEntries:()=>tareas.slice(0,enviadas)})
+    cerrar()
+    assert.ok(fin)
+    assert.equal(salida.cantidad,1)
+    assert.equal(salida.mayorMs,140)
+    assert.deepEqual(salida.porEtapa.vista,{cantidad:1,mayorMs:140})
+  }
 })
 
 test('El primer dibujo se mide una vez y la pausa devuelve el método original antes de medir la partida',()=>{

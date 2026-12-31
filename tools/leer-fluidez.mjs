@@ -1,4 +1,5 @@
 import { times } from './tiempos.js'
+import { fasesCarga } from './inicio-fluidez.mjs'
 
 // El visor acepta archivos del dispositivo. Comprueba las unidades y
 // vuelve a calcular el resumen a partir de las muestras que va a dibujar.
@@ -6,6 +7,11 @@ const numero=n=>Number.isFinite(n) && n>=0
 const nombre=s=>typeof s==='string' && s.length>0 && s.length<=100
 const medida=n=>Number.isInteger(n) && n>0
 const exigir=ok=>{if(!ok)throw Error('Faltan datos de la medición o no coinciden los tiempos.')}
+function comprobarPausas(p,fin){
+  exigir(Number.isSafeInteger(p?.cantidad) && p.cantidad>=0 && numero(p.mayorMs) &&
+    p.mayorMs<=fin && (p.cantidad?p.mayorMs>50:p.mayorMs===0))
+}
+
 export function leerMedicion(json){
   const r=JSON.parse(json)
   if(r?.version!==1)throw Error('Se necesita una medición de Almeria-fluidez, versión 1.')
@@ -23,8 +29,18 @@ export function leerMedicion(json){
       exigir([e?.preparacion,e?.ciudad,e?.mundo,e?.vista].every(numero))
       exigir(Math.abs(e.preparacion+e.ciudad+e.mundo+e.vista-r.cargaMs)<.01)
     }
-    if(p!==undefined)exigir(Number.isInteger(p?.cantidad) && p.cantidad>=0 &&
-      numero(p.mayorMs) && p.mayorMs<=r.cargaMs && (p.cantidad?p.mayorMs>50:p.mayorMs===0))
+    if(p!==undefined)comprobarPausas(p,r.cargaMs)
+    if(p?.porEtapa!==undefined){
+      exigir(e && p.porEtapa && typeof p.porEtapa==='object' && !Array.isArray(p.porEtapa))
+      let cantidad=0,mayorMs=0
+      for(const k of Object.keys(fasesCarga)){
+        const tramo=p.porEtapa[k]
+        comprobarPausas(tramo,r.cargaMs)
+        cantidad+=tramo.cantidad
+        mayorMs=Math.max(mayorMs,tramo.mayorMs)
+      }
+      exigir(cantidad===p.cantidad && mayorMs===p.mayorMs)
+    }
     if(d!==undefined)exigir(numero(d))
   }
   const n=s?.intervalo?.length

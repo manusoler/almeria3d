@@ -1,4 +1,5 @@
 import { intervaloEn, leerMedicion } from './leer-fluidez.mjs'
+import { fasesCarga } from './inicio-fluidez.mjs'
 
 const $=selector=>document.querySelector(selector)
 const entradas=[...document.querySelectorAll('.carga')]
@@ -23,7 +24,8 @@ function prepararTabla(tabla,datos){
     const tr=document.createElement('tr')
     for(const [i,t] of [nombre,...datos.map(leer)].entries()){
       const c=document.createElement(cabecera||!i?'th':'td')
-      c.textContent=t
+      if(i)c.dataset.id=datos[i-1].id
+      c.append(t)
       if(cabecera||!i)c.scope=cabecera?'col':'row'
       tr.append(c)
     }
@@ -61,6 +63,27 @@ function carga(datos){
   if(datos.some(r=>r.inicio?.pausas)){
     fila('Pausas de carga > 50 ms',r=>r.inicio?.pausas?.cantidad??'—')
     fila('Pausa más larga',r=>r.inicio?.pausas?.cantidad?fmt(r.inicio.pausas.mayorMs)+' ms':'—')
+  }
+  const detalle=$('#pausasCarga')
+  detalle.hidden=!datos.some(r=>r.inicio?.pausas?.porEtapa)
+  const tabla=detalle.querySelector('table')
+  if(detalle.hidden)tabla.replaceChildren()
+  else{
+    const pausa=prepararTabla(tabla,datos)
+    // La longitud es comparable entre columnas, también si un informe
+    // anterior no incluye el detalle de las etapas.
+    const maximo=Math.max(...datos.map(r=>r.inicio?.pausas?.porEtapa?r.inicio.pausas.mayorMs:0))
+    for(const [k,n] of Object.entries(fasesCarga)){
+      pausa(n,r=>{
+        const p=r.inicio?.pausas?.porEtapa?.[k]
+        if(!p)return '—'
+        if(!p.cantidad)return '0'
+        const valor=document.createElement('span')
+        valor.textContent=p.cantidad+' · '+fmt(p.mayorMs)+' ms'
+        valor.style.setProperty('--ancho',100*p.mayorMs/maximo+'%')
+        return valor
+      })
+    }
   }
   if(datos.some(r=>r.inicio?.primerDibujoMs!=null)){
     fila('Hasta el siguiente dibujo',r=>r.inicio?.primerDibujoMs!=null?fmt(r.inicio.primerDibujoMs)+' ms':'—')

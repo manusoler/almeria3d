@@ -9,7 +9,7 @@ import { observarMallas } from './medir-mallas.mjs'
 import { saveDownload } from '../src/data.js'
 import { medirFase } from './tiempos.js'
 import { medirRecorrido, textoMedicion } from './informe-fluidez.mjs'
-import { etapasCarga, observarPausas, primerDibujo } from './inicio-fluidez.mjs'
+import { etapasCarga, fasesCarga, observarPausas, primerDibujo } from './inicio-fluidez.mjs'
 
 const webgl=observarMallas(Renderer.prototype)
 const software=observarMallas(SoftwareRenderer.prototype)
@@ -19,7 +19,9 @@ summary.style.cssText='font-size:13px;line-height:1.45;color:var(--quiet);white-
 const decimal=value=>value.toFixed(1).replace('.',',')
 const mib=bytes=>decimal(bytes/1048576)+' MiB'
 const barra=document.getElementById('progress').parentElement
-const etapas=etapasCarga(),pausas=observarPausas(),inicio={}
+// main.js ya ha iniciado la lectura de los recursos al instalar la sonda.
+const etapas=etapasCarga(performance.now()),inicio={}
+const pausas=observarPausas(globalThis.PerformanceObserver,etapas)
 const progreso=new MutationObserver(()=>etapas.marcar(+barra.getAttribute('aria-valuenow'),performance.now()))
 progreso.observe(barra,{attributes:true,attributeFilter:['aria-valuenow']})
 const panelInicial=new MutationObserver(()=>{
@@ -34,9 +36,11 @@ function cancelarInicio(){
 }
 function textoInicio(){
   const {etapasMs:e,pausas:p,primerDibujoMs:d}=inicio
+  const fase=p?.cantidad && Object.keys(fasesCarga).find(k=>p.porEtapa?.[k].mayorMs===p.mayorMs)
   return (e?'\nPreparación '+decimal(e.preparacion/1000)+' s · Ciudad '+decimal(e.ciudad/1000)+
     ' s\nEscenario '+decimal(e.mundo/1000)+' s · Primera vista '+decimal(e.vista/1000)+' s':'')+
-    (p?'\nPausas > 50 ms · '+p.cantidad+(p.cantidad?' · Mayor '+decimal(p.mayorMs)+'\u00a0ms':''):'')+
+    (p?'\nPausas > 50 ms · '+p.cantidad:'')+
+    (p?.cantidad?'\nMayor pausa · '+decimal(p.mayorMs)+'\u00a0ms'+(fase?' · '+fasesCarga[fase]:''):'')+
     (d!=null?'\nHasta el siguiente dibujo · '+decimal(d)+'\u00a0ms':'')
 }
 let cargaMs
@@ -47,7 +51,7 @@ const ready=new MutationObserver(()=>{
   cargaMs=performance.now()
   progreso.disconnect()
   inicio.etapasMs=etapas.terminar(cargaMs)
-  inicio.pausas=pausas?.(cargaMs)
+  inicio.pausas=pausas?.(cargaMs,setTimeout)
   const seconds=decimal(cargaMs/1000)
   const stats=document.getElementById('planB').hidden?webgl:software
   if(!document.hidden && !document.body.classList.contains('panelOpen')){

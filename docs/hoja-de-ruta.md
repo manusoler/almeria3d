@@ -1261,7 +1261,13 @@ Solo se mide en `Almeria-fluidez.html`. Desde la raíz, `npm run medir` genera e
 
 Las cuatro primeras cifras suman el tiempo de apertura antes de redondear. El siguiente dibujo se mide aparte. Para observarlo, esperar a que el juego se mueva antes de abrir un panel. Abrir la pausa de inmediato, empezar en un menú o cambiar de aplicación antes de ese dibujo puede dejar la casilla vacía. Para medir la respuesta a **W**, anotar también cuándo aparece **1 m**. La espera del siguiente dibujo por sí sola no indica cuándo se pulsó una tecla.
 
-Si el navegador ofrece el recuento de tareas largas, se indica cuántas ocuparon más de 50 ms durante la carga y cuánto duró la mayor. Un guion indica que falta la medición. El [lector](../tools/leer-fluidez.mjs) admite archivos anteriores y comprueba la suma de las fases. Se conservan las duraciones, sin las direcciones ni el historial de tareas que devuelve el navegador.
+En la copia de diagnóstico, el menú de pausa indica también la etapa en la que empezó la tarea más larga. En **Desglose de la carga**, el [comparador](../tools/visor-fluidez.html) muestra el número de pausas de más de 50 ms y la mayor de cada etapa. Cada barra representa esa duración. Los recorridos A y B usan la misma escala. Un cero indica que no se registró ninguna pausa de más de 50 ms en ese tramo. Un guion indica que falta la medición.
+
+Para localizar las pausas, la preparación se divide en **Apertura** y **Recursos**. La apertura comprende la lectura de la página y el arranque del programa hasta que empieza a funcionar el medidor. En ese momento ya se han solicitado los primeros recursos. Las tres marcas siguientes se toman de la barra de carga. Las marcas son aproximadas y una tarea puede abarcar varias etapas. Se cuenta una sola vez en la etapa en la que empezó, aunque el navegador la notifique después. Si continúa cuando se oculta la pantalla de carga, se descuenta el tiempo que ya pertenece a la partida.
+
+Si el navegador no ofrece el recuento de tareas largas se mantienen los tiempos de las etapas. Si faltan marcas, el contador conserva el total sin atribuirlo a etapas. El [lector](../tools/leer-fluidez.mjs) admite informes anteriores y comprueba la suma de las duraciones, el número de pausas y su máximo. Solo se guardan las cifras al pedir el archivo. El historial de tareas y las direcciones quedan fuera del informe.
+
+Para comprobar el recuento y la compatibilidad, ejecutar `node --test tests/fluidez.test.mjs`. Se revisó el visor sin conexión en Chromium, con informes nuevos y anteriores a esta versión y con archivos incompletos. Se comprobó que la tabla cabía en 320, 360, 390, 755 y 1.280 píxeles de ancho y que un archivo erróneo conservaba las cifras del informe anterior.
 
 #### Consultas a fachadas y patios
 
@@ -2151,18 +2157,42 @@ Se comprobó la altura de la calle en 219.397 puntos del plano incluido y 20.030
 
 #### Tiempo de la postura completa
 
-Se midió el prototipo con el plano incluido en Node.js 22.23.2, en un Intel Core 7 240H al 61 % de un núcleo. Se comparó con la marcha y las consultas de suelo de `a023da7`. Las 21 salas ocuparon 32 celdas. Se compararon las consultas de sala y de peldaño en 68.920 puntos y 1.656 posturas calculadas con la misma animación y ambos métodos de consultar el suelo. Todas coincidieron.
+Se midió el código publicado en `38e4578` con el plano incluido en Node.js 22.23.2, en un Intel Core 7 240H al 61 % de un núcleo. Se comparó con la marcha y las consultas de suelo de `a023da7`. Las 21 salas ocuparon 32 celdas. Se compararon las consultas de sala y de peldaño en 69.015 puntos y 1.656 posturas calculadas con la misma animación y ambos métodos de consultar el suelo. Todas coincidieron.
 
 La tabla incluye la animación y las consultas desde los dos pies. El cálculo de la física y el dibujo se dejaron fuera del cronómetro. Se avanzó a 120 pasos por segundo y se guardó una postura cada cuatro pasos. Se alternó el orden de las versiones en tres rondas de calentamiento y nueve de medida, con 4.200 posturas por ronda en la calle y 25.200 en las escaleras. Se indica la mediana de tiempo de CPU por postura.
 
 | Movimiento | Antes (µs) | Después (µs) |
 | --- | ---: | ---: |
-| Andar | 18,89 | 12,00 |
-| Correr | 22,70 | 14,10 |
-| De pie | 9,36 | 6,47 |
-| Saltar al subir por Puerto Sur | 3,12 | 2,99 |
-| Saltar al bajar por Puerto Sur | 2,03 | 2,03 |
+| Andar | 15,76 | 9,73 |
+| Correr | 19,28 | 11,48 |
+| De pie | 8,64 | 4,82 |
+| Saltar al subir por Puerto Sur | 2,63 | 2,70 |
+| Saltar al bajar por Puerto Sur | 1,58 | 1,60 |
 
-En el código integrado, las celdas vacías se consultan sin crear una lista y se admite un margen de redondeo en la cuadrícula de salas. En los saltos de Puerto Sur se alternaron la marcha y la carrera, de frente y de espaldas. Son medidas del hilo de JavaScript. Sigue pendiente medir la partida completa en un móvil físico.
+Se empleó menos tiempo en las nueve rondas al andar, al correr y de pie. Al saltar en la subida, las nueve rondas tardaron entre 0,03 y 0,26 µs más por postura. En la bajada se observaron diferencias en ambos sentidos.
+
+En los saltos de Puerto Sur se alternaron la marcha y la carrera, de frente y de espaldas. Son medidas del hilo de JavaScript. Sigue pendiente medir la partida completa en un móvil físico.
 
 Para repetir las comprobaciones de apoyo, cruces y alcance de la búsqueda de la cámara, ejecutar `node --test tests/animacion.test.mjs tests/suelo-vias.test.mjs`.
+
+#### Giro de la huella y de la suela
+
+Al fijar la huella en el suelo y consultar la altura de la suela, [la marcha](../src/marcha.js) usa el mismo giro en sentidos opuestos. Se calcula como máximo una vez el seno y el coseno para cada pie. Así se evitan las dos listas que se creaban al pasar de coordenadas locales a coordenadas del mundo.
+
+Se midió primero un prototipo que calculaba el giro al iniciar cada paso. En `8c73ccc` se calcula al fijar el pie o al consultar el suelo, lo que suceda antes. Así se omite el cálculo si el peatón no tiene una huella fija ni necesita consultar el suelo.
+
+Se volvió a medir el tiempo de CPU por postura en el plano incluido, alternando tres versiones. La tabla muestra las medianas de cada versión. Se hicieron tres rondas de calentamiento y quince de medida, con 7.600 posturas por ronda en la calle y 45.600 en las escaleras. La referencia corresponde a la marcha y al suelo de `a023da7`. Las dos últimas usan el suelo de `38e4578`. La última columna cuenta las rondas en las que reutilizar el giro redujo la duración frente a `38e4578`.
+
+| Movimiento | Referencia (µs) | `38e4578` (µs) | Giro reutilizado (µs) | Rondas más rápidas |
+| --- | ---: | ---: | ---: | ---: |
+| Andar | 15,894 | 10,053 | 9,858 | 13 de 15 |
+| Correr | 19,363 | 12,008 | 11,804 | 11 de 15 |
+| De pie | 8,526 | 4,811 | 4,681 | 11 de 15 |
+| Saltar al subir | 3,284 | 3,159 | 3,092 | 10 de 15 |
+| Saltar al bajar | 2,062 | 1,928 | 1,764 | 11 de 15 |
+
+En la primera serie de nueve rondas más cortas, las medianas de los saltos bajaron 0,14 µs al subir y 0,11 µs al bajar. Al andar y de pie cambiaron menos de 0,01 µs, mientras que al correr se midieron 0,31 µs más. Las dos series dieron tiempos menores al saltar. En la calle las diferencias entre versiones fueron pequeñas y al correr cambiaron de signo.
+
+En el plano incluido se compararon también las coordenadas y el orden de cada consulta de las 1.656 posturas. Se repitió la comparación con 24 fases de salida, seis terrenos y ocho formas de caminar, correr, girar y saltar. Coincidieron las 442.368 posturas y las 2.450.807 consultas de altura. La prueba incluye 156.626 posturas en el aire y 25.200 con las huellas en reposo o en transición.
+
+Con `tools/medir-marcha.mjs`, las opciones `--escaleras`, `--saltos`, `--saltos --perfiles`, `--mando`, `--giros` y `--bordillos` dieron los mismos resultados con las dos versiones de la pisada.

@@ -38,8 +38,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:right;border-top:1px solid var(--borde);padding:7px 5px}
 th:first-child{text-align:left;font-weight:500}
 thead th{border:0}
-thead th:nth-child(2){color:var(--mar)}
-thead th:nth-child(3){color:var(--sol)}
+thead th[data-id=A]{color:var(--mar)}
+thead th[data-id=B]{color:var(--sol)}
 #lecturas{display:grid;gap:16px}
 @media(min-width:940px){
   #lecturas.doble{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -70,6 +70,12 @@ details{margin-top:22px}
 #tiemposCarga{margin:8px 0 0;padding:10px 5px 0;border:0;border-top:1px solid var(--borde);border-radius:0}
 #tiemposCarga summary{color:var(--mar)}
 #tiemposCarga table{margin-top:8px}
+#pausasCarga{margin-top:16px}
+#pausasCarga strong{color:var(--mar)}
+#pausasCarga table{table-layout:fixed}
+#pausasCarga td span{display:block;position:relative}
+#pausasCarga td span::after{content:"";position:absolute;right:0;bottom:-5px;height:3px;border-radius:2px;width:var(--ancho);background:var(--mar)}
+#pausasCarga td[data-id=B] span::after{background:var(--sol)}
 details p{max-width:none}
 summary{font-weight:650;color:white}
 footer{padding-top:18px;text-align:center}
@@ -113,6 +119,11 @@ footer{padding-top:18px;text-align:center}
       <summary>Desglose de la carga</summary>
       <table aria-label="Fases de la carga inicial"></table>
       <p>La preparación incluye el plano y las texturas. La primera vista termina cuando desaparece la pantalla de carga. El siguiente dibujo incluye la espera hasta el nuevo fotograma y su envío. Un guion indica que falta la medida.</p>
+      <div id="pausasCarga" hidden>
+        <strong>Pausas de más de 50 ms por etapa</strong>
+        <p>Cada fila indica cuántas pausas empezaron en esa etapa y cuánto duró la mayor. Las barras usan la misma escala. La preparación se divide en apertura y recursos.</p>
+        <table aria-label="Cantidad y duración máxima de las pausas de carga"></table>
+      </div>
     </details>
   </div>
   <div class="fila"><h2>Fotograma a fotograma</h2><output id="instante"></output></div>
