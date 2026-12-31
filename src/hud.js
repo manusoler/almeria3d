@@ -137,6 +137,7 @@ function seatAction(seat,activity){
   if(seat.swing)return activity?'Bajarse':'Columpiarse'
   if(seat.bars)return activity?'Dejar de tocar':'Tocar el '+seat.bars.name.toLowerCase()
   if(activity)return 'Levantarse'
+  if(seat.cafe?.tomate)return seat.cafe.zumo?'Zumo y tostada':'Café y tostada'
   if(seat.cafe?.zumo)return 'Tomar un zumo'
   if(seat.cafe?.americano)return 'Tomar un americano'
   if(seat.cafe?.tostada)return 'Café y media tostada'
@@ -148,6 +149,7 @@ function seatAction(seat,activity){
 function walkMode(sim,speed,looking){
   const seat=sim.walker.bench?.seat
   if(seat?.exercise)return seat.exercise.name
+  if(seat?.cafe?.tomate)return 'Pan con tomate en el Lupión'
   if(seat?.cafe?.zumo)return 'Zumo de naranja'
   if(seat?.cafe?.americano)return 'Americano en Amalia'
   if(seat?.cafe?.tostada)return 'Atún con queso en Sandra'

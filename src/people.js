@@ -19,7 +19,7 @@ import { restPose } from './descanso.js'
 import { benchActor, sitPosture } from './sentarse.js'
 import { benchPosture, coffeeCup, drawBook } from './bancos.js'
 import { churroMesh } from './desayuno.js'
-import { cherigan, mediaAtun } from './cherigan.js'
+import { cherigan, mediaAtun, panTomate } from './cherigan.js'
 import { cajaParaLlevar, manosPizza } from './pizza-mitades.js'
 import { americano, zumoNaranja } from './americano.js'
 import { malletMesh } from './laminas.js'
@@ -202,6 +202,7 @@ export class People {
       if((seat.x-this.eye[0])**2+(seat.z-this.eye[2])**2<31**2){
         items.push({mesh:this.drink(seat.cafe),model:seat.cafe.cup,cast:true})
         if(seat.cafe.churro)items.push({mesh:this.churro??=churroMesh(this.renderer),model:seat.cafe.churro,cast:true})
+        if(seat.cafe.tomate)items.push({mesh:this.tomate??=panTomate(this.renderer),model:seat.cafe.tomate,cast:true})
         if(seat.cafe.tostada)items.push({mesh:this.tostada??=mediaAtun(this.renderer),model:seat.cafe.tostada,cast:true})
         if(seat.cafe.cherigan)items.push({mesh:this.cherigan??=cherigan(this.renderer),model:seat.cafe.cherigan,cast:true})
       }
@@ -291,6 +292,7 @@ export class People {
     if(rest?.book)drawBook(this,draw,torso,rest)
     if(rest?.cup)arm(this.drink(rest),mul(root,rest.cup))
     if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mul(root,rest.churro))
+    if(rest?.tomate)arm(this.tomate??=panTomate(this.renderer),mul(root,rest.tomate))
     if(rest?.tostada)arm(this.tostada??=mediaAtun(this.renderer),mul(root,rest.tostada))
     if(rest?.cherigan)arm(this.cherigan??=cherigan(this.renderer),mul(root,rest.cherigan))
     if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))

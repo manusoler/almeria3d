@@ -38,7 +38,7 @@ const presas={ArrowLeft:'presaIzq',KeyA:'presaIzq',ArrowUp:'presaArriba',KeyW:'p
   ArrowRight:'presaDer',KeyD:'presaDer',ArrowDown:'presaBajar',KeyS:'presaBajar'}
 const fuerza={enter:'jump',jump:'enter'}
 const keysByMode={pesca:{Space:'enter',Enter:'enter',Backspace:'salirPesca'},uvas:{Space:'enter',Enter:'enter',Backspace:'salirUvas'},damas:damasKeys,escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
+const padByMode={pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,futbolin:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
   penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
@@ -323,7 +323,7 @@ export class Input {
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
       brake=press(1);sprint=press(4);back=press(5)
-      const modo=this.playing?.(),shooting=modo==='penaltis',cruceta=shooting || modo==='cometa'
+      const modo=this.playing?.(),shooting=modo==='penaltis',cruceta=shooting || modo==='cometa' || modo==='futbolin'
       if(cruceta){
         x+=axis(press(15),press(14))
         y+=axis(press(12),press(13))

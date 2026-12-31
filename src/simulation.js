@@ -1761,7 +1761,7 @@ export class Simulation {
     if(this.camera.chicles && this.nearbyGumballs)return vistaChicles(this.chicle.maquina,this.hour,aspect)
     if(this.camera.riego && this.nearbyValve)return vistaRiego(this.riego.toma,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
-    if(this.roomState?.practica)return this.room.juego.camara(this.roomState.practica,this.room,this.hour,aspect)
+    if(this.roomState?.practica)return this.room.juego.camara(this.roomState.practica,this.room,this.hour,aspect,height)
     if(this.roomState?.detalle && this.room?.detailView && this.roomAction)
       return this.room.detailView(this.hour,aspect,this.roomState)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)

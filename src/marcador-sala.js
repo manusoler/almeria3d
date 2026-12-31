@@ -9,6 +9,8 @@ const texto=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 export function entrenamientoHelp(p,pad,touch){
   const salir=pad?'Y cambia la vista, X reinicia y B sale.':touch?
     'Usa los botones de cámara, reinicio y salida.':'V cambia la vista, R reinicia y F sale.'
+  if(p.sitio.tipo==='futbolin')return 'Mueve las barras azules con '+(pad?'la palanca o la cruceta y chuta con A.':
+    touch?'las flechas y pulsa Chutar.':'las flechas o A y D. Chuta con Espacio.')+' Gana quien marque tres goles. '+salir
   if(p.sitio.apoyos)return 'Sigue el aro de la siguiente presa. '+(pad?
     'Usa la palanca izquierda o la cruceta.':touch?'Pulsa la flecha que se ilumina.':
       'Usa las flechas o A, W y D. Con S destrepas un paso.')+' Cada fallo suma dos segundos. '+salir
@@ -19,14 +21,40 @@ export function entrenamientoHelp(p,pad,touch){
 export class MarcadorSala {
   constructor(el){
     this.el=el
-    for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Flechas','Accion','Verbo'])
+    for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Barras','Flechas','Accion','Verbo'])
       this[id]=el.querySelector('#sala'+id)
     this.botones=Array.from(this.Flechas.querySelectorAll('button'))
+  }
+  futbolin(p,pad,touch){
+    const {sitio:s,goles:[azul,rojo],fin,espera,iniciado}=p
+    const gol=espera>0,tuyo=!!p.saque
+    const titulo=fin?azul>rojo?'¡Has ganado!':'Gana el rojo':gol?tuyo?'¡Gol azul!':'Gol del rojo':
+      iniciado?'Ataca hacia arriba':'Tú llevas el azul'
+    const accion=fin?'Repetir':gol?'Gol':iniciado?'Chutar':'Sacar'
+    const pista=fin?'El primero en llegar a tres gana':gol?tuyo?'Saca el rojo':'Te toca sacar':
+      pad?'Mueve con la palanca o la cruceta':touch?'Mueve con ← y →':'Mueve las barras con ← → o A y D'
+    this.el.style.setProperty('--tono','#55daed')
+    texto(this.Lugar,'Psychedelic')
+    texto(this.Titulo,s.nombre+' · A tres goles')
+    texto(this.Cuenta,azul+' – '+rojo)
+    texto(this.Dato,'Azul contra rojo')
+    texto(this.Reloj,tiempo(p.tiempo))
+    this.Flechas.hidden=this.Pulso.hidden=true
+    this.Barras.hidden=!!fin
+    this.Accion.hidden=false
+    this.Accion.classList.toggle('lista',fin || !gol && !p.chute[0])
+    texto(this.Aviso,titulo)
+    texto(this.Pista,pista)
+    texto(this.Verbo,accion)
   }
   update(p,pad,touch){
     if(this.el.hidden===!!p)this.el.hidden=!p
     if(!p)return
     const {sitio:s,fin}=p,via=!!s.apoyos
+    const futbolin=s.tipo==='futbolin'
+    this.el.classList.toggle('futbolin',futbolin)
+    if(futbolin)return this.futbolin(p,pad,touch)
+    this.Barras.hidden=true
     const n=via?p.paso:p.reps,total=via?s.pasos:s.meta
     texto(this.Lugar,via?'Climbbox':'CrossFit O3')
     texto(this.Titulo,s.nombre)

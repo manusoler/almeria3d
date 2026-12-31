@@ -54,6 +54,12 @@ export function sueloRambla(x,z,margen=0){
 // calzadas son de sentido único y las casas quedan a la derecha de ambas.
 // La acera interior termina antes del carril bici y de los jardines.
 export function aceraCentro(e,real){
+  // En la acera de los impares de Séneca
+  // iluminan los faroles de los bares, sin pie en mitad de la acera.
+  if(real && e.road.name==='Calle Séneca' && e.a[0]<-149 && e.len>36){
+    e.luzEnFachada=true
+    return
+  }
   // En la boca de Marín el paseo de las Claras gira hacia los
   // soportales. Alinear los postes con el bordillo del acceso de
   // servicio para que el quiebro quede libre también si hay señal.

@@ -1,5 +1,29 @@
 # Almería · A tu aire
 
+## Del Café Lupión a la sombra del arco de Masnou · 31 de diciembre de 2026
+
+El [paseo del Lupión](http://127.0.0.1:4173/?real&offline&plan=PaseoLupion) empieza junto a la [banderola de Real, 64](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Lupion). Al cruzar a la plaza, busca el [arco entre los pilares](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcoMasnou). Bajo los balcones del 15 se puede [volver a los soportales de Real](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BajoMasnou).
+
+En la plaza hay sitio para desayunar a la sombra. La sombrilla azul señala el [café](http://127.0.0.1:4173/?real&offline&plan=DesayunoLupion) y la roja el [zumo de naranja](http://127.0.0.1:4173/?real&offline&plan=ZumoLupion). En las dos mesas se sirve pan con tomate.
+
+## Una partida de futbolín en el Psychedelic · 31 de diciembre de 2026
+
+Entra por la [puerta roja de Séneca, 7](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaRock) y pasa junto a la barra hasta las guitarras del fondo. La mesa se juega desde la izquierda, donde asoman los puños azules. También hay enlaces al [interior del pub](http://127.0.0.1:4173/?real&offline&plan=sala-1026) y a la [partida](http://127.0.0.1:4173/?real&offline&plan=Futbolin).
+
+Tú llevas el azul y atacas hacia arriba. Mueve las barras con **← →** o **A y D** y pulsa **Espacio** para sacar o chutar. Con mando usa la palanca o la cruceta y **A**. En pantalla táctil puedes mantener una flecha con un dedo y chutar con otro. Gana quien marque tres goles. El botón de cámara cambia entre la vista inclinada y la cenital. Usa **R** para repetir o **F** para volver al pub. Con mando son **X** y **B**.
+
+## Del cruce de Real a las guitarras de Séneca · 31 de diciembre de 2026
+
+El [paseo de Séneca](http://127.0.0.1:4173/?real&offline&plan=PaseoSeneca) sale de Masnou y da la vuelta a la [Taberna La Buena](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=TabernaBuena). La cenefa, las persianas y los barriles se ven desde la acera del Porrón. Quien tenga marcada la antigua La Mala en ese cruce llega a la misma esquina.
+
+Más allá del [mirador](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MiradorKutre) se ven los vasos morados del [Kutre](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Kutre), las dos guitarras y la puerta roja del [Psychedelic](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Psychedelic). Los faroles van en la pared para que se pueda volver sin esquivar un poste junto a las rejas.
+
+## Del soportal del Vhada a la diana del Porrón · 31 de diciembre de 2026
+
+El [paseo de Real](http://127.0.0.1:4173/?real&offline&plan=PaseoPubsReal) enlaza las Cuatro Calles con el comienzo de la plaza Masnou. Desde Eva se ven los [tres vanos](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcosReal) que se han abierto bajo el edificio de La Parada. Se puede pasar entre los pilares y la puerta del [Vhada](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Vhada).
+
+Desde el [portal de piedra del 65](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PortalReal) se llega al [Porrón](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Porron), en el número 67. Las partidas con el destino anterior del bar y del Vhada conservan la ruta a pie hasta el nuevo frente.
+
 ## Una vuelta por la pista de Palo Santo · 31 de diciembre de 2026
 
 Entra por la [puerta del 20 de Eduardo Pérez](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EntradaPaloSanto) o ve [directamente a la sala](http://127.0.0.1:4173/?real&offline&plan=sala-1025). Las líneas de luz llevan hasta la [pista de baile](http://127.0.0.1:4173/?real&offline&plan=PistaPaloSanto). Cada persona lleva el compás a su manera y se ve el cambio de apoyo al dar un paso. Puedes dejar de bailar con el botón de interacción o al moverte.
