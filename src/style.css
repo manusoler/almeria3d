@@ -28,7 +28,7 @@ canvas { display:block }
 svg { flex-shrink:0; vertical-align:middle }
 /* En Safari un campo hereda la propiedad y dejaría de admitir texto. */
 input,textarea { -webkit-user-select:text;user-select:text }
-#credits,#dataPage { -webkit-touch-callout:default }
+#credits,#dataPage,.newsLinks { -webkit-touch-callout:default }
 input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
 button,select { cursor:pointer; border:0 }
 button {
@@ -487,6 +487,26 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 }
 #activityHelp {margin:-5px 0 18px;padding:10px 13px;border-left:3px solid var(--accent);border-radius:4px;background:#ffffff0b;font-size:14px;line-height:1.45}
 .miniBrand {width:40px;height:32px}
+#pause header {flex-wrap:wrap}
+.newsLinks {
+  display:flex;align-items:center;gap:8px;margin-left:auto;
+  font-size:13px;font-weight:600;color:var(--quiet)
+}
+.newsLinks a {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:0 10px;border-radius:11px;background:#ffffff10;text-decoration:none;color:var(--paper)
+}
+.newsLinks strong {font-weight:500;color:var(--quiet)}
+.newsLinks svg {width:15px;height:15px;color:var(--accent)}
+.newsLinks a:hover {background:#ffffff19;color:var(--accent)}
+@media(max-width:750px) {
+  .newsLinks strong {display:none}
+}
+@media(max-width:540px) {
+  .newsLinks {order:1;width:100%;flex-wrap:wrap;gap:6px;font-size:12px}
+  .newsLinks a {flex:auto;padding:0 7px;min-width:44px}
+  #pause header {margin-bottom:14px}
+}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
@@ -524,6 +544,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   margin:calc(-1 * var(--inset));margin-bottom:0;padding:var(--inset);
 }
 #credits h2 {font-size:20px;letter-spacing:-.02em;margin-bottom:15px}
+#credits h3 {margin-top:20px}
 #credits a {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:13px 16px;margin-top:9px;border-radius:12px;text-decoration:none;
@@ -532,7 +553,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #credits strong {display:block;font-size:17px;color:var(--paper);overflow-wrap:anywhere}
 #credits a [data-icon],#credits a:hover strong {color:var(--accent)}
 #credits a:hover {background:#ffffff19}
-#credits a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#credits a:focus-visible,.newsLinks a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 #credits p {margin:17px 0 4px;font-size:14px;line-height:1.5;color:var(--quiet)}
 #credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
 #credits details {margin-top:10px;padding-top:12px}

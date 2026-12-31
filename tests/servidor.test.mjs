@@ -23,6 +23,23 @@ test('La firma y los créditos enlazan al autor y al proyecto, con todos los avi
   }
 })
 
+test('Las novedades se abren desde Pausa y Créditos sin cargar las redes durante la partida',async()=>{
+  const page=await gamePage()
+  for(const [url,cuenta] of [['https://x.com/almeria3d','@almeria3d'],['https://www.instagram.com/almeria3d_game/','@almeria3d_game']]){
+    for(const id of ['pause','credits']){
+      const panel=page.split('id="'+id+'"')[1].split('</section>')[0]
+      const links=[...panel.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].filter(([,attrs])=>attrs.includes('href="'+url+'"'))
+      assert.equal(links.length,1,id+' '+url)
+      const [,attrs,contenido]=links[0]
+      assert.ok(attrs.includes('target="_blank"') && attrs.includes('rel="noopener noreferrer"'))
+      assert.ok(contenido.includes('<strong>'+cuenta+'</strong>'))
+    }
+    // Los dominios solo aparecen en los enlaces, nunca en recursos de carga automática.
+    const dominio=new URL(url).hostname
+    assert.ok(!page.replaceAll('href="'+url+'"','').includes('://'+dominio+'/'))
+  }
+})
+
 // Validate both the directory (used on desktops) and local file headers
 // (used by streaming upload panels), including offsets and checksums.
 function unzip(buf){

@@ -149,7 +149,7 @@ export class Input {
       '#airDrag,#airJoystick,#airLift button,#pluckArea,#strikeArea,#pianoKeys,#penaltyAim,#penaltyKick'))
       el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
     document.addEventListener('contextmenu',e=>{
-      if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a'))e.preventDefault()
+      if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a,.newsLinks a'))e.preventDefault()
     })
     // El navegador sólo genera el clic del primer dedo. Con la palanca o el
     // acelerador pulsados, darlo también al soltar el segundo sobre un botón.

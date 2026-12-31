@@ -836,7 +836,20 @@
 
     <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
       <div class="panel glass">
-        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading" tabindex="-1">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <header>
+          <svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg>
+          <h1 id="pauseHeading" tabindex="-1">Pausa</h1>
+          <nav class="newsLinks" aria-label="Novedades de Almería 3D">
+            <span>Novedades</span>
+            <a href="https://x.com/almeria3d" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter), @almeria3d. Se abre en otra pestaña">
+              X <strong>@almeria3d</strong><span data-icon="external"></span>
+            </a>
+            <a href="https://www.instagram.com/almeria3d_game/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @almeria3d_game. Se abre en otra pestaña">
+              Instagram <strong>@almeria3d_game</strong><span data-icon="external"></span>
+            </a>
+          </nav>
+          <button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button>
+        </header>
         <p id="activityHelp" hidden></p>
         <div class="columns">
           <div class="options">
@@ -900,6 +913,13 @@
         </a>
         <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">
           <span>Repositorio en GitHub <strong>manusoler/almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <h3>Novedades del juego</h3>
+        <a href="https://x.com/almeria3d" target="_blank" rel="noopener noreferrer">
+          <span>X (Twitter) <strong>@almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <a href="https://www.instagram.com/almeria3d_game/" target="_blank" rel="noopener noreferrer">
+          <span>Instagram <strong>@almeria3d_game</strong></span><span data-icon="external"></span>
         </a>
         <p>© 2026 manusoler · Código original bajo licencia Apache 2.0. Los datos y recursos de terceros conservan sus propias licencias.</p>
         <button data-action="data"><span data-icon="road"></span>Cartografía y fuentes</button>
