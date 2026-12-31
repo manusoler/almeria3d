@@ -339,13 +339,16 @@ function shoe(m,look,boot,sole){
   }
 }
 
+// La base y el canto también dan la altura de apoyo durante una caída.
+export const suelaPeaton=[[-.087,.047,.105,0,-.046],[-.086,.053,.133,0,-.055],[-.073,.058,.144,0,-.064],
+    [-.059,.058,.145,0,-.064],[-.054,.056,.142,0,-.064]]
+
 export function sneaker(m,look){
   const boot=look.rider
   const {cap,detail,shoes}=look
   const sole=boot?0x272525:0xe9e5d9
   if(detail)return shoe(m,look,boot,sole)
-  m.loft([[-.087,.047,.105,0,-.046],[-.086,.053,.133,0,-.055],[-.073,.058,.144,0,-.064],
-    [-.059,.058,.145,0,-.064],[-.054,.056,.142,0,-.064]],sole,M.rubber,cap)
+  m.loft(suelaPeaton,sole,M.rubber,cap)
   m.loft([[-.059,.056,.141,0,-.061],[-.045,.054,.14,0,-.062],[-.023,.053,.129,0,-.055],
     [-.009,.052,.11,0,-.041],[.016,.051,.088,0,-.024],[.043,.05,.068,0,-.011],[.055,.046,.048]],shoes,M.cloth,cap)
 }

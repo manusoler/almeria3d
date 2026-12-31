@@ -25,7 +25,7 @@ import { americano, zumoNaranja } from './americano.js'
 import { malletMesh } from './laminas.js'
 import { drawArm, drawLeg, flexible } from './limbs.js'
 
-import { buildLook, torso, thigh, shin as lowerLeg, sneaker, sleeve, forearm as lowerArm } from './ropa.js'
+import { buildLook, torso, thigh, shin as lowerLeg, sneaker, suelaPeaton, sleeve, forearm as lowerArm } from './ropa.js'
 import { createHands } from './manos.js'
 import { arms,greetingPosture } from './saludos.js'
 import { sculpt } from './rostros.js'
@@ -258,7 +258,8 @@ export class People {
       if(fallen)for(let i=4;i<7;i++)root[i]*=height
       else root[5]=height
     }
-    const body=posture(p,time,fallen?null:ground,Number(seated))
+    const paso=fallen && p.golpe.paso
+    const body=posture(paso||p,time,fallen?null:ground,Number(seated))
     const {jump}=body
     const rest=fallen?caidaPostura(body,p,placeHips,root):p.kick?shotPosture(body,p):p.hop?hopPosture(body,p):
       p.seat?benchPosture(body,p.seat,time,this.hour):p.settle?sitPosture(body,p,time):!seated && style===0 && restPose(p)
@@ -268,15 +269,15 @@ export class People {
       body.hands=rest.hands
     }
     if(p.pizza)body.hands=manosPizza
-    if(fallen)apoyarCaida(root,body,p)
+    if(fallen)apoyarCaida(root,body,p,rig.look.detail?null:suelaPeaton)
     const chest=pose(body.sway,body.height,body.along,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
     let torso=mul(root,chest)
     if(fallen){
       apoyarManos(torso,body,p)
       if(p.golpe.plano){
-        root=mul(p.golpe.plano,root)
-        torso=mul(p.golpe.plano,torso)
+        root=mulLocal(p.golpe.plano,root)
+        torso=mulLocal(p.golpe.plano,torso)
         const {ang,alto,resalte}=p.golpe
         const apoyo=resalte*smooth(.28,1.31,ang)*(1-smooth(.02,.2,alto))
         root[13]+=apoyo
@@ -322,8 +323,8 @@ export class People {
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
         for(let i=8;i<11;i++)model[i]*=largo
-        if(p.golpe.apoyoPared)separarPose(model,p)
-        if(p.golpe.plano)model=mul(p.golpe.plano,model)
+        separarPose(model,p)
+        if(p.golpe.plano)model=mulLocal(p.golpe.plano,model)
       }
       const alta=jump>.27 || elevated && p.bench.t>1.17 || fallen && p.golpe.alto>.18
       items.push({mesh:alta?this.high:this.shadow,model,blend:true})

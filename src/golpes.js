@@ -1,11 +1,12 @@
 import { personal,roadBody,trafficSpec } from './body-spec.js'
-import { chassis,coachStrike,ejeTendido,entersPlayer,entersScenery,radioBrazos,radioTendido,radioVecino,trafficConflict } from './contactos.js'
+import { chassis,coachStrike,contact,ejeTendido,entersPlayer,entersScenery,person,radioBrazos,radioTendido,radioVecino,trafficConflict,vehicleParts } from './contactos.js'
+import { distintoNivel } from './channel.js'
 import { rollWheels } from './chassis.js'
 import { trackNear } from './carril.js'
 import { lanePoint } from './lane-space.js'
 import { isPaseo } from './paseo.js'
 import { design,trailer } from './bus-types.js'
-import { angle,clamp,damp,len2,mix,mul,nearest,offset,pose,smooth } from './math.js'
+import { angle,clamp,damp,len2,mix,mulLocal,nearest,offset,pose,smooth } from './math.js'
 
 // Velocidad de cierre (m/s) a partir de la cual un contacto reparte
 // impulso. Por debajo, el coche se detiene contra el obstáculo.
@@ -199,6 +200,11 @@ export function derribar(t,a,vx,vz,desde,contacto,cambio,salida){
     anotar(t,a,{vx:x,vz:z,vy:.24*empuje,alto:0,
       rumbo:Math.atan2(x,-z),sentido:delta<6?-1:1,
       ritmo:3+.34*empuje,pared:false,ang:0,quieto:0,espera:1.18+.1*empuje,sube:0})
+    // La marcha termina aquí. Guardar la zancada para que el cuerpo
+    // empiece a caer con el mismo pie delante y el mismo balanceo.
+    const {gait=0,speed=0,phase,style,yaw=0}=a
+    const frontal=contacto?.nx==null?0:contacto.nx*Math.sin(yaw)-contacto.nz*Math.cos(yaw)
+    a.golpe.paso={gait,speed,phase,style,frontal,inicial:gait,velocidad:speed}
     orientarCaida(t.city,a,a.golpe,lado,contacto)
     if(vecino(t,a)){
       a.regreso=true
@@ -591,6 +597,44 @@ function levantado(a){
   if(a.e)situar(a)
 }
 
+// Recoger la zancada con el giro del cuerpo, también cuando el muro
+// lo detiene durante un paso. Los espejos leen la misma postura.
+function prepararCaida(city,a,car){
+  const g=a.golpe,paso=g.paso
+  if(paso){
+    if(g.ang>=1.31)g.paso=null
+    else{
+      const k=1-smooth(.37,1.31,g.ang)
+      paso.gait=paso.inicial*k
+      paso.speed=paso.velocidad*k
+    }
+  }
+
+  // Para la postura, usar la misma esquina redondeada que en el
+  // choque. No aplicar otro impulso ni recalcular si ambos se paran.
+  const borde=g.paragolpes
+  g.paragolpes=null
+  if(!car || distintoNivel(city,a,car))return
+  const dx=a.x-car.x,dz=a.z-car.z
+  if(!car.bus && dx*dx+dz*dz>21)return
+  const forma=car.bus?null:roadBody(car)
+  if(forma && borde?.forma===forma && dx===borde.dx && dz===borde.dz && car.yaw===borde.yaw){
+    g.paragolpes=borde
+    return
+  }
+  const alcance=1.3,centro=person(a,alcance)
+  let cerca=null
+  if(forma)cerca=contact(centro,chassis(car,forma))
+  else for(const parte of vehicleParts(car,true)){
+    const q=contact(centro,parte)
+    if(q && (!cerca || q.gap<cerca.gap))cerca=q
+  }
+  if(cerca){
+    const {nx,nz,gap}=cerca,d=gap+alcance
+    g.paragolpes={nx,nz,d,cerca:1-smooth(.3,.6,d),forma,dx,dz,yaw:car.yaw}
+  }
+}
+
 export function avanzarGolpes(t,dt,player,car,rider=null){
   if(!t?.golpes?.length)return
   // Un paso parcial evita que la carrocería atraviese a otra cuando la
@@ -605,6 +649,7 @@ export function avanzarGolpes(t,dt,player,car,rider=null){
     }
     const g=a.golpe
     if(g)(g.rueda?volcar:g.rumbo!=null?caer:deslizar)(t,a,h,player,car,rider)
+    if(i===n-1 && a.golpe?.rumbo!=null)prepararCaida(t.city,a,car)
     if(!a.golpe)t.golpes.splice(k,1)
   }
 }
@@ -612,8 +657,8 @@ export function avanzarGolpes(t,dt,player,car,rider=null){
 // El plano del cuerpo y de la sombra es el del pavimento. Basta con
 // medirlo mientras cambia el punto de apoyo, una vez por fotograma.
 function girarSuelo(p,rumbo,angulo){
-  const m=mul(pose(p.x,p.y,p.z,rumbo,angulo),pose(0,0,0,-rumbo))
-  return mul(m,pose(-p.x,-p.y,-p.z))
+  const m=mulLocal(pose(p.x,p.y,p.z,rumbo,angulo),pose(0,0,0,-rumbo))
+  return mulLocal(m,pose(-p.x,-p.y,-p.z))
 }
 
 export function pendienteCaida(p,suelo){
@@ -639,14 +684,36 @@ export function pendienteCaida(p,suelo){
   g.plano=girarSuelo(p,g.cuesta,g.pendiente)
 }
 
-// Con muy poco espacio la cadera se aparta de la pared mientras
-// bajan los hombros y vuelve al apoyo de los pies al incorporarse.
+// Apartar el cuerpo y su sombra del coche mientras recoge los pies.
+// Si hay una pared detrás, reservarle sitio también a ese lado.
 export function separarPose(m,p){
-  const g=p.golpe,{punto,nx,nz}=g.apoyoPared
-  const d=(p.x-punto[0])*nx+(p.z-punto[1])*nz
-  const f=clamp(radioBrazos-d,0,radioBrazos-g.ancho)*smooth(0,.22,Math.sin(g.ang))
-  m[12]+=f*nx
-  m[14]+=f*nz
+  const {ang,paso,paragolpes,apoyoPared}=p.golpe
+  if(!apoyoPared && !paragolpes)return
+  const k=Math.sin(ang)
+  let x=0,z=0
+  if(paragolpes){
+    // Mientras recoge el pie, hacer sitio para la zancada. En el
+    // suelo y al incorporarse basta con apartar la cadera unos cm.
+    const margen=paso?.51:.66
+    let d=Math.max(0,margen-paragolpes.d)
+    if(paso)d*=paso.gait*smooth(0,.072,k)
+    else{
+      d=Math.min(mix(.086,.048,k),d)*smooth(0,.1,k)
+      if(!p.golpe.sube)d*=smooth(1.31,1.56,ang)
+    }
+    x=d*paragolpes.nx
+    z=d*paragolpes.nz
+  }
+  if(apoyoPared){
+    const {punto,nx,nz}=apoyoPared
+    const d=(p.x-punto[0])*nx+(p.z-punto[1])*nz
+    const f=clamp(radioBrazos-d,0,radioBrazos-p.golpe.ancho)*smooth(0,.177,k)
+    const hacia=Math.min(0,nx*x+nz*z+Math.max(0,d+f-(paso?.5:.405)))
+    x+=(f-hacia)*nx
+    z+=(f-hacia)*nz
+  }
+  m[12]+=x
+  m[14]+=z
 }
 
 // Con el cuerpo tendido se dibuja girado alrededor de la cadera.
@@ -656,20 +723,27 @@ export function caidaPose(p){
   // más corto desde la orientación que llevaba al caminar.
   const delta=p.yaw-g.rumbo
   // Al levantarse, esperar a que el peso vuelva a los pies para girar.
-  const giro=delta-angle(2*delta)*.5*smooth(0,g.sube?.66:.92,k)
+  const cerca=g.paragolpes?.cerca||0
+  const giro=delta-angle(2*delta)*.5*smooth(0,g.sube?mix(.66,.185,cerca):.92,k)
   const altura=.93*Math.cos(g.ang)+.17*k
   const base=pose(p.x,p.y+g.alto+altura,p.z,g.rumbo,g.sentido*g.ang)
-  if(g.apoyoPared)separarPose(base,p)
-  const raiz=mul(base,mul(pose(0,0,0,giro),pose(0,-.93,0)))
+  separarPose(base,p)
+  const raiz=mulLocal(base,pose(0,-.93,0,giro))
   // De pie, mantener la vertical. Al caer, adaptarse a la pendiente.
   if(!g.plano || g.ang>=.84)return raiz
-  return mul(girarSuelo(p,g.cuesta,g.pendiente*(smooth(0,.84,g.ang)-1)),raiz)
+  return mulLocal(girarSuelo(p,g.cuesta,g.pendiente*(smooth(0,.84,g.ang)-1)),raiz)
 }
 
 export function caidaPostura(body,p,placeHips,root){
   const g=p.golpe,k=Math.sin(g.ang),vuelo=smooth(0,.25,g.alto)
   const bocaAbajo=g.sentido*Math.cos(p.yaw-g.rumbo)<0
-  const manos=[],sube=Math.sin(Math.PI*g.sube)
+  body.caida=true
+  // Junto al coche, estirar antes las piernas para no meter la rodilla
+  // en la carrocería al recuperar el rumbo del paseo.
+  const limitado=g.paragolpes?g.paragolpes.cerca*smooth(.12,.58,g.sube):0
+  const manos=[],sube=Math.sin(Math.PI*g.sube)*mix(1,.417,limitado)
+  const t=g.paso?smooth(0,1.19,g.ang):1
+  const frente=g.paso?.frontal||0
   const suelo=smooth(.74,.99,k)*(1-vuelo)*(1-smooth(.09,.38,g.sube))
   // De espaldas, empujar el suelo, recoger los talones y llevar el peso
   // hacia delante antes de extender las piernas.
@@ -679,15 +753,21 @@ export function caidaPostura(body,p,placeHips,root){
   const empuje=smooth(.04,.31,g.sube)*(1-smooth(.32,.54,g.sube))
   for(const [i,f] of body.feet.entries()){
     const s=i?1:-1
-    f.x=s*(.12+.09*k)
+    f.x=mix(f.x,s*(.12+.09*k),t)
     // Recoger una rodilla en el aire y estirar las piernas al apoyar.
     const recogido=bocaAbajo?.14:i?-.16:.01
     const extendido=bocaAbajo?(i?-.018:-.043):(i?.028:.049)
-    f.z=mix(recogido,extendido,suelo)*k
-    f.y=.087+mix(i?.18:.066,i?.047:.018,suelo)*k
-    f.yaw=s*(bocaAbajo?1.31+.22*suelo:.68)*k
-    f.pitch=-.4*k
-    f.roll=0
+    f.z=mix(f.z,mix(recogido,extendido,suelo)*k,t)
+    f.y=mix(f.y,.087+mix(i?.18:.066,i?.047:.018,suelo)*k,t)
+    f.yaw=mix(f.yaw,s*(bocaAbajo?1.31+.22*suelo:.68)*k,t)
+    f.pitch=mix(f.pitch,-.4*k,t)
+    f.roll*=1-t
+    // El pie que avanza contra el vehículo se recoge primero.
+    if(frente){
+      const peso=smooth(.04,.28,-frente*f.z)
+      f.z*=1-smooth(0,.29,g.ang)*peso
+      f.pitch-=frente*peso*.31*smooth(0,.1,g.ang)*(1-smooth(.14,.41,g.ang))
+    }
     if(plantar){
       f.y=mix(f.y,.54-.21*smooth(.4,.61,g.sube),plantar)
       f.z=mix(f.z,.107+.078*smooth(.34,.61,g.sube),plantar)
@@ -704,36 +784,61 @@ export function caidaPostura(body,p,placeHips,root){
     const y=bocaAbajo?mix(delante?.45:.203,.28,empuje):.203-.2*empuje
     const z=bocaAbajo?-.081-.24*empuje-.05*vuelo:.062-.18*vuelo-.55*brazos+.163*empuje
     // Mantener el codo separado del eje hombro-muñeca incluso en vuelo.
-    const pole=bocaAbajo?[s*.89,delante?-.73:-.18,.08]:[s*.89,-.09-.74*brazos,-.92]
+    const pole=bocaAbajo?[s*.89,delante?-.73:-.18,.81]:[s*.89,-.09-.74*brazos,-.92]
     manos.push({weight:Math.max(k,brazos),shape:'open',pole,
       pos:[s*(.403+.121*vuelo-.092*brazos),y+.18*vuelo,z],
       up:[s*.28,delante?1:-1,-brazos],across:[1,0,0]})
   }
   body.sway*=1-k
-  body.height=placeHips(body.feet,mix(body.height,.93,k)-.17*sube,body.sway)
+  const a=body.feet[0].hip,b=body.feet[1].hip
+  const pelvis=t<1?(1-t)*Math.atan2(b[2]-a[2],b[0]-a[0]):0
+  body.height=placeHips(body.feet,mix(body.height,.93,k)-.17*sube,body.sway,pelvis)
   const apoyo=bocaAbajo?(p.casco?.065:.048):.008
   return {hands:manos,twist:.04*k,lean:apoyo*k+(bocaAbajo?.053:-.48)*sube-.72*alzar,
     tilt:.04*k,nod:p.casco && bocaAbajo?.31*k:-.18*alzar,glance:.75*suelo*(bocaAbajo?1:-.5)}
 }
 
-// El apoyo pasa de la zapatilla al costado. Proyectar el talón, la
-// suela y la puntera evita recorrer la malla de cada prenda al caer.
-export function apoyarCaida(root,body,p){
+// Proyectar el contorno sobre la vertical. En el calzado liso basta
+// con las elipses de la suela. En el detallado mandan el talón, la
+// parte ancha de la planta y la puntera, también al girar de lado.
+function apoyoZapato(pie,suela){
+  const x=Math.abs(pie[1]),y=pie[5],z=pie[9]
+  if(!suela)return Math.min(-.086*y+.079*z-.026*x,-.087*y+.054*z-.049*x,
+    -.087*y-.124*z-.06*x,-.086*y-.188*z-.036*x,-.072*y-.208*z-.025*x)
+  let bajo=Infinity
+  for(const a of suela)bajo=Math.min(bajo,a[0]*y+a[4]*z-len2(a[1]*x,a[2]*z))
+  return bajo
+}
+
+// Durante la incorporación, la rodilla necesita algo más de espacio
+// bajo la cadera mientras se recoge la pierna.
+export function apoyarCaida(root,body,p,suela){
   const g=p.golpe,k=Math.sin(g.ang)
-  let suelo=root[13]+body.height*root[5]-(.16+.064*Math.cos(g.ang))*k
+  const cadera=.16+.064*Math.cos(g.ang)+.03*Math.sin(Math.PI*g.sube)
+  let suelo=root[13]+body.height*root[5]-cadera*k
   for(const f of body.feet){
-    const pie=mul(root,pose(f.x,f.y,f.z,f.yaw,f.pitch,f.roll))
-    const x=Math.abs(pie[1]),y=pie[5],z=pie[9]
-    suelo=Math.min(suelo,pie[13]+Math.min(-.072*y+.076*z-.027*x,
-      -.087*y+.036*z-.051*x,-.087*y-.115*z-.059*x,-.073*y-.194*z-.032*x))
+    const pie=mulLocal(root,pose(f.x,f.y,f.z,f.yaw,f.pitch,f.roll))
+    suelo=Math.min(suelo,pie[13]+apoyoZapato(pie,suela))
   }
-  root[13]+=p.y+g.alto-suelo
+  // Al inicio conservar la altura del paso. Corregir antes la suela
+  // que toca el suelo que la que aún se está recogiendo.
+  const dy=p.y+g.alto-suelo
+  root[13]+=dy*(g.paso?smooth(0,dy<0?.208:.083,g.ang):1)
 }
 
 // El pecho sube antes de que los brazos vuelvan a los costados. Usar
 // la vertical del mundo en los ejes del pecho para apoyar las palmas
 // sobre el suelo, también cuando el cuerpo ha girado al caer.
 export function apoyarManos(torso,body,p){
+  // Llevar la normal del paragolpes al sistema de coordenadas del
+  // pecho antes de resolver los codos y las muñecas.
+  const borde=p.golpe.paragolpes
+  if(borde){
+    const {nx,nz,d}=borde
+    body.limite={
+      x:torso[0]*nx+torso[2]*nz,y:torso[4]*nx+torso[6]*nz,z:torso[8]*nx+torso[10]*nz,
+      d:d+(torso[12]-p.x)*nx+(torso[14]-p.z)*nz}
+  }
   const z=torso[9]
   const inicio=p.golpe.sube?.17:.375
   if(z<=.61 && z>=-inicio)return
@@ -743,7 +848,7 @@ export function apoyarManos(torso,body,p){
     const lado=Math.sign(pos[0])
     const altura=torso[13]-p.y-g.alto+x*pos[0]+y*pos[1]+z*pos[2]
     // Si aún está lejos, no tirar del brazo más allá de su alcance.
-    pos[2]+=clamp((.048-altura)/z,-.34,.235)*apoyo
+    pos[2]+=clamp((.063-altura)/z,-.34,.235)*apoyo
     up[2]=mix(up[2],-(x*up[0]+y*up[1])/z,apoyo)
     // En cada mano el eje X apunta hacia fuera. Al apoyar, hacia arriba.
     across[0]=mix(1,lado*x,apoyo)

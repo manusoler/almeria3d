@@ -1,4 +1,4 @@
-import { basis, clamp, mix, mulLocal, point, pose, smooth, unit, diff, cross } from './math.js'
+import { basis, clamp, mix, mulLocal, point, pose, smooth, unit, unit3, diff, cross } from './math.js'
 import { joint, bone } from './transfer.js'
 import { drawArm } from './limbs.js'
 
@@ -61,6 +61,30 @@ export function greetingPosture(p){
   return [-.094*k,-.024*k,.101*Math.sin(t*6.842)*k,.103*k]
 }
 
+// Primero acompañar la zancada. Al buscar apoyo en el suelo,
+// mantener el codo y la palma en el lado libre del paragolpes.
+function apoyarBrazo(limite,normal,fore,shoulder,target,pole,t){
+  if(t<.74){
+    // La diferencia de los dos ejes del brazo señala el lado por el
+    // que ya estaba doblado el codo en el instante del impacto.
+    const inicial=unit3(fore[4]-normal[4],fore[5]-normal[5],fore[6]-normal[6])
+    const u=smooth(0,.74,t)
+    for(let i=0;i<3;i++)inicial[i]=mix(inicial[i],pole[i],u)
+    pole=inicial
+  }
+  if(!limite)return pole
+  const {x,y,z,d}=limite
+  const extra=.19-d-x*target[0]-y*target[1]-z*target[2]
+  if(extra>0){
+    target[0]+=extra*x
+    target[1]+=extra*y
+    target[2]+=extra*z
+  }
+  const espacio=d+x*shoulder[0]+y*shoulder[1]+z*shoulder[2]
+  const f=.88*(1-smooth(.067,.37,espacio))*smooth(.32,.93,t)
+  return f?[pole[0]+x*f,pole[1]+y*f,pole[2]+z*f]:pole
+}
+
 export function arms(draw,rig,torso,s,p,time,body,chest){
   const {run,gait,jump,rise,tuck,sit,land,brace}=body,phase=body.phase+(s<0?Math.PI:0)
   const k=s<0?0:1,detail=rig.look.detail
@@ -99,17 +123,19 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const shoulder=[rig.shoulder*s,.428+.008*lag+.012*run*swing,.004-(.011+.012*run)*avance]
   const goal=p.hands?.[k]
   const move=body.hands?.[k] || (sit?null:goal||gesture(p,s))
-  const normal=pose(...shoulder,-s*(.115+.006*run),pitch,s*lift)
+  // Con la mano ya en su destino no hace falta montar el brazo de partida.
+  const final=move?.weight===1
+  const normal=final?null:pose(...shoulder,-s*(.115+.006*run),pitch,s*lift)
   // Separar la mano al pasar junto al muslo y recogerla al subir.
   const inward=(.043+.06*swing+.166*Math.min(0,lag))*run
-  const fore=mulLocal(normal,pose(0,-.29,0,-s*inward,bend))
+  const fore=final?null:mulLocal(normal,pose(0,-.29,0,-s*inward,bend))
   let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
   let wrist
-  if(move){
+  if(move && (!body.caida || move.weight)){
     const t=move.weight
     // Un gesto puede partir de otra postura, como los brazos abiertos
     // para guardar el equilibrio, en las mismas coordenadas del pecho.
-    const handle=move.wristStart??point(fore,[0,-.261,0])
+    const handle=final?null:move.wristStart??point(fore,[0,-.261,0])
     // El bote está medido desde el suelo. Deshacer el giro del pecho
     // evita que la inclinación o la flexión de rodillas desvíe las manos.
     let {pos:dest,up,across}=move
@@ -122,19 +148,20 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
         across=local([g[0],g[1],g[2]])
       }
     }
-    const target=handle.map((v,i)=>mix(v,dest[i],t))
-    const [elbow,hand]=joint(shoulder,target,move.pole,.29,.261)
+    const target=final?dest.slice():[mix(handle[0],dest[0],t),mix(handle[1],dest[1],t),mix(handle[2],dest[2],t)]
+    const pole=body.caida?apoyarBrazo(body.limite,normal,fore,shoulder,target,move.pole,t):move.pole
+    const [elbow,hand]=joint(shoulder,target,pole,.29,.261)
     upper=bone(shoulder,elbow,[1,0,0])
     lower=bone(elbow,hand,[1,0,0])
-    const aim=unit(diff(hand,elbow))
+    const dir=unit3(hand[0]-elbow[0],hand[1]-elbow[1],hand[2]-elbow[2])
     // Al saludar, los dedos pasan de apuntar abajo a apuntar arriba.
     // Describir un arco hacia delante y girar la palma después de alzar
     // el brazo para que los dos ejes de la mano no queden paralelos.
     const wave=up && !across && !goal && !body.hands?.[k]
     const spin=wave?t*t:t
-    const dir=aim.map((v,i)=>mix(v,up?.[i]??v,t))
+    if(up)for(let i=0;i<3;i++)dir[i]=mix(dir[i],up[i],t)
     if(wave)dir[2]-=1.3*t*(1-t)
-    const y=unit(dir).map(v=>-v)
+    const y=unit3(-dir[0],-dir[1],-dir[2],dir)
     across??=[1-.89*spin,0,s*spin]
     const z=unit(cross(across,y)),x=cross(y,z)
     wrist=basis(x,y,z,hand)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { avanzarGolpes,caidaPose,impulso,inercia,jinete,puntoContacto } from '../src/golpes.js'
+import { avanzarGolpes,caidaPose,derribar,impulso,inercia,jinete,puntoContacto } from '../src/golpes.js'
 import { canSpawn,chassis,contact,entersPlayer,movement,standing,strollerParts } from '../src/contactos.js'
 import { bodySpec,coupe,trafficSpec } from '../src/body-spec.js'
 import { moveBus } from '../src/bus-control.js'
@@ -283,10 +283,11 @@ test('Junto al muro se reserva espacio para tumbarse también cuando alcanza una
 
 // Avenida despejada con una fachada a la derecha o a la izquierda.
 // La distancia es perpendicular a la pared desde el centro del peatón.
-function juntoAFachada(speed,x,d,grados=0,hz=120,separacion=0,dibujar=null){
+function juntoAFachada(speed,x,d,grados=0,hz=120,separacion=0,dibujar=null,paso=null){
   const s=escena({speed}),sentido=Math.sign(speed),z=-(2.62+separacion)*sentido
   const p=s.persona(x,z),giro=grados*Math.PI/180
-  p.speed=0
+  if(paso)Object.assign(p,paso)
+  else p.speed=0
   const nx=-Math.sign(x)*Math.cos(giro),nz=sentido*Math.sin(giro)
   const margen=(u,v)=>d+(u-x)*nx+(v-z)*nz
   const punto=(l,f=0)=>[x-nx*(d+f)+l*nz,z-nz*(d+f)-l*nx]
@@ -307,7 +308,7 @@ function juntoAFachada(speed,x,d,grados=0,hz=120,separacion=0,dibujar=null){
       }
       if(!anterior)golpes++
       recula+=Math.max(0,(s.car.z-z0)*sentido)
-      if(dibujar && !(i%10) && !j)dibujar(p,margen,nx,nz,s.car)
+      if(dibujar && (!(i%10) || paso && i<18) && !j)dibujar(p,margen,nx,nz,s.car)
       const b=standing(p),roce=contact(chassis(s.car),b)
       if(roce)coche=Math.min(coche,roce.gap)
       assert.ok(margen(b.x,b.z)>=Math.abs(nx*b.v-nz*b.u)*b.n+b.r-1e-8,'cabe en la acera')
@@ -394,16 +395,88 @@ test('El deslizamiento por la fachada se detiene al llegar a la esquina del pati
   assert.equal(p.golpe,null)
 })
 
-test('Al caer y levantarse junto a una fachada caben las manos y el calzado del personaje',()=>{
+function peatones(){
   const renderer={
     upload:m=>m.floats.slice(0,m.n*STRIDE/4),
     update:(gpu,m)=>gpu.set(m.floats.subarray(0,gpu.length))
   }
   const people=new People(renderer,true)
   for(const _ of people.build())if(people.rigs[2])break
+  return people
+}
+
+test('El peatón conserva la zancada al recibir el golpe, incluso con un pie en el aire',()=>{
+  const people=peatones(),rig=people.rigs[2]
+  function postura(p,t){
+    const items=[]
+    people.draw(items,p,p.style,t)
+    const huesos=items.filter(o=>o.mesh===rig.chest || o.mesh===rig.foot)
+    assert.equal(huesos.length,3)
+    // El antebrazo gira para apoyar la palma. Comparar la posición
+    // de sus extremos sin imponerle el giro de la manga.
+    const brazos=items.filter(o=>o.mesh===rig.gripArm)
+    assert.equal(brazos.length,2)
+    const puntos=brazos.flatMap(o=>[point(o.model,[0,0,0]),point(o.model,[0,-.261,0])])
+    return [...huesos.map(o=>o.model),...puntos]
+  }
+  for(const speed of [0,.45,1.42,2.08,4.7])for(let i=0;i<8;i++){
+    const {persona,traffic,car}=escena(),a=persona(0,-12)
+    Object.assign(a,{speed,phase:i*Math.PI/4,gait:Math.min(1,speed)})
+    const antes=postura(a,1)
+    derribar(traffic,a,0,i%2?7:-4,car)
+    assert.equal(a.speed,0)
+    const conGolpe=postura(a,1)
+    for(let j=0;j<antes.length;j++)for(let k=0;k<antes[j].length;k++)
+      cerca(antes[j][k],conGolpe[j][k],.001,'cambio al tocar el coche')
+    avanzarGolpes(traffic,1/120,car,car)
+    const primero=postura(a,1+1/120)
+    for(let j=3;j<antes.length;j++){
+      const delta=primero[j].map((v,k)=>v-antes[j][k])
+      assert.ok(Math.hypot(...delta)<.14,'salto del codo o de la muñeca en el primer paso')
+    }
+    avanzarGolpes(traffic,7/120,car,car)
+    const ahora=postura(a,1+1/15)
+    assert.notDeepEqual(ahora,conGolpe)
+    // Volver a dibujar con otra cámara no avanza ni la caída ni el paso.
+    assert.deepEqual(postura(a,1+1/15),ahora)
+  }
+})
+
+test('Al caer, el calzado apoya sin atravesar el suelo ni cambiar el recorrido con la tasa de dibujo',()=>{
+  const people=peatones(),{foot}=people.rigs[2]
+  const recorrido=(hz,fase)=>{
+    const {persona,traffic,car}=escena(),a=persona(0,-12)
+    Object.assign(a,{speed:1.42,phase:fase,yaw:0})
+    derribar(traffic,a,.2,-3.1,car)
+    const muestras=[]
+    for(let i=1;i<=hz;i++){
+      avanzarGolpes(traffic,1/hz,car,car)
+      const items=[]
+      people.draw(items,a,a.style,i/hz)
+      const pies=items.filter(o=>o.mesh===foot)
+      assert.equal(pies.length,2)
+      for(const {model:m} of pies){
+        let y=Infinity
+        for(let j=0;j<foot.length;j+=STRIDE/4){
+          y=Math.min(y,m[13]+m[1]*foot[j]+m[5]*foot[j+1]+m[9]*foot[j+2])
+        }
+        assert.ok(y>=a.y-.001,'la suela entra '+(a.y-y)+' m en el pavimento')
+      }
+      if(i%(hz/15)===0)muestras.push([a.x,a.y,a.z,a.golpe.ang,...pies.map(o=>o.model)])
+    }
+    return muestras
+  }
+  for(const fase of [.1,Math.PI,4.7]){
+    const lento=recorrido(15,fase)
+    for(const hz of [30,60,120])assert.deepEqual(recorrido(hz,fase),lento)
+  }
+})
+
+test('Al caer y levantarse junto a una fachada caben las manos y el calzado del personaje',()=>{
+  const people=peatones()
   let vistas=0
   function dibujar(p,margen,nx,nz,car,delante=false){
-    const items=[],frontal=(delante || nz===1) && p.golpe.ang>1.3
+    const items=[],frontal=delante || nz===1 && p.golpe.ang>1.3
     people.draw(items,p,p.style,1.2)
     const b=frontal && chassis(car)
     for(const {mesh,model:m,blend} of items){
@@ -411,18 +484,21 @@ test('Al caer y levantarse junto a una fachada caben las manos y el calzado del 
       // Proyectar los vértices sobre la normal sin crear un vector por vértice.
       const d=margen(m[12],m[14])
       const u=nx*m[0]+nz*m[2],v=nx*m[4]+nz*m[6],w=nx*m[8]+nz*m[10]
-      let libre=Infinity
+      let libre=Infinity,suelo=Infinity
       for(let i=0;i<mesh.length;i+=STRIDE/4){
         const x=mesh[i],y=mesh[i+1],z=mesh[i+2]
         libre=Math.min(libre,d+u*x+v*y+w*z)
+        const Y=m[13]+m[1]*x+m[5]*y+m[9]*z
+        suelo=Math.min(suelo,Y)
         if(frontal){
-          const X=m[12]+m[0]*x+m[4]*y+m[8]*z,Y=m[13]+m[1]*x+m[5]*y+m[9]*z
+          const X=m[12]+m[0]*x+m[4]*y+m[8]*z
           if(Y>.14 && Y<.75 && Math.abs(X-b.x)<b.w){
             const Z=m[14]+m[2]*x+m[6]*y+m[10]*z
             assert.ok(Z<=b.z-b.n-b.r+.001,'espacio ante el paragolpes')
           }
         }
       }
+      assert.ok(suelo>=p.y-.001,'la malla entra '+(p.y-suelo)+' m en el pavimento')
       assert.ok(libre>=-.001,'la malla entra '+(-libre)+' m en la pared')
     }
     vistas++
@@ -437,6 +513,11 @@ test('Al caer y levantarse junto a una fachada caben las manos y el calzado del 
   juntoAFachada(16,-.35,1.65,90,120,.03,hueco)
   juntoAFachada(4,.2,1.01,45,120,.03,hueco)
   juntoAFachada(12,.79,1.01,15,120,.03,hueco)
+  // Un pie ya va hacia el frontal cuando el coche llega a la acera.
+  // Vigilar también la primera parte del giro, antes de tocar el suelo.
+  juntoAFachada(4,.2,1.01,75,120,.03,hueco,{speed:1.42,phase:0,yaw:Math.PI})
+  juntoAFachada(8,-1.12,.48,45,120,.03,hueco,{speed:1.42,phase:1.57,yaw:1.57})
+  juntoAFachada(8,-1.12,.48,34,120,.03,hueco,{speed:1.42,phase:1.57,yaw:2.75})
   assert.ok(vistas>100)
 })
 

@@ -193,6 +193,7 @@ Los [recorridos simulados](../tests/cronica.mjs) se ejecutan con los de los barr
 - [x] Revisar transiciones a pie, en bicicleta, en patinete y en coche. Mantener la opción de cámara tranquila. Confirmar que al perder el foco o desconectar el mando se sueltan los controles.
 - [x] Resolver el [contacto del coche con los peatones](#contacto-del-coche-con-los-peatones--29-de-diciembre-de-2026). Probar velocidad, giro, marcha atrás, recuperación y vuelta a la acera a distintas tasas de fotogramas.
 - [x] Probar [caídas junto a una pared](#caídas-junto-a-una-pared--30-de-diciembre-de-2026) con el morro y la zaga. Comprobar que hay sitio para extender los brazos y que se conserva parte del impulso a lo largo de la acera.
+- [x] Mantener la postura [de la zancada al suelo](#de-la-zancada-al-suelo--31-de-diciembre-de-2026). Comprobar pies, codos y muñecas al recibir el golpe y al levantarse entre el coche y una fachada.
 
 ### Cómo repetir las pruebas de conducción
 
@@ -2009,3 +2010,22 @@ Para repetir la comprobación, iniciar `npm start` y abrir cada enlace con el ma
 En `8a69a66` se incorporaron la [plaza de los Derechos Humanos](capital.md) y el desayuno en Sandra. La [prueba de la terraza](../tests/paseo-placeta.mjs) cubre los dos asientos bajo la sombrilla, a 20 y 60 imágenes por segundo. Comprueba el gesto de comer, la devolución de la tostada al plato y la vuelta a la posición de pie. También se recorrió [Santa Clara](../tests/zapillo-paseo.mjs) desde la arena y desde el coche.
 
 Antes de publicar se ejecutaron siete tandas en Node 22.23.2. Pasaron 578 pruebas de animación, gráficos, memoria, conducción, controles, actividades y mapas. Los recorridos específicos de integración añadieron 53 comprobaciones en el plano aproximado y 69 en la ciudad incluida, con [Restoy](../tests/restoy.mjs) y las dos terrazas. Ninguna quedó omitida. El proceso de la tanda más grande alcanzó 593 MiB en su grupo de control. Esta medida corresponde a las pruebas de Node sin dibujar la ciudad en pantalla. El consumo en el teléfono sigue pendiente de medición.
+
+### De la zancada al suelo · 31 de diciembre de 2026
+
+Cuando le alcanza el coche, el peatón mantiene el mismo pie adelantado y conserva la flexión de los codos. A medida que gira el cuerpo, recoge el pie más próximo al coche y abre las manos para apoyarse. Si tiene poco sitio entre la fachada y la carrocería, espera a estirar las piernas antes de girar para seguir su camino. Se mantienen los umbrales de caída, el reparto del impulso y la posibilidad de frenar a paso de maniobra.
+
+[La simulación](../src/golpes.js) guarda la fase de la zancada y comprueba la distancia al coche una vez por avance, al terminar los subpasos. Cuando ambos están quietos reutiliza el último contacto del turismo. [El dibujo](../src/people.js) y la sombra leen la misma postura. Para la zapatilla de calle se usa el contorno de [la propia suela](../src/ropa.js). El cálculo de apoyo no recorre los vértices durante la partida.
+
+Para comprobarlo, ejecutar `node --test tests/golpes.test.mjs tests/animacion.test.mjs`. En el [ensayo de golpes](../tests/golpes.test.mjs) se comparan pecho, pies, codos y muñecas en el mismo instante, antes y después de recibir el impulso. La prueba repite el dibujo para una segunda cámara, compara el calzado a 15, 30, 60 y 120 fps y revisa el hueco al caer y al incorporarse.
+
+| Mayor cambio de posición al iniciar el contacto | Antes | Después |
+| --- | ---: | ---: |
+| Tobillo | 467 mm | 0 mm |
+| Codo | 292 mm | 0 mm |
+| Muñeca | 628 mm | 0 mm |
+| Pecho a la altura de los hombros | 137 mm | 0 mm |
+
+Comprobación local de 768 combinaciones de velocidad de marcha, intensidad del golpe, orientación y fase del paso sobre suelo llano. Se mide el salto de postura sin adelantar el reloj, con las posiciones relativas al cuerpo y redondeadas al milímetro. En otro ensayo se revisaron los vértices próximos al pavimento, la pared y el frontal del coche en 240 caídas y 432 incorporaciones. En las muestras comprobadas no hubo penetraciones superiores a 1 mm.
+
+En Node.js se alternaron once tandas de 3.500 dibujos por versión tras tres de calentamiento. La mediana de CPU por personaje pasó de 3,63 a 3,62 µs al caminar, de 6,09 a 6,10 µs durante el giro y de 6,24 a 5,33 µs ya en el suelo. La comprobación de distancia con el coche en movimiento añadió 0,07 µs por avance de un peatón caído en esa escena. Estas medidas cubren la preparación de las posturas en el equipo de desarrollo. Queda por medir el tiempo de fotograma en un móvil de gama media.
