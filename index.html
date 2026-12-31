@@ -44,7 +44,7 @@ canvas { display:block }
 svg { flex-shrink:0; vertical-align:middle }
 /* En Safari un campo hereda la propiedad y dejaría de admitir texto. */
 input,textarea { -webkit-user-select:text;user-select:text }
-#credits,#dataPage { -webkit-touch-callout:default }
+#credits,#dataPage,.newsLinks { -webkit-touch-callout:default }
 input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
 button,select { cursor:pointer; border:0 }
 button {
@@ -503,6 +503,26 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 }
 #activityHelp {margin:-5px 0 18px;padding:10px 13px;border-left:3px solid var(--accent);border-radius:4px;background:#ffffff0b;font-size:14px;line-height:1.45}
 .miniBrand {width:40px;height:32px}
+#pause header {flex-wrap:wrap}
+.newsLinks {
+  display:flex;align-items:center;gap:8px;margin-left:auto;
+  font-size:13px;font-weight:600;color:var(--quiet)
+}
+.newsLinks a {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:0 10px;border-radius:11px;background:#ffffff10;text-decoration:none;color:var(--paper)
+}
+.newsLinks strong {font-weight:500;color:var(--quiet)}
+.newsLinks svg {width:15px;height:15px;color:var(--accent)}
+.newsLinks a:hover {background:#ffffff19;color:var(--accent)}
+@media(max-width:750px) {
+  .newsLinks strong {display:none}
+}
+@media(max-width:540px) {
+  .newsLinks {order:1;width:100%;flex-wrap:wrap;gap:6px;font-size:12px}
+  .newsLinks a {flex:auto;padding:0 7px;min-width:44px}
+  #pause header {margin-bottom:14px}
+}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
@@ -540,6 +560,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   margin:calc(-1 * var(--inset));margin-bottom:0;padding:var(--inset);
 }
 #credits h2 {font-size:20px;letter-spacing:-.02em;margin-bottom:15px}
+#credits h3 {margin-top:20px}
 #credits a {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:13px 16px;margin-top:9px;border-radius:12px;text-decoration:none;
@@ -548,7 +569,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #credits strong {display:block;font-size:17px;color:var(--paper);overflow-wrap:anywhere}
 #credits a [data-icon],#credits a:hover strong {color:var(--accent)}
 #credits a:hover {background:#ffffff19}
-#credits a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#credits a:focus-visible,.newsLinks a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 #credits p {margin:17px 0 4px;font-size:14px;line-height:1.5;color:var(--quiet)}
 #credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
 #credits details {margin-top:10px;padding-top:12px}
@@ -3480,7 +3501,20 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
 
     <section id="pause" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading" hidden>
       <div class="panel glass">
-        <header><svg class="miniBrand"><use href="#brand"/></svg><h1 id="pauseHeading" tabindex="-1">Pausa</h1><button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button></header>
+        <header>
+          <svg class="miniBrand" aria-hidden="true"><use href="#brand"/></svg>
+          <h1 id="pauseHeading" tabindex="-1">Pausa</h1>
+          <nav class="newsLinks" aria-label="Novedades de Almería 3D">
+            <span>Novedades</span>
+            <a href="https://x.com/almeria3d" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter), @almeria3d. Se abre en otra pestaña">
+              X <strong>@almeria3d</strong><span data-icon="external"></span>
+            </a>
+            <a href="https://www.instagram.com/almeria3d_game/" target="_blank" rel="noopener noreferrer" aria-label="Instagram, @almeria3d_game. Se abre en otra pestaña">
+              Instagram <strong>@almeria3d_game</strong><span data-icon="external"></span>
+            </a>
+          </nav>
+          <button class="close" data-action="resume" data-icon="close" aria-label="Volver"></button>
+        </header>
         <p id="activityHelp" hidden></p>
         <div class="columns">
           <div class="options">
@@ -3544,6 +3578,13 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
         </a>
         <a href="https://github.com/manusoler/almeria3d" target="_blank" rel="noopener noreferrer">
           <span>Repositorio en GitHub <strong>manusoler/almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <h3>Novedades del juego</h3>
+        <a href="https://x.com/almeria3d" target="_blank" rel="noopener noreferrer">
+          <span>X (Twitter) <strong>@almeria3d</strong></span><span data-icon="external"></span>
+        </a>
+        <a href="https://www.instagram.com/almeria3d_game/" target="_blank" rel="noopener noreferrer">
+          <span>Instagram <strong>@almeria3d_game</strong></span><span data-icon="external"></span>
         </a>
         <p>© 2026 manusoler · Código original bajo licencia Apache 2.0. Los datos y recursos de terceros conservan sus propias licencias.</p>
         <button data-action="data"><span data-icon="road"></span>Cartografía y fuentes</button>
@@ -3840,7 +3881,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-3da71981808d9b.js"></script>
-<script id="game-code" src="recursos/juego-c9c82164410c60.js"></script>
+  <script src="recursos/datos-c668a17bf3b2ef.js"></script>
+<script id="game-code" src="recursos/juego-b9392d0f1d6c98.js"></script>
 </body>
 </html>
