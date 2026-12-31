@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del cruce de Real a las guitarras de Séneca · 31 de diciembre de 2026
+
+El [paseo de Séneca](http://127.0.0.1:4173/?real&offline&plan=PaseoSeneca) sale de Masnou y da la vuelta a la [Taberna La Buena](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=TabernaBuena). La cenefa, las persianas y los barriles se ven desde la acera del Porrón. Quien tenga marcada la antigua La Mala en ese cruce llega a la misma esquina.
+
+Más allá del [mirador](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MiradorKutre) se ven los vasos morados del [Kutre](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Kutre), las dos guitarras y la puerta roja del [Psychedelic](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Psychedelic). Los faroles van en la pared para que se pueda volver sin esquivar un poste junto a las rejas.
+
 ## Del soportal del Vhada a la diana del Porrón · 31 de diciembre de 2026
 
 El [paseo de Real](http://127.0.0.1:4173/?real&offline&plan=PaseoPubsReal) enlaza las Cuatro Calles con el comienzo de la plaza Masnou. Desde Eva se ven los [tres vanos](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcosReal) que se han abierto bajo el edificio de La Parada. Se puede pasar entre los pilares y la puerta del [Vhada](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Vhada).
