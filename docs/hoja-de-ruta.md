@@ -111,6 +111,7 @@ En **Almeria-fluidez.html**, abrir la pausa al regresar de cada vuelta y anotar 
 
 - [x] Medir el tiempo hasta que se puede mover el personaje en la primera apertura y al repetir con caché. Separar descarga, lectura del mapa, texturas, construcción de la ciudad y primera vista.
 - [x] Repartir la construcción de calles, pendientes, manzanas y recintos. Dar prioridad al suelo y a lo visible desde la posición inicial o recuperada.
+- [x] Repartir la búsqueda de la [red principal de calles](#red-principal-de-calles--31-de-diciembre-de-2026) al enlazar las estaciones. Verificar que se conservan los accesos del GPS y el taxi en ambos planos.
 - [x] Aislar el primer paso de simulación y dibujo por software en [la pista del Anexo](#dibujo-por-software-en-la-pista-del-anexo) y comprobar el resultado al abrir el HTML.
 - [x] Validar el HTML portátil y la versión web, el mapa incluido y el plano aproximado. Comprobar que se puede actuar en cuanto desaparece la pantalla de carga.
 - [ ] Seguir reduciendo los bloqueos de más de 50 ms. Medir por separado la lectura del mapa, el trabajo de los generadores y la primera vista, con el navegador en frío y con caché.
@@ -2029,3 +2030,20 @@ Para comprobarlo, ejecutar `node --test tests/golpes.test.mjs tests/animacion.te
 Comprobación local de 768 combinaciones de velocidad de marcha, intensidad del golpe, orientación y fase del paso sobre suelo llano. Se mide el salto de postura sin adelantar el reloj, con las posiciones relativas al cuerpo y redondeadas al milímetro. En otro ensayo se revisaron los vértices próximos al pavimento, la pared y el frontal del coche en 240 caídas y 432 incorporaciones. En las muestras comprobadas no hubo penetraciones superiores a 1 mm.
 
 En Node.js se alternaron once tandas de 3.500 dibujos por versión tras tres de calentamiento. La mediana de CPU por personaje pasó de 3,63 a 3,62 µs al caminar, de 6,09 a 6,10 µs durante el giro y de 6,24 a 5,33 µs ya en el suelo. La comprobación de distancia con el coche en movimiento añadió 0,07 µs por avance de un peatón caído en esa escena. Estas medidas cubren la preparación de las posturas en el equipo de desarrollo. Queda por medir el tiempo de fotograma en un móvil de gama media.
+
+### Red principal de calles · 31 de diciembre de 2026
+
+[El enlace entre las estaciones](../src/estacion-enlace.js) necesita saber qué aceras llevan al resto de la ciudad. En el mapa incluido, [la búsqueda](../src/network.js) puede devolver el control cada 2.048 tramos recorridos. Al pasar por zonas ya resueltas o sin acceso, hace otra pausa cada 12.288 tramos examinados. Cada cruce se abre una sola vez. Para evitar copiar listas de calles, basta guardar dónde empieza y termina cada grupo en la cola de búsqueda.
+
+Gana el grupo con más metros de calle. En caso de empate sigue ganando el primero. El GPS y el taxi pueden pedir el resultado completo y reutilizarlo. Una búsqueda que ha cedido el hilo conserva sus datos provisionales en local.
+
+| Plano | Tramos accesibles de la red principal a pie | En coche | CPU de las dos búsquedas antes | Después |
+| --- | ---: | ---: | ---: | ---: |
+| Mapa incluido | 59.227 | 36.029 | 30,73 ms | 25,87 ms |
+| Aproximado | 7.455 | 6.849 | 2,26 ms | 1,75 ms |
+
+Se comprobó la selección tramo por tramo, 61.019 en el mapa incluido y 7.465 en el aproximado. Se alternó el orden de las versiones en Node.js y se vació la caché de rutas antes de cada cálculo. La tabla recoge la mediana de seis tandas después de dos de calentamiento. Se hicieron cuatro cálculos por modo de viaje y tanda con el mapa incluido y 25 con el aproximado. La medida suma el trabajo de calcular ambas redes una vez. El juego las prepara cuando las necesita.
+
+En dos comparaciones con el mapa incluido, el trabajo de la estación Intermodal se repartió en 58 tandas en vez de 25. La tanda más larga pasó de 41,76 a 5,13 ms de CPU en la primera comparación y de 28,37 a 4,99 ms en la segunda. Se midió sólo la preparación de la estación. Para comparar todo el mobiliario entre arranques conviene repetir el mismo [sorteo de plazas en el Hospital Torrecárdenas](../src/aparcar-hospital.js).
+
+Para revisar las restricciones de acceso y la pausa en mitad del paseo, ejecutar `node --test tests/carga.test.mjs`. [Las pruebas](../tests/carga.test.mjs) cubren un circuito con desvíos, dos rutas empatadas, una calle sólo peatonal y dos consultas que se solapan.
