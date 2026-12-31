@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del quiosco de La Salle a la Policlínica de la Rambla · 31 de diciembre de 2026
+
+El [paseo de 129 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPoliclinica) sale de Gregorio Marañón junto al [quiosco Carmen Palenzuela](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Palenzuela). La acera de los pares lleva por el lado de los escaparates de [Vintage 54](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Vintage54) hasta el 50. En la cristalera izquierda de la Policlínica se lee [OBESIDAD ALMERÍA](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Obesidad). Es un detalle pedido para el juego. La entrada conserva las dos hojas de cristal y el cartel de Podología a la derecha.
+
+El buscador reconoce «Obesidad Almería» y «HLA» en el mismo local. Desde el chaflán de [La Dulce Alianza](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=AlianzaEstacion) se puede desandar el camino. El paseo usa la cartografía incluida.
+
 ## Las dos aceras de Chantre y la escalera de Clarín · 30 de diciembre de 2026
 
 El [paseo de 195 m](http://127.0.0.1:4173/?real&offline&plan=PaseoChantre) se inicia junto a la iglesia de San Juan. Va hacia la plaza de San Antón, cruza junto a la casa del 58 y recorre el último tramo de la calle Chantre en sentido contrario a los coches. En la acera de los impares, [tres molduras blancas](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=PuertaMostaza) enmarcan la puerta y las ventanas del 39. En los pares sobresale el [mirador rojo del 44](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=MiradorRojo). A su lado, el [toldo a rayas de Marimar](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Marimar) recuerda el supermercado del 42.
