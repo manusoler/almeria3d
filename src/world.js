@@ -161,6 +161,7 @@ import { paseoSanidad } from './paseo-sanidad.js'
 import { paseoResidencial } from './paseo-residencial.js'
 import { paseoOrbera } from './paseo-orbera.js'
 import { dibujarTaller, tallerArte } from './taller-arte.js'
+import { paseoPoliclinica } from './paseo-policlinica.js'
 import { paseoChantre } from './paseo-chantre.js'
 import { paseoJover } from './paseo-jover.js'
 import { paseoTrajano } from './paseo-trajano.js'
@@ -444,6 +445,7 @@ export class World {
     yield* paseoTrajano(city)
     yield* paseoJover(city)
     yield* paseoChantre(city)
+    yield* paseoPoliclinica(city)
     yield
     yield* tallerArte(this)
     yield

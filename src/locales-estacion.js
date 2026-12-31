@@ -6,6 +6,24 @@ import { M } from './mesh.js'
 const blanco=0xfffdf5,gris=0xa3a5a6,azul=0x143773,negro=0x232326,naranja=0xfb6608
 const calle='Avenida Federico García Lorca'
 
+// Placa suspendida en el escaparate norte. La identificación del centro,
+// las dos hojas de la puerta y la cartela de Podología quedan libres.
+function cartelObesidad(m,x,w,detalle){
+  const petroleo=0x075667,turquesa=0x28b7b2
+  m.box(x,1.763,.137,w,1.617,.081,petroleo,M.metal)
+  paño(m,x,1.788,.185,w-.081,1.447,blanco)
+  paño(m,x,1.363,.192,w-.083,.591,petroleo)
+  paño(m,x,1.663,.194,w-.079,.058,turquesa)
+  letters(m,'OBESIDAD',[x,1.982,.211],[1,0],w-.173,.422,petroleo)
+  letters(m,'ALMERÍA',[x,1.362,.211],[1,0],w-.317,.473,blanco)
+  if(!detalle)return
+  for(const s of [-1,1]){
+    m.box(x+s*w*.351,2.973,.141,.02,.816,.025,gris,M.metal)
+    for(const y of [1.01,2.537])m.box(x+s*(w/2-.078),y,.203,.041,.041,.036,gris,M.metal)
+  }
+  paño(m,x,2.357,.191,w*.529,.033,turquesa)
+}
+
 function policlinica(m,t,w,h,detalle){
   const y=h-.833,d=(w-2.37)*.5
   paño(m,0,h/2-.304,.043,w,h+.608,blanco,M.marble)
@@ -20,14 +38,17 @@ function policlinica(m,t,w,h,detalle){
     paño(m,puerta,1.103,.153,1.107,.145,0xdfedf1,M.glass)
     paño(m,puerta,.97,.154,1.107,.051,azul)
     m.box(s*1.164,y*.5,.153,.089,y,.175,gris,M.metal)
+    if(s<0)cartelObesidad(m,x,Math.min(2.13,d-.486),detalle)
     if(!detalle)continue
     for(const a of [-1,1])m.box(x+a*(d*.5-.164),y*.5,.125,.061,y,.108,blanco,M.metal)
     m.box(x,.251,.18,d-.243,.16,.304,gris,M.marble)
-    const cartel=x+s*.38
-    m.box(cartel,1.369,.121,1.149,1.573,.04,blanco,M.metal)
-    paño(m,cartel,1.86,.152,1.144,.566,azul)
-    letters(m,s<0?'HLA':'PODOLOGÍA',[cartel,1.882,.166],[1,0],.967,s<0?.394:.161,blanco)
-    for(let i=0;i<5;i++)paño(m,cartel-.017*(i%3),1.417-.133*i,.152,.839-.103*(i%3),.038,azul)
+    if(s>0){
+      const cartel=x+.38
+      m.box(cartel,1.369,.121,1.149,1.573,.04,blanco,M.metal)
+      paño(m,cartel,1.86,.152,1.144,.566,azul)
+      letters(m,'PODOLOGÍA',[cartel,1.882,.166],[1,0],.967,.161,blanco)
+      for(let i=0;i<5;i++)paño(m,cartel-.017*(i%3),1.417-.133*i,.152,.839-.103*(i%3),.038,azul)
+    }
     letters(m,'HLA',[puerta,1.105,.171],[1,0],.334,.109,azul)
   }
   m.box(0,y-.062,.176,2.553,.135,.292,gris,M.metal)
@@ -88,7 +109,7 @@ function vintage(m,t,w,h,detalle){
 export function localesEstacion(city,clinica,cafe){
   const hla=clinica?.facades?.get(1)?.find(t=>t.title==='Policlínica de Almería')
   if(hla && hla.r-hla.l>7){
-    Object.assign(hla,{modelo:policlinica,number:'50',aliases:'HLA Policlínica Almería'})
+    Object.assign(hla,{modelo:policlinica,number:'50',aliases:'HLA Policlínica Almería Rambla',nombres:['Obesidad Almería']})
     alta(city,clinica,1,hla.r+.281,32.769,'store','Orange','50',telefonia,calle)
   }
   const fila=cafe?.facades?.get(12)
