@@ -2,28 +2,8 @@
 // de Chromium, un único origen local, tres pérdidas reales y ninguna red
 // disponible durante la recuperación. Véase docs/estabilidad.md.
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { createRequire } from 'node:module'
-import { extname } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-
-const require=createRequire(import.meta.url)
-const {default:puppeteer}=await import(require.resolve('puppeteer-core'))
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.bin':'application/octet-stream','.webp':'image/webp'}
-const server=createServer(async(req,res)=>{
-  const path=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html'
-  if(/^(?:index\.html|recursos\/[a-z_0-9-]+\.(?:webp|js|bin))$/.test(path)){
-    const file=await readFile(new URL('../dist/'+path,import.meta.url)).catch(()=>null)
-    if(file){
-      res.writeHead(200,{'Content-Type':mime[extname(path)],'Cache-Control':'no-store'})
-      res.end(file)
-      return
-    }
-  }
-  res.writeHead(404)
-  res.end()
-})
+import { interrupt, navegador } from './navegador.mjs'
 
 function observe(){
   localStorage.setItem('almeria.ajustes.v2',JSON.stringify({tutorial:true,sound:false,quality:'auto',hour:17,traffic:true}))
@@ -36,32 +16,12 @@ function observe(){
   addEventListener('webglcontextlost',()=>stats.lost++,true)
   addEventListener('webglcontextrestored',()=>stats.restored++,true)
 }
-function interrupt(){
-  const canvas=document.getElementById('scene')
-  const gl=canvas.getContext('webgl2')
-  const ext=gl.getExtension('WEBGL_lose_context')
-  if(!ext)throw Error('Este Chromium no ofrece WEBGL_lose_context')
-  window.restore=()=>ext.restoreContext()
-  return new Promise(resolve=>{
-    canvas.addEventListener('webglcontextlost',e=>resolve({
-      paused:e.defaultPrevented && gl.isContextLost() && !document.getElementById('loading').hidden,
-      draws:prueba.draws
-    }),{once:true})
-    ext.loseContext()
-  })
-}
-
-async function test(browser){
-  const page=await browser.newPage()
-  const errors=[],navigations=[]
-  page.setDefaultTimeout(155000)
-  page.on('pageerror',e=>errors.push(e.message))
-  await page.setViewport({width:844,height:390,deviceScaleFactor:2,isMobile:true,hasTouch:true})
-  // Cambiar a una ventana táctil puede recargar la pestaña en blanco.
-  page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url())})
+await navegador(async({page,errors,navigations,origin,plan})=>{
   await page.evaluateOnNewDocument(observe)
-  const plan=process.argv.includes('--local')?'local':'real'
-  const url='http://127.0.0.1:'+server.address().port+'/?offline&webgl&ligero&lugar=2&coche&'+plan
+  const portable=process.argv.includes('--portatil')
+  const base=portable?new URL('../Almeria.html',import.meta.url).href:origin+'/'
+  const url=base+'?offline&webgl&ligero&lugar=2&coche&'+plan
+  if(portable)await page.setOfflineMode(true)
   await page.goto(url)
   await page.waitForSelector('#loading[hidden]')
   assert.equal(await page.$eval('#scene',canvas=>canvas.hidden),false)
@@ -104,14 +64,18 @@ async function test(browser){
     console.log('Recuperación',i,'en',Math.round(performance.now()-begin),'ms · una navegación')
     await wait(550)
   }
-}
-
-await new Promise((ok,err)=>server.on('error',err).listen(0,'127.0.0.1',ok))
-let browser
-try{
-  browser=await puppeteer.launch({headless:true,executablePath:process.env.CHROMIUM||'/usr/bin/chromium',pipe:true,
-    args:['--disable-dev-shm-usage','--disable-background-networking','--enable-gpu','--use-gl=angle','--use-angle=gl']})
-  await test(browser)
-}finally{
-  try{await browser?.close()}finally{server.closeAllConnections();server.close()}
-}
+  const {actual:d}=await page.evaluate(()=>{
+    document.querySelector('#pauseBtn').click()
+    document.querySelector('#diagnostic').open=true
+    return new Promise(resolve=>document.querySelector('#diagnostic').addEventListener('toggle',
+      ()=>resolve(JSON.parse(document.querySelector('#reportText').value)),{once:true}))
+  })
+  assert.equal(d.pérdidas,3)
+  assert.equal(d.recuperaciones,3)
+  assert.equal(d.gráficos,'stable')
+  assert.equal(d.preferencia,'auto')
+  assert.equal(d.capasPx,256)
+  assert.equal(d.programas,5)
+  assert.equal(d.destinos,5)
+  console.log('Estable temporal ·',d.mallasMiB,'MiB de mallas y',d.texturasMiB,'MiB de texturas')
+})

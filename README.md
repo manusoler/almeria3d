@@ -241,7 +241,7 @@ Los lanzadores [Jugar.command](Jugar.command) para Linux y macOS y [Jugar.cmd](J
 
 ### Pruebas
 
-Para repetir una pérdida de WebGL sin conexión y comparar el consumo de recursos, consulta [Estabilidad y memoria](docs/estabilidad.md).
+Para repetir una pérdida de WebGL sin conexión y comparar el consumo de recursos, consulta [Estabilidad y memoria](docs/estabilidad.md). El juego incluye un informe local y voluntario en **Pausa → Diagnóstico de la partida**. Para iniciar con menos memoria, usa `?estable` o selecciona **Estable** en los ajustes de gráficos.
 
 La [hoja de ruta](docs/hoja-de-ruta.md) recoge las prioridades de rendimiento, jugabilidad y gráficos. Explica cómo repetir los cuatro recorridos sin conexión, comparar el [consumo de memoria](docs/hoja-de-ruta.md#12-acotar-la-memoria) y medir 30 segundos de juego en un móvil o PC desde el menú de pausa de la copia de diagnóstico.
 

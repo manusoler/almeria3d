@@ -211,6 +211,7 @@ export function makeDecals() {
 
 function allocateAtlas(gl,size,count){
   const atlas=gl.createTexture()
+  if(!atlas)throw new Error('No hay memoria gráfica para las texturas.')
   gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
   return atlas
@@ -257,7 +258,7 @@ export function layerWriter(gl,g,size){
     else return data
   }
 }
-export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true) {
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,atlasOnly=false) {
   // Para volver a subir el atlas sin conexión basta el WebP comprimido.
   // En la copia portátil ya está incluido en el HTML.
   async function source(name,reload=false){
@@ -310,18 +311,21 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       const img=picture?.image||await load(textures[i])
       try{
         if(failed || !current())return
+        // Al cambiar de calidad puede seguir dibujándose el atlas anterior
+        // mientras se decodifica cada imagen del siguiente.
+        if(atlasOnly)gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
         const data=write(i,img,picture?.opaque)
         if(layers)layers[i]=data
       }finally{picture?.image.close()}
       progress(++done,textures.length)
     }
   }
-  const pending=[load('cielo'),...Array.from({length:size<1024?4:7},fill)]
+  const pending=[atlasOnly?null:load('cielo'),...Array.from({length:size<1024?4:7},fill)]
   try{
     const [sky]=await Promise.all(pending)
     if(!current())return null
     if(gl && (gl.isContextLost() || gl.getError()!==gl.NO_ERROR))throw new Error('No hay memoria gráfica para las texturas.')
-    return {size,layers,atlas,sky,decal:makeDecals()}
+    return {size,layers,atlas,sky,decal:atlasOnly?null:makeDecals()}
   }catch(error){
     failed=true
     // Esperar al cierre de los ImageBitmap en vuelo antes de reintentar.
@@ -352,7 +356,7 @@ export class Renderer {
     this.id=identity()
     this.generation=0
     this.savedBytes=this.groupBytes=0
-    this.meshCount=this.meshBytes=this.peakBytes=0
+    this.meshCount=this.meshBytes=this.indexBytes=this.peakBytes=0
     this.textureSizes=new Map()
     this.initialize(surfaces,quality,shaders)
   }
@@ -361,6 +365,7 @@ export class Renderer {
   initialize(surfaces,quality,shaders) {
     const gl=this.gl
     const {size,layers}=surfaces
+    this.layerSize=size
     this.atlas=surfaces.atlas||allocateAtlas(gl,size,layers.length)
     this.textureSizes.set(this.atlas,textureBytes(size,size,true)*(layers?.length??textures.length))
     try{
@@ -371,9 +376,7 @@ export class Renderer {
       this.triangles=0
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
       if(layers)for(let i=0;i<layers.length;i++)putLayer(gl,i,size,layers[i])
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-      const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
-      if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+      this.filterAtlas()
       this.skyTexture=this.imageTexture(surfaces.sky,true)
       this.decal=this.imageTexture(surfaces.decal,false)
       if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
@@ -390,6 +393,38 @@ export class Renderer {
   checkMemory(){
     const gl=this.gl
     if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)throw new Error('No se pudieron reservar los recursos gráficos.')
+  }
+  filterAtlas(){
+    const gl=this.gl
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  }
+  replaceAtlas({atlas,size}){
+    const gl=this.gl
+    try{
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+      this.filterAtlas()
+      this.checkMemory()
+    }catch(error){
+      if(!gl.isContextLost())gl.deleteTexture(atlas)
+      throw error
+    }
+    this.deleteTexture(this.atlas)
+    this.atlas=atlas
+    this.layerSize=size
+    this.textureSizes.set(atlas,textureBytes(size,size,true)*textures.length)
+  }
+  resources(){
+    let bytes=0
+    for(const size of this.textureSizes.values())bytes+=size
+    const size=t=>this.textureSizes.get(t)||0
+    const pair=target=>size(target?.rgb)+size(target?.depth)
+    return {count:this.textureSizes.size,bytes,targets:targets.filter(name=>this[name]).length,
+      screen:size(this.rgb)+size(this.zbuffer),atlas:size(this.atlas),shadow:size(this.shadow),
+      depth:size(this.zbuffer)+size(this.shadow)+size(this.rear?.depth)+size(this.reverseBuffer?.depth)+size(this.probe?.depth),
+      mirrors:pair(this.rear)+pair(this.reverseBuffer),probe:pair(this.probe),ortho:size(this.ortho),
+      programs:Object.keys(this.programs||{}).length}
   }
   // Si el navegador ha invalidado los objetos no se pueden volver a pasar
   // a WebGL, ni siquiera para borrarlos. Si falló el montaje, sí hay que
@@ -410,7 +445,7 @@ export class Renderer {
     this.backup=this.lastProbe=this.keptShadow=null
     this.textureSizes.clear()
     this.generation++
-    this.meshCount=this.meshBytes=0
+    this.meshCount=this.meshBytes=this.indexBytes=0
   }
   deleteTexture(texture){
     this.gl.deleteTexture(texture)
@@ -527,6 +562,7 @@ export class Renderer {
     if(gpu.generation!==this.generation)this.allocate(gpu)
     else{
       this.meshBytes-=gpu.bytes
+      this.indexBytes-=gpu.indexBytes
       g.bindVertexArray(gpu.vao)
       g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     }
@@ -535,6 +571,8 @@ export class Renderer {
     g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
     gpu.indexType=indices.BYTES_PER_ELEMENT===2?g.UNSIGNED_SHORT:g.UNSIGNED_INT
     gpu.count=indices.length
+    gpu.indexBytes=indices.byteLength
+    this.indexBytes+=gpu.indexBytes
     gpu.bytes=vertices.byteLength+indices.byteLength
     this.meshBytes+=gpu.bytes
     this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
@@ -581,6 +619,7 @@ export class Renderer {
       g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib);g.deleteVertexArray(gpu.vao)
       this.meshCount--
       this.meshBytes-=gpu.bytes
+      this.indexBytes-=gpu.indexBytes
     }
     this.forget(gpu)
     gpu.generation=gpu.vao=gpu.vb=gpu.ib=null
@@ -735,7 +774,7 @@ export class Renderer {
   }
   render(items,camera,car,time,hour,cabin) {
     const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
-    this.drawCalls=this.triangles=0
+    this.drawCalls=this.triangles=this.shadowCalls=0
     const {eye,target,fov}=camera
     const forward=unit(diff(target,eye)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward))
     // At 400 m a fixed 11 cm near plane loses the depth difference
@@ -776,7 +815,9 @@ export class Renderer {
       this.depth.mat('uMatrix',shadowMatrix)
       this.depth.vec4('uTime',time,light.warm,light.night,0)
       this.depth.int('uTexture',0)
+      const start=this.drawCalls
       this.draw(items,this.depth,frustum(shadowMatrix),true)
+      this.shadowCalls=this.drawCalls-start
       g.disable(g.POLYGON_OFFSET_FILL)
     }
 

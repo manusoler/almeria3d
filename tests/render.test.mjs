@@ -1412,3 +1412,73 @@ test('The three rear mirrors face distinct lanes and the blind spot clears after
   blindSpots(car,traffic)
   assert.ok(!car.blindRight)
 })
+
+test('El informe de software cuenta una sola vez cada malla y cada serie de texturas compartidas',()=>{
+  const r=cpu(),m=new Mesh(8)
+  m.floor(0,0,0,2,2,0xffffee)
+  const gpu=r.upload(m)
+  assert.equal(r.meshCount,1)
+  assert.equal(r.meshBytes,gpu.bytes)
+  assert.equal(r.groupBytes,gpu.bounds.byteLength)
+  assert.equal(r.indexBytes,gpu.idx.byteLength)
+  m.box(0,0,0,2,2,2,0xeeffff)
+  r.update(gpu,m)
+  assert.equal(r.meshBytes,gpu.bytes)
+  assert.equal(r.meshCount,1)
+  assert.equal(r.peakBytes,gpu.bytes)
+  const bytes=r.resources().bytes
+  assert.ok(bytes>=1024*1024*4)
+  r.maps.push(r.maps[M.decal])
+  assert.equal(r.resources().bytes,bytes)
+  r.mesh=gpu
+  const peak=r.peakBytes
+  r.free(gpu);r.free(gpu)
+  assert.equal(r.meshBytes+r.meshCount+r.groupBytes+r.indexBytes,0)
+  assert.equal(r.mesh,null)
+  assert.equal(gpu.c,null)
+  assert.equal(r.peakBytes,peak)
+})
+
+test('Un ajuste de calidad fallido conserva el atlas anterior y descarta el candidato',()=>{
+  const old={},next={},deleted=[]
+  const gl={bindTexture(){},isContextLost:()=>false,deleteTexture:t=>deleted.push(t)}
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,atlas:old,layerSize:512,textureSizes:new Map([[old,1234]]),filterAtlas(){},
+    checkMemory(){throw Error('Reserva rechazada')}
+  })
+  assert.throws(()=>r.replaceAtlas({atlas:next,size:256}),/Reserva rechazada/)
+  assert.equal(r.atlas,old)
+  assert.equal(r.layerSize,512)
+  assert.deepEqual(deleted,[next])
+  assert.equal(r.textureSizes.size,1)
+  r.checkMemory=()=>{}
+  const final={}
+  r.replaceAtlas({atlas:final,size:256})
+  assert.equal(r.atlas,final)
+  assert.equal(r.layerSize,256)
+  assert.deepEqual(deleted,[next,old])
+  assert.equal(r.textureSizes.size,1)
+  assert.ok(r.textureSizes.get(final)>0)
+})
+
+test('El desglose de WebGL comparte el total de texturas de la pantalla, la profundidad y los destinos auxiliares',()=>{
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    textureSizes:new Map(),programs:{depth:{},scene:{}},shadows:{},buffer:{},probeTarget:{},mirrorTarget:{},backupTarget:{}
+  })
+  const texture=bytes=>{const t={};r.textureSizes.set(t,bytes);return t}
+  const pair=bytes=>({rgb:texture(bytes),depth:texture(bytes)})
+  r.atlas=texture(500)
+  r.shadow=texture(100)
+  r.rgb=texture(50)
+  r.zbuffer=texture(50)
+  r.rear=pair(7)
+  r.reverseBuffer=pair(21)
+  r.probe=pair(2)
+  const a=r.resources()
+  assert.deepEqual(a,{count:10,bytes:760,targets:5,screen:100,atlas:500,shadow:100,
+    mirrors:56,depth:180,probe:4,ortho:0,programs:2})
+  r.ortho=texture(80)
+  const b=r.resources()
+  assert.equal(b.ortho,80)
+  assert.equal(b.bytes,840)
+})

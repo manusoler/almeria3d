@@ -11,6 +11,27 @@ import { heading } from './math.js'
 
 export const gameKey='almeria.partida.v1'
 
+// Una llamada por segundo. En movimiento guardar también al parar.
+// Si falla el almacén o tarda más de un fotograma, volver al intervalo
+// de cuatro segundos hasta que responda con normalidad.
+export class CheckpointClock {
+  constructor(save){
+    this.save=save
+    this.seconds=this.next=0
+    this.moving=false
+  }
+  tick(moving,limit){
+    const t=++this.seconds
+    if(moving?t>=this.next:this.moving || t%12===0){
+      const start=performance.now()
+      const ok=this.save()
+      const budget=1000/Math.min(60,limit||60)
+      this.next=t+(ok===false || performance.now()-start>budget?4:1)
+    }
+    this.moving=moving
+  }
+}
+
 // Cada juego tiene la misma puntuación máxima en las dos cartografías.
 // Se conserva la mejor marca al terminar, incluso antes de salir.
 export const skateKey='almeria.ocho.marca'

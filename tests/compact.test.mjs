@@ -51,7 +51,7 @@ function engine(){
     deleteBuffer(b){assert.ok(buffers.delete(b))}
   }
   const renderer=Object.assign(Object.create(Renderer.prototype),{
-    gl,generation:0,textureSizes:new Map(),meshBytes:0,meshCount:0,savedBytes:0,peakBytes:0,groupBytes:0
+    gl,generation:0,textureSizes:new Map(),meshBytes:0,indexBytes:0,meshCount:0,savedBytes:0,peakBytes:0,groupBytes:0
   })
   return {renderer,buffers,lost(){buffers.clear();renderer.release(true)}}
 }
@@ -66,6 +66,7 @@ test('Tras el corte se restauran los dos búferes y el formato de índice de cad
     assert.equal(cached.saved,null)
     assert.ok(r.savedBytes>0 && r.savedBytes<obj.bytes)
     assert.equal(r.meshCount,2)
+    assert.equal(r.indexBytes,indices.byteLength*2)
     const saved=r.savedBytes
     mesh.bytes.fill(1)
     mesh.indices.fill(0)
@@ -80,9 +81,10 @@ test('Tras el corte se restauran los dos búferes y el formato de índice de cad
       assert.deepEqual(buffers.get(obj.ib),indices)
       assert.equal(r.savedBytes,saved)
       assert.equal(r.meshBytes,obj.bytes)
+      assert.equal(r.indexBytes,indices.byteLength)
     }
     r.free(obj)
-    assert.equal(r.meshCount+r.savedBytes+r.meshBytes+r.groupBytes,0)
+    assert.equal(r.meshCount+r.savedBytes+r.meshBytes+r.groupBytes+r.indexBytes,0)
     assert.equal(buffers.size,0)
   }
 })

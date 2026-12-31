@@ -619,8 +619,12 @@ export class Simulation {
     const relocated=access && this.travel(...access,true)
     if(!relocated)this.travel(outside.x,outside.z,drive)
     const hospital=this.city.parkingHospital
+    // Al volante se puede reanudar la partida en el Paseo, parado y sin
+    // colisiones. En los cruces puede ganar otra vía al buscar la superficie
+    // más próxima. Usar la misma plataforma que al aparcar y al caminar.
     const street=this.city.net.surface(car.x,car.z,.6,true) || parkingLane(this.city,at(car)) ||
-      hospital?.dentro(car.x,car.z)
+      hospital?.dentro(car.x,car.z) || drive && !previous.city &&
+      this.city.net.grid.cell(car.x,car.z).some(e=>e.paseo && sobrePlataforma(e,car.x,car.z))
     const body=roadBody(this.car)
     if(!relocated && street && !carCollision(this.city,car.x,car.z,car.yaw,null,body) &&
       (drive || distance(at(walker),at(this.walker))<.2 || distance(at(car),at(this.walker))>3.1)){

@@ -1,3 +1,13 @@
+// Estable reutiliza Fluido y el primer escalón de resolución que ya
+// prueba Automático. La elección explícita permite bajar también el atlas.
+export function surfacePlan(quality,options,gl,level,memory){
+  const stable=quality==='stable'
+  const light=stable || options.has('ligero') || !options.has('hd') && (quality==='0' ||
+    quality==='auto' && (!gl || level===0 || memory<=4))
+  const normal=light?512:1024
+  return {light,normal,size:stable?256:normal}
+}
+
 // En Automático se parte del perfil del dispositivo. Por debajo de Fluido
 // solo cambia la resolución, en los mismos tres pasos del 85 % de cada lado.
 export class AdaptiveQuality {

@@ -29,7 +29,8 @@ function pixels(img) {
   c.width=img.width;c.height=img.height
   const ctx=c.getContext('2d',{willReadFrequently:true})
   ctx.drawImage(img,0,0)
-  return ctx.getImageData(0,0,c.width,c.height).data
+  try{return ctx.getImageData(0,0,c.width,c.height).data}
+  finally{c.width=c.height=1}
 }
 function mips(array,size) {
   const list=[new Uint32Array(array.buffer,array.byteOffset,array.byteLength/4)]
@@ -161,6 +162,8 @@ export class SoftwareRenderer {
   // Al abrir el juego alternar las texturas con el repintado de la barra.
   *prepare(canvas,surfaces,q=1){
     this.ctx=canvas.getContext('2d',{alpha:false})
+    this.layerSize=surfaces.size
+    this.meshCount=this.meshBytes=this.indexBytes=this.peakBytes=this.groupBytes=0
     // Marcar como variables desde el primer dibujo las medidas y los
     // búferes del perfil. Así V8 no tiene que volver a optimizar el dibujo
     // de triángulos al cambiar de resolución por primera vez.
@@ -168,7 +171,7 @@ export class SoftwareRenderer {
     this.inner=this.width=this.height=0
     this.rgba=this.buf=this.z=this.covered=null
     this.setQuality(q)
-    this.sky=surfaces.sky
+    this.sky={width:surfaces.sky.width,height:surfaces.sky.height}
     const sky=pixels(surfaces.sky)
     this.clouds=new Uint32Array(sky.buffer,sky.byteOffset,sky.byteLength/4)
     yield
@@ -281,6 +284,7 @@ export class SoftwareRenderer {
     this.maps[M.farWall]=this.maps[M.levante]
     yield
     this.maps[M.decal]=mips(pixels(surfaces.decal),1024)
+    if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
     this.maps[M.signLED]=this.maps[M.backlit]=this.maps[M.decal]
     this.vertex=new Float64Array(0)
     this.serial=0
@@ -340,8 +344,15 @@ export class SoftwareRenderer {
     return gpu
   }
   update(gpu,mesh){
+    if(gpu.bytes==null)this.meshCount++
+    else{
+      this.meshBytes-=gpu.bytes
+      this.indexBytes-=gpu.idx.byteLength
+      this.groupBytes-=gpu.bounds.byteLength
+    }
     const {vertices,indices}=mesh.data()
     gpu.idx=mesh.n<=65536?new Uint16Array(indices):indices.slice()
+    this.indexBytes+=gpu.idx.byteLength
     gpu.faceNormals=mesh.faceNormals||null
     gpu.bytes=vertices.byteLength+gpu.idx.byteLength+(gpu.faceNormals?.byteLength||0)
     gpu.count=indices.length
@@ -358,8 +369,33 @@ export class SoftwareRenderer {
       this.vertex=new Float64Array((n+1024)*4)
     }
     gpu.bounds=batchBounds(gpu,this.used)
+    this.groupBytes+=gpu.bounds.byteLength
+    this.meshBytes+=gpu.bytes
+    this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
   }
-  free(){}
+  free(gpu){
+    if(gpu?.bytes==null)return
+    this.meshCount--
+    this.meshBytes-=gpu.bytes
+    this.indexBytes-=gpu.idx.byteLength
+    this.groupBytes-=gpu.bounds.byteLength
+    if(this.mesh===gpu)this.mesh=null
+    gpu.bytes=gpu.v=gpu.idx=gpu.s=gpu.c=gpu.faceNormals=null
+    gpu.bounds=emptyBounds
+    gpu.count=0
+  }
+  resources(){
+    // Varias superficies usan el mismo material. Contar una sola vez
+    // tanto la imagen original como sus niveles de detalle.
+    const maps=new Set([this.navMap,this.backupMap,...this.maps].filter(Boolean))
+    let bytes=this.clouds.byteLength
+    for(const map of maps)for(const layer of map)bytes+=layer.byteLength
+    const size=a=>a?.byteLength||0
+    const mirrors=size(this.mirror?.buf)+size(this.mirror?.depth)+size(this.backupView?.buf)+size(this.backupView?.z)
+    const depth=size(this.z)+size(this.mirror?.depth)+size(this.backupView?.z)
+    const screen=size(this.buf)+size(this.z)+size(this.covered)+mirrors
+    return {count:maps.size+1,bytes,screen,depth,mirrors,projection:this.vertex.byteLength+this.flags.byteLength+this.used.byteLength}
+  }
   // Para una prenda o cara que conserva sus índices, guardar una sola
   // referencia a cada vértice por lote. El primer número indica cuántas
   // referencias siguen. Cero conserva la caja del lote inmóvil.

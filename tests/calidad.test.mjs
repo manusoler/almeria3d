@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AdaptiveQuality } from '../src/calidad.js'
+import { AdaptiveQuality, surfacePlan } from '../src/calidad.js'
 import { FramePacer } from '../src/ritmo.js'
 
 // Suministrar intervalos ya presentados, incluido el tiempo del limitador.
@@ -156,4 +156,28 @@ test('El limitador de ahorro y las pantallas de alta frecuencia permiten recuper
       assert.equal(q.level,1)
     }
   }
+})
+
+test('Estable comparte los niveles bajos de Automático y mantiene el margen al mejorar el ritmo',()=>{
+  const q=new AdaptiveQuality(-1)
+  assert.equal(q.level,0)
+  assert.equal(q.scale,.85)
+  assert.deepEqual(play(q,40,10),[[0,.85**2],[0,.85**3]])
+  assert.deepEqual(play(q,60,30),[[0,.85**2],[0,.85]])
+  assert.equal(q.reduced,false)
+})
+
+test('Decidir la resolución del atlas respeta los perfiles, las capacidades y los enlaces existentes',()=>{
+  const plan=(quality,query='',gl=true,level=2,memory)=>surfacePlan(quality,new URLSearchParams(query),gl,level,memory)
+  assert.deepEqual(plan('stable'),{light:true,normal:512,size:256})
+  assert.equal(plan('stable','',false).size,256)
+  assert.equal(plan('0').size,512)
+  assert.equal(plan('0','hd').size,1024)
+  assert.equal(plan('1','ligero').size,512)
+  assert.equal(plan('3','ligero').size,512)
+  assert.equal(plan('auto','',true,1,4).size,512)
+  assert.equal(plan('auto','',true,1,8).size,1024)
+  assert.equal(plan('auto','',true,0).size,512)
+  assert.equal(plan('auto','',false).size,512)
+  assert.equal(plan('auto','hd',true,0).size,1024)
 })
