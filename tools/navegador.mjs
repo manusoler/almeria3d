@@ -2,6 +2,7 @@
 // fuera de las dependencias del juego. Prioridad y límites a cargo del SO.
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { gzipSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,10 +38,10 @@ export async function procesos(page){
 
 // Añadir la sonda al módulo de entrada solo al servir la prueba. En la
 // aplicación publicada no se expone el estado de la partida en window.
-export async function instrumentar(sonda){
+export async function instrumentar(sonda,{readable=false}={}){
   const {build,stop}=await import('esbuild')
   const src=fileURLToPath(new URL('../src/',import.meta.url))
-  const options={bundle:true,format:'iife',target:'es2022',charset:'utf8',write:false,minify:true,legalComments:'inline'}
+  const options={bundle:true,format:'iife',target:'es2022',charset:'utf8',write:false,minify:!readable,legalComments:'inline'}
   try{
     const app=await readFile(src+'main.js','utf8')
     const worker=await build({...options,entryPoints:[src+'read-worker.js']})
@@ -66,7 +67,8 @@ export function interrupt(){
   })
 }
 
-export async function navegador(test,{script}={}){
+export async function navegador(test,{script,compress=false,desktop=false}={}){
+  const files=[]
   const {default:puppeteer}=await import(require.resolve('puppeteer-core'))
   const server=createServer(async(req,res)=>{
     const path=(req.url||'/').split('?')[0].slice(1)||'index.html'
@@ -74,8 +76,12 @@ export async function navegador(test,{script}={}){
       const file=script && path.startsWith('recursos/juego-')?script:
         await readFile(new URL('../dist/'+path,import.meta.url)).catch(()=>null)
       if(file){
+        const gzip=compress && /\.(html|js)$/.test(path)
+        const payload=gzip?gzipSync(file,{level:6}):file
+        if(compress)files.push({path,bytes:payload.length})
+        if(gzip)res.setHeader('Content-Encoding','gzip')
         res.writeHead(200,{'Content-Type':mime[extname(path)],'Cache-Control':'no-store'})
-        res.end(file)
+        res.end(payload)
         return
       }
     }
@@ -89,7 +95,8 @@ export async function navegador(test,{script}={}){
       args:['--disable-dev-shm-usage','--disable-background-networking','--enable-gpu','--use-gl=angle','--use-angle=gl']})
     const page=await browser.newPage()
     page.setDefaultTimeout(155000)
-    await page.setViewport({width:844,height:390,deviceScaleFactor:2,isMobile:true,hasTouch:true})
+    await page.setViewport(desktop?{width:1280,height:720,deviceScaleFactor:1}:
+      {width:844,height:390,deviceScaleFactor:2,isMobile:true,hasTouch:true})
     // Cambiar a una ventana táctil puede recargar la pestaña en blanco.
     const errors=[],navigations=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -97,7 +104,7 @@ export async function navegador(test,{script}={}){
     page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url())})
     const origin='http://127.0.0.1:'+server.address().port
     const plan=process.argv.includes('--local')?'local':'real'
-    return await test({page,errors,navigations,origin,plan})
+    return await test({page,errors,navigations,origin,plan,files})
   }finally{
     try{await browser?.close()}finally{server.closeAllConnections();server.close()}
   }

@@ -25,9 +25,13 @@ Para comprobarlo en el propio teléfono, buscar **Ajustes → Privacidad y segur
 
 El juego detiene la simulación y el sonido, suelta los controles, intenta guardar y muestra la espera. Cuando el navegador devuelve WebGL se reconstruyen los cinco programas, las texturas, los destinos de dibujo y los búferes visibles. La ciudad, el jugador, el vehículo, la cámara, la actividad y el reloj permanecen en la misma sesión. Una nueva pérdida invalida el intento anterior. En segundo plano se espera al regreso antes de iniciar otro.
 
-Los dos primeros cortes de la sesión permiten un intento automático por corte. A partir del tercero se espera a **Reintentar sin salir**. Un error de reconstrucción también requiere una acción. En Automático, el segundo corte da paso a Estable. La elección guardada se conserva. **Reabrir por software** es una navegación solicitada por el jugador. Si el primer montaje de la ciudad no llegó a completarse o se estaba cambiando de plano, se ofrece reabrir el juego.
+Antes de quitar la pausa, se comprueban las reservas y se dibuja la primera imagen sin avanzar la simulación. Así se incluye el coste de las mallas que permanecían comprimidas hasta el primer dibujo, también dentro del garaje. Si falla, se liberan las reservas de ese intento y se ofrecen alternativas.
 
-La partida habitual intenta guardar al subir y bajar, cada segundo en marcha y al parar, cada doce segundos el resto del tiempo y al perder el foco durante el juego, ocultar o abandonar la página. Si la escritura falla o tarda más de un fotograma al ritmo elegido (hasta 60 FPS), en marcha se vuelve a esperar cuatro segundos antes del siguiente intento periódico. No se repite una escritura sin cambios. [Ocultar el documento puede ser la última señal observable](https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event). El almacenamiento puede estar bloqueado o lleno. Tras cerrar el proceso solo se recupera lo que se pudo guardar. Se mantiene el formato anterior, con sus reglas de reaparición para interiores, transporte y servicios.
+Los dos primeros cortes de la sesión permiten un intento automático por corte. A partir del tercero se espera a **Reintentar sin salir**. Un error de reconstrucción también requiere una acción. En Automático, el segundo corte da paso a Estable. La elección guardada se conserva. **Reabrir por software en Estable** es una navegación solicitada por el jugador. En esa reapertura se usa el atlas pequeño para limitar la memoria de las imágenes en la CPU. El motor por software puede necesitar más RAM que WebGL para la geometría. Si el primer montaje de la ciudad no llegó a completarse o se estaba cambiando de plano, se ofrece reabrir el juego.
+
+Los enlaces de visita (un lugar, un barrio, un plan, una búsqueda, el garaje o un vuelo) mantienen su comportamiento. Permiten recuperar la imagen en el sitio sin escribir encima de la partida habitual. Al **reabrir** por software desde un enlace se vuelve al destino del enlace. En una partida habitual que ya arrancó se retira la opción de empezar de cero (`?inicio`) para leer el último guardado.
+
+La partida habitual intenta guardar al subir y bajar, cada segundo en marcha y al parar, cada doce segundos el resto del tiempo y al perder el foco durante el juego, ocultar o abandonar la página. Si el almacenamiento falla o dos escrituras seguidas tardan cada una más de un fotograma al ritmo elegido (hasta 60 FPS), se esperan cuatro segundos para el siguiente intento periódico en marcha. No se repite una escritura sin cambios. [Ocultar el documento puede ser la última señal observable](https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event). El almacenamiento puede estar bloqueado o lleno. Tras cerrar el proceso solo se recupera lo que se pudo guardar. Se mantiene el formato anterior, con sus reglas de reaparición para interiores, transporte y servicios.
 
 Al forzar el cierre del proceso local de Chromium en el Paseo, el coche reapareció a 82,74 m del punto guardado. La búsqueda de calzada descartaba el tramo peatonal y lo desplazaba a otra calle. Ahora, si el jugador ya conducía allí, se comprueba la plataforma completa, incluso en los cruces con otras calles. Si la posición sigue libre, recupera el vehículo detenido. En un barrido de 131 posiciones cada dos metros en cada plano se conservó el punto guardado en las 262 comprobaciones. No cambia dónde se puede aparcar o por dónde circulan el tráfico y las rutas del GPS.
 
@@ -113,6 +117,17 @@ En Chromium se repitió cuatro veces la salida hacia el Paseo con la versión de
 
 El grupo de Linux incluye el servidor local, el medidor y los procesos de Chromium que permanecen en ese grupo. El escritorio puede separar el proceso principal del navegador. Se muestreó `memory.current` cada medio segundo desde la maniobra hasta el final de la conducción, sin incluir el arranque. El tiempo entre fotogramas se midió desde que se dio gas. El pico de mallas incluye la llegada. Las texturas se mantuvieron en 73,67 MiB. No hubo recarga espontánea ni pérdida de contexto en estas cuatro pruebas. La diferencia de 106 a 125 MiB del grupo al grabar es una pista para repetir el ensayo en el teléfono. El codificador, el sistema operativo y la limitación de CPU del equipo de pruebas influyen mucho y no permiten atribuir al grabador de iOS esa cifra o esa caída de FPS.
 
+Después se repitió la misma maniobra de 260 m sobre `bccd27e`. Se usaron dos tandas con cuatro combinaciones cada una y se invirtió el orden en la segunda. Cada celda muestra la primera y la segunda pasada, en ese orden.
+
+| Perfil | Captura | FPS | p95 en ms | Intervalos > 100 ms | Pico de mallas en MiB | Máximo muestreado del grupo en MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Automático | No | 28,78 / 28,02 | 82,6 / 83,0 | 6 / 8 | 162,12 / 163,41 | 1.090,09 / 1.059,79 |
+| Automático | Sí | 11,41 / 10,82 | 177,3 / 182,9 | 76 / 82 | 167,79 / 172,86 | 1.168,35 / 1.180,80 |
+| Estable | No | 28,77 / 30,73 | 82,7 / 79,3 | 5 / 6 | 163,16 / 163,12 | 1.061,93 / 999,37 |
+| Estable | Sí | 13,23 / 13,50 | 180,9 / 156,4 | 64 / 58 | 171,30 / 167,95 | 1.144,06 / 1.145,99 |
+
+En Automático, con la captura del lienzo, la diferencia del grupo fue de +78,26 y +121,01 MiB. En Estable las texturas ocuparon 34,88 MiB frente a 73,67 MiB y la grabación también elevó la memoria del grupo. No hubo recargas ni pérdidas de WebGL en las ocho pasadas. El codificador, el sistema de captura y la GPU del teléfono pueden comportarse de otra manera.
+
 ### Cambios de la primera iteración
 
 - Se compactan por palabras de 32 bits las instrucciones y caras irregulares de los edificios. Los índices admiten codificación por diferencias. Si no se ahorra espacio, se conserva una copia ajustada. Los valores flotantes permanecen idénticos bit a bit.
@@ -157,6 +172,198 @@ En los dos regresos había 13 texturas, 5 programas y 5 destinos de dibujo. Las 
 
 En una vuelta independiente se pudo reanudar en el mapa, el garaje, la cámara aérea, el álbum, cometa, rayuela y dardos tras un corte en cada escena. Se mantuvo una única navegación. En la copia portátil abierta sin conexión y con el plano aproximado, las tres recuperaciones tardaron 2,62, 2,34 y 2,49 s desde la devolución del contexto solicitada en la prueba. En la tercera se pulsó el botón de reintento.
 
+## Uso de la memoria durante la partida
+
+Se midieron por separado los cambios sobre la versión `bccd27e`. La prueba de vídeo reproduce el giro en la plaza. Los ensayos de giro de pantalla, garaje, mapa y cambios de calidad aíslan otros picos que se pueden producir en esa misma sesión.
+
+### La primera imagen en coche
+
+En el plano incluido se arrancó en Puerta de Purchena con el coche, sin vídeo y con tráfico. El perfil Automático empleó en los dos casos un atlas de 512 píxeles por capa y una resolución interna de 1.356 × 627. La primera columna usa `bccd27e` y pide el atlas ligero explícitamente. En la segunda se comprobó también que el ajuste automático táctil escogía ese mismo atlas. La muestra de WebGL corresponde a la vista ya cargada. El tiempo de arranque llega hasta que el juego avisa de que se puede jugar.
+
+| Chromium en Linux, una ejecución por versión | Antes | Con subidas aplazadas y sombras por instancias |
+| --- | ---: | ---: |
+| Respuestas con contenido | 43 | 43 |
+| Arranque en segundos | 28,80 | 27,79 |
+| Mallas subidas | 857 | 216 |
+| Mallas en WebGL, MiB | 102,46 | 78,83 |
+| Texturas en WebGL, MiB | 73,67 | 73,67 |
+| Copias compactas en CPU, MiB | 13,56 | 13,56 |
+| Montón de V8 tras recoger basura, MiB | 187,21 | 187,18 |
+| Almacenamiento externo de V8, MiB | 109,20 | 109,20 |
+| PSS leída en los siete procesos de Chromium, MiB | 675,77 | 663,28 |
+| Llamadas por fotograma | 240,66 | 205,81 |
+| Llamadas por actualización de sombras | 193,98 | 122,53 |
+| Triángulos por fotograma | 1.127.948 | 1.130.354 |
+
+La reserva de mallas se puede comprobar en el contador del motor. El tráfico y los tiempos cambian entre pasadas. Una lectura de PSS incluye partes compartidas de los procesos y no equivale al pico del grupo de Linux ni a la memoria de un iPhone.
+
+### Escritorio en Automático
+
+Se arrancó tres veces por versión en el coche de Puerta de Purchena, con perfiles vacíos de Chromium. Se alternaron los dos ejecutables. Estos son los valores centrales de las tres lecturas de cada indicador.
+
+| Arranque a 1.280 × 720 | `bccd27e` | Subidas diferidas y sombras agrupadas |
+| --- | ---: | ---: |
+| Tiempo hasta poder jugar, s | 30,50 | 30,29 |
+| Mallas subidas | 985 | 366 |
+| Mallas en WebGL, MiB | 147,14 | 123,55 |
+| Copias compactas en CPU, MiB | 14,33 | 14,33 |
+| PSS de Chromium, MiB | 701,74 | 691,21 |
+| Montón de V8, MiB | 188,81 | 189,42 |
+| Almacenamiento externo de V8, MiB | 118,75 | 118,83 |
+| Llamadas por fotograma | 433,12 | 344,38 |
+| Llamadas por actualización de sombras | 236,36 | 141,49 |
+| Triángulos por fotograma | 1.668.985 | 1.688.185 |
+| FPS medios | 42,35 | 43,90 |
+| p95 en ms | 50 | 50 |
+
+Las mallas ocuparon de 145,42 a 149,89 MiB antes y de 123,53 a 126,06 MiB después. Los intervalos de arranque se solaparon, entre 29,74 y 30,58 s en la referencia y entre 29,37 y 31,18 s después. La cuota de CPU del ensayo incluye todo el navegador.
+
+Se salió de la misma plaza con tráfico y el reloj fijo a las 17 h. La ventana y la imagen interna eran de 1.280 × 720, con una densidad de 1 y capas de 1.024 píxeles. En ambas pasadas se midieron 228,08 MiB de texturas en WebGL. Se contabilizaron los siete procesos de Chromium en las tres lecturas de PSS de cada pasada.
+
+| Conducción sin grabar en Chromium | `bccd27e` | Subidas diferidas y sombras agrupadas |
+| --- | ---: | ---: |
+| Metros en coche | 306,90 | 306,66 |
+| Pico de mallas en MiB | 244,86 | 224,39 |
+| Mallas a la llegada en MiB | 236,22 | 222,85 |
+| PSS a la llegada en MiB | 821,11 | 790,51 |
+| PSS tras recoger basura en MiB | 747,35 | 712,62 |
+| Llamadas por fotograma | 543,38 | 460,71 |
+| Triángulos por fotograma | 1.590.995 | 1.592.436 |
+| FPS medios | 27,79 | 28,65 |
+| p95 en ms | 87 | 83,9 |
+| Intervalos de más de 100 ms | 10 | 8 |
+| Intervalo máximo en ms | 587,4 | 485,1 |
+
+En este recorrido bajaron los recursos y las llamadas por fotograma. Una sola pareja de trayectos con tráfico resulta insuficiente para atribuir un cambio de FPS a la optimización.
+
+### Guardar al conducir
+
+En una pasada de 308,46 m con Estable y captura, el p95 de las 28 escrituras fue 0,7 ms. Una duró 47,8 ms. El juego aplazó cuatro segundos el siguiente intento y se recorrieron hasta 54,40 m sin guardar. Por eso se mantiene el intervalo corto ante una demora aislada. El reloj tiene pruebas con esa misma pausa, con dos demoras seguidas y con almacenamiento bloqueado.
+
+### Vídeo, profundidad y giro de pantalla
+
+- En una serie controlada de 260 m por el Paseo, subir las mallas fijas solo en su primer dibujo dejó los picos en 140,92 y 140,49 MiB sin vídeo y en 127,22 y 149,05 MiB con vídeo. Son datos de la variante de prueba con respaldo compacto. La referencia inicial dio 174,21 y 172,47 MiB sin vídeo y 179,34 y 178,55 MiB con él. La comparación completa incluye también los cambios de la primera entrega.
+- **Qué se cuenta.** `npm run memoria` suma el tamaño lógico de las mallas aunque esté pendiente la primera subida. El contador de WebGL mide solo las que tienen búferes en el contexto actual. El respaldo compacto y los límites de los grupos permanecen en la CPU. El motor por software utiliza su propia representación.
+- Al rotar cuatro veces el lienzo en Chromium con el plano aproximado, la superficie transitoria máxima pasó de 1.838.736 a 850.212 píxeles. La pantalla final solo recibe el triángulo a pantalla completa. En 158 y 160 presentaciones no se utilizó el test de profundidad en ese destino. Se solicitó sin profundidad y el navegador pasó de 24 a 0 bits en pantalla. El color y la profundidad de la propia escena siguen en sus texturas.
+- Al cambiar de tamaño y de calidad se elimina la textura anterior con su framebuffer enlazado. La prueba de reservas consultó los enlaces de WebGL en Chromium. Suma el tamaño estimado de los adjuntos, incluidos los que seguían asociados a un destino tras llamar a `deleteTexture`. No mide cuándo el controlador reutiliza la memoria.
+
+| Cambio en la misma secuencia | Pico anterior de adjuntos en MiB | Pico al separar antes de reservar en MiB |
+| --- | ---: | ---: |
+| Horizontal a vertical | 17,50 | 11,01 |
+| Alto | 27,01 | 25,35 |
+| Ultra | 61,35 | 48,16 |
+| Foto | 63,98 | 57,49 |
+| Vuelta a Fluido | 61,49 | 57,49 |
+| Fin de la secuencia | 26,83 | 20,34 |
+
+### Conducir en WebKitGTK con y sin captura del lienzo
+
+Se alternaron cuatro combinaciones en una compilación intermedia con las subidas diferidas y las sombras agrupadas. Se invirtió el orden en la segunda serie. Las ventanas de WebKitGTK 2.54.5 en Linux medían 844 × 390, con el atlas ligero en Automático. En cada fila se dan las dos pasadas de entre 306 y 310 m. La captura empezó a pie. Los tiempos se midieron desde la salida en coche de la plaza. No se provocaron pérdidas del contexto.
+
+| Gráficos | Vídeo | FPS medios | p95 en ms | Intervalos de más de 100 ms | Máximo del grupo en MiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Automático | Sin captura | 26,64 y 25,32 | 74 y 82 | 4 y 6 | 1.546 y 1.783 |
+| Automático | Con captura | 10,79 y 12,31 | 162 y 108 | 97 y 56 | 1.714 y 1.580 |
+| Estable | Sin captura | 28,24 y 28,23 | 64 y 65 | 2 y 3 | 1.621 y 1.555 |
+| Estable | Con captura | 15,15 y 15,83 | 103 y 102 | 39 y 27 | 1.736 y 1.701 |
+
+Al grabar, Estable terminó con una imagen de 610 × 282 y 31,50 MiB de texturas. En Automático se llegó con 844 × 390 y 75,56 o 69,70 MiB. En esta máquina Estable redujo los tirones con captura. El máximo de todo el grupo de Linux incluye el arranque y varió en ambas direcciones. No se puede deducir de él la causa de la recarga ni el coste del grabador de iOS.
+
+### Salir de la plaza, ocultar la ventana y recuperar la imagen
+
+En WebKitGTK 2.54.5 se recorrieron 21,35 m a pie y 309,23 m en coche con la grabación del lienzo activa. Se forzaron dos pérdidas de contexto, una a cada lado del cambio a segundo plano. Se comprobó que la simulación y el coche permanecieron detenidos durante la ocultación, que al volver apareció la pausa y que se pudo reanudar la marcha. Se descartaron los 20.831.205 bytes de vídeo en el propio ensayo. La prueba terminó en Estable temporal. Incluye las esperas provocadas y no sirve para calcular los FPS de una partida ordinaria.
+
+Este ensayo reproduce una interrupción de visibilidad en una ventana de Linux. Queda por verificar el bloqueo del teléfono y la grabación del sistema en un dispositivo iOS. En una pasada anterior el coche se quedó quieto en la plaza antes de llegar al punto donde se iba a ocultar la ventana. Seguían avanzando tanto la simulación como el dibujo. La prueba de WebKit ahora anota la fase de la maniobra y se detiene si el vehículo no avanza durante más de quince segundos de juego.
+
+En Chromium sin red y con el plano aproximado, los tres controles de aceleración (teclado, eventos táctiles y mando virtual) respondieron al soltar y volver a pulsar. Se forzó una pérdida de contexto por control en WebGL 2 y se probó la misma maniobra por software sin cortes.
+
+En la copia portátil de Chromium, sin red y con el plano aproximado, se comprobó el botón de reapertura tras un cuarto corte sin devolución del contexto. Solo tras pulsarlo se navegó a la copia por software en Estable. La preferencia del jugador se conserva.
+
+En otra prueba de Chromium se salió de la plaza a pie y se subió al coche. Se simuló la pérdida de foco, se pasó a otra pestaña y se cortó WebGL durante la marcha por el Paseo. Al pulsar la opción por software, reapareció el coche parado, en la vista guardada y a menos de un centímetro del lugar del corte. El contador de recorrido marcaba 189 m. El diagnóstico reconoció la reapertura solicitada. Para la segunda navegación se habilitó el servidor local de pruebas.
+
+En la variante que termina el proceso de la página de Chromium con `Page.crash`, el coche recorrió 1,17 m desde la última escritura válida. Al volver a abrir el documento se recuperaron el coche parado, la vista y los 188 m de recorrido guardados. Se comprobó que el informe indicaba una posible interrupción sin señal de salida. La distancia pendiente depende del momento del cierre, la velocidad y la disponibilidad del almacenamiento.
+
+Con el plano incluido y sin red tras arrancar en Chromium, se devolvió el primer contexto con la pestaña oculta. No se crearon texturas, programas ni búferes hasta regresar. Se simularon cuatro errores de reserva entre las tres recuperaciones, incluso después de enviar la primera imagen. Al fallar se comprobaron tanto los contadores de creación y borrado como los objetos aún enlazados. Los tres intervalos hasta recuperar la imagen fueron 5,08, 2,98 y 3,58 segundos. Incluyen los errores provocados y las pulsaciones de reintento. En el primero se empieza a contar al regresar a la pestaña.
+
+Se forzaron también siete cortes a lo largo de una vuelta con las 37 salas y un cambio de vehículo. Las interrupciones se hicieron en el mapa, el garaje, la cámara aérea, el álbum y durante las partidas de cometa, rayuela y dardos. Cada vez se compararon el jugador, el coche, la vista, el reloj y el modo antes de pausar y de reanudar. A partir del tercer corte se pulsó el botón de reintento. Se llegó de vuelta a Purchena en el mismo documento, con cinco programas, cinco destinos de dibujo, 73,67 MiB de texturas y sin errores pendientes en WebGL.
+
+En dos arranques separados del motor por software con `bccd27e`, el coche y el plano incluido, Automático preparó capas de 512 px, una imagen de 526 × 243 y 63,60 MiB de texturas. En Estable se midieron 256 px, 447 × 207 y 26,60 MiB. La PSS leída en los siete procesos de Chromium fue de 780,63 y 723,62 MiB respectivamente. De ahí que la reapertura voluntaria por software use Estable durante esa partida.
+
+Se hicieron además dos pasadas de conducción por software en Chromium, sin vídeo, con una compilación intermedia y la misma cuota que en WebGL. En Automático se recorrieron 309,80 m a 9,73 FPS de media, con un p95 de 185,2 ms y 112 intervalos de más de 100 ms. En Estable se recorrieron 308,04 m a 10,77 FPS, con un p95 de 187,4 ms y 70 intervalos de más de 100 ms. La PSS a la llegada fue de 940,40 y 876,77 MiB respectivamente. El perfil pequeño ahorra memoria en esta vía de recuperación. Dibujar toda la ciudad en la CPU siguió siendo lento en este equipo con la cuota aplicada.
+
+### Garaje, plano y espejos
+
+Al recorrer el catálogo dos veces en Chromium se compararon 48 imágenes leídas de WebGL, una exterior y otra interior por modelo y vuelta. Las 48 coincidieron. Las vistas fijan el giro, la hora y la luz. Se usó Escape al cerrar la primera vuelta y se aplicó el último modelo en la segunda.
+
+| Cierre del garaje | Antes, modelos y estudio en MiB | Después en MiB |
+| --- | ---: | ---: |
+| Sin aplicar | 9,01 + 0,54 | 0 + 0 |
+| Con el coche 7 | 9,01 + 0,54 | 0,75 + 0 |
+
+Las ruedas, el volante y otras piezas comunes se siguen compartiendo. Se conserva el modelo aplicado y se recuperan los demás a partir de sus copias compactas. Al final de las dos variantes, las copias de todo el motor sumaban 17,37 MiB. En la segunda vuelta, la mediana al enviar el dibujo exterior pasó de 0,4 a 3,1 ms y el máximo de 1,1 a 4,4 ms. La lectura de píxeles queda fuera de ese tiempo.
+
+Para distinguir el crecimiento del catálogo de una fuga se hicieron otras cuatro vueltas cortas de seis paradas con todas las salas y el garaje. Con el mismo coche, el respaldo compacto se mantuvo en 19,04 MiB y el almacenamiento externo de V8 después de recoger basura pasó de 126,16 a 126,17 MiB. Al elegir otro coche en cada vuelta las copias pasaron de 19,04 a 20,38 MiB. En la prueba separada del catálogo completo el segundo recorrido acabó con los mismos 17,37 MiB de copias que el primero. Estas cantidades corresponden a escenas distintas. El resultado explica una parte del crecimiento inicial y conviene volver a medirlo al ampliar el catálogo.
+
+Al arrastrar el mapa y alternar el zoom se simularon los lienzos de las teselas, con centro y escala controlados. La secuencia de entradas de dibujo coincidió y el número de lienzos creados pasó de 180 a 96. La suma máxima de superficies activas, a cuatro bytes por píxel, bajó de 30,94 a 10,13 MiB con densidad 1 y de 123,75 a 40,50 MiB con densidad 2. Al salir se cancelan los repintados y se reducen a un píxel los lienzos sin usuarios. Al cancelar una ortofoto se devuelve también el lienzo usado para componerla. Las superficies se estiman con las dimensiones de los lienzos. El navegador puede gestionarlas de otra forma.
+
+En software se repitieron 180 actualizaciones del retrovisor de 128 píxeles, de la cámara trasera y del mapa del salpicadero de 256. Los seis niveles secundarios de cada imagen pasaron de 1.080 reservas de matrices por fuente a 6. Coincidieron los píxeles al recalcular cada nivel. Se evita la reserva repetida y se conserva la resolución.
+
+### Sombras en San Pedro y el entorno de los pubs
+
+Se repitió cada imagen dentro de un mismo fotograma. La referencia manda una matriz por objeto. La segunda pasada junta las piezas que usan la misma malla completa, tras comprobar la visibilidad de cada una. Usa [instancias de WebGL 2](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/drawElementsInstanced) en la profundidad. Las mallas parcialmente visibles conservan los mismos intervalos de índices. Las transparencias y el orden del dibujo de color se mantienen.
+
+| Vista | Sombras antes | Sombras después | Total antes | Total después | Triángulos en ambas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| San Pedro | 209 | 104 | 367 | 262 | 797.912 |
+| San Pedro tras recuperar WebGL | 209 | 104 | 367 | 262 | 797.912 |
+| Calle Real | 78 | 63 | 162 | 147 | 754.881 |
+| Trajano | 72 | 68 | 166 | 162 | 955.298 |
+| Puerta de Purchena | 176 | 116 | 341 | 281 | 1.194.565 |
+| En coche en Purchena | 182 | 115 | 314 | 247 | 1.317.459 |
+| Catedral | 131 | 90 | 255 | 214 | 551.666 |
+| Paseo marítimo | 145 | 85 | 357 | 297 | 643.603 |
+| Paseo marítimo de noche | 147 | 87 | 342 | 282 | 639.306 |
+| Interior | 114 | 75 | 201 | 162 | 174.693 |
+
+Se compararon los cuatro canales de 5.760.000 píxeles en Chromium. No hubo diferencias en estas diez vistas ni errores de WebGL. Se forzó una actualización completa de las sombras en ambas pasadas. En Fluido se reutilizan entre fotogramas cuando la cámara y el sol lo permiten, así que los recuentos medios de una partida serán distintos. Leer los píxeles obliga a esperar a la GPU y se hizo fuera de las mediciones de FPS.
+
+### Coste de la superficie del mar
+
+La prueba `tools/medir-mar.mjs` conserva la geometría, los objetos y la hora de cada escena. Alterna cuatro grupos de seis dibujos completos y otros cuatro sin la superficie del agua. Fuerza una actualización de sombras en cada dibujo y lee un píxel después de cada grupo. La duración de la GPU viene de `EXT_disjoint_timer_query_webgl2`, sin la lectura. Si el navegador no entrega un resultado válido se omite esa columna de las muestras. La comparación del color a resolución completa se hace aparte.
+
+En Chromium con Fluido, 1.356 × 627, la malla de 3.360 triángulos ocupa 49.392 bytes de vértices y 20.160 de índices de 16 bits. Añadió una llamada por dibujo. Se hicieron dos pasadas de ocho grupos por vista. El momento de quedar en reposo varía de una pasada a otra. La tabla da los triángulos adicionales tras descartar los grupos fuera de la vista, el intervalo de píxeles cuyo color cambió entre las dos variantes y las medianas de los tiempos por dibujo en los dos casos.
+
+| Vista | Triángulos adicionales | Píxeles distintos | Sin superficie, ms de GPU | Con superficie, ms de GPU |
+| --- | ---: | ---: | ---: | ---: |
+| Coche en Puerta de Purchena | 2.304 | 0 | 9,85 | 9,90 |
+| Paseo de Almería | 1.536 | 0 | 11,25 | 11,14 |
+| San Pedro | 3.360 | 0 | 9,21 | 9,16 |
+| Alcazaba | 2.304 | 0 | 7,41 | 7,38 |
+| El Zapillo | 2.304 | 19.740–19.878 | 6,66 | 6,58 |
+| El Zapillo mirando al sur | 2.592 | 52.402–52.405 | 2,98 | 2,93 |
+| Puerto | 2.592 | 196.209–196.216 | 4,03 | 4,16 |
+
+En Purchena los grupos con agua tardaron entre 9,27 y 11,37 ms, y los grupos sin agua entre 9,29 y 10,40 ms. Las diferencias del Centro quedan dentro de la variación de la prueba. Se mantiene la superficie completa. El resultado depende del encuadre y no aísla los efectos de otras superficies reflectantes.
+
+### Diez vueltas en el navegador antes de ajustar las cachés
+
+Con `bccd27e`, 16 paradas por vuelta, diez cambios de coche y 370 entradas a salas, la sesión completa de Chromium duró 933,5 segundos. No hubo recargas ni pérdidas de contexto. En los diez regresos se mantuvieron 13 texturas, cinco programas y cinco destinos de dibujo. El pico es el acumulado de las mallas hasta esa vuelta. Las dos últimas columnas proceden de V8 después de pedir la recogida de basura. Unidades en MiB.
+
+| Vuelta | Pico | Mallas al regresar | De ellas, interiores | Montón JS | Almacenamiento externo |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 245,88 | 241,55 | 72,39 | 211,59 | 125,94 |
+| 2 | 266,31 | 246,47 | 72,39 | 215,59 | 126,27 |
+| 3 | 266,31 | 247,77 | 72,39 | 214,74 | 126,37 |
+| 4 | 269,42 | 243,54 | 72,39 | 215 | 126,68 |
+| 5 | 269,42 | 248,50 | 72,39 | 215,86 | 127 |
+| 6 | 270,25 | 246,27 | 72,39 | 216,48 | 127,33 |
+| 7 | 272,23 | 248,31 | 72,39 | 217,02 | 127,66 |
+| 8 | 272,23 | 250,83 | 72,39 | 217,68 | 128,02 |
+| 9 | 272,23 | 250,44 | 72,39 | 217,62 | 128,37 |
+| 10 | 272,23 | 251,43 | 72,39 | 218,86 | 128,70 |
+
+Las paradas sumaron 15.906 intervalos medidos, 17 por encima de 100 ms. Al preparar las vistas se contaron otros 148 intervalos por encima de 100 ms. El coste de la llegada incluye construir la zona. La muestra de FPS de la vista comienza después de ese trabajo.
+
 ## Repetir las pruebas
 
 Ejecutar por turnos. Las pruebas ordinarias usan Node. Las de navegador abren un perfil temporal y usan la web compilada en `dist/`. Puppeteer es opcional, solo para el equipo de desarrollo. Para los cortes se necesita un navegador con WebGL 2 y la extensión de prueba.
@@ -171,18 +378,38 @@ npm install --prefix .cache/navegador --no-save --no-package-lock puppeteer-core
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-webgl.mjs
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-estabilidad.mjs
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-estabilidad.mjs --cpu
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-controles.mjs --local
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-controles.mjs --local --cpu
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --captura
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --desde-plaza --guardado
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --desde-plaza --captura
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --desde-plaza --captura --recuperar
-NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --interrumpir
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --desde-plaza --interrumpir
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --desde-plaza --rescate
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-recorridos.mjs --vueltas=2
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-arranque.mjs --inicio=coche
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-sombras.mjs --recuperar
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-garaje.mjs
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-mar.mjs
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-webgl.mjs --fallo --rescate --portatil
 ```
 
 Para usar otro ejecutable, fijar `CHROMIUM` con su ruta. Las pruebas de WebGL y la interfaz aceptan `--local` para cambiar al plano aproximado. La primera desconecta la red tras el arranque y comprueba tres recuperaciones, la intervención manual en la tercera y una única navegación. Con `--portatil` abre `Almeria.html` ya sin red. La segunda verifica la copia y la descarga en memoria, los cambios de calidad y el inicio protegido.
 
-La prueba de recorridos usa viajes rápidos y compara paradas en una sola página. Escribe una línea JSON por medición. Añadir `--cpu` para software, `--estable` para el perfil conservador y `--solo-ruta` para excluir los menús, las actividades y la ronda de interiores. Solicita recogida de basura antes de medir el montón en cada regreso. La opción `--procesos` añade una lectura de PSS en ese momento.
+En `prueba-controles` se acelera en el coche con eventos táctiles, teclado y un mando virtual de disposición estándar. Se suelta el control y se vuelve a acelerar. En WebGL, durante la primera pulsación de cada control se pierde el contexto sin conexión y se mantienen las pulsaciones durante la recuperación. Se comprueba que la simulación se detiene y que la reanudación espera otra pulsación para acelerar. Se puede omitir `--local` para repetir con la ciudad incluida. Queda por probar el hardware físico.
+
+En `prueba-webgl`, `--oculta` devuelve el contexto con otra pestaña delante. Comprueba que los contadores de recursos continúan a cero, que la imagen vuelve al regresar y que el juego espera en pausa.
+
+La opción `--fallo` de la prueba de WebGL simula falta de memoria tras preparar la calle, un framebuffer incompleto en el garaje y dos errores al dibujar la primera imagen, en el garaje y en la calle. Se revisan las reservas al fallar, antes de pulsar el botón de reintento. Con `--rescate` se deja un cuarto corte sin restaurar y se comprueba la navegación voluntaria al motor por software. En el ensayo del servidor local esta navegación vuelve a habilitar el acceso a la copia local. En el portátil se mantiene desconectado.
+
+`medir-arranque` abre una copia compilada con perfil vacío y admite `--inicio=purchena`, `coche`, `pedro`, `trajano` y `mar`. Comprime HTML y JavaScript en el servidor local de prueba. La cifra de contenido excluye cabeceras, peticiones posteriores y diferencias de compresión con el alojamiento. Mide el inicio hasta la señal de juego listo y deja doce segundos para preparar la escena antes de medir la memoria.
+
+Tanto `medir-arranque` como `medir-purchena` usan una ventana táctil de 844 × 390 con densidad 2. Para repetir en ventana de escritorio de 1.280 × 720 con densidad 1, usar `--escritorio`. La calidad inicial es Automático. `--ligero` permite pedir la descarga de imágenes pequeñas en ambos casos. Comparar la resolución y el tamaño de capa que obtuvo cada ejecución. Cambiar la ventana no cambia el motor del navegador ni el hardware.
+
+La prueba de recorridos usa viajes rápidos y compara paradas en una sola página. En los regresos recoge también el número de documentos, nodos y manejadores de eventos que comunica Chromium. Un aumento repetido después de cerrar los mismos paneles y recoger basura merece revisar las referencias a elementos retirados. Escribe una línea JSON por medición. Añadir `--cpu` para software, `--estable` para el perfil conservador y `--solo-ruta` para excluir los menús, las actividades y la ronda de interiores. Mide el montón en cada regreso antes y después de solicitar la recogida de basura. Con `--natural` omite esa solicitud y la segunda lectura. La opción `--procesos` añade una lectura de PSS en ese momento.
+
+En una pasada aparte, `--llegadas` desglosa el peor intervalo al llegar a cada sitio. `visit` mide el viaje, `update` la simulación, `visible` la preparación de la vista y `render` el envío del dibujo. Las partidas `advance` y `loadLandmark` ya están dentro de `visible`. El resto puede incluir pausas del navegador, de la máquina o de la recogida de basura. Se mide tiempo transcurrido, sin esperar explícitamente a que la GPU termine. Repetir con `--mismo-coche` permite abrir y explorar el garaje y volver a elegir el modelo anterior. Así se comprueba cuánto se conserva al volver a usar los mismos recursos.
 
 Con `--vueltas=1 --cortes` se interrumpe WebGL en el mapa, el garaje, la cámara aérea, el álbum y las tres actividades. Se comprueba que las referencias de la simulación, el panel, el reloj y las posiciones coinciden justo antes de pausar y de reanudar. Desde el tercer corte se usa el botón de reintento de la pantalla de recuperación.
 
@@ -190,10 +417,14 @@ La prueba de Purchena añade instrumentación a las fuentes en memoria, solo en 
 
 Con `--desde-plaza`, comenzar a pie en la posición que da el juego, buscar el coche aparcado, subir con F, salir marcha atrás, girar y conducir hacia el sur. La prueba dirige el movimiento a pie y el volante mediante las mismas acciones que recibe la simulación. No recoloca el vehículo. La captura empieza antes de caminar y las estadísticas de fotogramas empiezan al conducir. Es un trayecto diferente al de la serie de 260 m. La opción `--guardado` mide las operaciones que cambian la partida desde la preparación hasta la vuelta de la escritura síncrona y el tramo máximo entre ellas. El sistema puede dejar de ejecutar el proceso durante una medición. El tiempo observado incluye esas esperas y no acredita que el almacenamiento físico haya terminado de escribir.
 
+Para buscar asignaciones temporales, usar `--asignaciones` con `medir-purchena`. Muestrea la memoria de V8 durante la conducción, incluidos objetos ya recogidos. Usar una pasada aparte porque el inspector cambia el coste de los fotogramas. Con `--cpu` se puede hacer el recorrido por software.
+
+En `medir-purchena`, `--desde-plaza --rescate` abre una partida normal con `?inicio`. Tras probar la pérdida de foco y el cambio de pestaña, se corta WebGL en marcha. Se comprueba que la navegación solo ocurre al pulsar el botón de software y que se recuperan el coche parado, su ubicación, la vista y el recorrido del último guardado. El servidor de prueba vuelve a aceptar peticiones locales para la reapertura.
+
 Con `--recuperar`, provocar dos pérdidas de WebGL durante la marcha. Comprobar la posición, la velocidad, la orientación y el reloj durante la pausa, la ausencia de errores gráficos y la llegada al destino con una sola navegación. Los tiempos incluyen la espera impuesta por la prueba y la reconstrucción. Excluir estas pasadas de las comparaciones de fluidez.
 
 En Linux, `--grupo` añade el máximo muestreado de `memory.current` durante la maniobra y el trayecto. Solo tiene sentido en un grupo aislado de cgroup v2. Para repetir la cuota del ensayo se puede ejecutar cada variante con `systemd-run --user --scope -p CPUQuota=95% -p MemorySwapMax=0 nice -n 16 env NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-purchena.mjs --grupo`. Comprobar antes la memoria disponible y la carga. Descartar los tiempos de las ejecuciones en las que coincidan otros trabajos intensivos.
 
 También en Linux, `--procesos` pide a [DevTools](https://chromedevtools.github.io/devtools-protocol/tot/SystemInfo/#method-getProcessInfo) la lista de procesos de esa instancia de Chromium y lee [la memoria residente proporcional de cada uno](https://docs.kernel.org/filesystems/proc.html) en `smaps_rollup`. La PSS reparte las páginas compartidas. Se indica cuántos procesos se pudieron leer. La suma incluye el propio navegador, los procesos de renderizado y el proceso gráfico. Este último tampoco equivale a la memoria de vídeo. Son tres muestras fuera del cronometraje, al empezar, al llegar y tras parar la captura y solicitar la recogida de basura. No sumar estos datos al montón, los recursos del juego ni la medida del grupo. No se hace esta lectura en el juego publicado.
 
-En Linux con Python 3, PyGObject, GTK 3 y WebKit2 4.1 se puede ejecutar `python3 tools/prueba-webkit.py` para dos pérdidas y `python3 tools/prueba-webkit.py --cpu` para el motor por software. La variante `python3 tools/prueba-webkit.py --paseo` emplea Node para preparar el mismo recorrido desde la plaza. Fuerza la pérdida de contexto dos veces ya en marcha. Se necesita una pantalla con aceleración gráfica o un servidor X virtual compatible. Ni WebKitGTK ni los gestos emulados en Chromium sustituyen las pruebas de Safari en dispositivos físicos.
+En Linux con Python 3, PyGObject, GTK 3 y WebKit2 4.1 se puede ejecutar `python3 tools/prueba-webkit.py` para dos pérdidas y `python3 tools/prueba-webkit.py --cpu` para el motor por software. La variante `python3 tools/prueba-webkit.py --paseo` emplea Node para preparar el mismo recorrido desde la plaza. Fuerza la pérdida de contexto dos veces ya en marcha. Añadir `--ocultar` para ocultar la ventana y comprobar la pausa al volver, `--captura` para codificar vídeo del lienzo si el motor acepta VP8 en WebM, `--estable` para reducir el perfil o `--continuo` para recorrer la calle sin cortes forzados. Se necesita una pantalla con aceleración gráfica o un servidor X virtual compatible. Ni WebKitGTK ni los gestos emulados en Chromium sustituyen las pruebas de Safari en dispositivos físicos.

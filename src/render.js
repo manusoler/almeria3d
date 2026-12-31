@@ -9,7 +9,7 @@ import { mirrorViews } from './mirrors.js'
 import { glyphs } from './lettering.js'
 import { StreetLights } from './lights.js'
 import { lampReach } from './faros.js'
-import { meshVertex, depthFragment, sceneFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
+import { meshVertex, depthVertex, shadowBatch, depthFragment, sceneFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
 
 // Each face of the reflection texture is one viewport in a 3 × 2 atlas.
 const faces=[
@@ -117,7 +117,7 @@ export function startShaders(gl) {
   const pending={}
   try{
     pending.scene=submit(gl,meshVertex,sceneFragment)
-    pending.depth=submit(gl,meshVertex,depthFragment)
+    pending.depth=submit(gl,depthVertex,depthFragment)
     pending.sky=submit(gl,fullscreen,skyFragment)
     pending.finish=submit(gl,fullscreen,finishFragment)
     pending.capture=submit(gl,meshVertex,captureFragment)
@@ -153,6 +153,7 @@ function compile(gl,{p,shaders}) {
     vec2:(name,x,y)=>gl.uniform2f(at(name),x,y),
     vec3:(name,v)=>gl.uniform3f(at(name),v[0],v[1],v[2]),
     vec4:(name,x,y,z,w)=>gl.uniform4f(at(name),x,y,z,w),
+    models:(data,n)=>gl.uniformMatrix4fv(at('uModels[0]'),false,data,0,16*n),
     mat:(name,v)=>gl.uniformMatrix4fv(at(name),false,v)
   }
 }
@@ -353,6 +354,8 @@ export class Renderer {
     this.gl=gl
     this.supportProbe=true
     this.eye=identity()
+    this.shadowBatches=[]
+    this.ranges=[]
     this.id=identity()
     this.generation=0
     this.savedBytes=this.groupBytes=0
@@ -394,6 +397,23 @@ export class Renderer {
     const gl=this.gl
     if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)throw new Error('No se pudieron reservar los recursos gráficos.')
   }
+  // Las mallas con copia se reservan al dibujarlas. Una reconstrucción
+  // solo está completa cuando también cabe la primera vista. Si falla,
+  // devolver sus búferes y mantener las copias para el siguiente intento.
+  verifyScene(draw){
+    // No intentar dibujar si ya falló la preparación de la calle.
+    this.checkMemory()
+    const pending=this.preparing=[]
+    try{
+      draw()
+      this.checkMemory()
+    }catch(error){
+      if(!this.gl.isContextLost()){
+        for(const gpu of pending)if(gpu.generation===this.generation)this.deleteBuffers(gpu)
+      }
+      throw error
+    }finally{this.preparing=null}
+  }
   filterAtlas(){
     const gl=this.gl
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
@@ -433,7 +453,11 @@ export class Renderer {
     const gl=this.gl
     if(!lost && !gl.isContextLost()){
       if(this.lights)this.free(this.lights.gpu)
-      if(this.programs)discardShaders(gl,this.programs)
+      if(this.programs){
+        // El programa que sigue en uso sobreviviría a deleteProgram.
+        gl.useProgram(null)
+        discardShaders(gl,this.programs)
+      }
       if(this.empty)gl.deleteVertexArray(this.empty)
       for(const texture of this.textureSizes.keys())gl.deleteTexture(texture)
       for(const name of targets)if(this[name])gl.deleteFramebuffer(this[name])
@@ -484,10 +508,12 @@ export class Renderer {
     const gl=this.gl
     this.quality=index; this.profile=presets[index]
     const n=this.profile.shadow
+    // Borrar cada textura con su destino enlazado la separa del búfer
+    // antes de reservar la siguiente. Lo mismo al girar la pantalla.
+    gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
     if (this.shadow) this.deleteTexture(this.shadow)
     this.shadow=this.texture(n,n,true,true)
     this.keptShadow=null
-    gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
     gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
     this.checkBuffer()
@@ -495,9 +521,9 @@ export class Renderer {
     this.mirrorWidth=[240,336,448,608][index]
     this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
     const colorTarget=(fb,w,h,old)=>{
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
       if(old){this.deleteTexture(old.rgb);this.deleteTexture(old.depth)}
       const rgb=this.texture(w,h),depth=this.texture(w,h,true)
-      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rgb,0)
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
       this.checkBuffer()
@@ -518,10 +544,10 @@ export class Renderer {
     if (this.width===w && this.height===h) return
     this.width=w;this.height=h
     const g=this.gl
+    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
     if (this.rgb) {this.deleteTexture(this.rgb);this.deleteTexture(this.zbuffer)}
     this.rgb=this.texture(w,h)
     this.zbuffer=this.texture(w,h,true)
-    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
     g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.rgb,0)
     g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.zbuffer,0)
     this.checkBuffer()
@@ -533,7 +559,7 @@ export class Renderer {
   upload(mesh,dynamic=false,transient=false) {
     const gpu={count:0,bytes:0}
     this.update(gpu,mesh,dynamic,transient)
-    this.gl.bindVertexArray(null)
+    if(gpu.vao)this.gl.bindVertexArray(null)
     return gpu
   }
   allocate(gpu){
@@ -548,6 +574,7 @@ export class Renderer {
       throw new Error('No se ha podido reservar memoria para la malla.')
     }
     gpu.generation=this.generation
+    this.preparing?.push(gpu)
     g.bindVertexArray(gpu.vao)
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,gpu.ib)
@@ -595,6 +622,14 @@ export class Renderer {
       if(!transient){
         gpu.saved={vertices:compact(vertices),indices:compact(indices,true)}
         this.savedBytes+=gpu.saved.vertices.byteLength+gpu.saved.indices.byteLength
+        // Hasta el primer dibujo, el respaldo ya contiene la malla.
+        if(gpu.generation!==this.generation){
+          gpu.generation=-1
+          gpu.count=indices.length
+          gpu.indexBytes=indices.byteLength
+          gpu.bytes=vertices.byteLength+indices.byteLength
+          return
+        }
       }
     }
     this.transfer(gpu,vertices,indices,dynamic)
@@ -612,15 +647,24 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bufferSubData(g.ARRAY_BUFFER,0,mesh.bytes,0,mesh.n*STRIDE)
   }
+  // El garaje puede volver a mostrar un coche con su copia compacta.
+  // Al perder el contexto, los identificadores antiguos ya son inválidos.
+  unload(gpu){
+    if(gpu?.saved && gpu.generation===this.generation)this.deleteBuffers(gpu)
+  }
+  deleteBuffers(gpu){
+    const g=this.gl
+    g.deleteVertexArray(gpu.vao)
+    g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib)
+    this.meshCount--
+    this.meshBytes-=gpu.bytes
+    this.indexBytes-=gpu.indexBytes
+    gpu.generation=-1
+    gpu.vao=gpu.vb=gpu.ib=null
+  }
   free(gpu) {
     if(!gpu || gpu.generation==null)return
-    if(gpu.generation===this.generation){
-      const g=this.gl
-      g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib);g.deleteVertexArray(gpu.vao)
-      this.meshCount--
-      this.meshBytes-=gpu.bytes
-      this.indexBytes-=gpu.indexBytes
-    }
+    if(gpu.generation===this.generation)this.deleteBuffers(gpu)
     this.forget(gpu)
     gpu.generation=gpu.vao=gpu.vb=gpu.ib=null
     gpu.count=0
@@ -648,13 +692,33 @@ export class Renderer {
     program.int('uSky',1)
   }
   draw(items,program,planes,shadow=false) {
-    const g=this.gl,ranges=[]
-    let mat=null, tint=null, transparent=false, far=0
-    for (const obj of items) {
+    const g=this.gl,ranges=this.ranges
+    let mat=null, tint=null, transparent=false, far=0,used=0
+    const batches=this.shadowBatches
+    for(let i=0;i<items.length;i++){
+      const obj=items[i]
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
       drawRanges(planes,mesh,obj.model,ranges)
       if(!ranges.length)continue
+      // La sombra solo escribe profundidad. Se pueden agrupar las copias
+      // completas de una malla tras comprobar la visibilidad de cada una.
+      // Las caras recortadas o sin matriz siguen el camino individual.
+      if(shadow && obj.model && ranges.length===2 && !ranges[0] && ranges[1]===mesh.count){
+        const index=mesh.shadowSlot
+        let batch=index<used && batches[index]
+        if(!batch || items[batch.first].mesh!==mesh || batch.count===shadowBatch){
+          mesh.shadowSlot=used
+          batch=batches[used++]??={}
+          batch.first=i
+          batch.count=1
+        }else{
+          batch.data??=new Float32Array(16*shadowBatch)
+          if(batch.count===1)batch.data.set(items[batch.first].model)
+          batch.data.set(obj.model,16*batch.count++)
+        }
+        continue
+      }
       if (!shadow && !!obj.blend!==transparent) {
         transparent=!transparent
         if (transparent) {
@@ -664,7 +728,7 @@ export class Renderer {
         g.depthMask(!transparent)
       }
       const m=obj.model||this.id
-      if (mat!==m) {program.mat('uModel',m);mat=m}
+      if (mat!==m) {program.mat(shadow?'uModels[0]':'uModel',m);mat=m}
       if (!shadow && far!==(obj.far||this.profile.far)) {far=obj.far||this.profile.far;program.float('uFar',far)}
       if (!shadow && tint!==obj.tint) {
         tint=obj.tint
@@ -672,13 +736,29 @@ export class Renderer {
         else program.vec4('uTint',1,1,1,0)
       }
       if(mesh.generation!==this.generation)this.restoreMesh(mesh)
-      g.bindVertexArray(mesh.vao)
+      else g.bindVertexArray(mesh.vao)
       const bytes=mesh.indexType===g.UNSIGNED_SHORT?2:4
       for(let i=0;i<ranges.length;i+=2){
         const count=ranges[i+1]-ranges[i]
         g.drawElements(g.TRIANGLES,count,mesh.indexType,ranges[i]*bytes)
         this.drawCalls++; this.triangles+=count/3
       }
+    }
+    // Conservar solo índices y matrices numéricas entre dibujos. Ningún
+    // lote mantiene con vida la malla, el personaje o la sala anterior.
+    for(let i=0;i<used;i++){
+      const {first,count,data}=batches[i],{model,mesh}=items[first]
+      if(mesh.generation!==this.generation)this.restoreMesh(mesh)
+      else g.bindVertexArray(mesh.vao)
+      if(count===1){
+        program.mat('uModels[0]',model)
+        g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
+      }else{
+        program.models(data,count)
+        g.drawElementsInstanced(g.TRIANGLES,mesh.count,mesh.indexType,0,count)
+      }
+      this.drawCalls++
+      this.triangles+=count*mesh.count/3
     }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
   }

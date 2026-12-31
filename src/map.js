@@ -12,6 +12,7 @@ import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
+import { resizeCanvas } from './calidad.js'
 import { MapTiles } from './map-base.js'
 import { cornerMatches, terms, landmarksFor, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
@@ -23,9 +24,7 @@ const palette={park:'#3a6154',sand:'#aa966d',plaza:'#605e56',water:sea,pitch:'#4
 
 function setup(canvas,w,h){
   const scale=Math.min(2,window.devicePixelRatio || 1)
-  if (canvas.width!==Math.round(w*scale) || canvas.height!==Math.round(h*scale)) {
-    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
-  }
+  resizeCanvas(canvas,Math.round(w*scale),Math.round(h*scale))
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0)
   g.clearRect(0,0,w,h)
@@ -664,6 +663,15 @@ export class BigMap {
       return {plans:this.filtered||[],panels}
     }
     return this.tab==='places' && ['districts','corners','shops','doors','scooters','bikes'].includes(mode)?mode:null
+  }
+  // Soltar también el lienzo grande y los repintados pendientes.
+  // El centro, el zoom y la selección se conservan al volver.
+  release(){
+    clearTimeout(this.mapTimer)
+    cancelAnimationFrame(this.drawing);this.drawing=0
+    this.atlas.refresh=null
+    this.atlas.tiles.clear()
+    resizeCanvas(this.canvas,1,1)
   }
   // El ratón y los dedos envían varios avisos por fotograma.
   redrawSoon(){

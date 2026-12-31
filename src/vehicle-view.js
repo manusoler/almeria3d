@@ -36,6 +36,15 @@ function makeVehicle(renderer,modelId,occupied,paint,lift){
 }
 const transform=(base,x,z,a)=>a?mul(base,mul(pose(x,0,z,a),pose(-x,0,-z))):base
 
+const bodyMeshes=tax=>[tax.body,tax.panes,...Object.values(tax.openings).flatMap(Object.values)]
+
+// Las ruedas, el cuadro y el volante se comparten con el siguiente modelo.
+export function unloadPreview(view,style){
+  const model=view.cab?.models[style]
+  if(model && view.renderer.unload)
+    for(const mesh of bodyMeshes(model))view.renderer.unload(mesh)
+}
+
 export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
   const w=c.work,renderer=view.renderer,start=items.length
   const cache=view.cab??={models:{},trip:{},wheels:{}}
@@ -43,7 +52,7 @@ export function drawRoadCar(view,items,c,inside,hide,transfer,model,paint){
   const index=id+(w?.customer?16:0)
   let tax=cache.models[index]
   if(tax && tax.paint!==paint){
-    for(const mesh of [tax.body,tax.panes,...Object.values(tax.openings).flatMap(Object.values)])
+    for(const mesh of bodyMeshes(tax))
       renderer.free(mesh)
     tax=null
   }

@@ -12,13 +12,14 @@ import { heading } from './math.js'
 export const gameKey='almeria.partida.v1'
 
 // Una llamada por segundo. En movimiento guardar también al parar.
-// Si falla el almacén o tarda más de un fotograma, volver al intervalo
-// de cuatro segundos hasta que responda con normalidad.
+// Una pausa aislada puede coincidir con una escritura rápida. Espaciar
+// los intentos ante fallos o si dos escrituras seguidas tardan cada
+// una más de un fotograma.
 export class CheckpointClock {
   constructor(save){
     this.save=save
     this.seconds=this.next=0
-    this.moving=false
+    this.moving=this.slow=false
   }
   tick(moving,limit){
     const t=++this.seconds
@@ -26,7 +27,9 @@ export class CheckpointClock {
       const start=performance.now()
       const ok=this.save()
       const budget=1000/Math.min(60,limit||60)
-      this.next=t+(ok===false || performance.now()-start>budget?4:1)
+      const slow=performance.now()-start>budget
+      this.next=t+(ok===false || slow && this.slow?4:1)
+      this.slow=slow
     }
     this.moving=moving
   }

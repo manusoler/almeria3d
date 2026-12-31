@@ -1,6 +1,7 @@
 import { M, Mesh } from './mesh.js'
 import { clamp,mul,pose,TAU } from './math.js'
 import { letters } from './lettering.js'
+import { unloadPreview } from './vehicle-view.js'
 import { personal } from './body-spec.js'
 
 const slate=0x29323d,frame=0x101822,concrete=0x78838d,gold=0xf5b333,light=0xeaf9ff
@@ -89,9 +90,20 @@ export class Showroom {
     this.studio=[{mesh:renderer.upload(m)}]
     this.floor={mesh:renderer.upload(surface),blend:!!renderer.gl}
   }
+  select(style){
+    if(this.style===style)return
+    unloadPreview(this.car,this.style)
+    this.style=style
+  }
+  close(style){
+    this.select(style)
+    for(const obj of this.studio)this.renderer.unload?.(obj.mesh)
+    this.renderer.unload?.(this.floor.mesh)
+  }
   render(state){
     const r=this.renderer,aspect=r.width/r.height
     const {inside=false,rotation=2.368,height=.161,zoom=1,style=-1,color=0,door=0,time=0,lights=false}=state
+    this.select(style)
     const v={x:0,y:.016,z:0,pitch:0,yaw:0,roll:0,lean:0,dive:0,odometer:0,spin:0,speed:0,
       brake:lights,lights,signal:0,steer:-.176,rev:0,color,garage:style}
     const type=personal(v)

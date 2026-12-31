@@ -227,8 +227,10 @@ export class Diagnostics {
   report(){
     const now=this.save()
     const requested=this.previous?.sucesos.some(([,type])=>type==='reintento solicitado')
+    const software=now.motor==='software' && this.previous?.sucesos.some(([,type])=>type==='software solicitado')
     const reading=now.descarte?'El navegador indica que descartó la página. Causa desconocida.':
       this.unexpected?'Posible interrupción sin señal de salida. Causa desconocida.':
+      software?'Reapertura por software solicitada en el juego.':
       now.navegación==='reload'?requested?'Recarga solicitada en el juego.':'Recarga del documento. Podría ser manual. Causa desconocida.':
       'Sin evidencia concluyente de cierre inesperado.'
     return JSON.stringify({

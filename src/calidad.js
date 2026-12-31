@@ -99,3 +99,12 @@ export class AdaptiveQuality {
     return false
   }
 }
+
+// Cambiar una dimensión de un lienzo ya reserva su nueva superficie.
+// Al girar el móvil, acortar primero el lado que disminuye para evitar
+// un paso intermedio con los dos lados largos.
+export function resizeCanvas(canvas,width,height){
+  if(height<canvas.height)canvas.height=height
+  if(width!==canvas.width)canvas.width=width
+  if(height!==canvas.height)canvas.height=height
+}

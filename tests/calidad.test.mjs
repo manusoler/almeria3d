@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AdaptiveQuality, surfacePlan } from '../src/calidad.js'
+import { AdaptiveQuality, resizeCanvas, surfacePlan } from '../src/calidad.js'
 import { FramePacer } from '../src/ritmo.js'
 
 // Suministrar intervalos ya presentados, incluido el tiempo del limitador.
@@ -180,4 +180,17 @@ test('Decidir la resolución del atlas respeta los perfiles, las capacidades y l
   assert.equal(plan('auto','',true,0).size,512)
   assert.equal(plan('auto','',false).size,512)
   assert.equal(plan('auto','hd',true,0).size,1024)
+})
+
+test('Al girar la pantalla se acorta el lado que disminuye antes de ampliar el otro',()=>{
+  const sizes=[]
+  const canvas=new Proxy({width:1356,height:627},{
+    set(c,k,v){c[k]=v;sizes.push([c.width,c.height]);return true}
+  })
+  resizeCanvas(canvas,627,1356)
+  resizeCanvas(canvas,1356,627)
+  resizeCanvas(canvas,1356,627)
+  assert.deepEqual(sizes,[[627,627],[627,1356],[627,627],[1356,627]])
+  resizeCanvas(canvas,1356,604)
+  assert.equal(sizes.length,5)
 })

@@ -145,18 +145,32 @@ test('El coche en movimiento guarda cada segundo y al detenerse. El resto sigue 
   assert.deepEqual(seconds,[4,5,6,7,8,12,24])
 })
 
-test('Un guardado lento o bloqueado espacia los intentos hasta que el almacén se recupera',t=>{
+test('Una pausa aislada de 47,8 ms al conducir no deja cuatro segundos sin guardar',t=>{
   let time=0
   t.mock.method(performance,'now',()=>time)
   const seconds=[]
   const clock=new CheckpointClock(()=>{
     const s=clock.seconds
     seconds.push(s)
-    if(s===1 || s===10)time+=25
-    return s!==5
+    time+=s===2?47.8:.7
+    return true
   })
-  for(let i=1;i<=13;i++)clock.tick(true,i<10?60:30)
-  assert.deepEqual(seconds,[1,5,9,10,11,12,13])
+  for(let i=1;i<=7;i++)clock.tick(true,30)
+  assert.deepEqual(seconds,[1,2,3,4,5,6,7])
+})
+
+test('Un bloqueo o dos escrituras lentas seguidas espacian los intentos hasta que se recupera el almacén',t=>{
+  let time=0
+  t.mock.method(performance,'now',()=>time)
+  const seconds=[]
+  const clock=new CheckpointClock(()=>{
+    const s=clock.seconds
+    seconds.push(s)
+    if(s<3 || s>=11)time+=25
+    return s!==6
+  })
+  for(let i=1;i<=13;i++)clock.tick(true,i<11?60:30)
+  assert.deepEqual(seconds,[1,2,6,10,11,12,13])
   const blocked=new CheckpointClock(()=>false)
   for(let i=1;i<=12;i++)blocked.tick(true)
   assert.equal(blocked.next,13)

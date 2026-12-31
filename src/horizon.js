@@ -52,27 +52,31 @@ export class Horizon {
   *composeMosaic(images){
     // Usar las mismas teselas que el callejero. Solo el suelo lejano
     // lleva esta textura. Se instala al final, junto con sus niveles.
-    let image=null
-    if(images){
-      image=document.createElement('canvas')
-      image.width=this.simple?2048:3072;image.height=2048
-      const g=image.getContext('2d',{alpha:false,willReadFrequently:this.simple})
-      const w=image.width/2,h=image.height/2
-      for(let i=0;i<4;i++){
-        g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
-        if(this.simple && i%2)yield
+    let canvas=null
+    try{
+      let image=null
+      if(images){
+        canvas=document.createElement('canvas')
+        canvas.width=this.simple?2048:3072;canvas.height=2048
+        const g=canvas.getContext('2d',{alpha:false,willReadFrequently:this.simple})
+        const w=canvas.width/2,h=canvas.height/2
+        for(let i=0;i<4;i++){
+          g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
+          if(this.simple && i%2)yield
+        }
+        if(this.simple){
+          // Liberar el lienzo antes de crear los niveles.
+          const {data}=g.getImageData(0,0,canvas.width,canvas.height)
+          canvas.width=canvas.height=1
+          canvas=null
+          image={bytes:data}
+          yield
+        }else image=canvas
       }
-      if(this.simple){
-        // El navegador puede terminar de escalar las fotos antes de
-        // leer los píxeles. Liberar el lienzo antes de crear los niveles.
-        const {data}=g.getImageData(0,0,image.width,image.height)
-        image.width=1
-        image={bytes:data}
-        yield
-      }
+      this.renderer.setOrtho(image)
+    }finally{
+      if(canvas)canvas.width=canvas.height=1
     }
-    try{this.renderer.setOrtho(image)}
-    finally{if(image && !this.simple)image.width=image.height=1}
     this.images=images
     this.clear()
   }

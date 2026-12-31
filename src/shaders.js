@@ -1,10 +1,14 @@
-export const meshVertex = `#version 300 es
+// Una instancia por matriz de pose. Dieciséis matrices de cuatro filas
+// dejan margen para la cámara y el reloj en el mínimo de WebGL 2.
+export const shadowBatch=16
+const vertex=shadow=>`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalMaterial;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
-uniform mat4 uMatrix, uModel;
+uniform mat4 uMatrix;
+${shadow?'uniform mat4 uModels['+shadowBatch+'];':'uniform mat4 uModel;'}
 uniform vec3 uEye;
 uniform vec4 uTime;
 out vec3 vPos, vNormal, vColor;
@@ -12,6 +16,7 @@ out float vAccent;
 out vec2 vUV;
 flat out int kind;
 void main(){
+  ${shadow?'mat4 uModel=uModels[gl_InstanceID];':''}
   // Solo las normales tienen signo. Recuperar el cuarto octeto tal como
   // se escribió, también para los materiales a partir del 128.
   kind=int(normalMaterial.w)&255;
@@ -42,6 +47,9 @@ void main(){
   // Subtract the eye before projecting to avoid depth rounding on distant street signs.
   gl_Position=uMatrix*vec4(p.xyz-uEye,1.);
 }`
+
+export const meshVertex=vertex(false)
+export const depthVertex=vertex(true)
 
 const fragmentIn = `precision highp float;
 precision highp int;

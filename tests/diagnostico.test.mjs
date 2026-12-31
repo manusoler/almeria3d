@@ -167,6 +167,19 @@ test('Se distingue una recarga solicitada desde el juego de un descarte y de una
   assert.equal(open().previous,undefined)
 })
 
+test('Una reapertura solicitada por software se reconoce incluso con pagehide posterior',()=>{
+  const {open,renderer}=page()
+  const d=open()
+  d.save('pérdida WebGL','interrumpida')
+  d.save('software solicitado')
+  d.save('salida','salida')
+  renderer.gl=null
+  const report=JSON.parse(open().report())
+  assert.match(report.lectura,/por software solicitada/)
+  assert.equal(report.actual.interrupciones,0)
+  assert.equal(report.anterior.pérdidas,1)
+})
+
 test('Los fallos registran sólo el tipo conocido, aunque el nombre del error no se pueda consultar',()=>{
   const d=page().open()
   d.save('error de script',null,new TypeError('privado'))

@@ -70,6 +70,36 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
     console.log(now.motor,now.gráficos,now.ancho+' × '+now.alto,'·',now.mallasMiB,'MiB de mallas ·',now.texturasMiB,'MiB de texturas')
     return data
   }
+  async function rotate(width,height){
+    const viewport=page.viewport()
+    await page.evaluate(()=>{
+      const canvas=document.getElementById('scene')
+      window.pixels=[]
+      for(const name of ['width','height']){
+        const {get,set}=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,name)
+        Object.defineProperty(canvas,name,{configurable:true,get,set(value){
+          set.call(this,value)
+          pixels.push(this.width*this.height)
+        }})
+      }
+    })
+    for(const [w,h] of [[viewport.height,viewport.width],[viewport.width,viewport.height]]){
+      await page.setViewport({...viewport,width:w,height:h})
+      await page.waitForFunction(([w,h])=>{
+        const c=document.getElementById('scene')
+        return c.width===w && c.height===h
+      },{},w>h?[width,height]:[height,width])
+    }
+    const result=await page.evaluate(()=>{
+      const canvas=document.getElementById('scene')
+      delete canvas.width
+      delete canvas.height
+      const gl=canvas.getContext('webgl2')
+      return {pico:Math.max(...pixels),depth:gl.getContextAttributes().depth,error:gl.getError()}
+    })
+    assert.deepEqual(result,{pico:width*height,depth:false,error:0})
+    console.log('Giro sin reserva intermedia mayor que la imagen',result)
+  }
   const query=cpu?'cpu&estable':'webgl&ligero'
   await page.goto(origin+'/?offline&'+plan+'&'+query)
   await ready()
@@ -80,6 +110,7 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
   const {actual:first}=await report()
   assert.equal(first.capasPx,cpu?256:512)
   if(!cpu){
+    await rotate(first.ancho,first.alto)
     for(const value of ['stable','0','stable','auto']){
       await page.select('#quality',value)
       await page.waitForSelector('#quality:enabled')

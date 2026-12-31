@@ -1482,3 +1482,53 @@ test('El desglose de WebGL comparte el total de texturas de la pantalla, la prof
   assert.equal(b.ortho,80)
   assert.equal(b.bytes,840)
 })
+
+test('El software reutiliza los niveles de retrovisores, cámara de marcha atrás y navegador con los píxeles nuevos',()=>{
+  const r=cpu(),car={...driver,reverse:.4},camera={...cam,inside:true}
+  const items=[{...quad(r,-2,0xaa2200),ownCar:true}]
+  const nav=color=>r.setNavigation({bytes:new Uint8Array(256*256*4).fill(color)})
+  const draw=time=>r.render(items,camera,car,time,16,true)
+  nav(0)
+  draw(1)
+  const maps=()=>[r.maps[M.mirror],r.backupMap,r.navMap]
+  const before=maps().map(list=>list.slice())
+  const expected=maps().map(list=>list[1].slice())
+  for(const list of maps())for(const layer of list.slice(1))layer.fill(0x11335577)
+  nav(255)
+  draw(2)
+  for(const [i,list] of maps().entries()){
+    for(let j=1;j<list.length;j++)assert.equal(list[j],before[i][j])
+  }
+  assert.deepEqual(r.maps[M.mirror][1],expected[0])
+  assert.deepEqual(r.backupMap[1],expected[1])
+  assert.ok(r.navMap.every(layer=>layer.every(pixel=>pixel===0xffffffff)))
+})
+
+test('Al girar y cambiar de calidad se separan las texturas antes de reservar las sustitutas',()=>{
+  let current=null
+  const attached=new Map()
+  const gl={
+    FRAMEBUFFER_COMPLETE:1,bindFramebuffer(_,target){current=target},
+    texStorage2D(){},texParameteri(){},bindTexture(){},drawBuffers(){},readBuffer(){},
+    checkFramebufferStatus:()=>1,createTexture:()=>({}),
+    framebufferTexture2D(_target,_attachment,_kind,texture){
+      assert.ok(current)
+      attached.set(texture,current)
+    },
+    deleteTexture(texture){
+      assert.equal(attached.get(texture),current)
+      attached.delete(texture)
+    }
+  }
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,textureSizes:new Map(),shadows:{},buffer:{},probeTarget:{},mirrorTarget:{},backupTarget:{}
+  })
+  for(const [w,h,q] of [[1356,627,0],[627,1356,0],[1356,627,2],[1920,1080,3],[1356,627,0]]){
+    if(q!==r.quality)r.setQuality(q)
+    r.resize(w,h)
+    assert.equal(current,null)
+    assert.equal(attached.size,9)
+    assert.equal(r.textureSizes.size,attached.size)
+    for(const texture of r.textureSizes.keys())assert.ok(attached.has(texture))
+  }
+})

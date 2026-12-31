@@ -8,11 +8,13 @@ import { instrumentar, interrupt, navegador, procesos } from './navegador.mjs'
 
 const {values}=parseArgs({options:{
   vueltas:{type:'string',default:'2'},cpu:{type:'boolean'},estable:{type:'boolean'},
-  'solo-ruta':{type:'boolean'},procesos:{type:'boolean'},cortes:{type:'boolean'}
+  'solo-ruta':{type:'boolean'},natural:{type:'boolean'},procesos:{type:'boolean'},cortes:{type:'boolean'},
+  llegadas:{type:'boolean'},'mismo-coche':{type:'boolean'}
 }})
 const laps=Number(values.vueltas)
 assert.ok(Number.isInteger(laps) && laps>0,'Indica un número entero de vueltas')
 assert.ok(!values.cortes || !values.cpu && !values['solo-ruta'],'Los cortes necesitan WebGL y la vuelta completa')
+assert.ok(!values['mismo-coche'] || !values['solo-ruta'],'El garaje se visita en la vuelta completa')
 const route=[
   ['Puerta de Purchena',2],['Coche en Purchena',2,true],['Paseo de Almería',6],
   ['San Pedro',['Centro','CalleEsclavas']],
@@ -25,6 +27,16 @@ const route=[
 
 function probe(){
   let stage,ready,start,frames,last,longest,slow
+  let times,detail
+  function measure(object,key){
+    const fn=object[key]
+    object[key]=function(...args){
+      if(stage!=='llegada')return fn.apply(this,args)
+      const t=performance.now()
+      try{return fn.apply(this,args)}
+      finally{times[key]=(times[key]||0)+performance.now()-t}
+    }
+  }
   const state=()=>[sim,sim.time,sim.hour,sim.player.x,sim.player.z,sim.car,sim.car.yaw,sim.drive,sim.view,
     panel,sim.room,sim.roomState,sim.roomState?.practica,sim.cometa,sim.rayuela,
     garage.state?.style,garage.state?.inside,air.camera?.x,air.camera?.z,air.camera?.yaw]
@@ -49,7 +61,14 @@ function probe(){
         ronda.last={same,number:this.losses,error:renderer.gl.getError()}
       }
     },
-    install(){
+    install(trace){
+      if(trace){
+        // Tiempos de pared, incluidos los bloqueos del controlador.
+        // advance y loadLandmark son parte de visible, no se suman otra vez.
+        for(const key of ['visit','update'])measure(sim,key)
+        for(const key of ['visible','advance','loadLandmark'])measure(world,key)
+        measure(renderer,'render')
+      }
       const render=renderer.render.bind(renderer)
       renderer.render=(...args)=>{
         render(...args)
@@ -59,7 +78,14 @@ function probe(){
           if(last)frames.frame((now-last)/1000,renderer)
         }else if(last){
           if(now-last>100)slow++
-          longest=Math.max(longest,now-last)
+          if(now-last>longest){
+            longest=now-last
+            if(trace){
+              const {visit=0,update=0,visible=0,render=0}=times
+              detail={...times,resto:longest-visit-update-visible-render}
+            }
+          }
+          if(trace)times={}
         }
         last=now
       }
@@ -67,6 +93,8 @@ function probe(){
     visit(where,drive){
       frames=new diagnostics.stats.constructor()
       stage='llegada'
+      times={}
+      detail=undefined
       start=last=performance.now()
       longest=slow=0
       if(Array.isArray(where) && where[1] && !sim.city.vistasBarrio.get(where[0])?.has(where[1]))return false
@@ -82,9 +110,10 @@ function probe(){
       const info=diagnostics.save()
       const {mallas,mallasMiB,picoMallasMiB,texturas,texturasMiB,callesMiB,edificiosMiB,interioresMiB,programas,destinos}=info
       return {preparaciónMs:Math.round(ready-start),máximoAlLlegarMs:Math.round(longest),pausasAlLlegar:slow,
+        intervaloMásLargoMs:detail,
         peatones:sim.traffic.peds.length,tráfico:sim.traffic.cars.length,
         ...frames.read(),mallas,mallasMiB,picoMallasMiB,texturas,texturasMiB,callesMiB,edificiosMiB,interioresMiB,
-        programas,destinos,fallos:info.pérdidas,errorGL:renderer.gl?.getError()||0,tiempo:sim.time}
+        programas,destinos,copiasMiB:info.copiasMiB,límitesMiB:info.límitesMiB,fallos:info.pérdidas,errorGL:renderer.gl?.getError()||0,tiempo:sim.time}
     },
     activity(name){
       const item=activityEntry(sim,name)
@@ -120,7 +149,7 @@ await navegador(async({origin,page,errors,navigations})=>{
   await page.waitForSelector('#loading[hidden]')
   assert.equal(await page.$eval('#scene',canvas=>canvas.hidden),!!values.cpu)
   await page.setOfflineMode(true)
-  await page.evaluate(()=>ronda.install())
+  await page.evaluate(trace=>ronda.install(trace),values.llegadas)
   if(values.cortes)await page.evaluate(()=>ronda.watch())
   const panel=async name=>{
     try{await page.waitForFunction(v=>ronda.menu===v,{timeout:15000},name)}
@@ -169,10 +198,21 @@ await navegador(async({origin,page,errors,navigations})=>{
     if(result.peatones)pedestrians=true
     const row={vuelta:lap,lugar:name,...result}
     if(name==='Regreso a Purchena'){
-      await cdp.send('HeapProfiler.collectGarbage')
-      const heap=await cdp.send('Runtime.getHeapUsage')
-      row.jsMiB=heap.usedSize/1048576
-      row.externoMiB=heap.backingStorageSize/1048576
+      // El montón puede variar entre recogidas. En una sesión natural
+      // se observa la misma pestaña sin provocar ninguna desde DevTools.
+      const current=await cdp.send('Runtime.getHeapUsage')
+      row.jsAntesMiB=current.usedSize/1048576
+      row.externoAntesMiB=current.backingStorageSize/1048576
+      if(!values.natural){
+        await cdp.send('HeapProfiler.collectGarbage')
+        const heap=await cdp.send('Runtime.getHeapUsage')
+        row.jsMiB=heap.usedSize/1048576
+        row.externoMiB=heap.backingStorageSize/1048576
+      }
+      // Medir también las ventanas, menús y escuchas de la misma página.
+      // El tráfico y los textos transitorios pueden variar entre vueltas.
+      const dom=await cdp.send('Memory.getDOMCounters')
+      row.dom={documentos:dom.documents,nodos:dom.nodes,eventos:dom.jsEventListeners}
       if(values.procesos)row.chromium=await procesos(page)
       snapshots.push(row)
     }
@@ -191,6 +231,10 @@ await navegador(async({origin,page,errors,navigations})=>{
     await key('Escape')
     await panel('')
     assert.equal(await run(()=>ronda.tiles),0)
+    assert.equal(await run(()=>{
+      const c=document.getElementById('atlas')
+      return c.width*c.height
+    }),1)
     const car=await run(()=>ronda.vehicle)
     await key('i')
     await panel('garage')
@@ -199,9 +243,13 @@ await navegador(async({origin,page,errors,navigations})=>{
     await tap('#garageView')
     await wait(500)
     await restoreIn('Garaje')
+    if(values['mismo-coche']){
+      await tap('#garagePrev')
+      await wait(400)
+    }
     await tap('#garageApply')
     await panel('')
-    assert.notEqual(await run(()=>ronda.vehicle),car)
+    assert.equal((await run(()=>ronda.vehicle))===car,!!values['mismo-coche'])
     await key('o')
     await panel('air')
     await wait(2100)

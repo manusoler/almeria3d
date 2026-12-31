@@ -25,12 +25,14 @@ function contador(){
 // Solo se instala en la copia de diagnóstico. Los dos motores llaman a
 // update tanto al crear la malla como al cambiar su tamaño.
 export function observarMallas(engine){
-  const stats=contador(),{update,free,release,restoreMesh}=engine
+  const stats=contador(),{update,free,release,restoreMesh,unload}=engine
   stats.projection=0
   stats.bounds=contador()
   engine.update=function(mesh,...args){
     const result=update.call(this,mesh,...args)
-    stats.registrar(mesh)
+    // Una malla con copia compacta se sube cuando se ve por primera vez.
+    if(this.gl && mesh.generation!==this.generation)stats.retirar(mesh)
+    else stats.registrar(mesh)
     // Los límites de los grupos de triángulos se guardan aparte de
     // los vértices e índices. Al moverlos sin cambiar el número de
     // caras, updateVertices mantiene el mismo tamaño de los límites.
@@ -40,6 +42,10 @@ export function observarMallas(engine){
     // Se conserva al liberar una de ellas. Anotar sólo el tamaño.
     stats.projection=this.vertex?.byteLength||0
     return result
+  }
+  if(unload)engine.unload=function(mesh){
+    unload.call(this,mesh)
+    if(mesh?.generation!==this.generation)stats.retirar(mesh)
   }
   engine.free=function(mesh){
     const result=free.call(this,mesh)

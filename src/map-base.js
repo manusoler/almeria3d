@@ -12,7 +12,14 @@ export class MapTiles {
     this.scale=0
     this.since=0
   }
+  // Devolver el respaldo de cada lienzo al dejar de usarlo, también si
+  // el navegador tarda en recoger el objeto de JavaScript.
+  discard(tile){
+    if(--tile.uses===0)tile.canvas.width=tile.canvas.height=1
+  }
   clear(){
+    for(const tile of this.old)this.discard(tile)
+    for(const tile of this.tiles.values())this.discard(tile)
     this.tiles.clear();this.old=[]
     this.scale=0
     cancelAnimationFrame(this.frame);clearTimeout(this.timer)
@@ -28,7 +35,11 @@ export class MapTiles {
     const settled=now-this.since>=SETTLE
     if(fresh || ratio!==1 && (settled || ratio>STRETCH || ratio<1/STRETCH)){
       // Lo anterior queda debajo mientras se completa la nueva escala.
-      if(this.tiles.size)this.old=this.old.concat([...this.tiles.values()].map(t=>({...t,scale:this.scale}))).slice(-48)
+      for(const tile of this.tiles.values()){
+        tile.scale=this.scale
+        this.old.push(tile)
+      }
+      while(this.old.length>48)this.discard(this.old.shift())
       this.tiles=new Map()
       this.scale=scale
     }
@@ -52,13 +63,22 @@ export class MapTiles {
     missing.sort((a,b)=>a[2]-b[2])
     // Con la escala en movimiento no se completan: se van a sustituir.
     const count=scale===s?clamp(Math.ceil(missing.length/4),1,3):0
-    for(const [i,j] of missing.splice(0,count))this.tiles.set(i+','+j,{i,j,used:now,canvas:this.render(i,j,s,dpr)})
+    for(const [i,j] of missing.splice(0,count)){
+      // Al invertir el gesto todavía se puede ver la misma tesela en el
+      // fondo. Compartir su lienzo mientras lo usen las dos escalas.
+      const copy=this.old.find(t=>t.i===i && t.j===j && t.scale===s)
+      const tile=copy||{i,j,uses:0,canvas:this.render(i,j,s,dpr)}
+      tile.uses++
+      tile.used=now
+      this.tiles.set(i+','+j,tile)
+    }
     if(missing.length)for(const t of this.old)place(t,t.scale)
-    else this.old=[]
+    else if(this.old.length){for(const tile of this.old)this.discard(tile);this.old=[]}
     for(const t of this.tiles.values())place(t,s)
     const room=(i1-i0+1)*(j1-j0+1)+10
     if(this.tiles.size>room)for(const [key,t] of [...this.tiles].sort((a,b)=>a[1].used-b[1].used)){
       if(this.tiles.size<=room || t.used===now)break
+      this.discard(t)
       this.tiles.delete(key)
     }
     if(scale!==s){

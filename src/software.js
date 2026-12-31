@@ -32,16 +32,16 @@ function pixels(img) {
   try{return ctx.getImageData(0,0,c.width,c.height).data}
   finally{c.width=c.height=1}
 }
-function mips(array,size) {
-  const list=[new Uint32Array(array.buffer,array.byteOffset,array.byteLength/4)]
+function mips(array,size,prev) {
+  const list=prev?.[0].length===size*size?prev:[]
+  list[0]=array instanceof Uint32Array?array:new Uint32Array(array.buffer,array.byteOffset,array.byteLength/4)
   const pair=(a,b)=>((a&b)+(((a^b)&0xfefefefe)>>>1))>>>0
   for(let l=1;l<levels;l++) {
-    const n=size>>l,p=list.at(-1),out=new Uint32Array(n*n)
+    const n=size>>l,p=list[l-1],out=list[l]??=new Uint32Array(n*n)
     for (let y=0;y<n;y++) for(let x=0;x<n;x++){
       const i=4*y*n+x*2
       out[y*n+x]=pair(pair(p[i],p[i+1]),pair(p[i+n*2],p[i+n*2+1]))
     }
-    list.push(out)
   }
   return list
 }
@@ -325,7 +325,7 @@ export class SoftwareRenderer {
   setQuality(q){this.quality=q;this.profile=profiles[q]}
   setNavigation(image) {
     const bytes=image.bytes||image.getContext('2d').getImageData(0,0,256,256).data
-    this.navMap=this.maps[M.dashboard]=mips(bytes,256)
+    this.navMap=this.maps[M.dashboard]=mips(bytes,256,this.navMap)
   }
   resize(w,h){
     if(w===this.width && h===this.height)return
@@ -492,10 +492,10 @@ export class SoftwareRenderer {
           lens.sample[j*size*2+i]=lens.sample[j*size*2+size+i]=color
         }
       }
-      this.backupMap=mips(lens.sample,size)
+      this.backupMap=mips(lens.sample,size,this.backupMap)
     }
     this.buf=buf;this.z=z;this.width=width;this.height=height
-    this.maps[M.mirror]=mips(view.sample,side)
+    this.maps[M.mirror]=mips(view.sample,side,this.maps[M.mirror])
   }
   drawFrame(items,camera,car,time,hour,mirror=false){
     this.beginFrame(camera,car,time,hour)

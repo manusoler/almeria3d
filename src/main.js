@@ -45,7 +45,7 @@ import { startRayuela } from './rayuela.js'
 import { cancelPenalty, penaltyPress, startPenalties } from './penaltis.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
-import { AdaptiveQuality, surfacePlan } from './calidad.js'
+import { AdaptiveQuality, resizeCanvas, surfacePlan } from './calidad.js'
 import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
@@ -288,9 +288,7 @@ function resize(restoring=false){
   const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
   const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*autoQuality.scale
   const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
-  if(canvas.width!==width || canvas.height!==height) {
-    canvas.width=width;canvas.height=height
-  }
+  resizeCanvas(canvas,width,height)
   renderer.resize(width,height)
   dirty=true
   hud.nextMini=0
@@ -502,7 +500,8 @@ function show(name,place=null) {
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  if(from==='map' && (!name || name==='album' || name==='today'))atlas.tiles.clear()
+  if(from==='garage' && name!=='garage')garage.stage?.close(sim.car.garage)
+  if(from==='map' && name!=='map')big.release()
   const desdeTutorial=from==='today' && hoy.origen==='tutorial'
   if((from==='tutorial' && name!=='today' || desdeTutorial) && name!=='tutorial'){
     if(from==='tutorial' && !name && !tutorial.replay && !diaria.agenda.completa)hoy.aviso('bienvenida')
@@ -1249,8 +1248,8 @@ function savePenaltyPhoto(){
   const s=sim.penalties
   const w=canvas.width,h=canvas.height
   try{
-    canvas.width=software?1600:1920
-    canvas.height=canvas.width*9/16
+    const width=software?1600:1920
+    resizeCanvas(canvas,width,width*9/16)
     renderer.resize(canvas.width,canvas.height)
     draw(0,Infinity)
     const name='Almería-Penaltis-'+s.points+'-de-5.jpg'
@@ -1259,7 +1258,7 @@ function savePenaltyPhoto(){
       if(sim.penalties===s)hud.penalties.photoResult(blob)
     },'image/jpeg',.965)
   }finally{
-    canvas.width=w;canvas.height=h
+    resizeCanvas(canvas,w,h)
     renderer.resize(w,h)
     dirty=true
   }
@@ -1323,8 +1322,7 @@ function drawAir(dt,pad){
   const factor=Math.max(1,Math.min(3840/Math.max(canvas.width,canvas.height),
     Math.sqrt((software?1440000:3686400)/(canvas.width*canvas.height))))
   if(factor>1.01){
-    canvas.width=Math.round(canvas.width*factor)
-    canvas.height=Math.round(canvas.height*factor)
+    resizeCanvas(canvas,Math.round(canvas.width*factor),Math.round(canvas.height*factor))
     renderer.resize(canvas.width,canvas.height)
   }
   const titulo=air.selected?.panorama?air.selected.description:air.selected?.name
@@ -1396,6 +1394,10 @@ function openSoftware(){
   diagnostics.save('software solicitado')
   const url=new URL(location.href)
   if(playable)url.searchParams.delete('inicio')
+  // El motor por software mantiene los píxeles en memoria de la CPU.
+  // Usar el atlas pequeño en esta reapertura y conservar la preferencia.
+  url.searchParams.delete('webgl')
+  url.searchParams.set('estable','1')
   url.searchParams.set('cpu','1')
   location.href=url.href
 }
@@ -1417,7 +1419,7 @@ function fail(err,message){
   })
   retry.className='primary'
   retry.focus({preventScroll:true})
-  if(!network && !software)loadingButton('Probar 3D por software',openSoftware)
+  if(!network && !software)loadingButton('Probar por software en Estable',openSoftware)
   reportButton()
 }
 
@@ -1512,7 +1514,7 @@ const recovery=new ContextRecovery({
       focus.className='primary'
       if(quality()!=='stable')loadingButton('Reintentar en Estable',()=>{chooseStable();recovery.retry()})
     }
-    if(state!=='building')loadingButton('Reabrir por software',openSoftware)
+    if(state!=='building')loadingButton('Reabrir por software en Estable',openSoftware)
     if(state!=='building')reportButton()
     focus.focus({preventScroll:true})
   },
@@ -1550,10 +1552,18 @@ const recovery=new ContextRecovery({
           await pause()
         }
       }
-      if(current())renderer.checkMemory()
+      if(current())renderer.verifyScene(()=>{
+        // Sin avanzar la simulación ni leer mandos durante la pausa.
+        dirty=true
+        if(panel==='garage')garage.draw(0,true)
+        else if(panel==='air')drawAir(0,{right:0,forward:0,lookX:0,lookY:0})
+        else draw(0,5)
+      })
     }catch(error){
       if(current() && !gl.isContextLost()){
         world.clearViews()
+        world.horizon.images=null
+        for(const room of sim.city.rooms?.values()||[])room.release(renderer)
         renderer.release()
       }
       throw error
@@ -1621,7 +1631,7 @@ function protectStart(){
     const first=loadingButton('Iniciar en Estable',()=>begin('stable'))
     first.className='primary'
     loadingButton('Continuar con mis ajustes',()=>begin('normal'))
-    if(!options.has('cpu'))loadingButton('Iniciar por software',()=>begin('cpu'))
+    if(!options.has('cpu'))loadingButton('Iniciar por software en Estable',()=>begin('cpu'))
     reportButton()
     first.focus({preventScroll:true})
     input.waitPad=true
@@ -1654,7 +1664,9 @@ async function start(){
   if(!options.has('cpu')){
     let gl
     try{
-      gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+      // La escena usa su propio búfer de profundidad. A la pantalla
+      // solo se envía el triángulo que presenta la imagen terminada.
+      gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
       // Running all shadow and reflection passes in software can take
       // seconds per frame under SwiftShader. Prefer our CPU rasterizer on
       // such systems, with an explicit WebGL option for comparison.
@@ -1773,6 +1785,7 @@ async function start(){
   await draw(.1,28,null,performance.now())
   // Si cambió el tamaño durante la primera imagen, completar el nuevo encuadre.
   if(dirty)draw(.1,28)
+  if(!software)renderer.checkMemory()
   loading(100,'Almería')
   await step()
   // La tarjeta gráfica se puede perder mientras se construye la ciudad.
