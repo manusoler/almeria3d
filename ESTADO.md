@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## La cuesta de Siloy a Urrutia · 31 de diciembre de 2026
+
+[Sube desde Siloy](http://127.0.0.1:4173/?real&offline&plan=PaseoUnion) por las losas grises de la calle la Unión. Busca la [galería verde](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MiradorUnion), las [flores de la casa ocre](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=OcreUnion) y las [rejas de la casa roja](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=RojaUnion). El callejón da a la taberna de Joseba Añorga.
+
+Para [bajar desde Urrutia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AtajoUnion), ve hacia la casa roja y sigue hasta la salida entre los respiraderos y el portal del 17. El coche se queda en Siloy.
+
 ## Las dos terrazas de Urrutia · 31 de diciembre de 2026
 
 Con el Silva a la espalda, sigue [la vuelta por la plaza](http://127.0.0.1:4173/?real&offline&plan=PaseoUrrutia). En la Unión busca la [casa azul de la taberna de Joseba Añorga](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Joseba) y el [rótulo del Late](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Late) en la casa verde.
