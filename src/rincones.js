@@ -91,6 +91,8 @@ const rooms=[
   ['Centro','EscenarioApolo','Salir al escenario del Apolo','MarquesinaApolo'],
   ['Centro','AnfiteatroApolo','Subir al anfiteatro del Apolo','MarquesinaApolo'],
   ['Centro','Tablao','Tablao de la Peña El Taranto','AljibesJayran'],
+  ['Centro','MesaBillar','Las dos lámparas de Calle 13','PuertaTrece'],
+  ['Centro','Billar','Billar de Calle 13','PuertaTrece'],
   ['Centro','Croquetas','Tres croquetas en La Mala','LaMala'],
   ['Centro','Dardos','Los dardos del Porrón','PuertaPorron'],
   ['Centro','Futbolin','Futbolín del Psychedelic','PuertaRock'],

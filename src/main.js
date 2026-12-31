@@ -192,6 +192,10 @@ document.addEventListener('keydown',e=>{
 byId('choices').onclick=e=>{if(e.target===e.currentTarget)action('resume')}
 let lastScroll=0
 const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unlock:()=>sound.unlock(),
+  apuntar:(x,y,w,h)=>{
+    pace.wake()
+    sim.room.juego.apuntar(sim.roomState.practica,x,y,w,h)
+  },
   playing:()=>!panel && (sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),

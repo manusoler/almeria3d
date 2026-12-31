@@ -9,6 +9,10 @@ const texto=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 export function entrenamientoHelp(p,pad,touch){
   const salir=pad?'Y cambia la vista, X reinicia y B sale.':touch?
     'Usa los botones de cámara, reinicio y salida.':'V cambia la vista, R reinicia y F sale.'
+  if(p.sitio.tipo==='billar')return 'Mete la 1, la 2 y la 8 en cualquier orden. Si cae la blanca, suma un golpe. '+
+    (pad?'Gira con la palanca o la cruceta. Pulsa A para fijar y otra vez para tirar.':
+      touch?'Toca el paño o gira con las flechas. Toca Fijar y después Tirar cuando tengas la fuerza deseada.':
+      'Apunta con el ratón, las flechas o A y D. Pulsa Espacio para fijar y otra vez para tirar.')+' '+salir
   if(p.sitio.tipo==='dardos')return 'Juega tres rondas de tres dardos. '+(pad?'Pulsa A':touch?
     'Toca Fijar':'Pulsa Espacio')+' para detener la línea vertical. '+(touch?'Toca Lanzar':'Vuelve a pulsar')+
     ' a la altura que quieras. El centro rojo vale 50 y el triple 20 vale 60. '+salir
@@ -27,6 +31,35 @@ export class MarcadorSala {
     for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Barras','Flechas','Accion','Verbo'])
       this[id]=el.querySelector('#sala'+id)
     this.botones=Array.from(this.Flechas.querySelectorAll('button'))
+  }
+  billar(p,pad,touch){
+    const {fase,fin,golpes,faltas,metidas}=p
+    const apuntar=fase==='apuntar',fuerza=fase==='fuerza'
+    const porcentaje=Math.round(p.fuerza*100)
+    const total=golpes+faltas
+    this.el.style.setProperty('--tono','#ffba70')
+    texto(this.Lugar,'Calle 13')
+    texto(this.Titulo,total+(total===1?' golpe':' golpes'))
+    texto(this.Cuenta,metidas.length+' / 3')
+    texto(this.Dato,metidas.length?'Dentro · '+metidas.join(' · '):'Bolas 1, 2 y 8')
+    texto(this.Reloj,faltas?'+'+faltas+' blanca':'')
+    this.Flechas.hidden=true
+    this.Barras.hidden=!apuntar && !fuerza
+    this.Pulso.hidden=!fuerza
+    this.el.classList.toggle('cargando',fuerza)
+    if(fuerza){
+      this.Pulso.firstElementChild.style.width=porcentaje+'%'
+      this.Pulso.lastElementChild.style.left=porcentaje+'%'
+    }
+    this.Accion.hidden=false
+    this.Accion.classList.toggle('lista',fin || apuntar || fuerza)
+    const ayuda=pad?'Palanca o cruceta':touch?'Toca el paño o usa ← →':'Ratón, ← → o A y D'
+    const aviso=p.aviso && p.t<1.6?p.aviso:'Apunta la blanca'
+    texto(this.Aviso,fin?'¡Mesa limpia!':apuntar?aviso:fuerza?'Fuerza · '+porcentaje+' %':'En juego')
+    texto(this.Pista,fin?'Mejor de la visita · '+p.mejor:apuntar?ayuda:fuerza?
+      pad?'Pulsa A para tirar':touch?'Toca Tirar al elegir la fuerza':'Tira con Espacio':
+      p.bolas[0].fuera?'Blanca · +1 golpe':p.anotadas?'¡Dentro!':'Espera a que paren')
+    texto(this.Verbo,fin?'Repetir':apuntar?'Fijar':fuerza?'Tirar':'Rodando')
   }
   dardos(p,pad,touch){
     const {tirados,total,fin,fase}=p
@@ -80,6 +113,8 @@ export class MarcadorSala {
     const futbolin=s.tipo==='futbolin'
     this.el.classList.toggle('futbolin',futbolin)
     this.el.classList.toggle('dardos',s.tipo==='dardos')
+    this.el.classList.toggle('billar',s.tipo==='billar')
+    if(s.tipo==='billar')return this.billar(p,pad,touch)
     if(s.tipo==='dardos')return this.dardos(p,pad,touch)
     if(futbolin)return this.futbolin(p,pad,touch)
     this.Barras.hidden=true

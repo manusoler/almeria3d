@@ -38,7 +38,7 @@ const presas={ArrowLeft:'presaIzq',KeyA:'presaIzq',ArrowUp:'presaArriba',KeyW:'p
   ArrowRight:'presaDer',KeyD:'presaDer',ArrowDown:'presaBajar',KeyS:'presaBajar'}
 const fuerza={enter:'jump',jump:'enter'}
 const keysByMode={pesca:{Space:'enter',Enter:'enter',Backspace:'salirPesca'},uvas:{Space:'enter',Enter:'enter',Backspace:'salirUvas'},damas:damasKeys,escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,futbolin:fuerza,dardos:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
+const padByMode={pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,futbolin:fuerza,billar:fuerza,dardos:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
   penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
@@ -86,7 +86,7 @@ export function rumbleFor(name,value){
   return null
 }
 export class Input {
-  constructor({act,look,unlock,active,drive,menu,device,scroll,playing}) {
+  constructor({act,look,unlock,active,drive,menu,device,scroll,playing,apuntar}) {
     this.keys=new Set()
     // Combinar teclado y tacto al recibir el evento. Al dibujar basta
     // con consultar una vez el estado de cada acción.
@@ -191,14 +191,22 @@ export class Input {
     })
     document.addEventListener('pointercancel',e=>taps.delete(e.pointerId))
     for(const scene of document.querySelectorAll('#scene,#planB')){
+      const puntero=e=>{
+        if(this.playing?.()!=='billar' || !apuntar)return false
+        const b=scene.getBoundingClientRect()
+        apuntar((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height,b.width,b.height)
+        return true
+      }
       scene.addEventListener('pointerdown',e=>{
         if(!active() || this.gesture)return
         this.gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
         scene.setPointerCapture(e.pointerId)
+        puntero(e)
       })
       scene.addEventListener('pointermove',e=>{
         const g=this.gesture
         if(!active() || !g || g.id!==e.pointerId)return
+        if(puntero(e))return
         const k=e.pointerType==='touch'?.006:.0041
         look((e.clientX-g.x)*k,(e.clientY-g.y)*k)
         g.x=e.clientX;g.y=e.clientY
@@ -323,7 +331,7 @@ export class Input {
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
       brake=press(1);sprint=press(4);back=press(5)
-      const modo=this.playing?.(),shooting=modo==='penaltis',cruceta=shooting || modo==='cometa' || modo==='futbolin'
+      const modo=this.playing?.(),shooting=modo==='penaltis',cruceta=shooting || modo==='cometa' || modo==='futbolin' || modo==='billar'
       if(cruceta){
         x+=axis(press(15),press(14))
         y+=axis(press(12),press(13))

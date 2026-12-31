@@ -1,5 +1,35 @@
 # Almería · A tu aire
 
+## Billar en Calle 13 · 31 de diciembre de 2026
+
+En el 6 de San Pedro se abre la [puerta de cristal](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaTrece). Entra en [Calle 13](http://127.0.0.1:4173/?real&offline&plan=sala-1029) y busca el paño rojo bajo las dos lámparas. Para acercarte a la [mesa de billar](http://127.0.0.1:4173/?real&offline&plan=MesaBillar) ve por el pasillo que queda entre la esquina de los ventanales y la barra.
+
+En la [partida](http://127.0.0.1:4173/?real&offline&plan=Billar) entran la 1 amarilla, la 2 azul y la 8 negra, en cualquier orden. La línea de puntos termina donde la blanca tocará la primera bola. El tramo corto indica hacia dónde saldrá esa bola. Apunta con el ratón, tocando la mesa, con **A** y **D**, con las flechas o con el mando. Pulsa **Espacio**, **A** del mando o **Fijar** y vuelve a pulsar al elegir la fuerza. Meter la blanca añade un golpe. Si repites, se conserva la mejor marca hasta salir del local.
+
+## Las dos alturas de González Egea · 31 de diciembre de 2026
+
+El [paseo de la plaza](http://127.0.0.1:4173/?real&offline&plan=PaseoGuarapo) sale junto a Calle 13. Mira el nombre de [La Consentida](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Consentida) encima de la puerta, sigue por el lateral hasta [Guarapo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Guarapo) y vuelve por la escalera. Desde el rellano se ve la terraza con las tres sombrillas. En la mesa al pie del farol puedes [tomarte un café](http://127.0.0.1:4173/?real&offline&plan=MesaConsentida) en cualquiera de las dos sillas.
+
+El plano recuerda ambos locales en la plaza de Antonio González Egea. Quien guardara La Consentida con la dirección de Martínez Almagro también llegará a la terraza.
+
+## Las ventanas de Calle 13 frente a las Esclavas · 31 de diciembre de 2026
+
+El [paseo entre los pubs de San Pedro](http://127.0.0.1:4173/?real&offline&plan=PaseoCalleTrece) llega a las [ventanas de Calle 13](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CalleTrece). Desde el atrio de las Esclavas se ven las pegatinas del cristal y las terrazas del bloque. En [el cruce con Guzmán](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CruceGuzman), sigue las bandas del suelo hacia González Egea para encontrar la otra fachada.
+
+Si buscas Campanilla, el nombre antiguo lleva a la misma puerta. Puedes volver desde la persiana al portal de las Esclavas, girar hacia La Guacha o seguir hasta la cafetería de la Unión.
+
+## Las dos aceras de San Pedro y un café en La Guacha · 31 de diciembre de 2026
+
+[Sal de Piripi](http://127.0.0.1:4173/?real&offline&plan=PaseoMaracas) hacia [Maracas](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Maracas) y sigue por Padre Luque. Después de la casa de piedra, busca el [damero de La Guacha](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaGuacha). En la terraza hay una pareja charlando y una [mesa para tomar café](http://127.0.0.1:4173/?real&offline&plan=TerrazaGuacha). Con el GPS puedes volver por el 11 o subir por Gabriel Callejón.
+
+El buscador y las partidas con destino a Cuore conservan la esquina del 2 de San Pedro.
+
+## De la puerta de la radio al chaflán de Piripi · 31 de diciembre de 2026
+
+En el [11 de Padre Luque](http://127.0.0.1:4173/?real&offline&plan=PaseoPiripi) sigue la banderola de COPE en dirección a San Pedro. Las ventanas bajo el [mirador curvo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=TorreSanPedro) son las de [Piripi](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Piripi). Si buscas **La Chica de Ayer**, el plano lleva al mismo local.
+
+Puedes volver a la Unión por dos caminos. Gira a la izquierda hacia la casa de Padilla para pasar por La Mala, o vuelve a Padre Alfonso Torres para visitar Entrefinos y la quesería.
+
 ## Las mesas blancas de La Bambalina · 31 de diciembre de 2026
 
 El [paseo hasta Padre Luque](http://127.0.0.1:4173/?real&offline&plan=PaseoBambalina) pasa por el toldo del 9 de Padre Alfonso Torres. **Bodega El Solar** y **El Ancla** llevan a la misma puerta. Después, a la derecha, están las sombrillas de [La Bambalina](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Bambalina).

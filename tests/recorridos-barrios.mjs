@@ -68,6 +68,7 @@ import { checkJover } from './paseo-jover.mjs'
 import { checkPaloSanto } from './palo-santo.mjs'
 import { checkMasnou } from './paseo-masnou.mjs'
 import { checkLupion } from './paseo-lupion.mjs'
+import { checkTrece } from './billar-sala.mjs'
 import { checkPorron } from './dardos-sala.mjs'
 import { checkFutbolin } from './futbolin-sala.mjs'
 import { checkSeneca } from './paseo-seneca.mjs'
@@ -95,6 +96,10 @@ import { checkRachid } from './rachid.mjs'
 import { checkMarbe } from './paseo-marbe.mjs'
 import { checkBares } from './paseo-bares.mjs'
 import { checkClasica } from './paseo-clasica.mjs'
+import { checkGuarapo } from './paseo-guarapo.mjs'
+import { checkCalleTrece } from './paseo-calle-trece.mjs'
+import { checkMaracas } from './paseo-maracas.mjs'
+import { checkPiripi } from './paseo-piripi.mjs'
 import { checkBambalina } from './paseo-bambalina.mjs'
 import { checkQueseria } from './paseo-queseria.mjs'
 import { checkEntrefinos } from './paseo-entrefinos.mjs'
@@ -215,6 +220,10 @@ export function checkDistricts(check,city,world,plan){
   checkEntrefinos(check,city,plan)
   checkQueseria(check,city,plan)
   checkBambalina(check,city,plan)
+  checkPiripi(check,city,plan)
+  checkMaracas(check,city,plan)
+  checkCalleTrece(check,city,plan)
+  checkGuarapo(check,city,plan)
   checkClasica(check,city,plan)
   if(city.survey)checkBancoFlores(check,city,plan)
   if(city.survey)checkArtes(check,city,plan)
@@ -327,6 +336,7 @@ export function checkDistricts(check,city,world,plan){
   checkSeneca(check,city,plan)
   checkFutbolin(check,city,plan)
   checkPorron(check,city,plan)
+  checkTrece(check,city,plan)
   checkLupion(check,city,plan)
   checkMasnou(check,city,plan)
   checkPaloSanto(check,city,plan)
