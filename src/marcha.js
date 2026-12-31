@@ -491,13 +491,19 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
   let z=.037*s*(1-scale)+ahead*delta
   let facing=yaw+s*(.097-.063*scale)
   const lock=m?.locks[s>0?1:0]
+  // Reutilizar el giro de la huella al pasar la suela al mundo. Los
+  // peatones sin apoyo fijo ni consultas de suelo no necesitan ese giro.
+  let cosRumbo,sinRumbo
   if(lock && scale>.045){
+    cosRumbo=Math.cos(rumbo)
+    sinRumbo=Math.sin(rumbo)
     // Soltar gradualmente el apoyo durante el giro sobre la punta.
     // Una vez en el aire sólo se arrastra la diferencia con la huella.
-    const c=Math.cos(rumbo),sn=Math.sin(rumbo),lx=lock.x-p.x,lz=lock.z-p.z
+    const lx=lock.x-p.x,lz=lock.z-p.z
     const lead=reverse?mix(reach(run),2*duty(run)-reach(run),reverse):reach(run)
     const avance=contact?0:(2*length*u-lead*length-step)*amplitud
-    const dx=lx*c+lz*sn-x-side*avance,dz=lz*c-lx*sn-z-ahead*avance
+    const dx=lx*cosRumbo+lz*sinRumbo-x-side*avance
+    const dz=lz*cosRumbo-lx*sinRumbo-z-ahead*avance
     const peso=1-smooth(mix(.64,1,lento),mix(release,1.48,lento),u/duty(run))
     const firme=lento?lento*(1-.64*smooth(.02,.58,desvio)):0
     // Limitar cuánto puede retrasarse el pie sin soltar a la vez
@@ -577,7 +583,9 @@ function pisada(p,s,gait,run,air,sit,ground,anchor,lateral){
     relieve+=floor
   }
   if(ground && !sit && (vuelo?p.jump<libreEnVuelo || m.saliente:jump<.999)){
-    let [X,Z]=offset([p.x,p.z],x,z,rumbo)
+    cosRumbo??=Math.cos(rumbo)
+    sinRumbo??=Math.sin(rumbo)
+    let X=p.x+x*cosRumbo-z*sinRumbo,Z=p.z+x*sinRumbo+z*cosRumbo
     const aim=rumbo+facing,sin=Math.sin(aim),cos=Math.cos(aim)
     const base=vuelo?m.ground:p.y
     const punta=puntera+.008*mix(smooth(.1,.77,-pitch),1,Math.max(reverse,lento)),largo=punta+talon
