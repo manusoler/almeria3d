@@ -2311,6 +2311,32 @@ body.uvas #available,body.uvas #toast {display:none!important}
 @media (max-width:580px) and (max-aspect-ratio:1/1) {
   #salaDeporte.dardos .salaJuego {width:min(308px,93%);right:50%;transform:translateX(50%)}
 }
+#salaDeporte.billar .salaResumen {width:clamp(170px,24vw,203px)}
+#salaDeporte.billar .salaEstado {padding:9px 11px;gap:4px 8px}
+#salaDeporte.billar .salaJuego {width:211px;bottom:max(32px,var(--bottom));padding:10px}
+#salaDeporte.billar .salaJuego strong {font-variant-numeric:tabular-nums;font-size:16px}
+#salaDeporte.billar #salaCuenta {color:var(--tono)}
+#salaDeporte.billar #salaAccion.lista {background:var(--tono);color:#322215}
+#salaDeporte.billar #salaPulso {margin:9px 3px 2px}
+#salaDeporte.billar #salaPulso i {left:0;right:auto;background:linear-gradient(90deg,#ffdf81,#ff815e)}
+@media (max-width:780px),(max-height:530px) {
+  #salaDeporte.billar .salaResumen,#salaDeporte.billar .salaJuego {width:171px}
+  #salaDeporte.billar .salaMandos button {padding:0 6px}
+  #salaDeporte.billar .salaEstado {gap:3px 5px;padding:6px 8px}
+  #salaDeporte.billar .salaJuego {padding:7px;right:var(--margen);transform:none}
+  #salaDeporte.billar #salaAccion {margin-top:5px}
+}
+@media (max-width:574px),(max-height:530px) {
+  #salaDeporte.billar .salaResumen {top:7px;width:153px}
+  #salaDeporte.billar .salaJuego {width:min(172px,48vw);bottom:max(26px,var(--bottom))}
+  #salaDeporte.billar .salaEstado strong,#salaDeporte.billar .salaJuego strong {font-size:13px}
+  #salaDeporte.billar #salaLugar {font-size:11px;letter-spacing:0}
+  #salaDeporte.billar #salaReloj,#salaDeporte.billar #salaDato {font-size:10px}
+  #salaDeporte.billar #salaPista {font-size:11px}
+  #salaDeporte.billar #salaPulso {height:9px;margin:6px 3px 1px}
+  #salaDeporte.billar.cargando #salaPista {display:none}
+  #salaDeporte.billar .salaJuego {padding:6px}
+}
 #salaDeporte {position:absolute;inset:0;--margen:clamp(10px,2.4vw,36px);font-size:14px;font-weight:650}
 #salaDeporte .glass {border-radius:15px;background:#10212ef0;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
 #salaDeporte button {min-width:44px;min-height:44px;touch-action:manipulation}
@@ -3016,8 +3042,8 @@ body:not(.playing,.sailing,.canine,.skating) #todayMedal {display:none}
           </div>
         </div>
         <div id="salaBarras" hidden>
-          <button data-hold="KeyA" class="glass" aria-label="Barras a la izquierda">←</button>
-          <button data-hold="KeyD" class="glass" aria-label="Barras a la derecha">→</button>
+          <button data-hold="KeyA" class="glass" aria-label="Mover a la izquierda">←</button>
+          <button data-hold="KeyD" class="glass" aria-label="Mover a la derecha">→</button>
         </div>
         <div class="salaJuego glass">
           <div role="status" aria-atomic="true"><strong id="salaAviso"></strong><small id="salaPista"></small></div>
@@ -4149,7 +4175,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-d666e4e0be59e9.js"></script>
-<script id="game-code" src="recursos/juego-f09936c7083c29.js"></script>
+  <script src="recursos/datos-96a1ce7adbc77d.js"></script>
+<script id="game-code" src="recursos/juego-82c17eb7c406c4.js"></script>
 </body>
 </html>
