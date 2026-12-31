@@ -27,7 +27,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 | [Partidas de 30 segundos](#cierre-de-los-gráficos-del-paseo) | En el paseo y Tiendas, por software, el promedio pasó de 28,56 a 29,78 fps. WebGL 2 con tacto emulado mantuvo unos 30 fps. | Probar en un móvil físico y comprobar los intervalos largos en el Anexo y en Manuel Azaña. |
 | [Calidad automática](#calidad-automática--28-de-diciembre-de-2026) | Por software, de 26,3 a 28,6 fps y de 135 a 64 intervalos de más de 50 ms al pasar de la cabina a la playa. En WebGL con tacto emulado se recuperó la resolución inicial. | Comprobar la temperatura y la autonomía en un móvil de gama media. |
 | [Vehículos cercanos](#dos-vueltas-por-el-centro-con-ambos-cambios) | Por software, el trabajo al ver de cerca el primer ejemplar de cada modelo pasó de 5,4 a 2,2 ms de mediana. En dos vueltas por el centro, de 15 a 4 dibujos de más de 50 ms. | En [Manuel Azaña](#objetos-tapados-por-software) se ganaron 4,2 fps con tráfico y todavía se queda en 26,9 fps. |
-| [Calles y costa](#calles-sobre-el-agua-y-relleno-del-terreno--30-de-diciembre-de-2026) | La preparación del terreno usó 31,42 ms de CPU frente a 90,14 ms. Se conservaron las alturas y el perfil de la orilla. | Medir el tiempo hasta el primer paso con todos los cambios juntos. |
+| [Calles y costa](#calles-sobre-el-agua-y-relleno-del-terreno--30-de-diciembre-de-2026) | La preparación del terreno usó 31,42 ms de CPU frente a 90,14 ms. Se conservaron las alturas y el perfil de la orilla. | Repetir la [entrada hasta el primer paso](#desde-que-se-abre-el-juego-hasta-el-primer-paso) en un móvil físico. |
 | [Portales de los edificios](#portales-junto-a-la-calle--30-de-diciembre-de-2026) | La mediana de CPU para situar los portales pasó de 534,46 a 403,46 ms. | Verificar el efecto en móviles con poca memoria. |
 
 ### 1.1. Evitar tirones en movimiento
@@ -2074,3 +2074,32 @@ La primera cuenta suma todos los bloques de vértices, índices y normales que s
 La comparación usa el mapa incluido y el paisaje de `783e0ec` como referencia. Se alternaron doce tandas en Node.js 22.23.2 en un Intel Core 7 240H, con un límite del 28 % de un núcleo y sin intercambio. Se descartaron las tres primeras. La mediana de CPU para construir las dos mallas pasó de 43,89 a 26,51 ms en WebGL y de 23,21 a 20,83 ms por software. Las dos versiones produjeron los mismos vértices, índices, normales y límites de visibilidad en ambos planos.
 
 Para comparar la luz, el color y la profundidad de seis vistas y comprobar las reservas, ejecutar `node --test --test-name-pattern=sierra tests/render.test.mjs`.
+
+#### Comprobación antes de mover el personaje
+
+Se comparó `569c4fb` con `b860ba8`. En ambas versiones del plano incluido se contaron 50.804 edificios y 75.868 objetos de calle. En el aproximado coincidieron los 20.434 edificios y los 48.228 objetos. Se comprobó el número de edificios y, para cada objeto, el tipo, la posición, la orientación, el radio, la altura y la variante, en el mismo orden. También coincidieron la cuadrícula de alturas y los tramos seleccionados para caminar y conducir.
+
+Para que el azar no cambiara los coches de Torrecárdenas entre mediciones se pasó `random(31122026)` a [`sortearHuecos`](../src/aparcar-hospital.js) en la prueba. En el juego se mantienen libres una o dos plazas elegidas al entrar.
+
+#### Desde que se abre el juego hasta el primer paso
+
+Se abrieron las dos copias portátiles desde disco en Chromium, sin conexión, con tráfico, calidad automática y el límite de 30 fps de la opción Ahorro. Se usó un Intel Core 7 240H, sin aceleración gráfica, en una ventana de 608 × 340. El navegador y la prueba compartieron el 74 % de un núcleo, sin intercambio para esos procesos.
+
+Cada sesión empezó con un perfil limpio. Al ocultarse la pantalla de carga se pulsó W en Carrefour y se soltó al aparecer `1 m` en el [contador del paseo](../src/hud.js), que [redondea la distancia](../src/simulation.js). Se recargó el juego y se repitió la salida. Se alternó el orden de las versiones y se hicieron dos sesiones por versión y plano. En las 16 salidas se comprobó el movimiento con el contador, sin errores ni peticiones externas.
+
+La tabla recoge las medias en segundos. La espera va desde la navegación hasta el cambio del contador. La CPU se midió en el hilo del navegador que ejecuta el juego, al consultar el estado después del primer paso.
+
+| Plano y apertura | Espera antes | Espera después | Tiempo de CPU antes | Tiempo de CPU después |
+| --- | ---: | ---: | ---: | ---: |
+| Incluido · primera apertura | 17,426 | 17,531 | 6,215 | 6,173 |
+| Incluido · recarga | 16,012 | 16,029 | 5,945 | 5,846 |
+| Aproximado · primera apertura | 9,683 | 9,941 | 3,285 | 3,431 |
+| Aproximado · recarga | 8,697 | 8,577 | 3,288 | 3,246 |
+
+Con el plano incluido, el grupo completo llegó a 1296 y 1440 MiB en las dos sesiones anteriores y a 1351 y 1416 MiB en las actuales. Con el plano aproximado se midieron 1073 y 1074 MiB antes y 1063 y 1013 MiB después. Cada pico incluye la recarga, que puede coincidir con memoria aún ocupada por la partida anterior.
+
+Con el plano aproximado, la primera entrada tardó 0,26 s más y la recarga, 0,12 s menos. En la primera entrada, los rótulos del Estadio y el Palacio y de los árboles y señales permanecieron en pantalla 135 y 102 ms más de media. El de los barrios estuvo visible 134 ms menos. El [aviso de los árboles y señales](../src/city.js) sigue visible al [preparar la sierra](../src/world.js). Cada aviso cubre varias tareas y el navegador decide cuándo actualizar la pantalla.
+
+Al medir las mallas del plano aproximado por separado en Node.js se observó mucha variación entre construcciones individuales. Para reducirla se midieron tandas de siete construcciones seguidas, alternando el orden de las versiones y limitando la prueba al 22 % de un núcleo. Se descartaron las cuatro primeras tandas. En las doce siguientes, la mediana de CPU por construcción pasó de 16,07 a 12,08 ms en WebGL y de 14,23 a 11,93 ms por software.
+
+En el plano incluido cambió el signo de la diferencia de memoria al invertir el orden. Dos sesiones por caso no bastan para atribuir un aumento o una reducción del consumo total a las mallas. El ahorro de reservas del paisaje y el tiempo de preparación de la estación se midieron por separado. Queda por repetir la entrada en un teléfono de gama media.
