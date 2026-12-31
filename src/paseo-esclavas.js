@@ -3,6 +3,7 @@ import { edificio } from './fincas.js'
 import { forecourtSteps } from './forecourt.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { paseoBarrio } from './paseo-barrio.js'
+import { porUrrutia } from './paseo-silva.js'
 import { walkingPath } from './paseos.js'
 
 const barrio='Centro',hour=16.78
@@ -13,7 +14,7 @@ function desdeRicardos(){
   const plaza=[[-98.88,21.636],[-86.59,26.542],[-82.995,27.319],[-81.09,27.05],
     [-79.051,27.524],[-78.926,29.338],[-78.397,30.171]]
   const cruce=[[-78.203,30.828],[-78.047,34.96],[-78.85,39.319]]
-  const union=[[-76.77,42.499],[-78.897,66.36],[-69.56,68.73],[-51.33,73.28]]
+  const union=[...porUrrutia(),[-69.56,68.73],[-51.33,73.28]]
   const calle=[[-61.58,112.95],[-62.2,116.75],[-62.661,134.371]]
   return {plaza,cruces:[cruce],union,calle,desde:[cruce[1],cruce[2],...union,...calle]}
 }
