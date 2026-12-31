@@ -860,6 +860,47 @@ test('Al aterrizar corriendo en una escalera, el talón libre queda por debajo d
   }
 })
 
+test('La rodilla acompaña al pie al saltar a una escalera de frente, de lado y de espaldas',()=>{
+  const dt=1/120,alto=.166
+  for(const signo of [-1,1])for(const grados of [0,90,120,180])for(const run of [false,true]){
+    const a=grados*Math.PI/180,u=Math.sin(a),w=-Math.cos(a),input={forward:-w,right:u,run}
+    // El talón deja el canto al andar. Al correr, la puntera llega al segundo peldaño.
+    const p=actor(),fase=run?14/17:3/17
+    p.phase=TAU*fase
+    for(let i=-196;i< -24;i++)pasoEnLlano(p,input,dt,0,grados!==0)
+    const inicio=p.x*u+p.z*w+p.speed*(24*dt+.442+.385*fase)
+    const suelo=(x,z)=>3+signo*alto*Math.max(0,Math.min(11,Math.ceil((x*u+z*w-inicio)/.32)))
+    const anterior=[]
+    for(let i=-24;i<=152;i++){
+      if(i===0)assert.ok(takeOff(p,suelo))
+      const wish=accelerate(p,input,0,dt),dx=p.vx*dt,dz=p.vz*dt
+      p.x+=dx
+      p.z+=dz
+      finishStep(p,dt,dx,dz,suelo(p.x,p.z),wish,0,grados!==0,false,false,false,()=>{},suelo)
+      if(i< -1)continue
+      const b=posture(p,i*dt,suelo)
+      for(const [id,f] of b.feet.entries()){
+        const eje=[Math.sin(f.yaw)+(id ? .094 : -.094),0,-Math.cos(f.yaw)]
+        const [r,pie]=joint(f.hip,[f.x,f.y,f.z],eje,.451,.445)
+        const [x,z]=offset([p.x,p.z],r[0],r[2],p.yaw),y=p.y+r[1]
+        if(anterior[id]){
+          const [rx,ry,rz]=anterior[id]
+          assert.ok(Math.hypot(x-rx,y-ry,z-rz)<alto,'la rodilla no salta un peldaño entero de golpe')
+        }
+        anterior[id]=[x,y,z]
+        assert.ok(f.hip[1]-pie[1]>.15,'queda espacio para plegar la pierna al aterrizar')
+        const zapato=pose(...pie,f.yaw,f.pitch,f.roll)
+        for(const [d,h] of perfilSuela){
+          const [lx,v,lz]=point(zapato,[0,h,d])
+          const [wx,wz]=offset([p.x,p.z],lx,lz,p.yaw)
+          assert.ok(p.y+v>=suelo(wx,wz)-.01,'la puntera salva el borde también en vuelo')
+        }
+      }
+    }
+    assert.equal(p.airY,null)
+  }
+})
+
 test('Un pie se eleva sobre el peldaño y el otro queda en la cota anterior',()=>{
   const p=actor()
   const b=posture(p,1.43,(x,z)=>3+(x>p.x?.174:0))

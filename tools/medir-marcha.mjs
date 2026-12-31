@@ -4,6 +4,7 @@
 // Usar --bordillos para medir la marcha a paso corto sobre un canto.
 // Usar --giros para las curvas, los cambios de sentido y la marcha hacia atrás.
 // Usar --saltos para saltar tras frenar, repetir el impulso y caer en escaleras.
+// Añadir --perfiles a --saltos para comparar cinco escaleras a 30, 60 y 120 fps.
 // Un paso de física dura 1/120 s con independencia del dibujo.
 import assert from 'node:assert/strict'
 import { accelerate,finishStep,posture,stride,takeOff } from '../src/marcha.js'
@@ -29,7 +30,7 @@ const tramos=[
   ['Puerto Sur',.314,5.986/34,17],    // puerto-sur-escalera.js
   ['Cortijo',.32,.176,11],            // cortijo-escalera.js
   ['Aljibe',.316,.164,10]             // aljibe.js
-].map(([lugar,d,h,n])=>[lugar,z=>h*Math.min(n,Math.max(0,Math.ceil(z/d)))])
+].map(([lugar,d,h,n])=>[lugar,z=>h*Math.min(n,Math.max(0,Math.ceil(z/d))),d*n])
 
 const suela=[[-.206,-.071],[-.194,-.08],[-.165,-.086],[-.123,-.087],[-.084,-.087],
   [-.05,-.084],[.021,-.087],[.054,-.087],[.071,-.083],[.079,-.078]]
@@ -299,37 +300,59 @@ function medirGiros(){
 
 // Cuatro saltos en llano, dos sobre escaleras y una caída sin impulso. Los
 // rumbos de 90°, 120° y 180° mantienen la cámara en primera persona.
+function* pruebasSalto(modo,perfiles){
+  const escaleras=perfiles?tramos:[[]]
+  const sentido=modo==='Subida'?1:modo==='Bajada'?-1:0,saliente=modo==='Saliente'
+  const n=perfiles?9:sentido?17:saliente?58:32
+  const velocidades=perfiles || sentido ? [1,2] : saliente ? [.16,.5,.8,1,2] : [.16,1,2]
+  const direcciones=perfiles?[0,40,90,115,150,180]:saliente?[0,120,180]:[0,90,120,180]
+  for(const [,perfil,largo] of escaleras){
+    for(const signo of perfiles?[1,-1]:[sentido]){
+      for(const v of velocidades)for(const grados of direcciones)for(let j=0;j<n;j++){
+        yield {perfil,largo,signo,v,grados,j,n}
+      }
+    }
+  }
+}
+
 function medirSaltos(){
-  const filas={},alto=.166,ancho=.32,quieto={forward:0,right:0}
+  const filas={},quieto={forward:0,right:0},perfiles=process.argv.includes('--perfiles')
   const mm=d=>+(1000*d).toFixed(1)
-  for(const modo of ['En marcha','Frenando','Tras parar','Doble','Subida','Bajada','Saliente']){
-    const signo=modo==='Subida'?1:modo==='Bajada'?-1:0,saliente=modo==='Saliente'
-    const n=signo?17:saliente?58:32
+  const modos=perfiles?[30,60,120]:['En marcha','Frenando','Tras parar','Doble','Subida','Bajada','Saliente']
+  for(const modo of modos){
+    const saliente=modo==='Saliente',ciclo=perfiles?120/modo:1
     let recorridos=0,pasos=0,apoyos=0,salida=0,altura=0,rodilla=0,espacio=Infinity,inversiones=0,hundimiento=0,lecturas=0,vuelo=0
-    const velocidades=signo?[1,2]:saliente?[.16,.5,.8,1,2]:[.16,1,2]
-    const direcciones=saliente?[0,120,180]:[0,90,120,180]
-    for(const v of velocidades)for(const grados of direcciones)for(let j=0;j<n;j++){
+    for(const {perfil,largo,signo,v,grados,j,n} of pruebasSalto(modo,perfiles)){
       const p={style:0,x:0,y:0,z:0,yaw:0,speed:0,phase:TAU*j/n,gait:0,vx:0,vy:0,vz:0,jump:0}
       const a=grados*Math.PI/180,k=Math.min(1,v),u=Math.sin(a),w=-Math.cos(a)
       const input={forward:-w*k,right:u*k,run:v>1}
       const suelta=modo==='Frenando'?-Math.round(.31*j/n/dt)-1:
         modo==='Tras parar'?-Math.round((.142+.56*j/n)/dt):Infinity
       let inicio=Infinity,antes,nivel
-      const suelo=saliente?(x,z)=>x*u+z*w>inicio?-.48:0:
-        signo?(x,z)=>alto*signo*Math.max(0,Math.min(11,Math.ceil((x*u+z*w-inicio)/ancho))):()=>0
+      // Al bajar se parte del rellano. La primera huella aún está a su altura.
+      const cima=perfil?.(largo)
+      const suelo=perfil?(x,z)=>{
+        const d=x*u+z*w-inicio
+        return signo>0?perfil(d):perfil(largo-d)-cima
+      }:saliente?(x,z)=>x*u+z*w>inicio?-.48:0:
+        signo?(x,z)=>.166*signo*Math.max(0,Math.min(11,Math.ceil((x*u+z*w-inicio)/.32))):()=>0
       const terreno=(x,z)=>{lecturas++;return suelo(x,z)}
       const evento=e=>{if(e==='land')apoyos++}
-      const ultimo=modo==='Doble'?208:152
+      const ultimo=perfiles?Math.round(1.36/dt):modo==='Doble'?208:152
       for(let i=-196;i<=ultimo;i++){
-        if(i===-24 && saliente)inicio=p.x*u+p.z*w+p.speed*24*dt+.00001
-        if(i===0 && signo)inicio=p.x*u+p.z*w+p.speed*(.442+.385*j/n)
+        // El pie que va a despegar ya ve la escalera en la última zancada.
+        // Si el relieve aparece al saltar, se mide un cambio de suelo falso.
+        if(i===-24 && (saliente || signo)){
+          const origen=p.x*u+p.z*w+p.speed*24*dt
+          inicio=origen+(saliente ? .00001 : p.speed*(.442+.385*j/n))
+        }
         if(i===0 && !saliente || modo==='Doble' && i===100)assert.ok(takeOff(p,terreno))
         const rumbo=accelerate(p,i>=suelta?quieto:input,0,dt)
         const dx=p.vx*dt,dz=p.vz*dt
         p.x+=dx
         p.z+=dz
         finishStep(p,dt,dx,dz,suelo(p.x,p.z),rumbo,0,grados!==0,false,false,false,evento,terreno)
-        if(i< -1)continue
+        if(i< -ciclo || i%ciclo)continue
         const b=posture(p,i*dt,terreno)
         if(antes)altura=Math.max(altura,Math.abs(p.y+b.height-nivel))
         nivel=p.y+b.height
@@ -362,12 +385,14 @@ function medirSaltos(){
     }
     assert.ok(Number.isFinite(salida+altura+rodilla+espacio+hundimiento+vuelo))
     assert.equal(apoyos,recorridos*(modo==='Doble'?2:1))
-    filas[modo]={recorridos,pasos,aterrizajes:apoyos,lecturas,salida_mm:mm(salida),cadera_mm:mm(altura),rodilla_mm:mm(rodilla),
-      margen_mm:mm(espacio),inversiones,vuelo_mm:signo || saliente?mm(vuelo):'—',suela_mm:signo || saliente?mm(hundimiento):'—'}
+    const conRelieve=perfiles || saliente || modo==='Subida' || modo==='Bajada'
+    filas[perfiles?modo+' fps':modo]={recorridos,pasos,aterrizajes:apoyos,lecturas,salida_mm:mm(salida),cadera_mm:mm(altura),rodilla_mm:mm(rodilla),
+      margen_mm:mm(espacio),inversiones,vuelo_mm:conRelieve?mm(vuelo):'—',suela_mm:conRelieve?mm(hundimiento):'—'}
   }
-  console.log('Máximos por paso de 1/120 s · Tobillo al despegar respecto al cuerpo · Altura de la cadera y movimiento de la rodilla en el mundo')
+  console.log(perfiles?'Máximos por imagen a 30, 60 y 120 fps':'Máximos por paso de 1/120 s')
+  console.log('Tobillo al despegar respecto al cuerpo · Altura de la cadera y movimiento de la rodilla en el mundo')
   console.log('Lecturas del terreno para animar la pisada · Margen vertical mínimo hasta la cadera · Inversiones si la supera el tobillo')
-  console.log('Suela bajo el peldaño en vuelo y tras aterrizar · Una postura por paso desde el instante previo a la salida')
+  console.log('Suela bajo el peldaño en vuelo y tras aterrizar · Una postura por imagen desde la anterior al salto')
   console.table(filas)
 }
 
