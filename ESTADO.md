@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Las persianas de la plaza Masnou · 31 de diciembre de 2026
+
+El [paseo de los antiguos pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoPubsMasnou) continúa al otro lado de los veladores del Lupión. Busca el [disco del 5mentario](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CincoMentario) y el chaflán de [Amar](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AmarPilates). Hay dos recuerdos en el 12, uno para el [Metalmorfosis](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MetalMasnou) y otro para [El Escondite](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Escondite).
+
+Al otro lado de la plaza, el 4 recupera su entrada de garaje. El [antiguo Demodé](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Demode) vuelve al 5, donde también estuvo [Nala](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Nala). El buscador reconoce los nombres anteriores de esos bajos.
+
 ## Del Café Lupión a la sombra del arco de Masnou · 31 de diciembre de 2026
 
 El [paseo del Lupión](http://127.0.0.1:4173/?real&offline&plan=PaseoLupion) empieza junto a la [banderola de Real, 64](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Lupion). Al cruzar a la plaza, busca el [arco entre los pilares](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcoMasnou). Bajo los balcones del 15 se puede [volver a los soportales de Real](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BajoMasnou).
