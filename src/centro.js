@@ -57,6 +57,10 @@ import { portalesPlaza } from './sebastian-portales.js'
 import { santiago } from './templos-centro.js'
 import { sanPedro, porticoPedro } from './san-pedro.js'
 import { plazaSanPedro } from './plaza-san-pedro.js'
+import { paseoGuarapo } from './paseo-guarapo.js'
+import { paseoCalleTrece } from './paseo-calle-trece.js'
+import { paseoMaracas } from './paseo-maracas.js'
+import { paseoPiripi } from './paseo-piripi.js'
 import { paseoBambalina } from './paseo-bambalina.js'
 import { paseoQueseria } from './paseo-queseria.js'
 import { paseoEntrefinos } from './paseo-entrefinos.js'
@@ -181,6 +185,14 @@ export function* centro(world){
   yield* paseoQueseria(world)
   yield
   yield* paseoBambalina(world)
+  yield
+  yield* paseoPiripi(world)
+  yield
+  yield* paseoMaracas(world)
+  yield
+  yield* paseoCalleTrece(world)
+  yield
+  yield* paseoGuarapo(world)
   // Registrar los portales nuevos después del Paseo para conservar
   // los identificadores de los comercios del número 27.
   if(city.survey){

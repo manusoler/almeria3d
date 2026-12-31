@@ -273,6 +273,16 @@ export class Sound {
         this.hit(2012,.108,.028,true)
         if(value>=40)this.hit(721,.112,.118,false,'sine',1.431,.093)
         break
+      case 'bolaBillar':{
+        const k=Math.min(1,value*.69)
+        this.hit(1293,.088*k,.044,false,'triangle',.942)
+        this.hit(2386,.067*k,.021,true)
+        break
+      }
+      case 'tronera':
+        this.hit(282,.109,.081,false,'triangle',.527)
+        this.hit(673,.078,.073,true,'sine',.439,.075)
+        break
       case 'golpeMesa':{
         // Golpe corto contra la madera. En el gol la bola cae al cajón.
         const k=Math.min(1,value)

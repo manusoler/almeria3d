@@ -55,7 +55,7 @@ function paredes(r){
 function recorrido(r){
   // La fuente y el mobiliario del patio dejan pasos entre pilares.
   // Muestrear también los huecos entre sillas y los muebles de las salas pequeñas.
-  const sillas=[districtRooms.pizza,districtRooms.cupula,districtRooms.neuro,districtRooms.marbe,districtRooms.rachid,districtRooms.rachidVega,districtRooms.psychedelic,districtRooms.porron].includes(r.id)
+  const sillas=[districtRooms.pizza,districtRooms.cupula,districtRooms.neuro,districtRooms.marbe,districtRooms.rachid,districtRooms.rachidVega,districtRooms.psychedelic,districtRooms.porron,districtRooms.trece].includes(r.id)
   // En La Mala solo se recorre el pasillo entre la barra y los taburetes.
   const paso=r.id===districtRooms.mala?.117:sillas?.151:r.id===districtRooms.baraka?.24:.35
   const seen=new Map(),cola=[],topes=[]
