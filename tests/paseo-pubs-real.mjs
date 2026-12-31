@@ -23,7 +23,7 @@ export function checkPubsReal(check,city,plan){
     })
     return
   }
-  paseoCapital(check,city,titulo,{barrio,ruta,metros:49,cruces:['Calle Real'],fin,vistas})
+  paseoCapital(check,city,titulo,{barrio,ruta,metros:50,cruces:['Calle Real'],fin,vistas})
   check(titulo+'Las galerías conservan el paso entre la pared y los cuatro pilares',()=>{
     for(const z of [.276,4.074,8.084,11.864]){
       assert.ok(city.collision(...p(-.219,z),.181))

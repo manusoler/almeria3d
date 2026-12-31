@@ -66,6 +66,7 @@ import { paseoQueseria } from './paseo-queseria.js'
 import { paseoEntrefinos } from './paseo-entrefinos.js'
 import { paseoCasaPadilla } from './paseo-casa-padilla.js'
 import { paseoUnion } from './paseo-union.js'
+import { enlazarPeatonales } from './paseo-barrio.js'
 import { paseoUrrutia } from './paseo-urrutia.js'
 import { paseoSilva } from './paseo-silva.js'
 import { paseoEsclavas } from './paseo-esclavas.js'
@@ -174,25 +175,8 @@ export function* centro(world){
   yield
   yield* paseoSilva(world)
   yield
-  yield* paseoUrrutia(world)
-  yield
-  yield* paseoUnion(world)
-  yield
-  yield* paseoCasaPadilla(world)
-  yield
-  yield* paseoEntrefinos(world)
-  yield
-  yield* paseoQueseria(world)
-  yield
-  yield* paseoBambalina(world)
-  yield
-  yield* paseoPiripi(world)
-  yield
-  yield* paseoMaracas(world)
-  yield
-  yield* paseoCalleTrece(world)
-  yield
-  yield* paseoGuarapo(world)
+  yield* enlazarPeatonales(world,paseoUrrutia,paseoUnion,paseoCasaPadilla,paseoEntrefinos,paseoQueseria,
+    paseoBambalina,paseoPiripi,paseoMaracas,paseoCalleTrece,paseoGuarapo)
   // Registrar los portales nuevos después del Paseo para conservar
   // los identificadores de los comercios del número 27.
   if(city.survey){

@@ -86,5 +86,5 @@ export function* paseoQueseria(world){
     from:'A Dos Ascuas',to:'Quesería Yo Sin Ti',aliases:'Centro Padre Alfonso Torres quesos El Ajolí taberna Entrefinos brasería',
     hint:'Pasa por el toldo rojo. Deja la calle de la Unión a la derecha y busca la tabla de quesos frente a las sombrillas.'}
   paseo.ramales=[[union,...anterior.points.slice(5,15)],...anterior.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

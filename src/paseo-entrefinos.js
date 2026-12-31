@@ -49,5 +49,5 @@ export function* paseoEntrefinos(world){
     from:'Gabriel Callejón',to:'Entrefinos por la Unión',aliases:'Centro Entrefinos Padre Alfonso Torres Gabriel Callejón La Unión',
     hint:'Desde las rejas de la casa roja gira a la derecha y bordea el caserón. Al final de la Unión gira otra vez y pasa entre las dos sombrillas.'}
   paseo.ramales=[[padre,...sillaSur],[gabriel,...casa.points.slice(9)],[union,...casa.points.slice(0,10)],...casa.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

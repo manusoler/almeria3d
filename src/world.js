@@ -171,6 +171,9 @@ import { paseoSeneca } from './paseo-seneca.js'
 import { paseoPubsReal } from './paseo-pubs-real.js'
 import { paseoMayorazgo } from './paseo-mayorazgo.js'
 import { paseoEduardo } from './paseo-eduardo.js'
+import { paseoVueltaNoche } from './paseo-vuelta-noche.js'
+import { enlazarPeatonales } from './paseo-barrio.js'
+import { paseoRealSiloy } from './paseo-real-siloy.js'
 import { paseoOfalia } from './paseo-ofalia.js'
 import { paseoSocrates } from './paseo-socrates.js'
 import { paseoGuzman } from './paseo-guzman.js'
@@ -455,13 +458,7 @@ export class World {
     yield* paseoCazard(this)
     yield* paseoTrajano(city)
     yield
-    yield* paseoCuatroCalles(this)
-    yield
-    yield* paseoGuzman(this)
-    yield
-    yield* paseoSocrates(this)
-    yield
-    yield* paseoOfalia(this)
+    yield* enlazarPeatonales(this,paseoCuatroCalles,paseoGuzman,paseoSocrates,paseoOfalia,paseoRealSiloy)
     yield* paseoJover(city)
     yield* paseoChantre(city)
     yield* paseoPoliclinica(city)
@@ -499,6 +496,8 @@ export class World {
     yield* paseoLupion(this)
     yield
     yield* paseoMasnou(city)
+    yield
+    yield* paseoVueltaNoche(this)
     yield
     yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)

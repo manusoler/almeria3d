@@ -9,9 +9,18 @@ import { walkLevel } from './suelo.js'
 export function* linkFootpaths(city,paths,connections,streets,onCrossing,approaches=[]){
   const roads=[]
   const add=(name,points)=>roads.push({name,points,foot:true,hw:'footway',width:1.6})
+  // Cada portal conserva su llegada completa para el GPS. Si varias
+  // llegadas comparten un segmento, basta calcular sus cruces una vez.
+  const vistos=new Map()
   for(const path of [...paths,...streets]){
     if(!path)continue
-    for(const [i,e] of path.edges.entries())add(e.road.name,[path.points[i],path.points[i+1]])
+    for(const [i,e] of path.edges.entries()){
+      const a=path.points[i],b=path.points[i+1]
+      if(vistos.get(a)?.has(b) || vistos.get(b)?.has(a))continue
+      if(!vistos.has(a))vistos.set(a,new Set())
+      vistos.get(a).add(b)
+      add(e.road.name,[a,b])
+    }
   }
   for(const [name,...points] of connections)add(name,points)
   const net=new Network()

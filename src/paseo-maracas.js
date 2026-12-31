@@ -56,5 +56,5 @@ export function* paseoMaracas(world){
     hint:'Pasa por la puerta de Maracas y dobla a la izquierda hacia la casa roja. La mesa de La Guacha queda al fondo.'}
   paseo.ramales=[[san,...anterior.points.slice(7),inicio.access],[san,eje[5],anterior.points[8]],
     [luque,eje[7],...anterior.points.slice(0,8).reverse()],[luque,fin.access,asiento.cafe.stand],...anterior.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

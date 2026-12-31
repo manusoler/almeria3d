@@ -1,5 +1,5 @@
 import { cruceEgea } from './cruce-egea.js'
-import { offset } from './math.js'
+import { along, offset } from './math.js'
 import { salaCalleTrece } from './sala-calle-trece.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { enUrrutia as p } from './paseo-silva.js'
@@ -19,8 +19,13 @@ export function* paseoCalleTrece(world){
   yield* cruceEgea(world)
   yield
   const desde=[anterior.carAccess,...anterior.streetWalk.points.slice(1)]
+  const angulo=Math.atan2(local.t.dz,local.t.dx)
+  const umbral=offset(local.t.wall,3.325,1.146,angulo)
+  // Al salir del billar, el GPS puede retomar el paseo en ambos sentidos
+  // desde la puerta de cristal, sin cortar por el atrio de las Esclavas.
+  const escaparate=along(atrio.points.at(-2),umbral,.38)
   const eje=[p(30.88,54.541),p(30.114,57.199),p(30.713,60.229),atrio.points.at(-4),
-    p(30.887,65.427),p(30.144,69.385),p(29.832,72.514),atrio.points.at(-2),p(29.427,78.053),
+    p(30.887,65.427),p(30.144,69.385),p(29.832,72.514),escaparate,p(29.427,78.053),
     p(29.106,80.34),p(29.303,83.37),p(28.894,85.661),p(27.452,87.337),p(25.29,88.466),
     p(22.347,88.239),p(19.282,88.206),p(16.273,88.725)]
   const vista=(key,nombre,i,face,pitch,t)=>{
@@ -42,8 +47,6 @@ export function* paseoCalleTrece(world){
   vista('AleroEgea','La esquina de los balcones',12,p(24.68,84.177),-.792)
   const fin=vista('PortalEgea','La persiana de Calle 13',16,local.lateral.face,-.172)
   if(!inicio || !fin)return
-  const angulo=Math.atan2(local.t.dz,local.t.dx)
-  const umbral=offset(local.t.wall,3.325,1.146,angulo)
   const puerta=zona.vista('PuertaTrece','La puerta de cristal de Calle 13',umbral,
     offset(local.t.wall,3.325,.136,angulo),-.129,[...desde,...eje.slice(0,7)])
   if(puerta)salaCalleTrece(city,local.t,puerta)
@@ -56,7 +59,7 @@ export function* paseoCalleTrece(world){
     from:'San Pedro entre Piripi y Maracas',to:'Calle 13 por las Esclavas',
     aliases:'Centro pubs Calle 13 Campanilla San Pedro Antonio González Egea Las Esclavas',
     hint:'Pasa entre el portal de las Esclavas y las ventanas de pegatinas. Gira a la derecha debajo de los balcones y sigue hasta la persiana oscura.'}
-  paseo.ramales=[[san,eje[6],umbral],[san,inicio.access,...ruta.points.slice(0,8)],['Calle Padre Luque',...ruta.points.slice(7)],
+  paseo.ramales=[[san,eje[6],umbral,escaparate],[san,inicio.access,...ruta.points.slice(0,8)],['Calle Padre Luque',...ruta.points.slice(7)],
     [san,...atrio.points.slice(-4)],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

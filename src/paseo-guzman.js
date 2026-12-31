@@ -53,5 +53,5 @@ export function* paseoGuzman(world){
     aliases:'Centro pubs Guzmán Cafetín Bordiú Taberna El Postigo',
     hint:'Deja las Esclavas a la izquierda. Busca el rótulo de neón sobre las sombrillas blancas y sigue hasta el toldo verde.'}
   paseo.ramales=[['Calle San Pedro',...ruta.points],[calle,eje[10],silla.cafe.stand],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

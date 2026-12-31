@@ -20,7 +20,14 @@ button,.visitar,select{cursor:pointer}
 #buscar{flex:1;min-width:9rem}
 label{display:flex;align-items:center;gap:.45rem;min-height:44px;cursor:pointer;font-size:.93rem}
 #avances{accent-color:var(--verde);width:1.15rem;height:1.15rem;margin:0;padding:0;min-height:0}
-#recorridos:not([hidden]){display:grid;gap:.45rem}
+#filtros-visita:not([hidden]){display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+#filtros-visita label{font-weight:bold;color:var(--verde)}
+#texto-visita{min-width:0;width:10rem;flex:1}
+#tipo-visita{max-width:100%}
+#cuenta-visita{font-size:.87rem;font-variant-numeric:tabular-nums}
+#borrar-visita:disabled{opacity:.52;cursor:default}
+#recorridos>[hidden]{display:none}
+#recorridos:not([hidden]){display:grid;gap:.45rem;max-height:clamp(15rem,42vh,27rem);overflow:auto;padding:.22rem;scroll-padding:.3rem}
 #recorridos a{text-wrap:balance;font-weight:620;padding:.65rem .8rem;border-radius:.5rem;background:#edf4ef}
 :focus-visible{outline:3px solid #1263a5;outline-offset:2px}
 .barra{margin:1.25rem 0 .85rem}
@@ -91,6 +98,18 @@ footer{margin-top:1rem;font-size:.89rem;color:#425b5a}
      <a id="visita" class="visitar" target="_blank" rel="noopener">Visitar en el juego ↗</a>
     </div>
     <p><strong>✓ Visitable</strong> · <span id="hecho"></span></p>
+    <div id="filtros-visita" hidden>
+     <label for="texto-visita">Visitas de la zona</label>
+     <input id="texto-visita" type="search" placeholder="Buscar aquí…" aria-controls="recorridos">
+     <select id="tipo-visita" aria-label="Tipo de visita" aria-controls="recorridos">
+      <option value="">Todas</option>
+      <option value="paseo">Paseos</option>
+      <option value="actividad">Actividades</option>
+      <option value="ficha">Fichas</option>
+     </select>
+     <button id="borrar-visita" type="button">Limpiar</button>
+     <output id="cuenta-visita" for="texto-visita tipo-visita" aria-live="polite"></output>
+    </div>
     <div id="recorridos" hidden></div>
     <p><strong>Por hacer</strong> · <span id="trabajo"></span></p>
     <p><strong>Comprobar</strong> · <span id="prueba"></span></p>

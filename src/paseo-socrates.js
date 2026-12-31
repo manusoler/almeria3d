@@ -43,5 +43,5 @@ export function* paseoSocrates(world){
     aliases:'Centro gato ventana Sócrates Trajano Guzmán',
     hint:'Pasa por las tres casas de la derecha. Hay un gato en la ventana del doce. Al fondo se ve el mirador de Trajano.'}
   paseo.ramales=[['Calle Guzmán',...ruta.points],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }
