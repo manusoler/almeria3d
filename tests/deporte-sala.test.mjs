@@ -47,7 +47,7 @@ test('El vestuario de cada deporte reutiliza la cara y las mallas sin cambiar la
 
 test('El reloj de la vía incluye las penalizaciones y muestra el mismo tiempo que la primera marca',()=>{
   const elemento=()=>({classList:{remove(){},toggle(){}},querySelectorAll:()=>[]})
-  const marcador=new MarcadorSala({querySelector:elemento,style:{setProperty(){}}})
+  const marcador=new MarcadorSala({classList:{toggle(){}},querySelector:elemento,style:{setProperty(){}}})
   const {p,tick}=sesion(escalada,vias[0],120)
   tick(.3)
   tick(.5,{right:siguiente(p).direccion===1?-1:1})

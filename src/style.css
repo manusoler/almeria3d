@@ -2238,6 +2238,39 @@ body.uvas #available,body.uvas #toast {display:none!important}
 }
 
 /* Vías de Climbbox y series de O3. Se deja libre el centro para ver los apoyos. */
+#salaBarras {display:flex;gap:8px;position:absolute;left:var(--margen);bottom:max(34px,var(--bottom))}
+#salaBarras [data-hold] {width:clamp(54px,9vw,92px);height:clamp(54px,9vw,76px);touch-action:none;font-size:26px;font-weight:800}
+#salaBarras [data-hold].held {background:var(--tono);color:#15212c}
+#salaDeporte.futbolin .salaEstado b {font-size:21px;letter-spacing:1px}
+#salaDeporte.futbolin .salaEstado strong {font-size:16px}
+#salaDeporte.futbolin .salaEstado {gap:3px 12px}
+#salaDeporte.futbolin .salaJuego {width:clamp(152px,28vw,258px);bottom:max(34px,var(--bottom))}
+#salaDeporte.futbolin .salaJuego strong {font-size:16px}
+@media (max-aspect-ratio:6/5) {
+  #salaDeporte.futbolin .salaJuego {right:var(--margen);transform:none;width:min(201px,53%);padding:9px}
+  #salaDeporte.futbolin .salaEstado {padding:9px 12px}
+  #salaDeporte.futbolin .salaJuego strong {font-size:15px}
+  #salaBarras {gap:5px}
+}
+@media (max-width:495px) and (max-height:675px) {
+  #salaDeporte.futbolin .salaEstado time,#salaDeporte.futbolin .salaEstado span:last-of-type {display:none}
+  #salaDeporte.futbolin .salaEstado strong {font-size:14px}
+  #salaDeporte.futbolin .salaEstado {padding:6px 9px}
+}
+@media (max-height:520px) {
+  #salaDeporte.futbolin .salaEstado {font-size:12px;padding:7px 10px}
+  #salaDeporte.futbolin .salaEstado strong,#salaDeporte.futbolin .salaJuego strong {font-size:14px}
+  #salaDeporte.futbolin .salaEstado span:last-of-type,#salaDeporte.futbolin .salaEstado time {display:none}
+  #salaDeporte.futbolin .salaJuego {padding:8px 9px}
+}
+@media (max-width:554px) and (min-aspect-ratio:6/5) {
+  #salaDeporte.futbolin .salaResumen {width:clamp(154px,34vw,176px)}
+  #salaDeporte.futbolin .salaMandos button {padding:0 6px}
+  #salaDeporte.futbolin #salaLugar {font-size:10px;letter-spacing:.03em}
+  #salaDeporte.futbolin .salaEstado {padding:6px;gap:3px 6px}
+  #salaDeporte.futbolin .salaEstado b {font-size:17px}
+  #salaDeporte.futbolin .salaEstado strong {font-size:12px}
+}
 #salaDeporte {position:absolute;inset:0;--margen:clamp(10px,2.4vw,36px);font-size:14px;font-weight:650}
 #salaDeporte .glass {border-radius:15px;background:#10212ef0;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
 #salaDeporte button {min-width:44px;min-height:44px;touch-action:manipulation}

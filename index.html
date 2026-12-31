@@ -103,7 +103,7 @@
     <canvas id="scene" aria-label="Almería en 3D"></canvas>
     <canvas id="planB" hidden aria-label="Almería en 3D por software"></canvas>
     <div id="hud">
-      <div id="salaDeporte" role="group" aria-label="Entrenamiento" hidden>
+      <div id="salaDeporte" role="group" aria-label="Juegos y entrenamiento" hidden>
         <div class="salaResumen">
           <div class="salaEstado glass">
             <span id="salaLugar"></span><b id="salaCuenta"></b>
@@ -115,6 +115,10 @@
             <button data-action="reset" class="glass" aria-label="Repetir" title="Repetir (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
             <button data-action="enter" class="glass">Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           </div>
+        </div>
+        <div id="salaBarras" hidden>
+          <button data-hold="KeyA" class="glass" aria-label="Barras a la izquierda">←</button>
+          <button data-hold="KeyD" class="glass" aria-label="Barras a la derecha">→</button>
         </div>
         <div class="salaJuego glass">
           <div role="status" aria-atomic="true"><strong id="salaAviso"></strong><small id="salaPista"></small></div>

@@ -1,5 +1,6 @@
 import { frentesSeneca } from './frentes-seneca.js'
 import { offset } from './math.js'
+import { salaRock } from './psychedelic.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
 
@@ -50,6 +51,7 @@ export function* paseoSeneca(city){
   vista('Guitarras','El mural de las dos guitarras',norte[5],p(33.061,2.614),-.081,[bajo[1]])
   const fin=vista('PuertaRock','La entrada de Séneca, 7',sur[9],rock.face,-.124,[bajo[1],bajo[2]])
   if(!inicio || !fin)return
+  salaRock(city,rock,fin)
   yield
 
   const r=walkingPath(inicio.access)

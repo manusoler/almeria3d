@@ -26,7 +26,7 @@ export function salaDeportiva(juego){
       if(!sitio)return
       p.airY=null
       p.vx=p.vz=p.vy=p.jump=p.speed=0
-      state.practica=juego.inicio(sitio)
+      state.practica=juego.inicio(sitio,sim.time)
     },
     drawPlan(g){
       for(const {acceso:[u,v],color} of juego.puestos){
@@ -47,7 +47,7 @@ export function marca(sim,p,valor){
 
 export function repetir(sim){
   const s=sim.roomState,p=s.practica
-  s.practica=sim.room.juego.inicio(p.sitio)
+  s.practica=sim.room.juego.inicio(p.sitio,sim.time)
   s.practica.side=p.side
 }
 

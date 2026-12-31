@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Una partida de futbolín en el Psychedelic · 31 de diciembre de 2026
+
+Entra por la [puerta roja de Séneca, 7](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaRock) y pasa junto a la barra hasta las guitarras del fondo. La mesa se juega desde la izquierda, donde asoman los puños azules. También hay enlaces al [interior del pub](http://127.0.0.1:4173/?real&offline&plan=sala-1026) y a la [partida](http://127.0.0.1:4173/?real&offline&plan=Futbolin).
+
+Tú llevas el azul y atacas hacia arriba. Mueve las barras con **← →** o **A y D** y pulsa **Espacio** para sacar o chutar. Con mando usa la palanca o la cruceta y **A**. En pantalla táctil puedes mantener una flecha con un dedo y chutar con otro. Gana quien marque tres goles. El botón de cámara cambia entre la vista inclinada y la cenital. Usa **R** para repetir o **F** para volver al pub. Con mando son **X** y **B**.
+
 ## Del cruce de Real a las guitarras de Séneca · 31 de diciembre de 2026
 
 El [paseo de Séneca](http://127.0.0.1:4173/?real&offline&plan=PaseoSeneca) sale de Masnou y da la vuelta a la [Taberna La Buena](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=TabernaBuena). La cenefa, las persianas y los barriles se ven desde la acera del Porrón. Quien tenga marcada la antigua La Mala en ese cruce llega a la misma esquina.
