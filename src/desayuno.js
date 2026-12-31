@@ -25,7 +25,12 @@ export function churroMesh(renderer){
   return renderer.upload(m)
 }
 
-export function tieneBocado(cafe){return !!(cafe.churro || cafe.cherigan)}
+export function tipoBocado(cafe){
+  if(cafe.churro)return 'churro'
+  if(cafe.cherigan)return 'cherigan'
+  if(cafe.tostada)return 'tostada'
+}
+export function tieneBocado(cafe){return !!tipoBocado(cafe)}
 
 export function biteLift(phase){
   return smooth(7.633,8.966,phase)*(1-smooth(9.394,10.72,phase))

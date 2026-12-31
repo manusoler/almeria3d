@@ -4,12 +4,12 @@
 
 ## Por dónde continuar
 
-En **Plaza de Toros (N04)**, dar forma al frente de la plaza de los Derechos Humanos. Seguir por la zona de pubs del **Centro (H04 y C11)**, sobre todo por la Unión, Real y Padre Luque. Retomar después la salida de Clarín hacia las cuevas del Mesón Gitano en **La Almedina (H02)**.
+Seguir con los pubs del **Centro (H04 y C11)**. Desde Trajano, cruzar Real y subir por Eduardo Pérez. Pasar por las calles de la Unión y Padre Luque y comprobar de noche la vuelta por la plaza Masnou. Retomar la salida de Clarín hacia las cuevas del Mesón Gitano en **La Almedina (H02)**.
 
 ### Peticiones del 31 de diciembre
 
 - [x] **C06 · Policlínica de la Rambla.** [Cartel de Obesidad Almería](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Obesidad) en la cristalera norte del 50 y [paseo desde La Salle](http://127.0.0.1:4173/?real&offline&plan=PaseoPoliclinica).
-- [ ] **N04 · Plaza de los Derechos Humanos.** Dar detalle a la cafetería Sandra y localizar la frutería. Conservar los juegos y la pérgola.
+- [x] **N04 · Plaza de los Derechos Humanos.** [Paseo por la placeta](http://127.0.0.1:4173/?real&offline&plan=PaseoPlaceta) entre La Gitanilla, [Sandra](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Sandra), Mar-Mar y la [frutería](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=FruteriaPlaceta). [Desayuno en la terraza](http://127.0.0.1:4173/?real&offline&plan=TostadaSandra) y un balón al otro lado de los juegos.
 - [ ] **H04 y C11 · Pubs y discotecas del Centro.** Completar los locales de las calles que enlazan Trajano y Real con la Unión y Padre Luque. Comprobar la vuelta de noche.
 
 ### Peticiones del 30 de diciembre
@@ -120,7 +120,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | N01 | 2 | El Quemadero y La Fuentecica | [Mercado, Restoy, Ave María y torreón](http://127.0.0.1:4173/?real&offline&barrio=El%20Quemadero&vista=AveMaria) | Resolver la subida desde Largo Caballero a las calles tras el mercado | Volver del mural por la frutería y llegar hasta la balanza | -287, -596 |
 | N02 | 3 | La Esperanza y La Molineta | [Clara Campoamor y Juana Inés de la Cruz](http://127.0.0.1:4173/?real&offline&barrio=El%20Quemadero&vista=LaEsperanza) | Completar la transición de los bloques a los senderos y los muretes | Comprobar el cambio de firme y el regreso al barrio | -403, -869 |
 | N03 | 2 | Plaza de Toros y Vilches | [Vilches, Quintana, heladería y ruedo. Nuestra Señora de las Mercedes, San Ildefonso, Emilio Berruezo, callejón de Silencio y Acosta hasta las casas de la Macarena](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=GeraniosAcosta) | Seguir Silencio desde la esquina de Zagal hacia las Cruces y cerrar los paños de Beata Soledad hacia el este | Salir de la cancela del 65 de Silencio, cruzar Acosta y pasar del balcón del 14 a la casa ocre frente a las Mercedes | 294, -643 |
-| N04 | 2 | Plaza de Toros y Caridad | [Paseo de la Caridad y Villa Cecilia](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Caridad) | Cerrar bordes de la antigua finca y doble frente de las calles hacia las Cruces | Pasar de la avenida al patio sin perder la cota de acera | -45, -903 |
+| N04 | 2 | Plaza de Toros y Caridad | [Paseo de la Caridad y Villa Cecilia. Plaza de los Derechos Humanos con Sandra, La Gitanilla, Mar-Mar, la frutería, la terraza, los bancos y el parque infantil](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Sandra) | Cerrar bordes de la antigua finca. Seguir Juan del Olmo desde la placeta hacia las Cruces y enlazar con Vilches por Pablo Iglesias | Salir de la bodega, seguir los escaparates hasta las cajas de fruta, desayunar en la terraza de Sandra y volver al barco por los bancos del este | -71, -611 |
 | N05 | 2 | Barrio Alto y San Félix | [San José, anfiteatro y depósitos de Santa Isabel](http://127.0.0.1:4173/?real&offline&barrio=Barrio%20Alto&vista=SanJose) | Modelar el itinerario de barrio desde Sor Policarpa hasta el borde de la Rambla | Unir el atrio y la cascada pasando por los cruces | 612, -505 |
 | N06 | 2 | San Luis | [Avión, damas en Cuevas de Almanzora, Ruiseñor, Mirlo y templete de la Libertad. Alondra, canicas en Profesor Mulián y camino hasta San Luis Gonzaga](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=Canicas) | Completar los bajos de Zurgena, el otro lado de Haza de Acosta y las casas de Margarita hacia la Bola Azul | Dejar el coche en Profesor Mulián, tirar las tres canicas y salir del jardín hacia San Luis Gonzaga | 1268, -909 |
 | N07 | 2 | San Luis y el Seminario | [Seminario, parque de Bomberos y Tito Pedro](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=SanIndalecio) | Perfilar el cierre del Seminario y sus accesos desde Ronda | Seguir la tapia, localizar el portón y cruzar frente a la entrada | 1346, -653 |
@@ -243,6 +243,8 @@ El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar es
 - [N03 · De Vilches a San Ildefonso por el portón de la Macarena](http://127.0.0.1:4173/?real&offline&plan=PaseoIldefonso)
 - [N03 · Por las casas bajas de Emilio Berruezo hasta el taller de Arqueros](http://127.0.0.1:4173/?real&offline&plan=PaseoBerruezo)
 - [N03 · De la cancela de Silencio a los geranios de Acosta y las casas de la Macarena](http://127.0.0.1:4173/?real&offline&plan=PaseoSilencio)
+- [N04 · De La Gitanilla al parque de la plaza de los Derechos Humanos](http://127.0.0.1:4173/?real&offline&plan=PaseoPlaceta)
+- [N04 · Café y media tostada de atún con queso en la terraza de Sandra](http://127.0.0.1:4173/?real&offline&plan=TostadaSandra)
 - [N06 · De Cuevas de Almanzora al templete por Mirlo](http://127.0.0.1:4173/?real&offline&plan=PaseoMirlo)
 - [N06 · De Mirlo a San Luis Gonzaga por el pasaje de Alondra y Profesor Mulián](http://127.0.0.1:4173/?real&offline&plan=PaseoAlondra)
 - [N06 · Tres canicas al gua en el jardín del Profesor Mulián](http://127.0.0.1:4173/?real&offline&plan=Canicas)

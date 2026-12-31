@@ -8,8 +8,8 @@ import { showScore } from './videomarcador.js'
 
 // Al recortar cada arista del icosaedro a un tercio salen los doce
 // pentágonos negros y los veinte hexágonos blancos de un balón cosido.
-export function football(){
-  const m=new Mesh(),phi=(1+Math.sqrt(5))*.5,points=[]
+export function football(m=new Mesh()){
+  const phi=(1+Math.sqrt(5))*.5,points=[]
   for(const a of [-1,1])for(const b of [-phi,phi])points.push([0,a,b],[a,b,0],[b,0,a])
   const cut=(a,b)=>unit(a.map((x,i)=>2*x+b[i]))
   const panel=(vertices,color)=>{

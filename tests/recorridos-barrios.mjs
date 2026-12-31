@@ -36,6 +36,7 @@ import { checkCostaSol } from './paseo-costa-sol.mjs'
 import { checkPreventorio } from './paseo-preventorio.mjs'
 import { checkSilencio } from './paseo-silencio.mjs'
 import { checkBerruezo } from './paseo-berruezo.mjs'
+import { checkPlaceta } from './paseo-placeta.mjs'
 import { checkVilches } from './paseo-vilches.mjs'
 import { checkSanAnton } from './paseo-san-anton.mjs'
 import { checkCastillo } from './paseo-castillo.mjs'
@@ -200,6 +201,7 @@ export function checkDistricts(check,city,world,plan){
   checkInfancia(check,city,world,plan)
   checkCisterna(check,city,plan)
   checkVilches(check,city,plan)
+  checkPlaceta(check,city,plan)
   checkBerruezo(check,city,plan)
   checkSilencio(check,city,plan)
   checkSanAnton(check,city,plan)
