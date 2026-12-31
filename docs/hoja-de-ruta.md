@@ -80,6 +80,7 @@ Para comprobar la imagen desde el servidor local, abrir `?real&offline&webgl` y 
 - [x] Hacer dos vueltas por el mismo recorrido y alternar entre el garaje, interiores, la calle y la vista aérea. Registrar por separado la memoria de JavaScript, las mallas y los recursos de la gráfica.
 - [x] Revisar qué teselas y modelos siguen en memoria al alejarse. Reutilizar los búferes de trabajo y comprobar que cambiar de mapa libera los anteriores.
 - [x] Comparar el pico y la memoria retenida tras cada vuelta. Aceptar cambios cuando la memoria se estabilice y volver a una zona visitada siga siendo fluido.
+- [x] Reservar de una vez las mallas del [mar y las laderas de la sierra](#el-mar-y-las-laderas-de-la-sierra--31-de-diciembre-de-2026). Verificar la geometría de ambos sistemas de dibujo y comparar seis vistas por software.
 
 #### Cómo repetir las dos vueltas
 
@@ -2047,3 +2048,22 @@ Se comprobó la selección tramo por tramo, 61.019 en el mapa incluido y 7.465 e
 En dos comparaciones con el mapa incluido, el trabajo de la estación Intermodal se repartió en 58 tandas en vez de 25. La tanda más larga pasó de 41,76 a 5,13 ms de CPU en la primera comparación y de 28,37 a 4,99 ms en la segunda. Se midió sólo la preparación de la estación. Para comparar todo el mobiliario entre arranques conviene repetir el mismo [sorteo de plazas en el Hospital Torrecárdenas](../src/aparcar-hospital.js).
 
 Para revisar las restricciones de acceso y la pausa en mitad del paseo, ejecutar `node --test tests/carga.test.mjs`. [Las pruebas](../tests/carga.test.mjs) cubren un circuito con desvíos, dos rutas empatadas, una calle sólo peatonal y dos consultas que se solapan.
+
+### El mar y las laderas de la sierra · 31 de diciembre de 2026
+
+[El paisaje](../src/ground.js) se prepara por filas. Para dibujar los dos triángulos de cada celda basta conocer las esquinas de esa fila y de la anterior. Al avanzar, se conservan los extremos que después cierran la montaña por los costados. Cada nueve filas el juego devuelve el control a la pantalla de carga.
+
+Antes de dibujar se conoce el tamaño del mar, las tres laderas y sus cierres. [Las mallas](../src/mesh.js) reservan los vértices y los índices de una vez. Con las alturas del mapa incluido y WebGL se evitan 17 ampliaciones que copiaban 7,83 MiB.
+
+| Plano y dibujo | Reservas acumuladas antes | Después | Memoria de las mallas terminadas antes | Después |
+| --- | ---: | ---: | ---: | ---: |
+| Incluido con WebGL | 15,94 MiB | 7,69 MiB | 8,12 MiB | 7,69 MiB |
+| Incluido por software | 5,47 MiB | 2,36 MiB | 3,00 MiB | 2,36 MiB |
+| Aproximado con WebGL | 7,94 MiB | 2,17 MiB | 4,12 MiB | 2,17 MiB |
+| Aproximado por software | 1,67 MiB | 0,66 MiB | 1,01 MiB | 0,66 MiB |
+
+La primera cuenta suma todos los bloques de vértices, índices y normales que se piden durante la construcción, incluidos los que se sustituyen al crecer. La segunda mide los bloques que siguen en uso al terminar. El pico de memoria del proceso depende también de la recogida de basura y de las otras partes de la ciudad.
+
+La comparación usa el mapa incluido y el paisaje de `783e0ec` como referencia. Se alternaron doce tandas en Node.js 22.23.2 en un Intel Core 7 240H, con un límite del 28 % de un núcleo y sin intercambio. Se descartaron las tres primeras. La mediana de CPU para construir las dos mallas pasó de 43,89 a 26,51 ms en WebGL y de 23,21 a 20,83 ms por software. Las dos versiones produjeron los mismos vértices, índices, normales y límites de visibilidad en ambos planos.
+
+Para comparar la luz, el color y la profundidad de seis vistas y comprobar las reservas, ejecutar `node --test --test-name-pattern=sierra tests/render.test.mjs`.

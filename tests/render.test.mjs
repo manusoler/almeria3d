@@ -143,6 +143,10 @@ test('La sierra por software comparte puntos sin cambiar las caras ni la luz de 
     const it=landscape(null,webgl)
     let step
     do{step=it.next()}while(!step.done)
+    for(const m of step.value){
+      assert.equal(m.capacity,m.n,'la reserva cubre exactamente los vértices de la sierra y el mar')
+      assert.equal(m.indices.length,m.count,'los cierres y el mar caben sin ampliar los índices')
+    }
     return step.value[0]
   }
   const r=cpu(),compacta=sierra(false),completa=sierra(true)

@@ -703,8 +703,7 @@ export function* roadSections(city,parts,detail,mesh) {
 }
 
 export function* landscape(land,webgl=false) {
-  const m=new Mesh(8192), sea=new Mesh()
-  // Separate rings keep the mountain ridges behind the dense city even from the hilltop.
+  // Desde el cerro, las tres laderas deben quedar detrás de la ciudad.
   const rng=random(842)
   const hill=(x,z)=>{
     if(land?.heights)return heightAt(land.heights,x,z)-4
@@ -730,45 +729,59 @@ export function* landscape(land,webgl=false) {
   // Por software se ilumina cada triángulo una vez. Compartir los
   // puntos de la cuadrícula y guardar aparte su normal por cara, con
   // tres bytes por triángulo, también en los dos cierres laterales.
-  const faces=webgl?null:new Int8Array(ridges.reduce((n,[,,,,,,nx,nz])=>n+6*(nx+2)*nz,0))
+  let vertices=0,indices=0
+  for(const [,,,,,,nx,nz] of ridges){
+    // Dos triángulos por celda y cuatro vértices por lado y fila para
+    // los cierres. Reservar la malla completa sin copiar las laderas.
+    vertices+=(webgl?6*nx*nz:(nx+1)*(nz+1))+8*nz
+    indices+=6*(nx+2)*nz
+  }
+  const m=new Mesh(vertices,indices)
+  const faces=webgl?null:new Int8Array(indices)
   if(faces)m.faceNormals=faces
   const vertex=(p,n)=>m.vertex(p,n,0x9f846e,M.cliff,(p[0]+p[2])*.044,p[1]*.031)
   function storeNormal(start,n){
     for(let d=0;d<3;d++)faces[start+d]=Math.round(n[d]*127)
   }
   const face=(a,b,c,i,j,k)=>{
-    let n=normal(a,b,c)
-    if(n[1]<0)n=n.map(q=>-q)
+    const n=normal(a,b,c)
+    if(n[1]<0){n[0]=-n[0];n[1]=-n[1];n[2]=-n[2]}
     if(faces){
       storeNormal(m.count,n)
       m.index(i,j,k)
     }else m.index(vertex(a,n),vertex(b,n),vertex(c,n))
   }
   for(const [x,z,dx,dz,w,h,nx,nz] of ridges){
-    const v=[],base=m.n
+    // Una fila completa la anterior. Para el cierre de los costados
+    // se guardan sólo sus dos extremos.
+    const lados=[[],[]],base=m.n
+    const fila=()=>Array.from({length:nx+1},()=>[0,0,0])
+    let previa=fila(),actual=fila()
     for(let i=0;i<=nz;i++){
-      if(i && i%18===0)yield
-      const row=[]
+      if(i && i%9===0)yield
       for(let j=0;j<=nx;j++){
         const a=x+dx*j/nx+w*i/nz,b=z+dz*j/nx+h*i/nz
-        const pt=[a,hill(a,b)*Math.min(1,i*.45)-16*(i===0),b]
+        const pt=actual[j]
+        pt[0]=a
+        pt[1]=hill(a,b)*Math.min(1,i*.45)-16*(i===0)
+        pt[2]=b
         if(faces)vertex(pt,UP)
-        row.push(pt)
       }
-      v.push(row)
-    }
-    for(let i=1;i<=nz;i++){
-      if(i%18===1)yield
-      for(let j=1;j<=nx;j++){
-        const a=v[i-1][j-1],b=v[i-1][j],c=v[i][j],d=v[i][j-1]
+      if(i)for(let j=1;j<=nx;j++){
+        const a=previa[j-1],b=previa[j],c=actual[j],d=actual[j-1]
         const k=base+(i-1)*(nx+1)+j-1
         face(a,b,d,k,k+1,k+nx+1)
         face(b,c,d,k+1,k+nx+2,k+nx+1)
       }
+      lados[0].push(actual[0].slice())
+      lados[1].push(actual[nx].slice())
+      const tmp=previa
+      previa=actual
+      actual=tmp
     }
     // Cerrar los costados hasta el nivel del mar. Se ven al mirar a lo largo de la playa.
-    for(const j of [0,nx])for(let i=1;i<=nz;i++){
-      const a=v[i-1][j],b=v[i][j],p=[a[0],-80,a[2]],q=[b[0],-80,b[2]]
+    for(const lado of lados)for(let i=1;i<=nz;i++){
+      const a=lado[i-1],b=lado[i],p=[a[0],-80,a[2]],q=[b[0],-80,b[2]]
       const n=normal(p,q,a)
       if(faces){
         storeNormal(m.count,n)
@@ -781,6 +794,7 @@ export function* landscape(land,webgl=false) {
   // pierden precisión al recortarse y pueden tapar una playa entera.
   // El rasterizador por software recorta con doble precisión.
   const nx=webgl?48:1,nz=webgl?35:1
+  const sea=new Mesh((nx+1)*(nz+1),nx*nz*6)
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
     const k=sea.vertex([-10750+i*24000/nx,0,-4550+j*17300/nz],UP,0xffffff,M.sea,i/nx,j/nz)
     if(i && j){
