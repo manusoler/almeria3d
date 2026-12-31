@@ -18,7 +18,7 @@ import { times } from './tiempos.js'
 
 const {values}=parseArgs({options:{local:{type:'boolean'},json:{type:'boolean'}}})
 if(!global.gc)throw Error('Ejecuta npm run memoria para poder medir después de recoger la basura.')
-const renderer=medirMallas(),memoria=[],carga=[],visitas=[]
+const renderer=medirMallas(0,true),memoria=[],carga=[],visitas=[]
 const mib=n=>+(n/1048576).toFixed(2)
 const now=()=>performance.now()
 
@@ -42,7 +42,9 @@ async function snapshot(etapa,world){
   const {heapUsed,arrayBuffers}=process.memoryUsage()
   const interiores=world?[...world.city.rooms.values()].reduce((sum,r)=>
     sum+(r.handle?.reduce((n,o)=>n+o.mesh.bytes,0)||0),0):0
-  memoria.push({etapa,js:mib(heapUsed),búferes:mib(arrayBuffers),mallas:mib(renderer.bytes),
+  const planos=world?.landmarks.reduce((n,obj)=>n+(obj.plan?.bytes||0),0)||0
+  memoria.push({etapa,js:mib(heapUsed),búferes:mib(arrayBuffers),planos:mib(planos),
+    respaldo:mib(renderer.savedBytes),mallas:mib(renderer.bytes),
     pico:mib(renderer.peak),teselas:mib(world?.bytes||0),edificios:mib(world?.resident||0),interiores:mib(interiores)})
 }
 

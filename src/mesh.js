@@ -19,6 +19,12 @@ export const M = Object.freeze({
 })
 export const textures = ['asfalto','baldosa','muralla','levante','centro','zapillo','locales','palma','arbol','barrio','vega','portada','vidriera','purchena','suelos','silleria','ladrillo','sol','consistorio','hiper','terraza','estanteria','retablos','escaparates','servicios','alimentacion','oficios','ladrillovisto','galerias','cal','protagonista','vecinos','retratos','vestuario','estampas','postales','gente']
 export const STRIDE=28
+
+// La caché del mundo puede rehacer estas mallas. No reservar además una
+// copia para recuperarlas si se pierde el contexto gráfico.
+export function uploadCached(renderer,mesh){
+  return renderer.upload(mesh,false,true)
+}
 export const UP = [0,1,0]
 const FULL=[0,0,1,1]
 const POS_Z=[0,0,1],NEG_Z=[0,0,-1],POS_X=[1,0,0],NEG_X=[-1,0,0],DOWN=[0,-1,0]

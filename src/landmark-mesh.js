@@ -1,3 +1,4 @@
+import { compact, expand } from './compact.js'
 import { Mesh, STRIDE } from './mesh.js'
 
 // Most landmarks consist of many repeated architectural shapes. Keep
@@ -94,11 +95,11 @@ export class LandmarkMesh {
   }
   finish(light){
     const {vertices,indices}=this.raw.data()
-    this.ops=new Float64Array(this.ops)
-    const small=this.n<=65536?new Uint16Array(indices):indices.slice()
-    this.raw={bytes:vertices.slice(),indices:small,n:this.raw.n,count:this.raw.count}
+    this.ops=compact(new Float64Array(this.ops))
+    const small=this.n<=65536?new Uint16Array(indices):indices
+    this.raw={bytes:compact(vertices),indices:compact(small,true),n:this.raw.n,count:this.raw.count}
     this.light=light
-    this.bytes=this.ops.byteLength+vertices.byteLength+small.byteLength+this.matrices.length*64
+    this.bytes=this.ops.byteLength+this.raw.bytes.byteLength+this.raw.indices.byteLength+this.matrices.length*64
     return this
   }
   build(){
@@ -112,16 +113,17 @@ export class LandmarkMesh {
   // correcciones de UV y de iluminación siempre se aplican al final.
   *parts(){
     const out=new Mesh(this.n,this.count)
-    const {raw,ops:q,matrices}=this
+    const {raw,matrices}=this
+    const q=expand(this.ops),bytes=expand(raw.bytes),indices=expand(raw.indices)
     let i=0,first=0,index=0,matrix=0
     const copy=(v,t)=>{
       if(v>first){
-        out.bytes.set(raw.bytes.subarray(first*STRIDE,v*STRIDE),out.n*STRIDE)
+        out.bytes.set(bytes.subarray(first*STRIDE,v*STRIDE),out.n*STRIDE)
         out.n+=v-first
         first=v
       }
       if(t>index){
-        out.indices.set(raw.indices.subarray(index,t),out.count)
+        out.indices.set(indices.subarray(index,t),out.count)
         out.count+=t-index
         index=t
       }

@@ -79,10 +79,14 @@ test('Al sustituir las fotos durante la preparación solo se instala el último 
   assert.equal(capas.length,1)
 })
 
-test('WebGL recibe el lienzo completo sin leer los píxeles en JavaScript',async t=>{
+test('WebGL recibe el lienzo completo antes de liberar la reserva de la ortofoto',async t=>{
   const {h,capas,canvas,dibujos}=escena(t,false)
+  h.renderer.setOrtho=image=>{
+    assert.deepEqual([image.width,image.height],[3072,2048])
+    capas.push(image)
+  }
   assert.ok(await h.setMosaic(fotos,()=>assert.fail('Pausa innecesaria'),activo))
   assert.equal(capas[0],canvas)
-  assert.deepEqual([canvas.width,canvas.height],[3072,2048])
+  assert.deepEqual([canvas.width,canvas.height],[1,1])
   assert.deepEqual(dibujos,fotos.map((f,i)=>[f,i%2*1536,(i>>1)*1024,1536,1024]))
 })

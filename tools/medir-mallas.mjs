@@ -1,12 +1,14 @@
 import { presets } from '../src/render.js'
 import { groupBounds } from '../src/frustum.js'
+import { compact } from '../src/compact.js'
 
 // Una actualización de una malla dinámica sustituye los datos anteriores.
 // Las referencias débiles permiten medir sin prolongar la vida de las mallas.
 function contador(){
-  const sizes=new WeakMap()
+  let sizes=new WeakMap()
   return {
     bytes:0,peak:0,
+    vaciar(){this.bytes=0;sizes=new WeakMap()},
     registrar(mesh,bytes=mesh.bytes){
       this.bytes+=bytes-(sizes.get(mesh)||0)
       this.peak=Math.max(this.peak,this.bytes)
@@ -23,7 +25,7 @@ function contador(){
 // Solo se instala en la copia de diagnóstico. Los dos motores llaman a
 // update tanto al crear la malla como al cambiar su tamaño.
 export function observarMallas(engine){
-  const stats=contador(),{update,free}=engine
+  const stats=contador(),{update,free,release,restoreMesh}=engine
   stats.projection=0
   stats.bounds=contador()
   engine.update=function(mesh,...args){
@@ -45,26 +47,44 @@ export function observarMallas(engine){
     stats.bounds.retirar(mesh)
     return result
   }
+  if(release)engine.release=function(...args){
+    release.apply(this,args)
+    stats.vaciar()
+  }
+  if(restoreMesh)engine.restoreMesh=function(mesh){
+    restoreMesh.call(this,mesh)
+    stats.registrar(mesh)
+  }
   return stats
 }
 
 // Mismo empaquetado y descarte por grupos que en WebGL, sin enviar
-// datos a la gráfica ni retener los vértices en JavaScript.
-export function medirMallas(quality=0){
+// datos a la gráfica. En la prueba de memoria sí incluir las copias
+// compactas que recibiría el recolector de JavaScript.
+export function medirMallas(quality=0,recuperacion=false){
   return {
     ...contador(),
+    savedBytes:0,
     gl:true,supportProbe:true,quality,profile:presets[quality],width:1357,height:627,
-    upload(m,dynamic=false){
+    upload(m,dynamic=false,transient=false){
       const {vertices,indices}=m.data()
       const packed=!dynamic && m.n<=65535?new Uint16Array(indices):indices
       const bytes=vertices.byteLength+packed.byteLength
       const mesh={count:m.count,bytes,groups:dynamic?null:groupBounds(m)}
+      if(recuperacion && !dynamic && !transient){
+        mesh.saved={vertices:compact(vertices),indices:compact(packed,true)}
+        this.savedBytes+=mesh.saved.vertices.byteLength+mesh.saved.indices.byteLength
+      }
       this.registrar(mesh)
       return mesh
     },
     free(mesh){
       if(!mesh)return
       if(!this.retirar(mesh))throw Error('La malla no pertenece al medidor o ya se ha liberado.')
+      if(mesh.saved){
+        this.savedBytes-=mesh.saved.vertices.byteLength+mesh.saved.indices.byteLength
+        mesh.saved=null
+      }
     },
     render(){}
   }

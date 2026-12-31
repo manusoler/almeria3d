@@ -804,6 +804,12 @@ Si al aparecer dos vehículos ya se solapan, el juego los separa poco a poco por
 
 Las secuencias de paradas de 16 líneas sirven de base para el tráfico. Los recorridos se calculan sobre la red disponible y pueden terminar donde se corta el mapa. El selector indica las ubicaciones aproximadas añadidas a partir de los nombres de las paradas y las calles. Horarios, tiempos, ocupación y asignaciones de vehículos se simulan. Para viajar por la ciudad real consulta [Surbus](https://www.surbusalmeria.es/tiempos-de-espera/lineas).
 
+## Si se interrumpe la imagen
+
+Si aparece un mensaje de recuperación, deja los controles y espera. La partida queda en pausa mientras el navegador devuelve la imagen. Si el problema se repite, elige **Reintentar sin salir**. **Reabrir por software** abre de nuevo el juego desde el último guardado disponible. Los enlaces a lugares o actividades vuelven a su punto de partida.
+
+Si se vuelve a abrir toda la página, prueba el mismo tramo sin grabar la pantalla y con **Fluido** y **Ahorro** en pausa. Indica el modelo, la versión del sistema, el lugar, la acción y si llegaste a ver el mensaje de recuperación. [Más información sobre la recuperación](docs/estabilidad.md).
+
 ## Controles
 
 | Tecla o gesto | Acción |

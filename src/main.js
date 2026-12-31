@@ -33,7 +33,8 @@ import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { HuellasView } from './huellas.js'
 import { World } from './world.js'
-import { loadSurfaces, startShaders, Renderer } from './render.js'
+import { loadSurfaces, startShaders, discardShaders, Renderer } from './render.js'
+import { ContextRecovery } from './contexto.js'
 import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
@@ -179,7 +180,7 @@ const pace=new FramePacer()
 // Registered before the game keys, so the press that opens the list of
 // choices is not also read as its first answer.
 document.addEventListener('keydown',e=>{
-  if(panel!=='choices' || e.ctrlKey || e.metaKey || e.altKey || e.repeat)return
+  if(busy || panel!=='choices' || e.ctrlKey || e.metaKey || e.altKey || e.repeat)return
   const items=[...byId('choiceList').children],at=items.indexOf(document.activeElement)
   const step={KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[e.code]
   const shortcut=e.code==='KeyF' || e.code==='KeyE'?items[Math.max(0,at)]:items.find(b=>'Key'+b.dataset.key===e.code)
@@ -199,7 +200,8 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
   playing:()=>!panel && (sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
-  menu:()=>!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
+  menu:()=>recovery.paused?byId('loading'):!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
+    if(busy)return
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
     if(['credits','pause','dataPage','tutorial','album','today'].includes(panel))byId(panel).querySelector('.panel').scrollTop+=y*580*dt
@@ -255,8 +257,8 @@ function applyQuality(){
   if(sim)sim.traffic.quality=software?0:q
   resize()
 }
-function resize(){
-  if(!renderer)return
+function resize(restoring=false){
+  if(!renderer || broken || recovery.paused && restoring!==true)return
   const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
   const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*autoQuality.scale
   const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
@@ -283,6 +285,7 @@ function adaptive(dt){
 const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
 async function prepare(stages,start=performance.now()){
   for(const progress of stages){
+    if(broken)throw new Error('Carga interrumpida')
     if(progress)loading(...progress)
     if(performance.now()-start<14)continue
     await pause()
@@ -322,6 +325,7 @@ async function chooseCity(data) {
     if(name==='finishRayuela')syncRayuela(game)
     if(name==='finishPenalties')syncPenalties(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
+    if(name==='door' && game===sim)keepGame()
     if(name==='street')addSetting(streetKey,game.visited)
     if(name==='tour'){
       prefs.tours=[...game.toursDone];save()
@@ -595,7 +599,7 @@ async function keepAwake(){
   }catch{}
   lockAsked=false
   // The situation may have changed while the browser answered.
-  if(screenLock && (panel || document.hidden))keepAwake()
+  if(screenLock && (busy || panel || document.hidden))keepAwake()
 }
 async function fullscreen(){
   try{
@@ -870,16 +874,27 @@ function settings(){
   window.addEventListener('gamepaddisconnected',()=>{
     if(input.padMode && sim && !busy && !panel){show('pause');hud.device('keys');input.padMode=false}
   })
-  setInterval(keepGame,12000)
+  // Un proceso puede desaparecer sin pagehide. Durante la conducción
+  // hacer dos puntos de guardado adicionales entre los habituales.
+  let tick=0
+  setInterval(()=>{
+    if(++tick%3===0 || sim?.drive && !panel && !document.hidden && Math.abs(sim.car.speed)>.5)keepGame()
+  },4000)
   setInterval(revisarDia,1000)
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)keepGame()
-    else revisarDia()
+    if(document.hidden){
+      keepGame()
+      if(recovery.paused)pauseOnReturn=true
+    }else{
+      revisarDia()
+      recovery.continue()
+    }
     if(document.hidden && !panel)show('pause')
     keepAwake()
     pace.reset();lastTime=0
   })
   window.addEventListener('blur',()=>{
+    if(recovery.paused)pauseOnReturn=true
     if(!panel && sim && (sim.penalties || sim.roomState?.practica || Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
       sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play'))show('pause')
   })
@@ -1058,7 +1073,7 @@ async function openWebView(plan,toggle){
   }
 }
 function aerialUI(){
-  if(atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
+  if(!recovery.paused && atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
     const plan=atlas,images=plan.aerial
     world.horizon.setMosaic(images,pause,()=>atlas===plan && plan.aerial===images)
       .then(ready=>{if(ready)dirty=true})
@@ -1279,6 +1294,7 @@ function drawAir(dt,pad){
 
 function frame(now) {
   try {
+    if(recovery.paused && !document.hidden)input.sample()
     if(!busy && !document.hidden) {
       const keys=input.sample()
       if(!panel && !pace.due(now,prefs.pacing,world.pending || inMotion(sim,keys))){
@@ -1311,7 +1327,25 @@ function frame(now) {
       } else if (takingPhoto || ((panel==='pause' || panel==='tutorial' || panel==='album' || panel==='today') && (dirty || world.pending))) draw(.016,10)
     }
     requestAnimationFrame(frame)
-  }catch(err){fail(err)}
+  }catch(err){
+    // El controlador puede notificar el corte después de la llamada que
+    // falló. Mantener el único bucle de dibujo hasta recibir el evento.
+    if(renderer?.gl?.isContextLost())requestAnimationFrame(frame)
+    else fail(err)
+  }
+}
+function loadingButton(text,use){
+  const btn=document.createElement('button')
+  btn.textContent=text
+  btn.onclick=use
+  byId('loading').append(btn)
+  return btn
+}
+function openSoftware(){
+  const url=new URL(location.href)
+  if(playable)url.searchParams.delete('inicio')
+  url.searchParams.set('cpu','1')
+  location.href=url.href
 }
 function fail(err,message){
   console.error(err)
@@ -1324,25 +1358,161 @@ function fail(err,message){
     'No se ha podido iniciar el juego.'))
   broken=true
   byId('loadingNote').setAttribute('role','alert')
-  const button=(text,use)=>{
-    const btn=document.createElement('button')
-    btn.textContent=text
-    btn.onclick=use
-    byId('loading').append(btn)
-    return btn
-  }
-  const retry=button('Reintentar',()=>location.reload())
+  const retry=loadingButton('Reintentar',()=>location.reload())
   retry.className='primary'
   retry.focus({preventScroll:true})
-  if(!network && !software)button('Probar 3D por software',()=>{
-    const url=new URL(location.href)
-    url.searchParams.set('cpu','1')
-    location.href=url.href
-  })
+  if(!network && !software)loadingButton('Probar 3D por software',openSoftware)
 }
 
 const retrying=()=>{if(!broken)write(byId('loadingNote'),'La conexión va lenta. Reintentando la descarga…')}
 let playable=false
+// El contexto es propiedad del navegador. La simulación, el mapa y los
+// controles sobreviven al corte. Las imágenes de la web solo se descargan
+// en el primer montaje y la copia portátil conserva su propio origen.
+const webp=new Map()
+let surfacesSource=null
+async function resources(gl){
+  const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
+    prefs.quality==='auto' && (!gl || autoQuality.level===0 || navigator.deviceMemory<=4))
+  const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
+  byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
+  for(const nombre of laminas)document.body.style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
+  const size=light?512:1024
+  const result=await loadSurfaces(path,size,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying,gl?webp:null)
+  if(gl)surfacesSource={path,size}
+  loading(33,'Iluminando la ciudad…')
+  return result
+}
+
+let pauseOnReturn=false,previousFocus,reducedAt=0
+const recovery=new ContextRecovery({
+  hidden:()=>document.hidden,
+  pause(){
+    if(!busy){
+      try{keepGame()}catch(error){console.warn(error)}
+      previousFocus=document.activeElement
+      pauseOnReturn=document.hidden
+      if(panel)byId(panel).inert=true
+      byId('hud').inert=true
+    }
+    busy=true
+    input.clear()
+    input.waitPad=true
+    sound.togglePause(true)
+    keepAwake()
+    pace.reset()
+    lastTime=frameWork=0
+    takingPhoto=garage.shoot=air.shutter=false
+    garage.pointers.clear()
+    air.clear()
+    renderer.release(true)
+    world.clearViews()
+    world.horizon.images=null
+    for(const room of sim.city.rooms?.values()||[])room.release(renderer)
+  },
+  notice(state,error){
+    if(error)console.warn(error)
+    const note=byId('loadingNote')
+    note.setAttribute('role','status')
+    note.tabIndex=-1
+    const text={
+      waiting:'Partida en pausa. Esperando a que el navegador devuelva la conexión con la tarjeta gráfica…',
+      building:'Recuperando la imagen. Tu partida sigue en pausa…',
+      repeated:'La tarjeta gráfica se ha desconectado varias veces. Puedes reanudar la partida o volver a abrir el juego por software.',
+      failed:'No se ha podido recuperar la imagen. Puedes reintentarlo o volver a abrir el juego por software.'
+    }[state]
+    loading(state==='building'?12:1,text)
+    for(const b of byId('loading').querySelectorAll('button'))b.remove()
+    let focus=note
+    if(state==='failed' || state==='repeated'){
+      focus=loadingButton('Reintentar sin salir',()=>recovery.retry())
+      focus.className='primary'
+    }
+    if(state!=='building')loadingButton('Reabrir por software',openSoftware)
+    focus.focus({preventScroll:true})
+  },
+  async rebuild(current){
+    const {gl}=renderer
+    const {path,size}=surfacesSource
+    const shaders=startShaders(gl)
+    let surfaces
+    try{
+      surfaces=await loadSurfaces(path,size,(i,n)=>loading(12+60*i/n,'Recuperando las texturas · '+i+' / '+n),gl,retrying,webp,current)
+    }catch(error){
+      if(current() && !gl.isContextLost())discardShaders(gl,shaders)
+      throw error
+    }
+    if(!current())return
+    if(gl.isContextLost())throw new Error('Se ha vuelto a perder el contexto')
+    // En automático, un segundo corte es una señal directa de inestabilidad.
+    // Conservar la calidad elegida a mano y no modificar las preferencias.
+    if(recovery.losses>1 && reducedAt!==recovery.losses && prefs.quality==='auto' && autoQuality.step>-3){
+      reducedAt=recovery.losses
+      autoQuality.change(-1)
+    }
+    renderer.initialize(surfaces,selectedQuality(),shaders)
+    try{
+      world.connect()
+      resize(true)
+      renderer.checkMemory()
+      loading(82,'Preparando la vista…')
+      if(panel==='garage')renderer.setNavigation(atlas.dashboard(sim,software))
+      if(sim.room)sim.room.ensure()
+      else if(panel!=='garage' && panel!=='air'){
+        const first=sim.viewpoint(0,renderer.width/renderer.height,innerHeight)
+        for(const begin=performance.now();current() && performance.now()-begin<1600;){
+          world.visible(first,16,true)
+          if(!world.pending)break
+          await pause()
+        }
+      }
+      if(current())renderer.checkMemory()
+    }catch(error){
+      if(current() && !gl.isContextLost()){
+        world.clearViews()
+        renderer.release()
+      }
+      throw error
+    }
+  },
+  resume(){
+    sim.traffic.quality=renderer.quality
+    input.clear()
+    input.waitPad=true
+    autoQuality.reset()
+    pace.reset()
+    lastTime=frameWork=0
+    dirty=true
+    dashboardTime=-1
+    busy=false
+    if(panel)byId(panel).inert=false
+    byId('hud').inert=false
+    byId('loading').hidden=true
+    for(const b of byId('loading').querySelectorAll('button'))b.remove()
+    if((pauseOnReturn || document.hidden) && !panel)show('pause')
+    else previousFocus?.focus?.({preventScroll:true})
+    previousFocus=null
+    sound.togglePause(!!panel)
+    keepAwake()
+    // La ortofoto puede haberse abierto durante la espera.
+    queueMicrotask(()=>{if(!broken)aerialUI()})
+  }
+})
+function lostGraphics(e){
+  e.preventDefault()
+  if(broken)return
+  if(!playable || busy && !recovery.paused){
+    fail(new Error('Contexto WebGL perdido durante la carga'),
+      'Se ha interrumpido la carga de la ciudad. Puedes reintentarlo o abrir el juego por software.')
+    return
+  }
+  try{recovery.lost()}
+  catch(error){
+    recovery.paused=false
+    fail(error,'No se ha podido recuperar la imagen. Puedes volver a abrir la partida.')
+  }
+}
+
 async function start(){
   // La página ya ha avisado de que falta uno de sus archivos.
   if(byId('reload'))return
@@ -1359,16 +1529,6 @@ async function start(){
   const soon=task=>Promise.race([task,new Promise(resolve=>setTimeout(()=>resolve(null),1800))])
   const relief=soon(savedTerrain())
   const bundled=embedded(retrying).catch(err=>{console.warn(err);return {loadError:err}})
-  const resources=async gl=>{
-    const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
-      prefs.quality==='auto' && (!gl || autoQuality.level===0 || navigator.deviceMemory<=4))
-    const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
-    byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
-    for(const nombre of laminas)document.body.style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
-    const result=await loadSurfaces(path,light?512:1024,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying)
-    loading(33,'Iluminando la ciudad…')
-    return result
-  }
   canvas=byId('scene')
   if(!options.has('cpu')){
     let gl
@@ -1381,24 +1541,27 @@ async function start(){
       const slowGPU=debug && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
       if(gl && (!slowGPU || options.has('webgl'))) {
         const shaders=startShaders(gl)
-        const surfaces=await resources(gl)
+        let surfaces
+        try{surfaces=await resources(gl)}
+        catch(error){
+          if(!gl.isContextLost())discardShaders(gl,shaders)
+          throw error
+        }
         renderer=new Renderer(gl,surfaces,selectedQuality(),shaders)
         resize()
-        canvas.addEventListener('webglcontextlost',e=>{
-          e.preventDefault()
-          keepGame()
-          fail(new Error('Contexto WebGL perdido'),
-            'Se ha perdido la conexión con la tarjeta gráfica. El juego se volverá a cargar cuando se recupere.')
-        })
-        canvas.addEventListener('webglcontextrestored',()=>location.reload())
+        renderer.checkMemory()
+        canvas.addEventListener('webglcontextlost',lostGraphics)
+        canvas.addEventListener('webglcontextrestored',()=>recovery.restored())
       }
     }catch(error){
       if(error instanceof DownloadError)throw error
+      renderer?.release()
       console.warn(error);renderer=null
     }
     if(gl && !renderer)gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
   if(!renderer) {
+    webp.clear();surfacesSource=null
     software=true;autoQuality=new AdaptiveQuality(1,true)
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
     const next=new SoftwareRenderer()

@@ -135,7 +135,7 @@ import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
 import { along, clamp, len2, offset, outOfView, pose } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
-import { Mesh } from './mesh.js'
+import { Mesh, uploadCached } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { landscape, roadSections, terrainRows } from './ground.js'
 import { linkPortals } from './portales.js'
@@ -631,7 +631,7 @@ export class World {
     }
     if(active)this.landmarkJob=null
     obj.box??=extents(model)
-    obj.mesh=this.renderer.upload(model)
+    obj.mesh=uploadCached(this.renderer,model)
     this.resident+=obj.mesh?.bytes||0
     return true
   }
@@ -679,8 +679,8 @@ export class World {
         yield
       }
     }
-    const mesh=m.count?this.renderer.upload(m):null
-    const shade=shadow.count?this.renderer.upload(shadow):null
+    const mesh=m.count?uploadCached(this.renderer,m):null
+    const shade=shadow.count?uploadCached(this.renderer,shadow):null
     const bytes=(mesh?.bytes||0)+(shade?.bytes||0)
     this.evict(k)
     const block={mesh,box:mesh?extents(m):null,shade,parked,bytes,lod,used:this.frame}
@@ -787,7 +787,7 @@ export class World {
       }
     }
     if(!mesh.count)return {i,j,mesh:null}
-    return {i,j,box:extents(mesh),mesh:this.renderer.upload(mesh)}
+    return {i,j,box:extents(mesh),mesh:uploadCached(this.renderer,mesh)}
   }
   // El retrovisor y la pintura comparten el barrio que rodea al coche.
   // Conservar lo que ya está listo y preparar primero la calle más próxima.

@@ -28,6 +28,13 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 - `src/people.js`, `src/marcha.js` y `src/transfer.js` comparten las articulaciones de personajes. `src/body-spec.js` reúne las medidas de los coches. Reutiliza las mismas dimensiones para dibujar, colocar y mover cada modelo.
 - `src/mesh.js` define los materiales y el formato de vértice. Al cambiarlos revisa `src/render.js`, `src/shaders.js` y `src/software.js`. Reutiliza mallas y comprueba sombras, espejos y niveles de detalle. Si un shader mueve vértices, ten en cuenta los límites de visibilidad de `src/frustum.js`.
 
+## Estabilidad al ampliar la ciudad
+
+- Antes y después de ampliar un barrio, compara la misma ruta y el regreso al mismo punto. Usa `npm run memoria -- --json`, `npm run fluidez -- --dos-vueltas --json` y el [protocolo de estabilidad](docs/estabilidad.md). Ejecuta por turnos. Separa descarga, montón de JavaScript, ArrayBuffer, mallas, texturas y memoria del proceso. Usa el mismo plano, perfil, hora, resolución y tráfico.
+- Como presupuesto de regresión toma la última medición publicada en ese protocolo. En la primera iteración, 287,65 MiB de pico y 246,38 MiB al regreso para las mallas, 112,69 MiB de ArrayBuffer al regreso. Estos valores describen el recorrido del medidor. El límite de Safari depende del dispositivo y de la sesión. Si aumenta el consumo o el tiempo entre fotogramas, repite, identifica la aportación del cambio y corrige o documenta su coste antes de actualizar la referencia.
+- Usa planos diferidos para edificios singulares e interiores bajo demanda. Evita reservar por toda la ciudad lo que solo hace falta al entrar en una calle. Cada malla o textura nueva debe tener dueño, vía de liberación y vía de recuperación. Usa `uploadCached` solo si el mundo invalida y reconstruye esa malla al perder el contexto. Comprueba el resultado en WebGL 2 y por software.
+- En cambios gráficos revisa las sombras por actualización y por fotograma, los reflejos, la cabina, el garaje y las actividades. Repite Puerta de Purchena hacia el Paseo, San Pedro y los pubs, Trajano y el regreso. Si tocas la recuperación, prueba también varias pérdidas reales con la red desconectada. Nunca recargues la página automáticamente al restaurar WebGL.
+
 ## Comprobar cambios
 
 - `npm test` ejecuta la batería completa con el ejecutor de Node. La prueba de publicación crea repositorios temporales. Las de `tests/extract.test.mjs` requieren `assets/almeria.json.gz`. Revisa si se ha omitido alguna.

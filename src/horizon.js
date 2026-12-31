@@ -1,5 +1,5 @@
 import { extents } from './occlusion.js'
-import { M, Mesh, UP, tint } from './mesh.js'
+import { M, Mesh, UP, tint, uploadCached } from './mesh.js'
 import { area, len2, outOfView, unit } from './math.js'
 import { EXTENT } from './geo.js'
 import { SURFACE } from './terrain.js'
@@ -71,7 +71,8 @@ export class Horizon {
         yield
       }
     }
-    this.renderer.setOrtho(image)
+    try{this.renderer.setOrtho(image)}
+    finally{if(image && !this.simple)image.width=image.height=1}
     this.images=images
     this.clear()
   }
@@ -135,7 +136,7 @@ export class Horizon {
         prev=next
       }
     }
-    if(m.count){s.box=extents(m);s.mesh=this.renderer.upload(m)}
+    if(m.count){s.box=extents(m);s.mesh=uploadCached(this.renderer,m)}
     s.ready=true
   }
   append(items,eye,nx,nz,cosine,far,budget){

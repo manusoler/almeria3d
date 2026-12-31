@@ -59,7 +59,7 @@ export class AirPanel{
       if(e.detail)e.target.closest('button')?.blur()
     })
     document.addEventListener('keydown',e=>{
-      if(!this.camera || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select,input'))return
+      if(!this.camera || byId('air').inert || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select,input'))return
       if((e.code==='Enter'||e.code==='Space') && e.target.matches('button')){
         if(e.target.dataset.rise){
           e.preventDefault()

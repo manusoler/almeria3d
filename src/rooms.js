@@ -1,6 +1,6 @@
 import { places } from './almeria.js'
 import { clamp, identity, offset, pose } from './math.js'
-import { Mesh } from './mesh.js'
+import { Mesh, uploadCached } from './mesh.js'
 
 // Los recintos de barrio tienen su propio número de iluminación. No
 // ocupan posiciones en la lista de lugares descubiertos de la partida.
@@ -107,7 +107,7 @@ class Interior {
       // las mallas. Al terminar la copia, soltar sus búferes de trabajo
       // aunque una función conserve el objeto que se usó al construirlas.
       const upload=m=>{
-        const mesh=renderer.upload(m)
+        const mesh=uploadCached(renderer,m)
         if(mesh!==m)m.bytes=m.floats=m.indices=null
         return mesh
       }

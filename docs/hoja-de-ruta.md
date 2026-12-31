@@ -18,6 +18,8 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 
 ## 1. Rendimiento
 
+Consultar la [comparación de memoria y recuperación de WebGL](estabilidad.md) para el caso de Puerta de Purchena y el Paseo. La prueba incluye pérdida real del contexto con la red desconectada.
+
 ### Estado al 31 de diciembre de 2026
 
 | Comprobación | Resultado | Qué falta |

@@ -61,7 +61,7 @@ export class Garage {
     scene.onwheel=e=>{this.zoom(Math.exp(-e.deltaY*.0011));e.preventDefault()}
     scene.ondblclick=()=>{this.align();this.update()}
     document.addEventListener('keydown',e=>{
-      if(el('').hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select'))return
+      if(el('').hidden || el('').inert || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select'))return
       if(e.code==='Enter' && e.target.matches('button'))return
       const command={ArrowLeft:'Prev',ArrowRight:'Next',KeyA:'Prev',KeyD:'Next',KeyL:'Lamp',
         KeyF:'Door',KeyV:'View',Enter:'Apply',KeyK:'Shot'}[e.code]

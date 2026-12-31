@@ -69,7 +69,9 @@ export function flexible(renderer,build,length,span){
   return (s,upper,lower)=>{
     const part=sides[s>0?1:0]
     const q=relative(upper,lower)
-    if(part.last && q.every((v,i)=>Math.abs(v-part.last[i])<.00014))return part.gpu
+    // La malla de trabajo se comparte entre los dos lados. Tras una
+    // restauración recalcular cada pose, aunque la articulación esté quieta.
+    if(part.last && part.gpu?.generation===renderer.generation && q.every((v,i)=>Math.abs(v-part.last[i])<.00014))return part.gpu
     part.last=q
     // Cada grupo empieza con la cantidad de índices que le siguen.
     let from=0
