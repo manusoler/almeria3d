@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Kiosco Silva · 31 de diciembre de 2026
+
+El [paso frente a San Pedro](http://127.0.0.1:4173/?real&offline&plan=PaseoSilva) lleva a la plaza de Urrutia. Pasa por el lado estrecho del quiosco y rodea la [repisa de azulejos](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AzulejosSilva) hasta el [letrero del Silva](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Silva). Para ver el otro quiosco de los Refugios con banco en la curva, sigue el [paseo de la plaza de los Burros](http://127.0.0.1:4173/?real&offline&plan=PaseoBurros).
+
+La ruta del [Sagrado Corazón de Jesús](http://127.0.0.1:4173/?real&offline&plan=PaseoEsclavas) también pasa por aquí. A la vuelta desde las Esclavas saldrás por la marquesina, frente al paso de cebra de Ricardos.
+
 ## Nueve dardos en El Porrón · 31 de diciembre de 2026
 
 Desde Masnou se llega a la [puerta de Real, 67](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaPorron). Entra en [el pub](http://127.0.0.1:4173/?real&offline&plan=sala-1027) y pasa entre la barra y el banco. Al pisar la raya verde puedes [jugar a los dardos](http://127.0.0.1:4173/?real&offline&plan=Dardos).

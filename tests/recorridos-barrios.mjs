@@ -95,6 +95,7 @@ import { checkRachid } from './rachid.mjs'
 import { checkMarbe } from './paseo-marbe.mjs'
 import { checkBares } from './paseo-bares.mjs'
 import { checkClasica } from './paseo-clasica.mjs'
+import { checkSilva } from './paseo-silva.mjs'
 import { checkEsclavas } from './paseo-esclavas.mjs'
 import { checkNaranjos } from './patio-naranjos.mjs'
 import { checkSoportales } from './paseo-soportales.mjs'
@@ -199,6 +200,7 @@ export function checkDistricts(check,city,world,plan){
   checkSoportales(check,city,plan)
   checkAlmanzor(check,city,plan)
   checkEsclavas(check,city,plan)
+  checkSilva(check,city,plan)
   checkClasica(check,city,plan)
   if(city.survey)checkBancoFlores(check,city,plan)
   if(city.survey)checkArtes(check,city,plan)

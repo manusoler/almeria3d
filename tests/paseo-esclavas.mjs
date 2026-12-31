@@ -14,7 +14,7 @@ export function checkEsclavas(check,city,plan){
   const zona=city.vistasBarrio.get(barrio),fin='PuertaEsclavas'
   const vistas=['DesdeSanPedro','CalleEsclavas','Esclavas',fin]
   const cruces=real?['Calle Ricardos']:['Calle Trajano','Calle de la Estación']
-  paseoCapital(check,city,titulo,{barrio,ruta:'PaseoEsclavas',metros:real?170:186,cruces,fin,vistas})
+  paseoCapital(check,city,titulo,{barrio,ruta:'PaseoEsclavas',metros:real?173:186,cruces,fin,vistas})
 
   check(titulo+'El Sagrado Corazón de Jesús conserva su propia entrada y se distingue de la iglesia de la plaza',()=>{
     for(const texto of ['San Pedro Viejo','Las Esclavas','Iglesia del Sagrado Corazón de Jesús'])
