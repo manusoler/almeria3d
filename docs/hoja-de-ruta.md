@@ -18,7 +18,7 @@ Las casillas recogen trabajo comprobable. Al cerrar una, anotar en el [registro]
 
 ## 1. Rendimiento
 
-### Estado al 30 de diciembre de 2026
+### Estado al 31 de diciembre de 2026
 
 | Comprobación | Resultado | Qué falta |
 | --- | --- | --- |
@@ -1987,14 +1987,20 @@ La huella del coche deja margen alrededor de la chapa. En 552 casos con el cuerp
 - Abrir el HTML portátil y la web en el mismo teléfono. Usar los ajustes Fluido y Eco a 30 fps. Primero cargar el mapa incluido en frío y luego repetir con caché.
 - En la avenida del Mediterráneo, abrir Pausa → Garaje, elegir el cupé, acercarse a una rueda con dos dedos y abrir la puerta. Volver a la carretera, girar despacio y mirar la fachada de lado. Probar el giro y el freno a la vez.
 - En el paseo del Zapillo, andar, correr, girar, subir un bordillo y encadenar dos saltos. Repetir con la cámara fija y la cámara libre. Observar el pie que se despega del suelo y la rodilla al aterrizar.
-- Probar la maniobra lenta y un contacto por encima dlos 2,2 m/s de velocidad relativa en el juego. Comparar un roce con la esquina y un golpe centrado. Comprobar que la persona tiene sitio para levantarse y retomar el paseo. Salir del coche, viajar o recuperarlo y verificar los controles.
+- Probar la maniobra lenta y un contacto por encima de los 2,2 m/s de velocidad relativa en el juego. Comparar un roce con la esquina y un golpe centrado. Comprobar que la persona tiene sitio para levantarse y retomar el paseo. Salir del coche, viajar o recuperarlo y verificar los controles.
 - Repetir una vuelta tras diez minutos. Anotar los intervalos largos, la temperatura y la respuesta táctil junto al perfil y la resolución que haya elegido el juego. Antes de atribuir una diferencia al dibujo, comprobar si ha cambiado la escala automática.
 
-### Antes de integrar la rama · 30 de diciembre de 2026
+### Integración de los paseos y las campanadas · 31 de diciembre de 2026
 
-El ensayo de texto frente a `ec5c4c8` de `master` encontró dos coincidencias que requieren revisión. Repetir el ensayo si cambia la rama principal.
+En `35f4186` se incorporaron las novedades de `master` hasta `46c7583`. En [actividades](../src/actividades.js) se mantienen los accesos directos a los retratos y a la faluca. El 31 de diciembre, en hora de Almería, «Tomar las uvas» encabeza la lista. Al empezar el plan se vuelve a comprobar la fecha por si cambió el día mientras estaba abierto el menú.
 
-- En [actividades](../src/actividades.js), conservar `registrar`, `retrato` y `travesia`. El bloque de «Tomar las uvas» va dentro de `activities`, justo después de crear `add`. Conservar la importación de `nochevieja`, el aviso en destacados y el control de fecha al iniciar la actividad.
-- En la [tabla de barrios](capital.md), conservar S01 de `arranque-mapa` con la terraza de Santa Clara y S02 de `master` con el recorrido desde La Guinda. Las dos filas son cambios independientes.
+La [tabla de barrios](capital.md) conserva la terraza de Santa Clara en S01 y el recorrido desde La Guinda en S02. El cambio `76e620b` añade también la Policlínica y el paseo hasta la Estación.
 
-Después de integrar, probar que el álbum abre los retratos, que se puede elegir la travesía de la Faluca y que las campanadas sólo aparecen en su fecha. La compilación de esta rama se prueba por separado.
+Para repetir la comprobación, iniciar `npm start` y abrir cada enlace con el mapa incluido. Alternar entre `&cpu` y `&webgl`.
+
+| Enlace local | Qué comprobar |
+| --- | --- |
+| [Plaza de la Catedral](http://127.0.0.1:4173/?real&offline&plan=Uvas) | El 31 de diciembre, mirar el reloj y pulsar la tecla de interacción. Deben aparecer las doce uvas. El resto del año, comprobar el aviso de fecha. |
+| [Carmen de Burgos](http://127.0.0.1:4173/?real&offline&plan=Colombine) | Abrir la ficha de Carmen y cerrar el álbum para volver al paseo. |
+| [Travesía en la faluca](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-Travesia) | Comprobar el destino, el timón y el paso por las boyas. |
+| [Terraza de Santa Clara](http://127.0.0.1:4173/?real&offline&plan=El-Zapillo-TerrazaSantaClara) | Tomar un café, levantarse y retomar el paseo a pie. |
