@@ -7,7 +7,7 @@ import { cafeTable, seatHeight } from './mobiliario.js'
 // La sombrilla ocupa un lado de la mesa. Las dos sillas se abordan por
 // el lado opuesto, que queda a la izquierda o la derecha según el asiento.
 const gap=.987,front=-.105
-export function freeTable(city,pos,y,yaw,{order,side=1}={}){
+export function freeTable(city,pos,y,yaw,{order,side=1,bebida=order}={}){
   const {chair,x,z,surface,plate}=cafeTable
   const seats=city.cafeSeats??=[]
   for(const s of [-1,1]){
@@ -19,8 +19,8 @@ export function freeTable(city,pos,y,yaw,{order,side=1}={}){
     const cup=mul(pose(seat.x,y,seat.z,heading),pose(x,surface+plate,z-chair))
     seat.cafe={side:-s,stand,cup}
     if(order==='churros')seat.cafe.churro=mul(pose(seat.x,y,seat.z,heading),onPlate)
-    if(order==='cherigan' || order==='tostada')seat.cafe[order]=mul(pose(seat.x,y,seat.z,heading),onPlate)
-    if(order==='americano' || order==='zumo')seat.cafe[order]=true
+    if(order==='cherigan' || order==='tostada' || order==='tomate')seat.cafe[order]=mul(pose(seat.x,y,seat.z,heading),onPlate)
+    if(bebida==='americano' || bebida==='zumo')seat.cafe[bebida]=true
     seats.push(seat)
   }
   return seats.at(side<0?-2:-1)

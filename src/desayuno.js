@@ -29,6 +29,7 @@ export function tipoBocado(cafe){
   if(cafe.churro)return 'churro'
   if(cafe.cherigan)return 'cherigan'
   if(cafe.tostada)return 'tostada'
+  if(cafe.tomate)return 'tomate'
 }
 export function tieneBocado(cafe){return !!tipoBocado(cafe)}
 

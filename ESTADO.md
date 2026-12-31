@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del Café Lupión a la sombra del arco de Masnou · 31 de diciembre de 2026
+
+El [paseo del Lupión](http://127.0.0.1:4173/?real&offline&plan=PaseoLupion) empieza junto a la [banderola de Real, 64](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Lupion). Al cruzar a la plaza, busca el [arco entre los pilares](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcoMasnou). Bajo los balcones del 15 se puede [volver a los soportales de Real](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BajoMasnou).
+
+En la plaza hay sitio para desayunar a la sombra. La sombrilla azul señala el [café](http://127.0.0.1:4173/?real&offline&plan=DesayunoLupion) y la roja el [zumo de naranja](http://127.0.0.1:4173/?real&offline&plan=ZumoLupion). En las dos mesas se sirve pan con tomate.
+
 ## Una partida de futbolín en el Psychedelic · 31 de diciembre de 2026
 
 Entra por la [puerta roja de Séneca, 7](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaRock) y pasa junto a la barra hasta las guitarras del fondo. La mesa se juega desde la izquierda, donde asoman los puños azules. También hay enlaces al [interior del pub](http://127.0.0.1:4173/?real&offline&plan=sala-1026) y a la [partida](http://127.0.0.1:4173/?real&offline&plan=Futbolin).

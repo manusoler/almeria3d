@@ -7,12 +7,21 @@ import { cafeTable } from './mobiliario.js'
 // punto de contacto que usa el gesto de llevarse un bocado a la boca.
 export const cherigan=renderer=>rebanada(renderer,false)
 export const mediaAtun=renderer=>rebanada(renderer,true)
-function rebanada(renderer,queso){
+export const panTomate=renderer=>rebanada(renderer,false,true)
+function rebanada(renderer,queso,tomate=false){
   const m=new Mesh(448)
   m.at(pose(0,0,.011,.106),()=>{
     m.loft([[-.022,0,0],[-.022,.092,.032],[-.015,.104,.043],[.006,.102,.044],[.011,.095,.037]],
       0xc36a20,M.plaster,13)
     m.loft([[.009,.095,.039],[.014,.092,.037],[.016,.088,.035]],0xffe6aa,M.plaster,12)
+    if(tomate){
+      m.loft([[.015,.09,.036],[.022,.079,.031],[.0231,0,0]],0xd34721,M.plaster,12)
+      for(let j=0;j<13;j++){
+        const a=j*2.399,x=.064*Math.sin(a),z=.021*Math.cos(a)
+        m.ellipsoid(x,.023,z,.012,.005,.009,j%3?0xf35a1d:0xf5b23a,M.plaster,6,3)
+      }
+      return
+    }
     m.loft([[.015,.09,.036],[.022,.078,.032],[.023,.074,.029],[.0231,0,0]],0xfff9d1,M.plaster,12)
     for(let i=0;i<8;i++){
       const x=(i-3.5)*.017,z=i%2?.007:-.006
