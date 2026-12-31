@@ -1,5 +1,23 @@
 # Almería · A tu aire
 
+## Una noche en el Centro · 31 de diciembre de 2026
+
+En el [plan de la capital](http://127.0.0.1:4173/docs/capital.html), abre la ficha de una zona con seis visitas o más. El filtro **Visitas de la zona** reconoce una calle o un local sin tildes. Si buscas «Porrón», puedes elegir **Actividades** para los dardos o **Paseos** para llegar a pie.
+
+Los 15 paseos peatonales contiguos comparten dos redes de GPS, de Urrutia a González Egea y de San Pedro al enlace de Real con Siloy. Cada portal mantiene su llegada desde el coche. Bajo los soportales de Real se toma el giro antes del segundo pilar. Para seguir a Eduardo Pérez se cruzan los dos pasos pintados.
+
+En dos preparaciones del mismo plano real con los mismos destinos, al agrupar estas aceras y acercar el recorrido al billar el conjunto de redes auxiliares de GPS a pie pasó de 125 a 112 y sus tramos de 7.875 a 5.733. Es un 27,2 % menos de tramos almacenados. Estas cifras solo miden la red peatonal auxiliar.
+
+[De Séneca a Brutus](http://127.0.0.1:4173/?real&offline&plan=PaseoNoche) · 621 m. Empieza en la puerta del Psychedelic. Pasa por el Porrón, los soportales y Siloy. A la salida del callejón de la Unión sigue por Padre Alfonso Torres, Padre Luque y San Pedro. Las sombrillas del Cafetín y el farol de Sócrates te llevan de vuelta a Trajano y a la [puerta del karaoke](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=NocheBrutus).
+
+[Del karaoke a la pista](http://127.0.0.1:4173/?real&offline&plan=PaseoCabina) · 298 m. Sale de la misma puerta. Después de [cantar en Brutus](http://127.0.0.1:4173/?real&offline&plan=Karaoke), busca los discos de Trajano. Baja desde Eva, cruza Real por el paso del soportal y pasa por el Vértice hasta [la puerta de Palo Santo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=NochePalo). Para continuar a pie al salir del karaoke, avanza unos metros hacia Trajano y pulsa **GPS a Palo Santo**. El coche se queda donde lo dejaste y el reloj sigue en marcha. En Séneca, **GPS a Brutus** inicia la primera parte.
+
+## De Eva a la Unión por Real y Siloy · 31 de diciembre de 2026
+
+A la salida de Trajano, [sube por la calle Real](http://127.0.0.1:4173/?real&offline&plan=PaseoRealSiloy). Pasa por [las barreras del aparcamiento](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BarreraReal) y asómate a la esquina de González Egea. Tras los arcos del 43 viene [El Bosque Encantado](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BosqueReal). Más arriba, el giro de [Siloy](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EsquinaSiloy) ya deja sitio para caminar hasta la primera casa de la Unión.
+
+Puedes acortar la vuelta en el GPS a pie. Desde la esquina de Infanta se llega a Guarapo por González Egea. Desde la de Siloy se vuelve a La Guacha por Padre Luque. Las barreras y la cafetería se ven desde la calle.
+
 ## Una canción en Brutus · 31 de diciembre de 2026
 
 [Entra por Conde Ofalia](http://127.0.0.1:4173/?real&offline&plan=sala-1030) para ver [la barra roja](http://127.0.0.1:4173/?real&offline&plan=BarraBrutus). La escalera lleva a [la sala de la lámpara verde](http://127.0.0.1:4173/?real&offline&plan=SalaKaraoke). Acércate al pie de micro o elige [Cantar en Brutus](http://127.0.0.1:4173/?real&offline&plan=Karaoke) en el mapa.

@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { leerPlan } from '../docs/capital.js'
+import { buscarVisitas, leerPlan } from '../docs/capital.js'
 
 const origen='http://127.0.0.1:4173/?real&offline&'
 const zona='| E10 | 2 | La Goleta | [Acebo]('+origen+'barrio=La%20Goleta&vista=AceboGoleta) | Enlazar la feria | Volver | 2559, 159 |'
 const norte='- [E10 · Del autobús al estadio]('+origen+'plan=PaseoEstadio)'
 const sur='- [E10 · Del estadio al parque]('+origen+'plan=PaseoGoleta)'
+
+test('La lista de visitas filtra por palabras, tildes, actividad y tipo sin reordenar el barrio',()=>{
+  const bar='- [E10 · Los dardos del Porrón]('+origen+'plan=Dardos)'
+  const cafe='- [E10 · Un café en la plaza]('+origen+'plan=CafeJoseba)'
+  const lista=leerPlan([zona,norte,sur,bar,cafe].join('\n'))[0].destacados
+  const [a,b,c,d]=lista
+  assert.deepEqual(buscarVisitas(lista,'  PORRON   dar ','actividad'),[c])
+  assert.deepEqual(buscarVisitas(lista,'estadio','paseo'),[a,b])
+  assert.deepEqual(buscarVisitas(lista,'cafe joseba'),[d])
+  assert.deepEqual(buscarVisitas(lista,'plaza','paseo'),[])
+  assert.deepEqual(buscarVisitas(lista,'   '),[a,b,c,d])
+})
 
 test('El mapa conserva los dos paseos de una misma zona y el orden del plan',()=>{
   const filas=leerPlan([zona,norte,sur].join('\n'))

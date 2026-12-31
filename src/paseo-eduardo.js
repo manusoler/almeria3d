@@ -55,6 +55,7 @@ export function* paseoEduardo(city){
     from:'Las Cuatro Calles',to:'Balcón de Eduardo Pérez',
     aliases:'Zona de pubs Centro calle Real Vértice Serafín Mamá Ya Lo Sabe La Parada Sonido Giratorio',
     hint:'Sube por la acera del Vértice hasta Mamá Ya Lo Sabe. Cruza y busca la estrella al volver a Real.'}
+  paseo.pasoVhada=abajo
   yield* zona.enlazar(paseo,[arriba,abajo,real],[['Calle Trajano',...eva.parkWalk.points],
     ['Calle Real',...real],[calle,...abajo]])
 }

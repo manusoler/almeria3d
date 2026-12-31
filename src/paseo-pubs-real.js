@@ -17,7 +17,7 @@ export function* paseoPubsReal(city){
   if(!vhada || !porron)return
   yield
 
-  const bajo=[p(-1.78,3.126),p(-1.799,5.917),p(-1.501,9.662),p(-1.876,13.31),
+  const bajo=[p(-1.78,2.744),p(-1.799,5.917),p(-1.501,9.662),p(-1.876,13.31),
     [-148.713,220.018],[-147.415,222.884],[-146.158,224.447]]
   const acera=[[-141.769,225.954],[-142.07,226.89],[-142.953,230.131],[-144.672,233.695],[-145.165,235.304]]
   const final=[[-149.385,233.854],[-151.184,235.326],[-152.396,236.749]]
@@ -60,7 +60,10 @@ export function* paseoPubsReal(city){
   // el cruce de Eva. Conservar los desvíos al enlazar con Séneca.
   const ramales=[['Calle Trajano',...eva.parkWalk.points],[calle,...enlace]]
   if(eduardo?.parkWalk){
-    ramales.push([calle,eva.access,[-138.85,200.31],eduardo.access],
+    // Cruzar por las dos marcas, por debajo del soportal. La recta
+    // de Eva a los pares de Eduardo Pérez cortaba el cruce en diagonal.
+    ramales.push([calle,bajo[0],[-143.19,204.191],[-143.423,202.731],[-146.201,201.949],
+        ...eduardo.parkWalk.pasoVhada],
       ['Calle Eduardo Pérez',...eduardo.parkWalk.points])
     if(subida?.parkWalk)ramales.push(['Calle Eduardo Pérez',...subida.parkWalk.points])
   }

@@ -50,5 +50,5 @@ export function* paseoCuatroCalles(world){
   paseo.ramales=[[san,...ruta.points.slice(0,12)],['Calle Antonio González Egea',...plaza.points],
     [tr,...trajano.points.slice(1)],['Calle Conde Ofalia',...trajano.points.slice(0,2)],
     ...plaza.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

@@ -55,5 +55,5 @@ export function* paseoPiripi(world){
     hint:'Deja el letrero azul a la izquierda y baja por San Pedro. Busca las letras rojas en las dos ventanas después del chaflán.'}
   paseo.ramales=[[gabriel,...desde.slice(-6)],[luque,...anterior.points.slice(-3),inicio.access],
     ['Padre Alfonso Torres',...anterior.points.slice(0,-2)],...anterior.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

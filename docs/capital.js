@@ -39,6 +39,16 @@ export function leerPlan(markdown){
 const normalizar=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 const el=id=>document.getElementById(id)
 
+export function buscarVisitas(visitas,consulta='',tipo=''){
+  const palabras=normalizar(consulta).trim().split(/\s+/)
+  return visitas.filter(v=>{
+    if(tipo && v.tipo!==tipo)return false
+    const plan=new URLSearchParams(v.url).get('plan')||''
+    const texto=normalizar(v.titulo+' '+plan)
+    return palabras.every(p=>texto.includes(p))
+  })
+}
+
 // Se conservan solo los trazos 2D. No hace falta construir City ni World.
 async function cartografia(){
   const {readData}=await import('../src/data.js')
@@ -166,6 +176,25 @@ export async function mostrarPlan(){
       acceso.href='../'+url
       return acceso
     }))
+    const filtros=el('filtros-visita'),texto=el('texto-visita'),tipo=el('tipo-visita')
+    filtros.hidden=f.destacados.length<6
+    tipo.value=''
+    for(const o of tipo.options)o.hidden=!!o.value && !f.destacados.some(v=>v.tipo===o.value)
+    texto.value=!filtros.hidden && buscarVisitas(f.destacados,buscar.value).length?buscar.value.trim():''
+    function mostrarVisitas(){
+      const visibles=new Set(buscarVisitas(f.destacados,texto.value,tipo.value))
+      for(const [i,nodo] of [...recorridos.children].entries())nodo.hidden=!visibles.has(f.destacados[i])
+      el('cuenta-visita').textContent=visibles.size+' de '+f.destacados.length+' visitas'
+      el('borrar-visita').disabled=!texto.value && !tipo.value
+      recorridos.scrollTop=0
+    }
+    texto.oninput=tipo.onchange=mostrarVisitas
+    el('borrar-visita').onclick=()=>{
+      tipo.value=texto.value=''
+      mostrarVisitas()
+      texto.focus()
+    }
+    mostrarVisitas()
     lista.querySelector('[aria-current]')?.removeAttribute('aria-current')
     const boton=el(f.id)
     boton.setAttribute('aria-current','true')

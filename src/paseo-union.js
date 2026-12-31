@@ -38,5 +38,5 @@ export function* paseoUnion(world){
     from:'Siloy',to:'La Unión y Urrutia',aliases:'Centro Juan Antonio Barrios Calle la Unión Siloy atajo taberna Joseba',
     hint:'Sube por el callejón. Busca el mirador verde y pasa junto a las rejas de la casa roja hasta salir a la plaza.'}
   paseo.ramales=[['Plaza de Urrutia',...plaza.points],...plaza.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

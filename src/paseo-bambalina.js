@@ -51,5 +51,5 @@ export function* paseoBambalina(world){
     from:'Bodega El Solar',to:'La Bambalina por Padre Alfonso Torres',aliases:'Centro Padre Luque El Ancla Bambalina',
     hint:'Pasa por Bodega El Solar y sigue por el lateral de las sombrillas. Después del barril con flores, gira a la derecha y mira el balcón cerrado.'}
   paseo.ramales=[[torres,...ruta.points,inicio.access],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

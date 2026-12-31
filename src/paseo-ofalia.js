@@ -69,5 +69,5 @@ export function* paseoOfalia(world){
     aliases:'Centro conde Ofalia Brutus Club karaoke El Burro Triste plaza de los Burros',
     hint:'Pasa por detrás de la señal y sigue por la misma acera. El portal del diez separa el micrófono de Brutus de la ventana verde.'}
   paseo.ramales=[[calle,eje[12],umbral],['Plaza del Marqués de Heredia',...plaza.points],['Calle Sócrates',...ruta.points],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

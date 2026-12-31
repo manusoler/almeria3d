@@ -60,5 +60,5 @@ export function* paseoUrrutia(world){
     from:'Kiosco Silva',to:'Terrazas de Urrutia',aliases:'Centro tardeo Joseba Añorga Late Coffee and Drinks La Unión',
     hint:'Baja por las sillas amarillas hasta la taberna. Busca el Late en la casa verde y vuelve por los taburetes.'}
   paseo.ramales=[[plaza,...vuelta],[calle,...frente],[plaza,...silva.parkWalk.points],...silva.parkWalk.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

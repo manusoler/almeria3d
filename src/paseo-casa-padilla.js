@@ -53,5 +53,5 @@ export function* paseoCasaPadilla(world){
     from:'Plaza de Urrutia',to:'La Mala por la casa de Padilla',aliases:'Centro Maestro Padilla Calle Zaira Gabriel Callejón La Mala croquetería Molino',
     hint:'Pasa por la casa verde del Late y gira a la derecha. Desde la placa de la casa rosa sigue hasta las aspas de El Molino y la croquetería.'}
   paseo.ramales=[[calle,...union.points],...union.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }

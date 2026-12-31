@@ -677,6 +677,11 @@ export function* surveyRoads(map){
       return {...road,width:3.076,lanes:1,kerbs:[-1,-1],
         points:[road.points[0],[-144.495,199.851],...road.points.slice(1)]}
     }
+    // En el quiebro de Siloy junto a la Unión quedaban 57 cm de
+    // acera. Ajustar los dos carriles sin desplazar cruces ni portales.
+    if(road.name==='Calle Siloy' && road.oneway && road.lanes===2 && road.points.length===8 &&
+      distance(road.points[0],[-132.25,88.22])<.08 && distance(road.points[4],[-122.43,59.98])<.08)
+      return {...road,width:5.624,kerbs:[-1,-1]}
     // El giro desde Séneca cortaba la esquina del número 14. Separar
     // el eje de la fachada y mantener los pasos de cebra de la plaza.
     if(road.name==='Calle Martínez Almagro' && road.oneway && road.points.length===7 &&

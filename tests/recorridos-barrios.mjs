@@ -97,6 +97,8 @@ import { checkRachid } from './rachid.mjs'
 import { checkMarbe } from './paseo-marbe.mjs'
 import { checkBares } from './paseo-bares.mjs'
 import { checkClasica } from './paseo-clasica.mjs'
+import { checkVueltaNoche } from './paseo-vuelta-noche.mjs'
+import { checkRealSiloy } from './paseo-real-siloy.mjs'
 import { checkOfalia } from './paseo-ofalia.mjs'
 import { checkSocrates } from './paseo-socrates.mjs'
 import { checkGuzman } from './paseo-guzman.mjs'
@@ -233,6 +235,8 @@ export function checkDistricts(check,city,world,plan){
   checkGuzman(check,city,plan)
   checkSocrates(check,city,plan)
   checkOfalia(check,city,plan)
+  checkRealSiloy(check,city,plan)
+  checkVueltaNoche(check,city,plan)
   checkClasica(check,city,plan)
   if(city.survey)checkBancoFlores(check,city,plan)
   if(city.survey)checkArtes(check,city,plan)

@@ -1,7 +1,32 @@
 import { linkFootpaths } from './enlaces-pie.js'
 import { nearest } from './math.js'
+import { districtEntry } from './rincones.js'
 import { connectStreet } from './paseos.js'
 import { vistaBarrio } from './vistas-barrio.js'
+
+// Las calles peatonales contiguas comparten muchos tramos de
+// aproximación. Reunir sus portales antes de buscar los cruces para
+// evitar una copia de todas las calles anteriores con cada paseo.
+export function* enlazarPeatonales(world,...recorridos){
+  const rutas=[],calles=[],ramales=new Set()
+  for(const crear of recorridos){
+    const tramo=yield* crear(world)
+    if(tramo){
+      rutas.push(tramo.paseo)
+      calles.push(...tramo.calles)
+      for(const ramal of tramo.paseo.ramales)ramales.add(ramal)
+    }
+    yield
+  }
+  if(rutas.length)yield* linkFootpaths(world.city,rutas,ramales,calles,()=>false)
+}
+
+// Al terminar una etapa se puede seguir a pie con el mismo reloj y
+// el mismo coche. El jugador decide si quiere activar el siguiente GPS.
+export function proponerPaseo(city,access,barrio,fin,label){
+  city.enlacesBarrio??=[]
+  city.enlacesBarrio.push({access,goal:districtEntry(barrio,fin),label})
+}
 
 // La ficha, el GPS desde el coche y el paseo a pie comparten la misma
 // llegada. Los cruces se definen de acera a acera, con el eje en medio.

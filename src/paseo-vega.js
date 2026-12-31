@@ -151,7 +151,8 @@ export function nearbyWalk(sim){
   const p=[sim.walker.x,sim.walker.z]
   const close=link=>distance(p,link.access)<2.2
   return sim.city.vega?.links?.find(close) || sim.city.litoral?.links?.find(close) ||
-    sim.city.nueva?.links?.find(close) || sim.city.quemadero?.links?.find(close)
+    sim.city.nueva?.links?.find(close) || sim.city.quemadero?.links?.find(close) ||
+    sim.city.enlacesBarrio?.find(close)
 }
 
 export function followPark(sim){

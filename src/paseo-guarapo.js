@@ -58,5 +58,5 @@ export function* paseoGuarapo(world){
     hint:'Sube junto a la puerta de La Consentida. Gira a la derecha al llegar a Guarapo y baja las escaleras a la terraza.'}
   paseo.ramales=[[calle,inicio.access,...ruta.points.slice(11).reverse()],['Calle San Pedro',...ruta.points.slice(0,12)],
     [plaza,eje[26],eje[3]],[plaza,...mesas],...ruta.ramales]
-  yield* zona.enlazar(paseo,[],paseo.ramales)
+  return {paseo,calles:zona.calles}
 }
