@@ -386,10 +386,11 @@ async function chooseCity(data) {
         const spot=deckAt(saved.walker.x,saved.walker.z,city.cable)
         saved.walker.onDeck=!!spot && spot.d<spot.width && !spot.outside
       }
+      const anunciar=game.announce
       game.announce=()=>{}
       const relocated=game.resumeFrom(saved)
       if(saved.tour)game.startTour(saved.tour.id,saved.tour.index)
-      game.announce=message=>hud.note(message)
+      game.announce=anunciar
       const {x,z}=saved.player
       if(relocated)resumed='Partida recuperada · Coche en '+game.location.name
       else if(Math.hypot(game.player.x-x,game.player.z-z)<60)resumed='Sigues donde lo dejaste · '+game.location.name

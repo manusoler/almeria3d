@@ -38,11 +38,12 @@ export function directory(city){
 // pie cuando la ficha sigue allí o coincide con su posición anterior.
 export function savedPremise(city,{name,p}){
   if(!name || !p)return
+  const coincide=antes=>antes.nombre===name && distance(antes.p,p)<.12
   const t=city.frontage?.find(t=>{
     if(!t.arrival)return false
     if(facadeLabel(t)===name && distance(t.wall,p)<.12)return true
     const antes=t.anterior
-    return antes && antes.nombre===name && distance(antes.p,p)<.12
+    return antes && (Array.isArray(antes)?antes.some(coincide):coincide(antes))
   })
   if(t)return shopAccess(city,directory(city)[t.id])
 }
