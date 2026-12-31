@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Las dos terrazas de Urrutia · 31 de diciembre de 2026
+
+Con el Silva a la espalda, sigue [la vuelta por la plaza](http://127.0.0.1:4173/?real&offline&plan=PaseoUrrutia). En la Unión busca la [casa azul de la taberna de Joseba Añorga](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Joseba) y el [rótulo del Late](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Late) en la casa verde.
+
+Hay dos sitios para tomar café. En un lado de la valla, busca la [silla bajo la sombrilla amarilla](http://127.0.0.1:4173/?real&offline&plan=CafeJoseba). En el otro, pasa junto a las mesas altas para llegar a la [terraza del Late](http://127.0.0.1:4173/?real&offline&plan=CafeLate). Puedes levantarte y pedir al mapa que te guíe hasta la puerta de las Esclavas.
+
 ## Kiosco Silva · 31 de diciembre de 2026
 
 El [paso frente a San Pedro](http://127.0.0.1:4173/?real&offline&plan=PaseoSilva) lleva a la plaza de Urrutia. Pasa por el lado estrecho del quiosco y rodea la [repisa de azulejos](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AzulejosSilva) hasta el [letrero del Silva](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Silva). Para ver el otro quiosco de los Refugios con banco en la curva, sigue el [paseo de la plaza de los Burros](http://127.0.0.1:4173/?real&offline&plan=PaseoBurros).

@@ -57,6 +57,7 @@ import { portalesPlaza } from './sebastian-portales.js'
 import { santiago } from './templos-centro.js'
 import { sanPedro, porticoPedro } from './san-pedro.js'
 import { plazaSanPedro } from './plaza-san-pedro.js'
+import { paseoUrrutia } from './paseo-urrutia.js'
 import { paseoSilva } from './paseo-silva.js'
 import { paseoEsclavas } from './paseo-esclavas.js'
 import { lasTiendas } from './las-tiendas.js'
@@ -163,6 +164,8 @@ export function* centro(world){
   yield* paseoEsclavas(world)
   yield
   yield* paseoSilva(world)
+  yield
+  yield* paseoUrrutia(world)
   // Registrar los portales nuevos después del Paseo para conservar
   // los identificadores de los comercios del número 27.
   if(city.survey){
