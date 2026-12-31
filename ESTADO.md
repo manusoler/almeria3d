@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Nueve dardos en El Porrón · 31 de diciembre de 2026
+
+Desde Masnou se llega a la [puerta de Real, 67](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaPorron). Entra en [el pub](http://127.0.0.1:4173/?real&offline&plan=sala-1027) y pasa entre la barra y el banco. Al pisar la raya verde puedes [jugar a los dardos](http://127.0.0.1:4173/?real&offline&plan=Dardos).
+
+Son tres rondas de tres tiradas. Pulsa **Espacio** o **A** en el mando para fijar la línea que se mueve de lado a lado. Vuelve a pulsar al cruzar la altura elegida. En el móvil toca **Fijar** y después **Lanzar**. El centro rojo vale 50 puntos. El anillo estrecho interior triplica el número y el exterior lo duplica. La mejor marca dura hasta que salgas del bar.
+
 ## Las persianas de la plaza Masnou · 31 de diciembre de 2026
 
 El [paseo de los antiguos pubs](http://127.0.0.1:4173/?real&offline&plan=PaseoPubsMasnou) continúa al otro lado de los veladores del Lupión. Busca el [disco del 5mentario](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CincoMentario) y el chaflán de [Amar](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=AmarPilates). Hay dos recuerdos en el 12, uno para el [Metalmorfosis](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MetalMasnou) y otro para [El Escondite](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Escondite).

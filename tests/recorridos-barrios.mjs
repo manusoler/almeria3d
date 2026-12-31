@@ -68,6 +68,7 @@ import { checkJover } from './paseo-jover.mjs'
 import { checkPaloSanto } from './palo-santo.mjs'
 import { checkMasnou } from './paseo-masnou.mjs'
 import { checkLupion } from './paseo-lupion.mjs'
+import { checkPorron } from './dardos-sala.mjs'
 import { checkFutbolin } from './futbolin-sala.mjs'
 import { checkSeneca } from './paseo-seneca.mjs'
 import { checkPubsReal } from './paseo-pubs-real.mjs'
@@ -309,6 +310,7 @@ export function checkDistricts(check,city,world,plan){
   checkPubsReal(check,city,plan)
   checkSeneca(check,city,plan)
   checkFutbolin(check,city,plan)
+  checkPorron(check,city,plan)
   checkLupion(check,city,plan)
   checkMasnou(check,city,plan)
   checkPaloSanto(check,city,plan)
