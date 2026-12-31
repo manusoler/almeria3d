@@ -1055,6 +1055,36 @@ test('All destinations generate complete near and distant scenery with valid ver
       assert.ok(sim.interact())
       assert.equal(piezas().length,1)
       sim.placeWalker(...room.point(...room.entry),room.yaw)
+    }else if(id===districtRooms.rachid || id===districtRooms.rachidVega){
+      const cocina=()=>world.visible(sim.viewpoint(.01),Infinity).filter(o=>o.model)
+      const avanzar=n=>{for(let i=0;i<n;i++)sim.update(1/30,{})}
+      // Al entrar solo giran los dos espetones, uno en cada sentido.
+      assert.equal(moving.length,2)
+      avanzar(9)
+      const girando=cocina()
+      assert.equal(girando.length,2)
+      for(let i=0;i<2;i++)assert.notDeepEqual(girando[i].model,moving[i].model)
+      const [x,z]=room.arrivals[room.vega?'KebabVega':'KebabRachid']
+      sim.placeWalker(...room.point(x,z),room.yaw)
+      assert.ok(sim.interact())
+      assert.equal(cocina().length,2)
+      assert.ok(sim.interact())
+      // Se añaden la bandeja y el pan. El hilo de salsa desaparece
+      // cuando el aderezo ya está sobre el pan.
+      assert.equal(cocina().length,4)
+      avanzar(33)
+      const salsa=cocina()
+      assert.equal(salsa.length,6)
+      assert.ok(salsa.every(o=>o.mesh.count>0 && o.model.every(Number.isFinite)))
+      assert.deepEqual(salsa,cocina())
+      avanzar(43)
+      const pedido=cocina()
+      assert.equal(pedido.length,5)
+      assert.notDeepEqual(pedido[0].model,salsa[0].model)
+      assert.ok(sim.interact())
+      avanzar(45)
+      assert.equal(cocina().length,2)
+      sim.placeWalker(...room.point(...room.entry),room.yaw)
     }else if(id===districtRooms.cupula){
       assert.equal(moving.length,2)
       const cafetera=()=>world.visible(sim.viewpoint(.01),Infinity).filter(o=>o.model)

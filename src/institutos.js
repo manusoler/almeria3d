@@ -434,14 +434,16 @@ function azconaGrounds(site){
   m.floor(22,-.042,21.2,62,46.6,0xe2cbae,M.tile,[0,0,18,14])
   classroomBlock(site,-31.27,-25.25,56.04,14.46,2,cream,pine,{main:true,angle:-.139})
   classroomBlock(site,13.07,-31.33,32.8,12.42,3,cream,pine,{angle:-.139})
-  classroomBlock(site,37.63,-34.14,16.58,15.77,1,cream,pine,{angle:-.139})
+  // El testero oriental se retranquea para dejar la acera junto a la tapia.
+  classroomBlock(site,35.1,-36.559,11.684,19.937,1,cream,pine,{angle:-.139})
   classroomBlock(site,24.388,-16.15,15.323,7.043,2,cream,pine,{angle:1.442})
   classroomBlock(site,4.217,-3.591,28.28,8.97,2,cream,pine,{angle:-.133})
-  classroomBlock(site,35.023,-.664,29.247,13.861,2,cream,pine,{angle:-.086})
+  classroomBlock(site,32.042,2.46,24.893,13.765,2,cream,pine,{angle:-.133})
   yard(site,-29.47,-1.827,32.64,16.93,false,-.137)
   yard(site,26.301,25.09,39.75,20.78,false,.019,46)
-  const outline=[[8.75,44.5],[53.39,44.5],[47.7,-44.3],[-59.9,-28.61],[-60.2,11],[-9.331,11],[-8.75,44.5]]
-  for(let i=1;i<outline.length;i++)fence(site,outline[i-1],outline[i],pine,cream,false,1.26,2.4)
+  const outline=[[8.75,44.5],[50.036,44.5],[45.998,5.626],[45.611,-4.503],[42.037,-26.172],[41.181,-47.694],[-59.9,-28.61],[-60.2,11],[-9.331,11],[-8.75,44.5]]
+  // La tapia roja entre las dos alas sigue la pendiente de la calle.
+  for(let i=1;i<outline.length;i++)if(i!==4)fence(site,outline[i-1],outline[i],pine,cream,false,1.26,2.4)
   // Wide secondary gate off the pavement. The pedestrian entrance remains
   // open, with the stepped threshold and bougainvillea by the old gate.
   m.at(pose(15.27,0,44.62),()=>{

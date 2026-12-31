@@ -33,8 +33,16 @@ export function checkBirds(check,city,plan){
       for(const {place} of views){
         const shot=sim.resolve(place)
         assert.ok(sim.visit(place,false))
-        assert.ok(distance(at(sim.player),shot.access)<.01)
-        assert.ok(!city.collision(...at(sim.player),.34))
+        if(place.insideAt){
+          const room=city.rooms.get(shot.roomId)
+          assert.ok(room && sim.room===room && room.arrivals[place.insideAt])
+          const [x,z]=room.arrivals[place.insideAt]
+          assert.ok(distance(at(sim.player),room.point(x,z))<.01)
+          assert.ok(!room.blocked(...at(sim.player),.34))
+        }else{
+          assert.ok(distance(at(sim.player),shot.access)<.01)
+          assert.ok(!city.collision(...at(sim.player),.34))
+        }
         assert.ok(sim.visit(place,true))
         const {x,z,yaw}=sim.car
         assert.ok(!carCollision(city,x,z,yaw),place.corner)

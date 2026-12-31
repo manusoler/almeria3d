@@ -59,14 +59,24 @@ function puertaLateral(m,lado,rect){
     m.tube([s*2.87,5.267,.235],[s*3.707,6.086,.235],.064,.064,hierro,M.metal,6,false)
     for(let j=0;j<7;j++)m.box(s*(2.935+.23*j),5.961,.197,.09,.364,.152,hierro,M.metal)
   }
-  // El acceso al semisótano por Juan Leal se indica en el lateral
-  // de la escalinata. El juego conserva el paso a la planta principal.
-  if(lado===1){
-    m.box(-3.682,1.328,.271,1.868,1.184,.135,0xf5f3ed,M.marble)
-    letters(m,'PESCADERÍAS',[-3.682,1.512,.349],[1,0],1.713,.318,0x30414d)
-    m.box(-3.682,1.227,.356,.169,.211,.041,0x41669c,M.metal)
-    m.tri([-3.919,1.167,.381],[-3.682,.943,.381],[-3.445,1.167,.381],0x41669c,M.metal)
-  }
+  // Mantener el paso central a la nave y abrir la bajada de Juan Leal
+  // a la izquierda de la escalinata, bajo la flecha azul.
+  if(lado===1)m.at(pose(-3.682,0,0,0),()=>{
+    const azul=0x304c64,blanco=0xf5f3ed
+    m.box(0,1.121,.329,1.641,2.438,.082,0x354549,M.metal)
+    m.box(0,.925,.377,1.285,1.931,.036,0x18272d,M.metal)
+    m.box(0,1.852,.414,.799,.062,.047,0xfaedcf,M.lamp)
+    for(const s of [-1,1]){
+      m.box(s*.784,1.12,.42,.092,2.423,.219,zinc,M.metal)
+      m.box(s*.742,.659,.427,.101,1.423,.157,0xd3cfc5,M.marble)
+      m.tube([s*.674,.974,.53],[s*.337,.131,.404],.035,.035,0xd8dcda,M.chrome,6)
+    }
+    m.box(0,2.616,.377,1.821,.889,.159,blanco,M.marble)
+    letters(m,'PESCADERÍAS',[0,2.763,.473],[1,0],1.713,.318,azul)
+    m.box(0,2.467,.473,.132,.179,.037,0x41669c,M.metal)
+    m.tri([-.211,2.423,.503],[0,2.24,.503],[.211,2.423,.503],0x41669c,M.metal)
+    m.box(0,2.142,.404,1.647,.074,.187,hierro,M.metal)
+  })
   m.box(0,5.337,-.074,5.377,1.721,.157,cristal,M.glass)
   for(let i=-6;i<=6;i++)m.box(i*.39,5.392,.034,.054,1.717,.132,hierro,M.metal)
   m.box(0,4.236,.023,5.441,.753,.415,claro,M.marble)

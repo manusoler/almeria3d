@@ -1,3 +1,4 @@
+import { nochevieja } from './uvas.js'
 import { places } from './almeria.js'
 import { galleryEntry,otherViews } from './arrivals.js'
 import { courtPoint } from './baloncesto.js'
@@ -18,7 +19,7 @@ export const categories={
   ride:'Bici, patinete y kart',travel:'Coche y transporte'
 }
 
-const highlights=['noria','Penaltis','Piano','Ensayo','Churros','TrenTuristico','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['Uvas','noria','Penaltis','Piano','Ensayo','Churros','TrenTuristico','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
@@ -66,6 +67,14 @@ const rooms={
   Bravas:['Pedir bravas en el Bonillo','Aquí tienes las bravas. Vuelve a pedir en la barra para añadir una ración de las turbo.','cafe'],
   PizzaMitades:['Pedir una pizza por mitades','A la izquierda, huerta. A la derecha, pepperoni. Elige dos veces y recoge la pizza en el mostrador.','cafe'],
   1020:['Entrar en Neuroeducamos','Sube al tercer piso del Paseo, 27. Busca el gabinete a la izquierda del sofá.','door'],
+  1021:['Entrar en Marbe','Pasa por la recepción de Costa de la Luz y busca el aula a la izquierda del mural.','door'],
+  1022:['Entrar en El Gran Kebab Rachid','Pasa bajo el toldo de Paterna del Río y acércate a la barra del fondo.','cafe'],
+  1023:['Entrar en El Gran Kebab Rachid 2','Busca la puerta con la corona en el 155 de Árbol de la Seda.','cafe'],
+  1024:['Bajar a las pescaderías','Entra en la plaza por Juan Leal y baja al semisótano.','door'],
+  CompraPlaza:['Hacer la compra en la plaza','Pide en el 34. Busca los otros dos productos por el número del puesto.','store'],
+  KebabRachid:['Pedir un kebab en El Zapillo','Elige la carne y después la salsa. Muévete a un lado u otro de la barra y recoge el pedido al oír el timbre.','cafe'],
+  KebabVega:['Pedir un kebab en la Vega de Acá','Primero elige pollo o ternera. Después pide yogur a la izquierda o picante a la derecha y recoge la bandeja.','cafe'],
+  AulaMarbe:['La clase de inglés de Marbe','Pasa entre las mesas y compara la hora del reloj con la pizarra.','door'],
   CastilloMesa:['Montar la Alcazaba de madera','En la mesa de la consulta, coloca una pieza cada vez. Al terminar puedes desmontarla.','fort'],
   CafeAguja:['Servir un café en La Cúpula','Pon en marcha la cafetera y para la aguja en el verde. Da un paso atrás para volver al salón.','cafe'],
   PortadaVoz:['Elegir la portada de La Voz','Cambia de portada junto al panel y lleva el tema elegido al estudio.','news'],
@@ -174,7 +183,7 @@ function neighbourhoods(city,add){
         'Corre junto a tu perro y guíalo por los obstáculos del parque canino.',place,{aliases:'perros agility obstáculos saltos'})
       else if(harbour)travesia(add,place)
       else if(k==='Prismaticos')add(name+'-visor','culture','Mirar por los prismáticos',name,'scope',
-        'Apunta al horizonte y cambia los aumentos del visor.',place,{action:'scope',aliases:view.description+' mirador observar'})
+        'Apunta al horizonte y cambia los aumentos del visor.',place,{action:'scope',aliases:(view?.description||description)+' mirador observar'})
       else if(seat)add(name+'-'+k,'cafe',description,name,'bench','Toma asiento y mira a tu alrededor.',place)
     }
   }
@@ -329,6 +338,9 @@ function travesia(add,place){
 
 export function activities(sim,here=[sim.player.x,sim.player.z]){
   const {city}=sim,list=[],add=registrar(sim,list)
+  if(city.nochevieja && nochevieja())add('Uvas','games','Tomar las uvas','Plaza de la Catedral','bell',
+    'Mira el reloj de la torre. Deja pasar los cuatro avisos dobles y pulsa una vez por cada campanada.',
+    city.nochevieja,{aliases:'Nochevieja 31 de diciembre año nuevo doce uvas cuartos'})
   if(city.wheel)add('noria','games','Subir a la noria','Recinto Ferial · La Goleta','wheel',
     'Da una vuelta en cabina. Cambia de cámara para ver la ciudad desde arriba.',link(64,'Cabina'),
     {aliases:'visitar feria atracciones taquilla cabina rueda panorámica'})
@@ -398,6 +410,7 @@ export function parkForActivity(item){
 }
 
 export function beginActivity(sim,item,drive=false){
+  if(item.activity==='Uvas' && !nochevieja())return false
   const byCar=drive && parkForActivity(item)
   if(!sim.visit(item.start,byCar))return false
   if(item.goal && Number.isFinite(item.parkWalk?.hour))sim.hour=item.parkWalk.hour
@@ -414,7 +427,8 @@ export function beginActivity(sim,item,drive=false){
   // La vista de barrio lleva al costado del kart en la cochera.
   // Al iniciar el plan sí se sale en el coche sobre la línea de cuadros.
   if(item.start.kart)return sim.startPlanHere(item)
-  if(item.action==='tren' || item.activity==='Damas' || item.activity==='Cometa' || item.activity==='Titeres')return sim.interact()
+  if(item.action==='tren' || item.activity==='Damas' || item.activity==='Cometa' || item.activity==='Titeres' ||
+     item.activity==='CromosPlaza')return sim.interact()
   if(item.action==='bike')return takeBike(sim)
   if(item.action==='scooter')return sim.toggleScooter()
   else if(item.action==='scope')observe(sim,sim.nearbyScope)

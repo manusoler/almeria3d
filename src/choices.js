@@ -3,8 +3,9 @@
 // short list instead of asking the player to remember a key for each.
 const metres=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
 export function stopChoices(sim){
+  if(sim.pesca || sim.juntoPesca || sim.uvas || sim.juntoReloj)return []
   if(sim.cometa || sim.nearbyKite || sim.nearbyPuppets)return []
-  if(sim.penalties || sim.nearbyPenalty || sim.nearbyTop || sim.nearbyGumballs || sim.nearbyValve || sim.damas || sim.nearbyDamas)return []
+  if(sim.penalties || sim.nearbyPenalty || sim.juntoAl59 || sim.nearbyPress || sim.nearbyMarbles || sim.nearbyTop || sim.nearbyStickers || sim.nearbyGumballs || sim.nearbyValve || sim.damas || sim.nearbyDamas)return []
   if(sim.nearbyPlan || sim.rayuela || sim.nearbyRayuela || sim.weighing || sim.nearbyScale || sim.nearbySchool || sim.nearbyKart)return []
   const bike=sim.bikePickup
   if(bike){

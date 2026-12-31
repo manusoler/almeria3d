@@ -27,7 +27,7 @@ export function portal65(m,t,w,h,detalle){
     }
   }
   m.box(0,alto+.145,.148,d+.312,.282,.312,piedra,M.marble)
-  letters(m,'65',[0,alto+.147,.32],[1,0],.348,.286,hierro)
+  letters(m,t.number,[0,alto+.147,.32],[1,0],.348,.286,hierro)
   m.box(0,.087,.164,d+.192,.161,.316,blanco,M.marble)
   if(detalle){
     m.box(0,alto-.045,.188,.411,.059,.258,blanco,M.lamp)

@@ -5,6 +5,10 @@ import { comerciosNorte } from './comercios-norte.js'
 import { farmaciaQuinientas } from './farmacia-quinientas.js'
 import { bloquesDarrical } from './bloques-darrical.js'
 import { autoescuela } from './autoescuela.js'
+import { paseoPiscinaClub } from './paseo-piscina-club.js'
+import { clubMar } from './paseo-dique.js'
+import { puestosMar } from './puestos-mar.js'
+import { dibujarPesca } from './cana.js'
 import { puertoSur } from './puerto-sur.js'
 import { intermodal } from './intermodal.js'
 import { zapilloBarrio } from './zapillo-barrio.js'
@@ -92,6 +96,8 @@ import { parqueAndarax } from './parque-andarax.js'
 import { connectVega } from './paseo-vega.js'
 import { connectParks } from './paseo-pajaros.js'
 import { connectRestoy } from './paseo-restoy.js'
+import { paseoSilencio } from './paseo-silencio.js'
+import { paseoBerruezo } from './paseo-berruezo.js'
 import { paseoVilches } from './paseo-vilches.js'
 import { walkingSigns, senalesFeria } from './senales-paseos.js'
 import { dogPark } from './pista-canina.js'
@@ -104,7 +110,9 @@ import { linkHarbours, padillaGardens, shoreTrails } from './jardines-padilla.js
 import { zapilloSquares } from './zapillo.js'
 import { vegaGardens } from './jardines-vega.js'
 import { drawDogs } from './perro.js'
+import { dibujarCanicas } from './mesa-canicas.js'
 import { dibujarDamas } from './mesa-damas.js'
+import { dibujarCromos } from './album-cromos.js'
 import { dibujarRiego } from './riego.js'
 import { dibujarTiteres } from './titeres-modelo.js'
 import { pintarCometa } from './cometa-modelo.js'
@@ -140,6 +148,28 @@ import { paseoMeson } from './paseo-meson.js'
 import { paseoBares } from './paseo-bares.js'
 import { paseoJulio } from './paseo-julio.js'
 import { paseoMarbe } from './paseo-marbe.js'
+import { paseoIndalpizza } from './paseo-indalpizza.js'
+import { dibujar59 } from './vitrina-granada.js'
+import { paseoPalma } from './paseo-palma.js'
+import { paseoAmalia } from './paseo-amalia.js'
+import { paseoCanga } from './paseo-canga.js'
+import { paseoPinzon } from './paseo-pinzon.js'
+import { paseoPeru } from './paseo-peru.js'
+import { paseoAlondra } from './paseo-alondra.js'
+import { paseoAzcona } from './paseo-azcona.js'
+import { paseoSanidad } from './paseo-sanidad.js'
+import { paseoResidencial } from './paseo-residencial.js'
+import { paseoOrbera } from './paseo-orbera.js'
+import { dibujarTaller, tallerArte } from './taller-arte.js'
+import { paseoChantre } from './paseo-chantre.js'
+import { paseoJover } from './paseo-jover.js'
+import { paseoTrajano } from './paseo-trajano.js'
+import { paseoCazard } from './paseo-cazard.js'
+import { paseoRueda } from './paseo-rueda.js'
+import { paseoIsla } from './paseo-isla.js'
+import { paseoRachid } from './paseo-rachid.js'
+import { paseoHomenajes } from './obras-paseo.js'
+import { paseoPrensa } from './paseo-prensa.js'
 import { paseo27 } from './neuroeducamos.js'
 import { drawBuilding } from './buildings.js'
 import { drawProp } from './props.js'
@@ -152,7 +182,7 @@ import { Horizon } from './horizon.js'
 import { coastalMesh } from './coast.js'
 import { scrub, riverBanks } from './nature.js'
 import { indexRail, railMesh } from './rail.js'
-import { clockHand, handAngle } from './relojes.js'
+import { clockHand, handAngle, segundero } from './relojes.js'
 
 const SIZE=96
 const key=(x,z)=>x+z*65536
@@ -271,6 +301,11 @@ export class World {
       yield* poniente(this)
       if(!city.survey)yield* ponienteLocal(this)
       yield* puertoSur(this)
+      yield* puestosMar(this)
+      yield
+      yield* clubMar(this)
+      yield
+      yield* paseoPiscinaClub(this)
       yield* intermodal(this)
       yield* accesosBarcelona(this)
       yield* zapilloBarrio(this)
@@ -385,6 +420,10 @@ export class World {
     yield
     yield* paseoVilches(this)
     yield
+    yield* paseoBerruezo(city)
+    yield
+    yield* paseoSilencio(city)
+    yield
     // El salón tiene ficha nueva. Darla de alta después de las demás
     // y cerrar aquí la red peatonal común de Ferrocarril y Jaén.
     if(ferrocarril)yield* enlazarJaen(city,ferrocarril)
@@ -396,6 +435,35 @@ export class World {
     yield* paseoBares(this)
     yield* paseoJulio(this)
     yield* paseoMarbe(this)
+    yield* paseoIndalpizza(this)
+    yield* paseoPrensa(city)
+    yield* paseoRachid(city)
+    yield* paseoHomenajes(city)
+    yield* paseoIsla(city)
+    yield* paseoCazard(this)
+    yield* paseoTrajano(city)
+    yield* paseoJover(city)
+    yield* paseoChantre(city)
+    yield
+    yield* tallerArte(this)
+    yield
+    yield* paseoRueda(city)
+    yield* paseoOrbera(city)
+    yield* paseoResidencial(city)
+    yield* paseoSanidad(this)
+    yield* paseoAzcona(this)
+    yield
+    yield* paseoAlondra(this)
+    yield
+    yield* paseoPeru(city)
+    yield
+    yield* paseoPinzon(city)
+    yield
+    yield* paseoCanga(city)
+    yield
+    yield* paseoAmalia(city)
+    yield
+    yield* paseoPalma(city)
     yield
     yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)
@@ -460,6 +528,7 @@ export class World {
       const m=clockHand(radius,minute,color)
       this.hands.push({mesh:this.renderer.upload(m),x:u,y,z:v,yaw,minute})
     }
+    return {x:u,y,z:v,yaw,r:radius}
   }
   // Pequeños mecanismos del paisaje con una o varias copias articuladas.
   // La simulación proporciona el tiempo, cada cámara reconstruye las poses.
@@ -625,6 +694,8 @@ export class World {
   dispose() {
     this.clearViews()
     // También sirve para un mundo que no se ha terminado de construir.
+    if(this.equipoPesca)for(const m of this.equipoPesca.values())this.renderer.free(m)
+    if(this.segundero)this.renderer.free(this.segundero)
     for (const list of [this.background,this.landmarks,this.hands,this.movingParts])for(const obj of list||[])if(obj.mesh)this.renderer.free(obj.mesh)
     this.fair?.dispose()
     this.cars?.dispose()
@@ -632,7 +703,11 @@ export class World {
     if(this.dockMeshes)for(const mesh of this.dockMeshes)if(mesh)this.renderer.free(mesh)
     if(this.washer)for(const mesh of Object.values(this.washer))this.renderer.free(mesh)
     if(this.scaleMeshes)for(const mesh of this.scaleMeshes)this.renderer.free(mesh)
+    if(this.vitrina59)for(const mesh of this.vitrina59)this.renderer.free(mesh)
+    if(this.prensaArte)for(const mesh of this.prensaArte)this.renderer.free(mesh)
+    if(this.piezasCanicas)for(const mesh of this.piezasCanicas)this.renderer.free(mesh)
     if(this.damasMeshes)for(const mesh of this.damasMeshes)this.renderer.free(mesh)
+    if(this.mallasCromos)for(const mesh of this.mallasCromos)this.renderer.free(mesh)
     if(this.mallasRiego)for(const mesh of this.mallasRiego)this.renderer.free(mesh)
     if(this.mallasTiteres)for(const mesh of Object.values(this.mallasTiteres))this.renderer.free(mesh)
     if(this.mallasCometa)for(const mesh of this.mallasCometa)this.renderer.free(mesh)
@@ -901,11 +976,22 @@ export class World {
     }
     if(this.city.flocks)drawBirds(this,list,camera)
     if(this.city.courses)drawDogs(this,list,camera)
+    if(camera.recuerdo59)dibujar59(this,list,camera)
+    if(this.city.torculo)dibujarTaller(this,list,camera)
+    if(this.piezasCanicas)dibujarCanicas(this,list,camera)
     if(this.damasMeshes)dibujarDamas(this,list,camera)
+    if(camera.cromos)dibujarCromos(this,list,camera)
     if(this.mallasRiego)dibujarRiego(this,list,camera)
     if(this.mallasTiteres)dibujarTiteres(this,list,camera)
     if(this.mallasCometa)pintarCometa(this,list,camera)
     if(this.wheel)drawWheel(this.wheel,list,camera)
+    dibujarPesca(this,list,camera)
+    if(camera.uvas){
+      const {x,y,z,yaw,r}=this.city.nochevieja.reloj
+      this.segundero??=this.renderer.upload(segundero(r))
+      const giro=handAngle(camera.uvas.t/60,true)
+      list.push({mesh:this.segundero,model:pose(x,y,z,yaw,0,giro),far:250})
+    }
     for(const h of this.hands)if(len2(h.x-eye[0],h.z-eye[2])<228){
       const theta=handAngle(camera.hour,h.minute)
       list.push({mesh:h.mesh,model:pose(h.x,h.y,h.z,h.yaw,0,theta),far:250})

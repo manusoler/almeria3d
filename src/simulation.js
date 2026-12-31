@@ -1,9 +1,16 @@
+import { empezarPesca, pasoPesca, puestoCercano, pulsarPesca } from './pesca.js'
+import { vistaPesca } from './cana.js'
+import { avanzarUvas, comerUva, miraReloj, tomarUvas, vistaUvas } from './uvas.js'
 import { repetir } from './deporte-sala.js'
 import { penaltyStep, startPenalties } from './penaltis.js'
 import { penaltyView } from './camara-penaltis.js'
 import { hop, rayuelaStep, rayuelaView, startRayuela } from './rayuela.js'
 import { scaleView, startWeighing, weighStep } from './balanza.js'
+import { cercaDel59, paso59, recuerdo59, vista59 } from './dinamo.js'
+import { cercaTaller, pasoTaller, usarTorculo, vistaTaller } from './torculo.js'
+import { cercaCanicas, jugarCanicas, pasoCanicas, vistaCanicas } from './canicas.js'
 import { jugarPeonza, vistaPeonza } from './peonza.js'
+import { abrirSobre, vistaCromos } from './cromos.js'
 import { girarManivela, maquinaCercana, vistaChicles } from './chicles.js'
 import { campanilla, juntoAlTeatro, pasoTiteres, vistaTiteres } from './titeres.js'
 import { accionarRiego, llaveCercana, vistaRiego } from './riego.js'
@@ -314,9 +321,25 @@ export class Simulation {
   get nearbyPuppets(){
     return !!this.city.titeres && juntoAlTeatro(this) && canApproach(this)
   }
+  get pesca(){return this.camera.pesca}
+  get juntoPesca(){
+    const puesto=puestoCercano(this)
+    if(puesto && canApproach(this))return puesto
+  }
+  get uvas(){return this.camera.uvas}
+  get juntoReloj(){return !this.uvas && miraReloj(this) && canApproach(this)}
   get nearbyValve(){
     if(this.city.riegos && canApproach(this))return llaveCercana(this)
   }
+  get nearbyStickers(){
+    const a=this.city.cromos
+    if(!a || Math.abs(this.walker.x-a.x)>3.92 || Math.abs(this.walker.z-a.z)>3.92 || !canApproach(this))return false
+    const [u,v]=offset([0,0],this.walker.x-a.x,this.walker.z-a.z,-a.giro)
+    return Math.abs(u)<1.36 && v>.21 && v<3.319
+  }
+  get juntoAl59(){return cercaDel59(this) && canApproach(this)}
+  get nearbyPress(){return !!this.city.torculo && cercaTaller(this) && canApproach(this)}
+  get nearbyMarbles(){return !!this.city.canicas && cercaCanicas(this) && canApproach(this)}
   get nearbyTop(){
     const m=this.city.peonza
     if(!m || !canApproach(this))return false
@@ -1047,6 +1070,11 @@ export class Simulation {
     else if(this.car.work?.kind==='taxi')taxiKey(this)
   }
   interact(){
+    if(this.pesca)return pulsarPesca(this)
+    const puesto=this.juntoPesca
+    if(puesto)return empezarPesca(this,puesto)
+    if(this.uvas)return comerUva(this)
+    if(this.juntoReloj)return tomarUvas(this)
     const plan=this.nearbyPlan
     if(plan)return this.startPlanHere(plan)
     if(this.cometa){
@@ -1137,7 +1165,11 @@ export class Simulation {
     else if(startSkate(this,this.nearbyRink))return true
     else if(startCourse(this,this.nearbyCourse))return true
     else if(observe(this,this.nearbyScope || this.nearbyStar))return true
+    else if(this.juntoAl59)return recuerdo59(this)
+    else if(this.nearbyPress)return usarTorculo(this)
+    else if(this.nearbyMarbles)return jugarCanicas(this)
     else if(this.nearbyTop)return jugarPeonza(this)
+    else if(this.nearbyStickers)return abrirSobre(this)
     else if(this.nearbyGumballs)return girarManivela(this)
     else if(accionarRiego(this,this.nearbyValve))return true
     else if(sitDown(this,this.nearbyBench))return true
@@ -1178,6 +1210,7 @@ export class Simulation {
     return false
   }
   jump() {
+    if(this.uvas || this.pesca)return
     if(this.roomState?.practica)return this.room.juego.pulsar(this.roomState.practica,this)
     if(this.penalties)return
     if(this.rayuela)return hop(this,1)
@@ -1192,13 +1225,15 @@ export class Simulation {
     if(!this.drive)takeOff(this.walker,this.walker.onDeck?null:this.walkFloor)
   }
   look(dx,dy){
+    if(this.uvas || this.pesca)return
     if(this.roomState?.practica)return
     if(this.skate || this.rayuela || this.penalties)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
     if(this.weighing || this.cometa || this.damas || this.roomState?.playing || this.music || this.agility)return
     if(this.camera.scope)return aim(this,dx,dy)
     this.camera.chicles=this.camera.peonza=this.camera.riego=false
-    this.camera.titeres=null
+    this.camera.titeres=this.camera.canicas=this.camera.torculo=this.camera.recuerdo59=null
+    this.camera.sobre=null
     if(this.neighbours.contact && (Math.abs(dx)+Math.abs(dy))>.001)this.neighbours.override=true
     this.camera.framed=null
     this.camera.yaw+=dx
@@ -1206,6 +1241,7 @@ export class Simulation {
     this.camera.manual=2.3
   }
   changeCamera(){
+    if(this.uvas || this.pesca)return
     if(this.cometa){
       this.cometa.camara=(this.cometa.camara+1)%3
       return
@@ -1530,6 +1566,7 @@ export class Simulation {
       !this.room && this.hour>9 && this.hour<19 && !this.city.hallAt(p.x,p.z))
   }
   update(dt,keys=noInput) {
+    if(this.uvas)return avanzarUvas(this,dt)
     if(this.passenger && keys.brake){
       const step={...keys,brake:false}
       const original=this.passenger.stop
@@ -1543,7 +1580,12 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
+    if(this.camera.recuerdo59)paso59(this,input)
+    if(this.camera.torculo)pasoTaller(this,input)
+    if(this.camera.canicas)pasoCanicas(this,input)
     if(this.camera.titeres)pasoTiteres(this,input)
+    if(this.camera.sobre && (input.forward || input.right || !this.nearbyStickers ||
+      this.camera.sobre.fin!=null && this.time-this.camera.sobre.fin>3.317))this.camera.sobre=null
     if(this.camera.peonza && (input.forward || input.right ||
       this.time-this.peonza.inicio>this.peonza.parada+1.23))this.camera.peonza=false
     if(this.camera.chicles && (input.forward || input.right || this.time-this.chicle.inicio>2.65))this.camera.chicles=false
@@ -1591,8 +1633,9 @@ export class Simulation {
       return
     }
     const steps=Math.max(1,Math.ceil(dt*120)), tick=dt/steps
-    if(this.skate || this.agility || this.weighing || this.cometa || this.damas || this.rayuela || this.penalties || this.voyage){
-      if(this.penalties){
+    if(this.skate || this.agility || this.weighing || this.cometa || this.damas || this.rayuela || this.penalties || this.voyage || this.pesca){
+      if(this.pesca)pasoPesca(this,dt)
+      else if(this.penalties){
         penaltyStep(this,dt,input)
       }else if(this.rayuela){
         for(let i=0;i<steps;i++)rayuelaStep(this,tick)
@@ -1689,6 +1732,9 @@ export class Simulation {
     view.chicle=this.chicle
     view.riego=this.riego
     view.titeres=this.camera.titeres
+    view.canicas=this.camera.canicas
+    view.torculo=this.camera.torculo
+    view.recuerdo59=this.camera.recuerdo59
     view.cometa=this.cometa
     view.partidaMesa=this.partidaMesa
     view.agility=this.agility
@@ -1697,6 +1743,8 @@ export class Simulation {
     return this.neighbours.view(view,aspect)
   }
   currentView(dt,aspect,height) {
+    if(this.pesca)return vistaPesca(this.pesca,this.hour,aspect)
+    if(this.uvas)return vistaUvas(this.city.nochevieja.reloj,this.uvas,aspect,height)
     if(this.skate)return skateView(this,aspect)
     if(this.voyage)return sailView(this,aspect)
     if(this.penalties)return penaltyView(this,aspect,height)
@@ -1704,14 +1752,18 @@ export class Simulation {
     if(this.weighing)return scaleView(this.weighing.scale,this.weighing,this.hour,aspect)
     if(this.damas)return vistaDamas(this.city.mesaDamas,this.damas,this.hour,aspect,height)
     if(this.cometa)return vistaCometa(this,aspect,height)
+    if(this.camera.recuerdo59 && this.juntoAl59)return vista59(this.city.recuerdo59,this.camera.recuerdo59,this.time,this.hour,aspect,height)
+    if(this.camera.torculo && this.nearbyPress)return vistaTaller(this.city.torculo,this.camera.torculo,this.time,this.hour,aspect,height)
+    if(this.camera.canicas && this.nearbyMarbles)return vistaCanicas(this.city.canicas,this.hour,aspect)
     if(this.camera.titeres && this.nearbyPuppets)return vistaTiteres(this.city.titeres,this.hour,aspect)
     if(this.camera.peonza && this.nearbyTop)return vistaPeonza(this.city.peonza,this.hour,aspect)
+    if(this.camera.sobre && this.nearbyStickers)return vistaCromos(this.city.cromos,this.camera.sobre,this.hour,aspect)
     if(this.camera.chicles && this.nearbyGumballs)return vistaChicles(this.chicle.maquina,this.hour,aspect)
     if(this.camera.riego && this.nearbyValve)return vistaRiego(this.riego.toma,this.hour,aspect)
     if(this.agility)return courseView(this,aspect)
     if(this.roomState?.practica)return this.room.juego.camara(this.roomState.practica,this.room,this.hour,aspect)
     if(this.roomState?.detalle && this.room?.detailView && this.roomAction)
-      return this.room.detailView(this.hour,aspect)
+      return this.room.detailView(this.hour,aspect,this.roomState)
     if(this.roomState?.playing)return this.room.playView(this.hour,aspect,this.roomState)
     if(this.music)return musicView(this.walker.bench.seat,this.music.close,this.hour,aspect)
     if(this.camera.scope)return scopeView(this)
@@ -1891,7 +1943,17 @@ export class Simulation {
       }
     }
     c.length=maxLength<c.length?maxLength:damp(c.length,maxLength,6.6,dt)
-    const d=c.length,ex=ax-forward[0]*d,ez=az-forward[1]*d
+    const d=c.length
+    // En calles estrechas, el retroceso mínimo de 31 cm más el
+    // desplazamiento del hombro puede meter el ojo en la pared. Al
+    // ocultarse el personaje, acercar el ojo al eje del cuerpo sin
+    // cambiar el ángulo ni hacer coincidir el objetivo con el ojo.
+    if(d<.69 && !drive && !this.room && !this.rider && !p.onDeck && !p.bench && !(c.roof>.01)){
+      const libre=smooth(.31,.69,d)
+      ax=mix(p.x+forward[0]*d,ax,libre)
+      az=mix(p.z+forward[1]*d,az,libre)
+    }
+    const ex=ax-forward[0]*d,ez=az-forward[1]*d
     let ey=Math.max((this.room?this.room.floor(ex,ez):this.city.stepAt(ex,ez)??this.city.land.height(ex,ez))+.36,ay+d*Math.tan(pitch))
     if(bus && busHit(p,ex,ez,.153))ey=Math.max(ey,p.y+(p.line===1?3.12:3.766))
     if(!this.room){

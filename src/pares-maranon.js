@@ -14,7 +14,7 @@ function rojizo({m,w,i,base,top,detalle}){
   paño(m,0,(base+top)/2,.014,w,top-base,ladrillo,M.brick,[0,0,w/3,(top-base)/3])
   for(let k=0;k<n;k++){
     const u=d*(k+.5-n/2)
-    if(i===17 && k%4===2)paño(m,u,(top+base)/2,.031,d*.62,top-base,ceniza,M.exposed)
+    if(i===17 && k%4===2)paño(m,u,(top+base)/2,.031,d*.62,top-base,ceniza,M.granito,[0,0,d*.25,(top-base)*.397])
     for(let j=0;j<7;j++){
       const esquina=(i===17 || i===0) && !k || i===17 && k===n-1
       const x=u+(esquina?(k?1:-1)*d*.114:0),y=base+h*(j+.551)

@@ -20,7 +20,7 @@ const vilches='Avenida de Vilches',restoy='Calle Restoy'
 // Las coordenadas de las direcciones se proyectaron a veces al patio,
 // al testero o al otro lado de la manzana. Reusar las mismas fichas al
 // situar cada portal en la cara pública, incluso al cambiar de parcela.
-function portal(b,n,i,u,origen=b){
+export function portal(b,n,i,u,origen=b){
   if(!b || !origen?.facades)return
   for(const [j,fila] of origen.facades){
     const t=fila.find(p=>p.kind==='door' && p.number===String(n))

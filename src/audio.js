@@ -271,6 +271,42 @@ export class Sound {
         break
       case 'power':
         this.hit(888,.116,.173);this.hit(1397,.092,.218,false,'sine',1,.065);break
+      case 'lance':
+        this.hit(1132,.067,.356,true,'sine',.51)
+        break
+      case 'carrete':
+        for(let i=0;i<5;i++)this.hit(1675+i*125,.097*value,.043,true,'sine',1,i*.043)
+        break
+      case 'picada':
+      case 'chapuzon':{
+        const fuerza=name==='picada'?1:value
+        this.hit(539,.21*fuerza,.564,true)
+        for(let i=0;i<4;i++)this.hit(173+i*97,.101*fuerza,.171,false,'sine',2.45,i*.048)
+        break
+      }
+      case 'captura':
+        this.hit(770,.083,.167,false,'sine',1.375)
+        this.hit(1293,.052,.364,false,'sine',1.036,.144)
+        break
+      case 'cuarto':
+      case 'campanada':{
+        // Golpes de dos campanas pequeñas y un bronce de resonancia larga.
+        const grave=name==='campanada',f=grave?294:value?493:630,k=grave?1:.48
+        for(const [rel,gain,vida] of [[.502,.082,3.54],[1,.157,4.22],[1.197,.06,2.38],
+          [1.507,.04,1.92],[2.011,.052,1.143],[2.674,.031,.89],[4.14,.017,.24]])
+          this.hit(f*rel,gain*k,vida*k)
+        this.hit(2334,.104*k,.103,true)
+        break
+      }
+      case 'uva':
+        this.hit(532,.045,.128,false,'sine',1.71)
+        this.hit(1476,.086,.093,true)
+        break
+      case 'cohete':
+        this.hit(144,.21,.94,true)
+        this.hit(141,.083,.46,false,'sine',.37)
+        for(let i=0;i<5;i++)this.hit(2000+710*i,.042,.32,true,'sine',1,.057*(i+1))
+        break
       case 'bell':
         for(const t of [0,.121]){
           this.hit(1271,.154,.72,false,'sine',.998,t)
@@ -328,6 +364,7 @@ export class Sound {
   }
   update(sim,input) {
     if(!this.ctx || this.paused || !this.enabled) return
+    if(sim.uvas)return
     this.voice.update(this,sim)
     if(sim.roomState?.conductor && sim.roomState.playing)this.quartet??=new BowSound(this.ctx,this.master)
     this.quartet?.update(sim.roomState)

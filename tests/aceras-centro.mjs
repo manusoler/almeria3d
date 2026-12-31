@@ -684,6 +684,7 @@ export function checkAcerasCentro(check,city,plan){
     const flowers=city.frontage.filter(t=>/^flowers$/i.test(t.title))
     assert.equal(flowers.length,1)
     assert.ok(distance(flowers[0].wall,[218,258])<2)
+    assert.ok(distance(flowers[0].wall,flowers[0].anterior.p)<.001)
     for(const [numero,x,z] of [['4',102.76,231.56],['6',111.68,233.61],['51',73.9,234.31]]){
       const calle=numero==='51'?'Paseo de Almería':'Rueda López'
       const puerta=addressEntry(city,'Portal '+calle+' '+numero,desde)
@@ -760,7 +761,7 @@ export function checkAcerasCentro(check,city,plan){
 
   check(plan+' · Centro y Rambla mantienen ambas aceras a la altura de Fantasía Italiana y el Indalo del Celia',()=>{
     const sim=new Simulation(city),desde=[239,268]
-    destinos(city,sim,desde,[['Heladería Fantasía Italiana','16'],['Floristería Flowers',''],
+    destinos(city,sim,desde,[['Heladería Fantasía Italiana','16'],['Floristería Flowers','21'],
       ['Portal Rueda López 16','16'],['Portal Javier Sanz 21','21']])
     const local=bordear(city,sim,desde,'Fantasía Italiana',[0,1,2],.711)
     assert.equal(typeof local.facades.get(1)[0].modelo,'function')

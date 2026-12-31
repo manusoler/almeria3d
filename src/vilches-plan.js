@@ -15,6 +15,36 @@ export function andenCentral(x,z){
 
 export function calzadasVilches(roads){
   for(const [i,t] of roads.entries()){
+    // En Emilio Berruezo hay 4,32 m entre rejas. El carril de seis
+    // metros invadía ambos portales. Mantener el sentido y todos los
+    // enlaces de Calvario, Santa Matilde, Arqueros y el paseo central.
+    if(t.name==='Calle Emilio Berruezo' && t.oneway && t.lanes===1 && t.points.length===7 &&
+      distance(t.points[3],[234.14,-618.75])<.04){
+      roads[i]={...t,width:2.677,kerbs:[-1,-1],ildefonso:true}
+      continue
+    }
+    if(t.name==='Calle Arqueros' && t.oneway && t.points.length===3 &&
+      distance(t.points[2],[234.14,-618.75])<.04){
+      roads.splice(i,1,{...t,points:t.points.slice(0,2)},
+        {...t,points:t.points.slice(1),width:2.918,kerbs:[-1,-1],ildefonso:true})
+      continue
+    }
+    if(t.name==='Calle Calvario' && t.oneway && t.points.length===10 &&
+      distance(t.points[2],[202.72,-608.78])<.04){
+      roads.splice(i,1,{...t,points:t.points.slice(0,2)},
+        {...t,points:t.points.slice(1,4),width:4.12,kerbs:[-1,-1],ildefonso:true},
+        {...t,points:t.points.slice(3)})
+      continue
+    }
+    // Los últimos 31 m de Silencio tienen menos de cuatro metros
+    // entre las dos hileras de casas. Ambos sentidos comparten un
+    // carril hasta Acosta. Conservar los nudos de Quintana y Zagal.
+    if(t.name==='Calle Silencio' && t.points.length===9 &&
+      distance(t.points[5],[297.62,-597.14])<.04 && distance(t.points[8],[279.67,-622.82])<.04){
+      roads.splice(i,1,{...t,points:t.points.slice(0,6)},
+        {...t,points:t.points.slice(5),width:2.668,lanes:1,kerbs:[-1,-1],ildefonso:true})
+      continue
+    }
     // En el cruce de la parroquia los anchos automáticos sólo dejaban
     // unos centímetros de acera entre las casas y los dos ejes de tráfico.
     if(t.name==='Calle Acosta' && t.oneway && t.points.length===10 &&

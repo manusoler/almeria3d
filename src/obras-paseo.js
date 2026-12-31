@@ -1,7 +1,10 @@
+import { homenaje } from './grafitis-paseo.js'
 import { letters } from './lettering.js'
 import { contorno, frente, paño } from './levante-arquitectura.js'
 import { along, bounds, distance, pose } from './math.js'
 import { M } from './mesh.js'
+import { paseoBarrio } from './paseo-barrio.js'
+import { walkingPath } from './paseos.js'
 
 const cemento=0xb3a99b,chapa=0xb4b6af,valla=0xc45327,metal=0x6a6e6c
 
@@ -28,6 +31,7 @@ function estructura(m,b,city,detalle){
     m.at(pose(f.x,y,f.z,f.yaw),()=>{
       const suelo=city.land.base(f.x,f.z)-y
       cierre(m,f.w,suelo,detalle)
+      if(detalle)homenaje(m,suelo,i===0)
       const w=f.w-.451
       paño(m,0,2.104,-4.342,w,4.619,0x95604b,M.brick,[0,0,w/3,1])
       for(const s of [-1,1])paño(m,s*w*.374,7.355,-5.474,w*.225,6.586,0x924e39,M.brick,[0,0,1,2])
@@ -69,4 +73,30 @@ export function obrasPaseo(city,finca,mercado){
   const points=[p[1],c[1],c[0],s[1],p[2]]
   city.addBuilding({points,type:'construction',height:12.048},bounds(points))
   city.buildings.at(-1).modelo=estructura
+}
+
+// Se conserva el vallado que ya tiene la finca. Los recuerdos no identifican
+// el paño exacto de las pintadas. El paseo lleva a dos homenajes del juego.
+export function* paseoHomenajes(city){
+  if(!city.survey || !city.blocks.cell(4,6).some(b=>b.modelo===estructura))return
+  const zona=paseoBarrio(city,'Centro',11.365)
+  const paseo=zona.vista('Eloy','Eloy=campeón',
+    [23.526,8.611],[20.082,7.091],.424,[[25.638,62.322],[28.713,58.138],[28.061,52.464],
+    [26.931,41.814],[25.807,32.611],[25.231,23.659],[24.387,16.546],[23.611,11.255]],
+    {aliases:['Eloy campeón','Homenaje en el Paseo de Almería','Eloy Olaya','Pintada del Mundial de México 86']})
+  const sanFrancisco='Calle San Francisco de Asís'
+  const calle=zona.vista('Eli','Ǝli Preciosa',
+    [-14.309,5.745],[-10.601,5.879],.442,[[-8.95,55.68],[-9.613,49.854],[-10.714,41.353],
+    [-12.073,32.839],[-13.143,23.409],[-13.73,15.224]],
+    {aliases:['Eli Preciosa','Pintada de Eli','Homenaje en San Francisco de Asís','E al revés']})
+  if(!paseo || !calle)return
+  const r=walkingPath(paseo.access)
+  r.leg('Paseo de Almería',[22.182,1.798],[21.228,-6.848],[20.433,-14.921],[19.397,-22.506])
+  r.leg('Calle Castelar',[18.715,-24.731],[10.938,-24.377],[.592,-23.648],[-9.984,-22.92],[-15.261,-22.556])
+  r.leg(sanFrancisco,[-16.92,-21.026],[-16.478,-17.565],[-15.455,-7.682],[-14.595,-.743],calle.access)
+  const ruta=paseo.parkWalk=calle.parkWalk={points:r.points,edges:r.edges,hour:paseo.hour,
+    activity:'PaseoPintadas',from:'Eloy=campeón',to:'Ǝli Preciosa',
+    aliases:'Homenajes del Paseo de Almería Eli Preciosa pintadas grafitis Mundial 86',
+    hint:'Dos homenajes de ubicación aproximada. Rodea la obra por Castelar y busca la E al revés.'}
+  yield* zona.enlazar(ruta)
 }

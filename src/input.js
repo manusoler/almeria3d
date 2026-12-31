@@ -37,8 +37,8 @@ const damasPad={enter:'damasElegir',jump:'enter',reset:'damasOtra',
 const presas={ArrowLeft:'presaIzq',KeyA:'presaIzq',ArrowUp:'presaArriba',KeyW:'presaArriba',
   ArrowRight:'presaDer',KeyD:'presaDer',ArrowDown:'presaBajar',KeyS:'presaBajar'}
 const fuerza={enter:'jump',jump:'enter'}
-const keysByMode={damas:damasKeys,escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={damas:damasPad,crossfit:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
+const keysByMode={pesca:{Space:'enter',Enter:'enter',Backspace:'salirPesca'},uvas:{Space:'enter',Enter:'enter',Backspace:'salirUvas'},damas:damasKeys,escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
+const padByMode={pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
   penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
@@ -65,6 +65,9 @@ const axis=(p,n)=>+(!!p)-+(!!n)
 const dead=v=>Math.abs(v)<.17?0:Math.sign(v)*(Math.abs(v)-.17)/.83
 // How hard and how long the pad shakes for a game event, or null.
 export function rumbleFor(name,value){
+  if(name==='picada')return {strong:.32,weak:.62,ms:222}
+  if(name==='carrete')return {strong:.082,weak:.191,ms:69}
+  if(name==='campanada')return {strong:.24,weak:.34,ms:164}
   if(name==='kick')return {strong:.14+.317*value,weak:.237,ms:83}
   if(name==='woodwork')return {strong:.496,weak:.726,ms:146}
   if(name==='glove')return {strong:.236,weak:.466,ms:86}
@@ -167,7 +170,7 @@ export class Input {
       '#airDrag,#airJoystick,#airLift button,#pluckArea,#strikeArea,#pianoKeys,#penaltyAim,#penaltyKick'))
       el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
     document.addEventListener('contextmenu',e=>{
-      if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a'))e.preventDefault()
+      if(this.handheld?.matches && !e.target.closest?.('input,textarea,pre,#credits a,#dataPage a,.newsLinks a'))e.preventDefault()
     })
     // El navegador sólo genera el clic del primer dedo. Con la palanca o el
     // acelerador pulsados, darlo también al soltar el segundo sobre un botón.

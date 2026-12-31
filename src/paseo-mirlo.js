@@ -1,4 +1,5 @@
 import { offset } from './math.js'
+import { mesaCanicas } from './mesa-canicas.js'
 import { paseoBarrio } from './paseo-barrio.js'
 import { walkingPath } from './paseos.js'
 import { alTablero, entradaCuevas, haciaCasas, jacarandas, pasoCasas } from './porticos-avion.js'
@@ -18,7 +19,8 @@ function asociar(t,v){
   t.arrival={access,face,pitch,carAccess,streetWalk,continueOnFoot}
 }
 
-export function* paseoMirlo({city}){
+export function* paseoMirlo(world){
+  const {city}=world
   const plaza=city.districtViews?.get(barrio),zona=city.vistasBarrio?.get(barrio)
   const inicio=zona?.get('Almanzora'),bancos=plaza?.angles?.find(v=>v.key==='Capotas')
   const fin=plaza?.angles?.find(v=>v.key==='Quiosco')
@@ -66,6 +68,12 @@ export function* paseoMirlo({city}){
   const acceso=real?[mirlo[1],mirlo[2],[1361.018,-983.034]]:[cano[1],cano[2]]
   const entrada=[a(-42.18,1.235),bancos.access]
   const escenario=[a(-14,1),a(-6.026,.317),a(-2.187,.289),a(-.35,1.336)]
+  if(!real){
+    const mesa=[...a(-25.26,-5.27),plano[2]],juego=a(-25.26,-3.434)
+    const giro=a(-25.26,1)
+    vista('Canicas','El cajón de canicas de la Libertad',juego,mesa,.372,
+      [...acceso,...entrada,giro],mesaCanicas(world,mesa))
+  }
   llegar(bancos,[...acceso,entrada[0]])
   llegar(fin,[...acceso,...entrada,...escenario])
   camino.leg('Plaza de la Libertad',...entrada,...escenario,fin.access)

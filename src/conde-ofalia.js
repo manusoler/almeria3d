@@ -48,6 +48,48 @@ export function casaOfalia({m,w,y,nivel,top,cota,detalle}){
   }
 }
 
+// El 30 queda entre las ventanas del edificio contiguo y el portal del
+// 28. Los cinco huecos de los pisos se repiten con el central más ancho.
+export function treintaOfalia({m,w,y,cota,top,detalle}){
+  const piedra=0xefe9dc,cerco=0x59423a
+  const dintel=cota(0)+3.711,altura=(top-dintel-.56)/3
+  paño(m,0,(y+top)/2,0,w,top-y,piedra,M.marble,[0,0,w/4,(top-y)/4])
+  m.box(0,top-.116,.074,w,.216,.281,cal,M.marble)
+  m.box(0,dintel,.138,w,.159,.467,piedra,M.marble)
+  for(let i=0;i<3;i++){
+    const yc=dintel+(i+.509)*altura
+    for(const s of [-2,-1,0,1,2]){
+      const x=s*2.568+(s?Math.sign(s)*.189:0)
+      ventana(m,x,yc,.059,s?1.282:1.967,altura*.537,cerco,s && (s+i===2 || s-i===-3)?0xb3a99a:vidrio,detalle)
+    }
+    if(detalle)paño(m,0,dintel+i*altura+.163,.013,w,.032,0xbfb1a4)
+  }
+  const h=dintel-cota(0)
+  for(const [x,w] of [[-4.252,3.717],[.159,2.053],[4.411,3.819]]){
+    const base=cota(x),alto=h-.281
+    paño(m,x,base+alto/2,.017,w,alto,cerco)
+    if(x>2){
+      paño(m,x,base+alto/2,.046,w-.183,alto-.19,0x353639,M.metal)
+      paño(m,x,base+alto/2,.059,w-.163,alto-.188,0x8c867e,M.rail,[0,0,3.263,1.52])
+      continue
+    }
+    const n=x<0?4:2,paso=(w-.199)/n
+    for(let i=0;i<n;i++){
+      const u=x+paso*(i-(n-1)/2)
+      paño(m,u,base+alto*.485,.063,paso-.055,alto-.302,x<0?0x93a7aa:0x38414b,M.glass)
+      m.box(u,base+alto*.622,.079,paso,.064,.083,cerco,M.metal)
+      if(x<0)paño(m,u,base+.729,.088,paso-.044,1.219,0xabc8cb,M.glass)
+      else if(detalle)m.box(u+(i?-.299:.299),base+1.195,.128,.045,.528,.086,bronce,M.metal)
+    }
+  }
+  if(detalle){
+    const h=cota(1.62)+2.543
+    m.box(1.62,h,.091,.422,.317,.087,cerco)
+    letters(m,'30',[1.62,h,.144],[1,0],.318,.239,cal)
+    m.box(-4.25,dintel-.166,.233,3.992,.233,.585,0xd7d1c8,M.metal)
+  }
+}
+
 export function portadaOfalia(m,t,w,h,detalle){
   cuarterones(m,0,.052,.045,2.162,h-.676,caoba,detalle)
   paño(m,0,h-.352,.098,2.171,.544,vidrio,M.window)

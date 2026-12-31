@@ -120,5 +120,5 @@ export function torreCatedral(m){
 }
 
 export function agujasCatedral(world,[x,z],y,yaw,escala){
-  world.clock(x,y+escala*centro,z,escala*(borde+.197),yaw-Math.PI/2,escala*radio)
+  return world.clock(x,y+escala*centro,z,escala*(borde+.197),yaw-Math.PI/2,escala*radio)
 }

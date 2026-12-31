@@ -1,3 +1,4 @@
+import { dibujarAmarres } from './amarres-club.js'
 import { offset, pose, mul, TAU, len2 } from './math.js'
 import { SURFACE } from './terrain.js'
 import { bulkCarrier, ferry, trawler, yacht, radar, wake, waterShadow } from './barcos.js'
@@ -112,6 +113,7 @@ export function drawBay(world,list,{eye,time=0,zoom=1,voyage},dx,dz,cutoff){
       list.push({mesh:cached('faluca'+detail,()=>faluca(detail)),model:exhibit.model,cast:dist<96})
     }
   }
+  if(world.city?.amarresClub)dibujarAmarres(world.city.amarresClub,list,cached,eye,time,zoom,low,dx,dz,cutoff)
   if(world.bay.cranes)drawCranes(world.bay.cranes,list,cached,eye,time,zoom,low,dx,dz,cutoff)
   for(const boat of boats){
     const {kind,color,phase,route}=boat,bulk=kind==='bulk',ship=kind==='ferry'||bulk,fishing=kind==='fishing'

@@ -82,7 +82,7 @@ export function checkActivities(check,city,plan){
     const list=activities(s),here=at(s.player)
     assert.equal(new Set(list.map(a=>a.activity)).size,list.length)
     assert.ok(list.length>=(city.survey?140:90))
-    assert.deepEqual(list.slice(0,5).map(a=>a.activity),['noria','Penaltis','Piano','Ensayo','Churros'])
+    assert.deepEqual(list.filter(a=>a.activity!=='Uvas').slice(0,5).map(a=>a.activity),['noria','Penaltis','Piano','Ensayo','Churros'])
     // Las nuevas llegadas de una sala y las vistas que declaran una
     // acción deben aparecer sin mantener una segunda lista en la prueba.
     for(const [id,room] of city.rooms){
@@ -167,12 +167,12 @@ export function checkActivities(check,city,plan){
   })
   check(title+'Llegar en coche deja el GPS hasta la actividad, incluso con el tren en la parada',()=>{
     const keys=['TrenTuristico','TrenRegente','TrenAlcazaba','TrenEstacion','PaseoGaleno',
-      'PaseoMediterraneo','PaseoTorrecardenas','PaseoDarrical','PaseoInfancia','Peonza',
+      'PaseoMediterraneo','PaseoTorrecardenas','PaseoDarrical','PaseoInfancia','Peonza','Canicas','Torculo',
       'PaseoCisterna','RayuelaEstacion','ColumpioEstacion','PaseoGredos','Damas','Cometa','PaseoDiezmo','Titeres',
       'PartidoPuche','sala-1012','PortadaVoz','RadioAlmeria','Hipermercado','Frescos','Cajas',
       'RiegoVillamaria','RiegoEsmeralda','RiegoAntoniaMerce']
     if(city.survey)keys.push('PaseoAzara','PaseoMendez','PaseoSanLuis','PaseoCostacabana',
-      'Chicles','CafeMendez','CafeLagarto','CafeAmigos')
+      'Ciclos59','Chicles','CafeMendez','CafeLagarto','CafeAmigos')
     for(const key of keys){
       const s=new Simulation(city),item=activityEntry(s,key)
       assert.ok(item && beginActivity(s,item,true) && s.drive,key)
@@ -191,6 +191,9 @@ export function checkActivities(check,city,plan){
       s.interact()
       advance(s,.79)
       if(item.start.trainStop)assert.equal(s.passenger?.stop?.i,item.start.i,key)
+      else if(key==='Ciclos59')assert.ok(s.camera.recuerdo59,key)
+      else if(key==='Torculo')assert.ok(s.camera.torculo,key)
+      else if(key==='Canicas')assert.ok(s.camera.canicas,key)
       else if(key==='Peonza')assert.ok(s.peonza,key)
       else if(key==='Chicles')assert.ok(s.chicle,key)
       else if(key.startsWith('Riego'))assert.ok(s.riego,key)

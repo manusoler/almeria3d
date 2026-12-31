@@ -1,6 +1,6 @@
 import { capitol, esquinita } from './capitol-heredia.js'
 import { casaHeredia } from './casa-heredia.js'
-import { antiguaBotica, bajoOfalia, cafeColon, casaOfalia, esquinaColon, miradoresOfalia, operaPrima, portadaOfalia } from './conde-ofalia.js'
+import { antiguaBotica, bajoOfalia, cafeColon, casaOfalia, esquinaColon, miradoresOfalia, operaPrima, portadaOfalia, treintaOfalia } from './conde-ofalia.js'
 import { laCueva } from './cueva-heredia.js'
 import { puertaDelSol, rotuloDrogueria } from './drogueria-heredia.js'
 import { sobreZocalo } from './fincas.js'
@@ -113,6 +113,8 @@ export function* frentesHeredia(city){
   torres(city,finca)
   yield
   const cafe=poniente(city,finca)
+  const treinta=city.blocks.cell(-29.655,287.665).find(b=>Math.hypot(b.cx+29.655,b.cz-287.665)<.15)
+  if(!treinta?.facades?.has(11))poner(treinta,11,13.03,treintaOfalia)
   const esquina=finca(22.41,208.5),drogueria=esquina?.facades?.get(1)?.[0]
   if(drogueria?.title==='Droguería Puerta del Sol' && poner(esquina,1,10.06,puertaDelSol)){
     Object.assign(drogueria,{title:'Antigua Droguería Puerta del Sol',nombres:[drogueria.title],modelo:rotuloDrogueria})

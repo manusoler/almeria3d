@@ -105,7 +105,9 @@ export function* cathedral(world){
   const bloque=(u,v,w,d,h,turn=0)=>c.solid(...point(u,v),w*scale,d*scale,yaw+turn,h*scale)
   const muro=(u,v,r,h)=>c.prop('wall',...point(u,v),0,r*scale,h*scale)
   const ilumina=(u,v,h,f)=>c.fixture(point(u,v),y+h*scale,f)
-  const [tx,tz,t]=real?[-32.658,-21.668,1]:[-29.53,-14.5,.789]
+  // También en el plano aproximado la cara del reloj debe sobresalir
+  // de la cornisa norte y verse desde la plaza, por debajo de la cubierta.
+  const [tx,tz,t]=real?[-32.658,-21.668,1]:[-29.53,-18.7,.811]
   bloque(-2,0,59,30,19.1)
   bloque(tx,tz,14.856*t,14.856*t,28.16*t)
   bloque(-32.8,0,5.01,10.22,15.78)
@@ -138,7 +140,11 @@ export function* cathedral(world){
       solLocal(m)
     }
   })
-  agujasCatedral(world,point(tx,tz),y,yaw,scale*t)
+  const reloj=agujasCatedral(world,point(tx,tz),y,yaw,scale*t)
+  const centro=point(eje,-40.2)
+  c.nochevieja={reloj:{...reloj,lateral:real?-5:5},centro,giro:yaw,ancho:(real?30:35)*scale,fondo:19*scale,
+    name:'Plaza de la Catedral',p:centro,access:centro,face:[reloj.x,reloj.z],pitch:-.414,
+    carAccess:c.entrances.get(3)?.carAccess}
   fitMesh(m,x,y,z,scale)
   if(!real)plazaLocal(c,m,x,z,yaw)
   world.attachLandmark(x,z,m,97,1700,.72)

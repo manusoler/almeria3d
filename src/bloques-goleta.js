@@ -1,6 +1,7 @@
 import { edificio } from './edificio-calle.js'
 import { contorno, frente } from './levante-arquitectura.js'
 import { fincasCentro } from './locales-centro.js'
+import { pose } from './math.js'
 import { M } from './mesh.js'
 import { panel } from './viviendas.js'
 
@@ -91,9 +92,15 @@ function bajo(lado,tono,placa){
   const {m,w,i,bajo,puerta,calle,cierre,nivel,cristal}=lado
   bajo(3.527,tono,M.granito)
   m.box(0,3.535,.159,w,.217,.43,0xe6d1bc,M.marble)
+  const local=lado.b.facades?.get(i)?.[0]
+  if(local?.modelo){
+    const u=local.u-w/2,y=nivel(u)
+    m.at(pose(u,y,0),()=>local.modelo(m,local,local.r-local.l,3.389-y,lado.detalle))
+  }
   const pasos=Math.max(1,Math.floor(w/4.031)),an=w/pasos
   for(let j=0;j<pasos;j++){
     const u=-w/2+an*(j+.5)
+    if(local?.modelo && j*an<local.r && (j+1)*an>local.l)continue
     if(j===Math.floor(pasos/2))puerta(u,null,2.127,gris)
     else if((i+j)%3===0)cierre(u,an-.76,2.526,0x998e81)
     else cristal(u,nivel(u)+.671,an-.838,1.863,3,gris)

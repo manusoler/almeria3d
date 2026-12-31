@@ -1,3 +1,5 @@
+import { aulaMarbe } from './aula-marbe.js'
+import { districtRooms } from './rooms.js'
 import { marbe } from './marbe.js'
 import { offset } from './math.js'
 import { paseoBarrio } from './paseo-barrio.js'
@@ -34,9 +36,10 @@ export function* paseoMarbe(world){
   // Al salir por la izquierda, seguir el bordillo hasta la puerta del
   // conductor antes de atravesar la franja de aparcamiento.
   const fin=zona.vista('Marbe','Academia de Inglés Marbe · Costa de la Luz, 92',acceso,b.local.face,-.179,
-    [[1907.402,-1603.382],[1907.097,-1602.34],[1901.12,-1602.115]],{aliases:'Villablanca academia Marbe idioma inglés English'})
+    [[1907.402,-1603.382],[1907.097,-1602.34],[1901.12,-1602.115]],{roomId:districtRooms.marbe,aliases:'Villablanca academia Marbe idioma inglés English'})
   const portal=zona.vista('PortalLuz','El portal de Costa de la Luz, 94',vecinos,b.entrada.face,-.137,
     [[1904.18,-1592.6],[1903.759,-1591.598]])
+  if(fin)aulaMarbe(city,b.local,fin)
   llegada(b.local,fin)
   llegada(b.entrada,portal)
   zona.vista('CostaLuz','La curva de Costa de la Luz',curva,[1898,-1618],-.221,
@@ -55,7 +58,7 @@ export function* paseoMarbe(world){
     [1902.63,-1621.12],[1901.25,-1612.01],[1899.75,-1605.69],acceso)
   const paseo=inicio.parkWalk=fin.parkWalk={points:r.points,edges:r.edges,activity:'PaseoMarbe',hour:hora,
     from:'Parque de las Tormentas',to:'Academia de Inglés Marbe',
-    hint:'Bordea el parque por los senderos altos y baja por la acera de los portales hasta el escaparate verde del 92.',
+    hint:'Bordea el parque por los senderos altos y baja por la acera de los portales hasta los vinilos del 92. Entra y pasa por la izquierda del mostrador para llegar al aula.',
     aliases:'Villablanca inglés Marbe calle Costa de la Luz'}
   yield* zona.enlazar(paseo,[luz,entrada],[[calle,acceso,[1897.64,-1598.49],vecinos]])
 }

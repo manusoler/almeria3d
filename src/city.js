@@ -10,6 +10,7 @@ import { casetaDeParque } from './casetas.js'
 import { surveyedBuilding, addUpperFloors } from './alturas.js'
 import { fillBlocks, finishBlocks } from './manzanas.js'
 import { beachWalk, beachStructures } from './carmen-plan.js'
+import { manzanaMerced } from './manzana-merced.js'
 import { barrioRegiones, approachSpace } from './regiones-casas.js'
 import { generalifePlot } from './generalife-plan.js'
 import { torreParcel } from './torre-plan.js'
@@ -271,6 +272,8 @@ export class City {
     if(this.survey){
       yield [59,'Completando las manzanas…']
       yield* fillBlocks(this,special)
+      manzanaMerced(this)
+      yield
       barrioRegiones(this)
     }
     if(map.source==='local')cultivate(this)
@@ -705,7 +708,9 @@ export class City {
       if(pedestrian && road.name==='Rambla de Almería' && Math.min(e.a[1],e.b[1])<688 && Math.max(e.a[1],e.b[1])>560)continue
       if (road.foot && !pedestrian) continue
       const both=road.major || pedestrian
-      const verge=road.width/2+(pedestrian?.6:road.major?1.56:1.03)
+      // Aunque Pedro Jover sea un eje de paso, entre la Reina y
+      // General Luque las señales van en una acera de calle estrecha.
+      const verge=road.width/2+(pedestrian?.6:road.major && !road.jover?1.56:1.03)
       for (const s of [-1,1]) {
         if(road.vilches && s<0)continue
         const otherSide=!both && s<0

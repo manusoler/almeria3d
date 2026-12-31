@@ -154,14 +154,14 @@ function playingField(site,gl){
   })
 }
 
-export function swimLanes(m,depth=20){
-  const step=depth/8,r=depth*.5
-  m.floor(0,.135,0,25,depth,0x68c3dd,M.pool,[-12.5,-10,12.5,10])
+export function swimLanes(m,depth=20,calles=8){
+  const step=depth/calles,r=depth*.5,medio=calles*1.25
+  m.floor(0,.135,0,25,depth,0x68c3dd,M.pool,[-12.5,-medio,12.5,medio])
   for(const s of [-1,1]){
     m.box(s*12.69,.176,0,.368,.156,depth+.738,ivory,M.marble)
     m.box(0,.169,s*(r+.191),25,.149,.372,ivory,M.marble)
-    for(let i=0;i<8;i++){
-      const v=(i-3.5)*step
+    for(let i=0;i<calles;i++){
+      const v=(i-(calles-1)*.5)*step
       const u=s*13.002
       m.box(u,.417,v,.342,.607,.417,iron,M.metal)
       m.box(u,.706,v,.721,.148,.762,blue,M.plaster)
@@ -172,8 +172,8 @@ export function swimLanes(m,depth=20){
       })
     }
   }
-  for(let i=0;i<=8;i++){
-    const v=(i-4)*step,c=i%2?lemon:i===0||i===8?0x228455:blue
+  for(let i=0;i<=calles;i++){
+    const v=(i-calles*.5)*step,c=i%2?lemon:i===0||i===calles?0x228455:blue
     for(const [a,b,t] of [[-12.5,-7.5,red],[-7.5,-.32,c],[-.32,.32,red],[.32,7.5,c],[7.5,12.5,red]]){
       m.tube([a,.217,v],[b,.217,v],.064,.064,t,M.plaster,5,false)
     }

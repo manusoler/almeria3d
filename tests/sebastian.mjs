@@ -8,7 +8,7 @@ import { contorno, frente } from '../src/levante-arquitectura.js'
 import { addressEntry } from '../src/map-fronts.js'
 import { along, distance, heading, offset } from '../src/math.js'
 import { M, Mesh, STRIDE } from '../src/mesh.js'
-import { drivingLane } from '../src/network.js'
+import { drivingLane, laneCount } from '../src/network.js'
 import { restorable, snapshot } from '../src/partida.js'
 import { at, Simulation } from '../src/simulation.js'
 import { walkLevel } from '../src/suelo.js'
@@ -169,13 +169,29 @@ export function checkSebastian(check,city,world,plan){
 
   check(titulo+'Los sentidos de la plaza permiten cruzar con la furgoneta, el microbús y la bicicleta',()=>{
     const van=bodySpec(7),vias=city.net.edges.filter(e=>e.road.sebastian)
-    assert.equal(new Set(vias.map(e=>e.road)).size,9)
+    // La bajada de Granada conserva los dos carriles entre
+    // Hermanos Oliveros y Menguez. Después se une al carril del hotel.
+    const tramo=vias.find(e=>e.road.name==='Calle Granada' && distance(e.a,[258.36,-465.51])<.08)
+    assert.ok(tramo && distance(tramo.b,[229.59,-425.5])<.08)
+    const salida=vias.find(e=>e.road.name==='Calle Menguez')
+    assert.ok(salida && distance(salida.a,tramo.b)<.08 && distance(salida.b,[216.38,-441.98])<.08)
+    assert.equal(laneCount(salida.road),1)
+    assert.equal(new Set(vias.map(e=>e.road)).size,11)
     assert.ok(vias.some(e=>e.ciclocalle && e.crossings?.length))
     for(const e of vias){
-      assert.ok(e.road.oneway && e.road.width<3.8,e.road.name)
+      assert.ok(e.road.oneway,e.road.name)
+      if(e===tramo){
+        assert.equal(e.road.width,5.312)
+        assert.equal(laneCount(e.road),2)
+      }else assert.ok(e.road.width<3.8,e.road.name)
       assert.equal(e.ciclocalle,!!e.road.cycle?.[1])
       const n=Math.ceil(e.len/.39)
       for(let i=0;i<=n;i++){
+        if(e===tramo){
+          const p=offset(along(e.a,e.b,i/n),drivingLane(e.road,true),0,e.yaw)
+          assert.ok(!carCollision(city,...p,e.yaw,null,van),'Furgoneta a la derecha, '+p)
+          assert.ok(!busContact(city,null,{x:p[0],z:p[1],yaw:e.yaw,bus:true,line:1}),'Microbús a la derecha, '+p)
+        }
         const [x,z]=offset(along(e.a,e.b,i/n),drivingLane(e.road),0,e.yaw)
         assert.ok(!carCollision(city,x,z,e.yaw,null,van),e.road.name)
         assert.ok(!busContact(city,null,{x,z,yaw:e.yaw,bus:true,line:1}),e.road.name)

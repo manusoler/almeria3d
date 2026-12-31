@@ -1,5 +1,187 @@
 # Almería · A tu aire
 
+## Las dos aceras de Chantre y la escalera de Clarín · 30 de diciembre de 2026
+
+El [paseo de 195 m](http://127.0.0.1:4173/?real&offline&plan=PaseoChantre) se inicia junto a la iglesia de San Juan. Va hacia la plaza de San Antón, cruza junto a la casa del 58 y recorre el último tramo de la calle Chantre en sentido contrario a los coches. En la acera de los impares, [tres molduras blancas](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=PuertaMostaza) enmarcan la puerta y las ventanas del 39. En los pares sobresale el [mirador rojo del 44](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=MiradorRojo). A su lado, el [toldo a rayas de Marimar](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=Marimar) recuerda el supermercado del 42.
+
+Al girar a la izquierda aparecen los cuatro tramos de peldaños de Clarín. Arriba, antes de Cruces Bajas, puedes [ver la escalera entera](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=CimaClarin) y volver a San Juan. El paseo nuevo usa el plano real.
+
+## De la farmacia a Defensa por Pedro Jover · 30 de diciembre de 2026
+
+El [paseo de 332 m](http://127.0.0.1:4173/?real&offline&plan=PaseoJover) empieza junto a la farmacia, en la esquina de la calle de la Reina con Pedro Jover, al lado del Hospital Provincial. Pasa bajo la Casa Grande. En la otra acera, los balcones del cuatro y el chaflán rojo dan a la entrada de la calle.
+
+Al cruzar Alborán aparece el [New Siena](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=NewSiena) en el 26. Sigue por los impares hasta San Juan y cruza al lado de la iglesia. El recorrido termina en General Luque, a la puerta del patio de los Naranjos. El GPS también enlaza a pie el patio del MUREC con la ermita de San Antón pasando por delante del cuartel.
+
+## Dos discos en Trajano · 30 de diciembre de 2026
+
+El [paseo de 147 m](http://127.0.0.1:4173/?real&offline&plan=PaseoTrajano) sale de la plaza de los Burros por Conde Ofalia. Gira junto a Jäätelö. En el cuatro, al lado de las tres lavadoras de La Colada, hay un [disco que recuerda al Jarapa](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Jarapa). En la acera de enfrente, sobre la fachada de Carmela Trajano, busca el [disco del Dial 3](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=DialTres). Son dos guiños del juego a los antiguos locales.
+
+Al pasar los arcos y [la persiana de La Charka](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Charka) la calle se ensancha. Sigue entre los árboles hasta las teclas de Beethoven, Bella Ciao, La Lupe y Eva. En el plano real puedes llegar a pie desde La Clásica. Si vienes en coche, se queda en uno de los extremos del tramo peatonal.
+
+## Del callejón de Silencio a las casas de la Macarena · 30 de diciembre de 2026
+
+El [paseo de 100 m](http://127.0.0.1:4173/?real&offline&plan=PaseoSilencio) sale junto a la cancela del 65, deja a un lado la casa blanca y el portón verde y cruza a la acera de enfrente de Acosta. Busca el balcón rojo del 10 y [las macetas del 14](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=GeraniosAcosta). Al pasar la calle Beata Soledad Torres Acosta aparecen la casa ocre, las dos portadas bajas frente a la [puerta de la Macarena](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=PortonMercedes) y las celosías sobre las cocheras.
+
+En el plano real, el tramo más estrecho de Silencio mantiene las conexiones de tráfico en ambos sentidos con un carril compartido. Se pueden enlazar a pie las casas de Vilches y el portón de Nuestra Señora de las Mercedes.
+
+## Emilio Berruezo entre Vilches y Calvario · 30 de diciembre de 2026
+
+El [paseo de 147 m por Emilio Berruezo](http://127.0.0.1:4173/?real&offline&plan=PaseoBerruezo) sale del paseo de Vilches por la acera de los pares. Al cruzar Calvario se pueden comparar la casa de las molduras, la blanca y la [roja del 13](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=RojaBerruezo). En la otra acera, las rejas del 14 y los balcones del 12 dan paso a las dos esquinas de Calvario. La vuelta acaba en el [taller de Arqueros](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Souza).
+
+En el plano real se han ajustado el ancho del carril y los cruces de las dos calles laterales para que se pueda caminar entre los portales. La numeración del 13, el 17 y el 27 conserva sus fichas.
+
+## Hasta el banco de las piscinas · 30 de diciembre de 2026
+
+El [paseo de 172 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPiscinaClub) cruza la vía de servicio del Club de Mar, pasa [entre las dos pistas de pádel](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=PadelClub) y gira junto al gimnasio hacia la pista de tenis. En el plano real se ven las pistas en lugar de dos edificios altos.
+
+Bordea [la piscina exterior](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=PiscinaClub), busca las sombrillas y sigue hasta el [banco frente al mar](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=BancoClub). Se puede volver a pie por el pórtico y enlazar con el paseo de los pantalanes.
+
+## Del varadero a los prismáticos del Club de Mar · 30 de diciembre de 2026
+
+El [paseo de 352 m](http://127.0.0.1:4173/?real&offline&plan=PaseoDique) rodea el Club de Mar. Pasa bajo el rótulo de la entrada, dobla junto a los ojos de buey y busca los tres mástiles sobre [la terraza entre las palmeras](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=Mastiles). Al otro lado de la vía de servicio se ven las cancelas de los pantalanes.
+
+En el plano real, [los prismáticos del dique](http://127.0.0.1:4173/?real&offline&plan=Las%20Almadrabillas-visor) miran hacia el club a través de los veleros. Al salir del visor se puede seguir a pie al [puesto de pesca](http://127.0.0.1:4173/?real&offline&plan=PescaClub). Los amarres comparten seis mallas que se preparan cuando entran en la vista.
+
+## Del anticuario de la calle Granada a la casa de las rejas · 30 de diciembre de 2026
+
+El [paseo de 211 m por las dos aceras](http://127.0.0.1:4173/?real&offline&plan=PaseoPalma) une el 61 y la casa amarilla del 56. Pasa por el toldo de La Diligencia, los dos miradores del Bazar Centro y la [gramola del anticuario](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Antique). En la esquina con Palma se ven los balcones que doblan hacia la calle lateral.
+
+En el plano real se puede seguir al [paseo de Vilches](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=GranadaVilches) o cruzar al recuerdo de Salvauto. Al bajar, busca las rejas del 72 y el escaparate de Fabiola. La puerta del 72 conserva su ficha y ahora da a la calle.
+
+## Una vuelta de pedal en el 59 de Granada · 30 de diciembre de 2026
+
+Durante el [paseo de La Flor de Valencia a Aranda](http://127.0.0.1:4173/?real&offline&plan=PaseoGranada59), busca la [puerta doble del 59](http://127.0.0.1:4173/?real&offline&plan=Ciclos59). Sube la persiana para descubrir una bicicleta de otro tiempo. Pulsa de nuevo para mover los pedales y, mientras gira la rueda trasera, dale al timbre. El faro se apaga al perder velocidad.
+
+Se juega en el plano real con **F**, **A** o el botón de acción táctil. Para dejar el escaparate basta con echar a andar.
+
+## Arriba y abajo por la calle Granada · 30 de diciembre de 2026
+
+El [paseo de 120 m](http://127.0.0.1:4173/?real&offline&plan=PaseoGranada59) sale de [los balcones de La Flor de Valencia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BalconesFlor). Sube por los impares, pasa por [el rótulo de Modesto](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Modesto) y cruza a la altura de [Farmaherbo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Farmaherbo). La vuelta baja por [la esquina de Amalia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EsquinaAmalia) hasta las lámparas de [Electricidad Aranda](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Aranda).
+
+En el plano real, el regreso enlaza por la acera de los pares con la calle Cruz. Tress Diseño conserva su ficha y se ve en el número 49.
+
+## Ida y vuelta por Canga Argüelles · 30 de diciembre de 2026
+
+El [paseo de 209 m](http://127.0.0.1:4173/?real&offline&plan=PaseoCanga) empieza bajo las galerías del [Alazán](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Alazan). Desde el vado se distingue el letrero de Nácar. Al llegar a [Tristán](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=TristanCanga) se cruza Padre Juan Aguilar y se baja entre los miradores hacia Viajes Frahemar. La vuelta pasa por el chaflán del 10 y termina junto a los dos rótulos del [Café Preston](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Preston).
+
+En el plano real se puede seguir a pie hasta el Mesón, la frutería y el paseo central de la Rambla por Santos Zárate. El buscador distingue la esquina de la peluquería en el 9 del rótulo de Profesor López Neyra. El plano aproximado conserva los paseos anteriores de Altamira.
+
+## Del escaparate de los dados a las dársenas · 30 de diciembre de 2026
+
+El [paseo de 156 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPinzon) arranca en el 14 de Hermanos Pinzón. En la plaza 3 de Abril se puede pasar entre [Podozen](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Podozen) y [Trejo](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Trejo), descansar en la terraza de La Churrería o seguir las [dos galerías](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=GaleriaAbril) hasta el 37 de la avenida de la Estación.
+
+El itinerario enlaza a pie con el paseo de Gregorio Marañón y las antiguas dársenas del plano real. En el plano aproximado se mantiene la entrada a la plaza desde Artés de Arcos.
+
+## Una lámina del claustro · 30 de diciembre de 2026
+
+El [tórculo de la Escuela de Arte](http://127.0.0.1:4173/?real&offline&plan=Torculo) está dentro del claustro. En el plano real se llega desde la plaza de la Virgen del Mar o por la cancela de Pablo Cazard. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=Torculo), entra por el zaguán principal.
+
+Pulsa **F**, **A** o el botón de acción táctil. Espera al dibujo de la Alcazaba, el Cable Inglés o La Ballena y pulsa de nuevo. La última pulsación elige la tinta del sol y pone en marcha la prensa. El papel sale de debajo del rodillo y se levanta para ver la lámina. Se puede imprimir otra o salir andando.
+
+## Del Círculo Mercantil a Pablo Cazard · 30 de diciembre de 2026
+
+En el plano real, el [paseo de 130 m](http://127.0.0.1:4173/?real&offline&plan=PaseoCazard) sale del Círculo Mercantil, dobla por la puerta del Cervantes y sigue la fila de estrellas junto al teatro hasta la [cartelera de Pablo Cazard](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CartelesCervantes). Frente al teatro se puede continuar por el [claustro de Santo Domingo](http://127.0.0.1:4173/?real&offline&plan=PaseoClaustro).
+
+El giro del fondo de Villaespesa permite desviarse al [30 de Conde Ofalia](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Ofalia30). La [fuente cónica](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=FuenteBurros) se puede rodear entre el arranque de las terrazas y el Paseo de la Fama. El plano sencillo mantiene los paseos cortos a La Clásica y al quiosco.
+
+## Del 21 de La Merced a la Carrera del Perú · 30 de diciembre de 2026
+
+El [paseo de 160 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPeru) recorre la otra acera de la calle. Frente a los patios de Antonio Gaudí se levantan las terrazas del [bloque del 21](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=Patios21). Los [dos talleres del 17](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=TallerMerced) conservan los rótulos de la foto antigua. Al doblar la esquina se ven otros dos patios [sobre los garajes](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=PortalesDelMar).
+
+El paso junto a la oficina permite volver desde [el antiguo INEM](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=OficinaMerced) al [Parque Infantil de Tráfico](http://127.0.0.1:4173/?real&offline&plan=PaseoMerced). Hacia el sur, busca el toldo de [Café Patri II](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=Patri) y cruza al escaparate de [El 04](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=Auto04). El paseo del plano real termina en [Montesinos](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=Montesinos). El plano aproximado conserva la ruta de la pista a la oficina.
+
+## Tres canicas al gua en San Luis · 30 de diciembre de 2026
+
+El [cajón de Profesor Mulián](http://127.0.0.1:4173/?real&offline&plan=Canicas) está junto al banco del jardín. En el [plano aproximado](http://127.0.0.1:4173/?local&offline&plan=Canicas) se juega en la plaza de la Libertad. La primera canica sale del centro, la segunda de la izquierda y la tercera de la derecha. Hay que apuntar al hoyo y dar a cada una su fuerza. Si va demasiado deprisa, pasará de largo.
+
+Elige **Tres canicas al gua** en Qué hacer o acércate al borde de la mesa y pulsa **F**, **A** en el mando o el botón de acción táctil. Pulsa de nuevo para fijar la dirección. Vuelve a pulsar cuando el aro llegue al hoyo. Puedes intentar otra partida al acabar, salir caminando o volver al [paseo de Alondra](http://127.0.0.1:4173/?real&offline&plan=PaseoAlondra).
+
+## Del escaparate de Mirlo a San Luis Gonzaga · 30 de diciembre de 2026
+
+El [paseo de 297 m](http://127.0.0.1:4173/?real&offline&plan=PaseoAlondra) sigue la curva de Alondra desde el 33 de Mirlo. Pasa al pie de las once plantas de [Javier Verdejo](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=JavierVerdejo) y dobla por el pasaje junto al [escaparate de Satelco](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=Satelco). En Profesor Mulián se distingue el rótulo antiguo de [De Toñi](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=BarToni), frente a la [ortopedia](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=BolaAzul).
+
+En el plano real se puede descansar en el [banco del jardín](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=BancoMulian) y salir por Zurgena hasta los pasos de Haza de Acosta y la [iglesia de San Luis Gonzaga](http://127.0.0.1:4173/?real&offline&barrio=San%20Luis&vista=Gonzaga). Para seguir por Ruiseñor y el quiosco de la plaza de la Libertad, vuelve a [Mirlo](http://127.0.0.1:4173/?real&offline&plan=PaseoMirlo).
+
+## Tres cañas junto al mar · 30 de diciembre de 2026
+
+En **Qué hacer → Mar y playa** se puede pescar junto a [La Ballena](http://127.0.0.1:4173/?real&offline&plan=PescaBallena), en el [Club de Mar](http://127.0.0.1:4173/?real&offline&plan=PescaClub) y en la [orilla de la Universidad hacia Costacabana](http://127.0.0.1:4173/?real&offline&plan=PescaCosta). Los puestos tienen acceso a pie en ambos planos. La [escultura](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=BallenaMar) también tiene visita propia. Desde el paseo se ve la horquilla con la caña. Al escoger el coche, el GPS conserva el último tramo a pie.
+
+Elige la fuerza, espera a que se hunda el flotador y recoge a tirones. El mejor lance permite encontrar otras especies. El medidor avisa cuando hay que aflojar. Se pueden sacar sargos, herreras, doradas y lubinas, medirlos y devolverlos al agua. El recuento y la mejor longitud se conservan hasta dejar la caña. Las piezas móviles se cargan al acercarse y se reutilizan en los tres puestos.
+
+## Las doce uvas de la Catedral · 30 de diciembre de 2026
+
+El [plan de Nochevieja](http://127.0.0.1:4173/?real&offline&plan=Uvas) aparece sólo el 31 de diciembre según el calendario de Almería. Funciona sin conexión en ambos planos. Desde la plaza, mira el reloj para iniciar la cuenta atrás. Los cuatro avisos dobles dejan paso a doce campanadas. El botón y el racimo marcan el momento de pulsar. Al acabar, los fuegos y el saludo se adaptan al año entrante.
+
+La escena usa la esfera del campanario. El segundero se carga al jugar por primera vez y los efectos de sonido se sintetizan en el navegador. El paseo queda en pausa y conserva su hora.
+
+## Del Azcona a la esquina del Roypa · 30 de diciembre de 2026
+
+El [paseo de 485 m](http://127.0.0.1:4173/?real&offline&plan=PaseoAzcona) parte de la parada 72 de Padre Méndez, junto al [arco del instituto](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=ArcoAzcona). Al doblar la esquina se ven las dos cancelas en la tapia roja de [Policía José Rueda Alcaraz](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=PatioAzcona). La búsqueda reconoce también Poeta Fernando Herrera, el nombre del plano incluido. Se ha corregido la longitud del ala de aulas que invadía la acera. Las visitas quedan en el exterior.
+
+En [Arcipreste de Hita](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=Bachillerato) se pasa por la reja del anexo y la parada 55. La autoescuela del 20, la [farmacia del 16](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=FarmaciaHita) y el banco de la esquina del 2 dan paso a Santiago. El recorrido del plano real acaba en el asador Zeus y enlaza con la [terraza del Roypa](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=ChurrosRoypa).
+
+## Sanidad y la Aneja en la carretera de Ronda · 30 de diciembre de 2026
+
+El [paseo de 122 m](http://127.0.0.1:4173/?real&offline&plan=PaseoSanidad) empieza en la parada 31. Pasa junto a [la puerta de Sanidad](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=DelegacionSalud) y cruza en el paso de cebra. Desde la [cancela del Freinet](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Freinet) se ven la fila de ventanas del antiguo Instituto Provincial de Higiene y el hueco alto de la torre. Sigue hasta la [escuela del número 110](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Ronda110) y la parada 9.
+
+El plano real conserva la acera de los pares hacia la [fachada del Museo](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=RondaMuseo) y el acceso al jardín por Doctor Ferrán. Se llega hasta las dos hojas de la cancela del colegio. El patio y las aulas quedan cerrados. En el plano aproximado se mantiene la plaza del Museo.
+
+## Las escaleras del 54 de Ferrocarril · 30 de diciembre de 2026
+
+El [paseo de 195 m](http://127.0.0.1:4173/?real&offline&plan=PaseoResidencial) continúa desde el portal de Travesuras. Pasa por el 67, el 69 y [la esquina del supermercado](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=ArbolFerrocarril), cruza Moratín y vuelve frente a la plazoleta del Tagarete. Se puede seguir por el 83 hasta [el taller del 85](http://127.0.0.1:4173/?real&offline&plan=PaseoTagarete).
+
+En la acera de los pares se recuperan [los tres cuerpos de ladrillo](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=Residencial) que faltaban en el plano real, con cuatro portales, celosías en las escaleras y barandillas en el zócalo. Se puede [subir al descansillo del 54](http://127.0.0.1:4173/?real&offline&barrio=Ciudad%20Jard%C3%ADn&vista=Ferrocarril54). El 71 conserva el rótulo histórico de El Árbol que traía el mapa. El plano aproximado mantiene su recorrido por el Tagarete.
+
+## Del autobús a las pescaderías de la plaza · 30 de diciembre de 2026
+
+El [paseo de Orberá](http://127.0.0.1:4173/?real&offline&plan=PaseoOrbera) empieza en la parada 419, junto al edificio Concordia. Recorre 396 m por la Compañía de María y San Leonardo, cruza frente al Teatro Apolo y entra al Mercado Central por la [rampa de García Alix](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Alix). Atraviesa la nave hasta Juan Leal y busca [la flecha azul](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Pescaderias) a la izquierda de la escalinata.
+
+Se puede [bajar al semisótano](http://127.0.0.1:4173/?real&offline&plan=sala-1024) y empezar la compra en cualquiera de los siete mostradores. Al pedir, la cámara se acerca a la bandeja y el aviso te indica el siguiente número. El [atajo al puesto 34](http://127.0.0.1:4173/?real&offline&plan=CompraPlaza) empieza con gamba roja. Continúa por el pulpo del 26 y las sardinas del 16. Al tercer producto suena el timbre. Se puede hacer otra vuelta o salir a la calle.
+
+Es una actividad libre en el plano real. Los puestos se cargan al entrar y cada visita comienza sin pedidos. Los recorridos de la nave, las rampas y la terraza siguen disponibles.
+
+## Del Indalo a Reyes por Rueda López · 30 de diciembre de 2026
+
+Un [paseo de 144 m](http://127.0.0.1:4173/?real&offline&plan=PaseoRueda) une el Indalo del Celia Viñas con Reyes Católicos. Bordea el quiosco Fernández y cruza Javier Sanz. Desde Flowers y AeMe se ven Redoble y el [Mini Bar](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=MiniBar), con sus mesas altas junto a la fachada. En el [19](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=SanCristobal19), el arco del portal queda entre los zapatos de Patricia Villanueva y las lámparas de Edison.
+
+Del 13 al 21 hay cinco portales y doce comercios. Se puede seguir desde [La Pulpería](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Pulperia) hasta los carritos de Andarín. En el plano real, las fichas antiguas conservan los accesos por esta acera. Los dos planos mantienen el paseo de los quioscos.
+
+## Del buzón del Zapillo a la playa por La Guinda · 30 de diciembre de 2026
+
+El [paseo de 172 m](http://127.0.0.1:4173/?real&offline&plan=PaseoIsla) sale de la plaza del Zapillo, pasa por [las casas de la avenida del Cabo de Gata](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=LaGuinda), baja por Isla Cristina y termina en la pasarela de Playmar. En el 157 puedes acercarte a ver las [medias lunas en el escaparate](http://127.0.0.1:4173/?real&offline&barrio=El%20Zapillo&vista=EscaparateGuinda).
+
+En el plano real se distinguen seis casas entre los números 153 y 163 y los cuatro portales de enfrente. Se recupera el ancho de las dos aceras sin estrechar la calzada. Se puede llegar a pie desde la parada 165 y cruzar por las marcas de la avenida y de Costa del Sol. Se mantienen los destinos guardados. El plano aproximado conserva su propio paseo marítimo.
+
+## Dos pintadas de homenaje en el Paseo · 30 de diciembre de 2026
+
+En el plano real, busca [Eloy=campeón](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Eloy) en la valla del Paseo de Almería. El [recorrido de 96 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPintadas) rodea la manzana por Castelar y lleva a [Ǝli Preciosa](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Eli) en San Francisco de Asís. También se puede recorrer en sentido inverso. En el buscador vale «Eli» con la E normal.
+
+Las dos frases son homenajes y su ubicación es aproximada. El trazo a mano se dibuja de cerca sobre los paños libres de la obra, sin tapar la señalización ni los escaparates. El plano aproximado carece de ese vallado.
+
+## Un kebab en El Zapillo o en la Vega de Acá · 30 de diciembre de 2026
+
+El [paseo de 126 m por El Zapillo](http://127.0.0.1:4173/?real&offline&plan=PaseoRachid) sale de la parada 165, cruza Villaricos y sigue por Abrucena hasta el 47 de Paterna del Río. Busca el toldo de rayas, la máquina de bolas y el balcón de la casa ocre. En la [Vega de Acá](http://127.0.0.1:4173/?real&offline&plan=PaseoRachidVega) se recorren 119 m desde la parada 367 por los pasos de Árbol de la Seda y Galán de Noche. El segundo local tiene una R con corona bajo los balcones del 155.
+
+Puedes entrar por la calle, elegir un local en el buscador o ir directamente a la barra de [Paterna del Río](http://127.0.0.1:4173/?real&offline&plan=KebabRachid) o de [Árbol de la Seda](http://127.0.0.1:4173/?real&offline&plan=KebabVega). Muévete a izquierda o derecha por el mostrador y pulsa la acción para confirmar cada elección. Los espetones giran y la bandeja pasa bajo la salsa elegida. Al oír el timbre, recoge el pedido. Si te apartas puedes volver a buscarlo. Salir cancela el pedido.
+
+Ambos locales están disponibles en los dos planos. Los paseos desde las paradas corresponden a la cartografía incluida. El plano aproximado utiliza un bajo distinto en cada barrio. Los interiores se preparan al entrar.
+
+## Los puestos de prensa del Paseo y del Celia Viñas · 29 de diciembre de 2026
+
+El [Plaza](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=QuioscoPlaza), frente a Concepción Arenal, y [Toñi](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=QuioscoToni), junto al ficus, recuperan las revistas y los fascículos de antes de los traspasos. En Javier Sanz se puede [bajar del Águila a Fernández](http://127.0.0.1:4173/?real&offline&plan=PaseoPrensa) por la puerta del instituto. Son 74 m en la cartografía incluida y 87 m en el plano aproximado.
+
+En el mostrador del [Plaza](http://127.0.0.1:4173/?real&offline&plan=CromosPlaza) se abre un sobre. Mira los dos cromos pegados arriba y el hueco libre. Cuando el marco ilumine el que te falta, pulsa de nuevo. Hay tres ilustraciones, la Alcazaba, el faro y la guitarra. Tras un acierto o una repetición puedes abrir otro sobre. Si te mueves, vuelves al Paseo.
+
+Las cuatro casetas admiten búsqueda por nombre y llegada desde el coche. Cada una tiene su rótulo, remate y expositor. En el plano aproximado, Toñi y Fernández se adaptan al espacio libre junto a las bocacalles.
+
+## Las dos Indalpizza de la carretera de Níjar · 29 de diciembre de 2026
+
+En [Los Molinos](http://127.0.0.1:4173/?real&offline&plan=PaseoIndalpizza) el paseo de 80 m parte de Los Díaz. En la esquina del 278, junto a Olivo, el letrero azul y rojo gira con la fachada. En el escaparate se ven el horno y las cajas para llevar. El portal del bloque queda después de la puerta lateral. El destino guardado antes de ajustar el bajo mantiene el acceso a la pizzería.
+
+En [La Cañada](http://127.0.0.1:4173/?real&offline&plan=PaseoIndalpizzaCanada) el recorrido de 33 m termina en la puerta de cristales de colores del comedor. La franja de locales delante de las viviendas completa el hueco hacia Miramar. Las baldosas continúan desde el bordillo hasta los escaparates a lo largo de toda la manzana. El buscador distingue «Indalpizza Los Molinos» de «Indalpizza La Cañada», incluso si el otro local está más cerca.
+
+En el plano aproximado el primer paseo empieza en la rotonda de Instinción y el segundo en un bloque bajo de la carretera de la Cañada. Hay dos pasos de peatones para llegar a la acera de Los Molinos al salir del coche. Las vistas son exteriores.
+
 ## Artés de Arcos, por los soportales del Vicario a los Picos y la estación · 29 de diciembre de 2026
 
 Desde la [parada 293](http://127.0.0.1:4173/?real&offline&barrio=Oliveros&vista=AndenArtes), el [paseo de Artés de Arcos](http://127.0.0.1:4173/?real&offline&plan=PaseoArtes) recorre 257 m. Sigue la galería del Vicario. Al otro lado de Isla de Mallorca quedan Diló, Discos Fanzine, el portal del 1 y Labra bajo los arcos. La vuelta pasa por la acera de los pares y regresa al Vicario por la plaza del Doctor Antonio Villaespesa.
@@ -10,9 +192,11 @@ Hacia el sur, [otro paseo](http://127.0.0.1:4173/?real&offline&plan=PaseoArtesRo
 
 ## Del parque de las Tormentas a la academia Marbe · 29 de diciembre de 2026
 
-El [paseo de Villablanca](http://127.0.0.1:4173/?real&offline&plan=PaseoMarbe) une el parque, en 222 metros, con la [Academia de Inglés Marbe](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=Marbe). En Costa de la Luz, el bloque de ladrillo gira con la acera. Busca el rótulo dorado y los cristales de color verde en el 92. El [portal del 94](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=PortalLuz) queda a unos pasos.
+El [paseo de Villablanca](http://127.0.0.1:4173/?real&offline&plan=PaseoMarbe) une el parque, en 222 metros, con la [Academia de Inglés Marbe](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=Marbe). En Costa de la Luz, el bloque de ladrillo gira con la acera. Busca las letras claras, los vinilos de Londres y la placa junto al 92. El [portal del 94](http://127.0.0.1:4173/?real&offline&barrio=La%20Loma&vista=PortalLuz) queda a unos pasos.
 
-En la cartografía incluida se puede llegar a pie o en coche. «Marbe», «Marbe Villablanca» y «Costa de la Luz 92» llevan al mismo escaparate. El nombre con el barrio permite distinguirlo de la otra academia del plano. La visita es exterior.
+En la cartografía incluida se puede llegar a pie o en coche. «Marbe», «Marbe Villablanca» y «Costa de la Luz 92» llevan al mismo escaparate. El nombre con el barrio permite distinguirlo de la otra academia del plano.
+
+El escaparate y la [recepción](http://127.0.0.1:4173/?real&offline&plan=sala-1021) siguen las fotos aportadas. Tras la puerta estrecha, el mostrador blanco y la silla azul quedan a la derecha del paso al [aula](http://127.0.0.1:4173/?real&offline&plan=AulaMarbe). En el mural se reconocen la cabina roja y el reloj de Westminster. En clase se puede llegar hasta la pizarra por el pasillo entre los pupitres y volver a la calle por la misma puerta. El aula es una interpretación.
 
 ## Del quiosco a La Clásica por las terrazas · 29 de diciembre de 2026
 

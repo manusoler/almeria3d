@@ -1,3 +1,4 @@
+import { nochevieja } from './uvas.js'
 import { districts, places } from './almeria.js'
 import { districtCorners, districtEntry } from './rincones.js'
 import { streetKey } from './geo.js'
@@ -171,7 +172,7 @@ export function tip(item,player=null){
     return 'Cruza el túnel de Tribuna para salir al campo'
   }
   if(item.id===1 || item.id===33)return 'Vuelve al inicio del Cable Inglés para bajar'
-  if(item.id===3)return 'Busca el Sol de Portocarrero en el muro oriental'
+  if(item.id===3)return nochevieja()?'Mira el reloj de la torre para tomar las uvas':'Busca el Sol de Portocarrero en el muro oriental'
   if(item.id===7)return 'Puedes recorrer los soportales de la plaza'
   return item.name
 }

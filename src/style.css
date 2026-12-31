@@ -28,7 +28,7 @@ canvas { display:block }
 svg { flex-shrink:0; vertical-align:middle }
 /* En Safari un campo hereda la propiedad y dejaría de admitir texto. */
 input,textarea { -webkit-user-select:text;user-select:text }
-#credits,#dataPage { -webkit-touch-callout:default }
+#credits,#dataPage,.newsLinks { -webkit-touch-callout:default }
 input,button,select { font:inherit;color:inherit;accent-color:var(--accent) }
 button,select { cursor:pointer; border:0 }
 button {
@@ -547,6 +547,26 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 }
 #activityHelp {margin:-5px 0 18px;padding:10px 13px;border-left:3px solid var(--accent);border-radius:4px;background:#ffffff0b;font-size:14px;line-height:1.45}
 .miniBrand {width:40px;height:32px}
+#pause header {flex-wrap:wrap}
+.newsLinks {
+  display:flex;align-items:center;gap:8px;margin-left:auto;
+  font-size:13px;font-weight:600;color:var(--quiet)
+}
+.newsLinks a {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:0 10px;border-radius:11px;background:#ffffff10;text-decoration:none;color:var(--paper)
+}
+.newsLinks strong {font-weight:500;color:var(--quiet)}
+.newsLinks svg {width:15px;height:15px;color:var(--accent)}
+.newsLinks a:hover {background:#ffffff19;color:var(--accent)}
+@media(max-width:750px) {
+  .newsLinks strong {display:none}
+}
+@media(max-width:540px) {
+  .newsLinks {order:1;width:100%;flex-wrap:wrap;gap:6px;font-size:12px}
+  .newsLinks a {flex:auto;padding:0 7px;min-width:44px}
+  #pause header {margin-bottom:14px}
+}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
@@ -584,6 +604,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   margin:calc(-1 * var(--inset));margin-bottom:0;padding:var(--inset);
 }
 #credits h2 {font-size:20px;letter-spacing:-.02em;margin-bottom:15px}
+#credits h3 {margin-top:20px}
 #credits a {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:13px 16px;margin-top:9px;border-radius:12px;text-decoration:none;
@@ -592,7 +613,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
 #credits strong {display:block;font-size:17px;color:var(--paper);overflow-wrap:anywhere}
 #credits a [data-icon],#credits a:hover strong {color:var(--accent)}
 #credits a:hover {background:#ffffff19}
-#credits a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+#credits a:focus-visible,.newsLinks a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 #credits p {margin:17px 0 4px;font-size:14px;line-height:1.5;color:var(--quiet)}
 #credits button[data-action=data] {min-height:44px;font-weight:650;font-size:14px}
 #credits details {margin-top:10px;padding-top:12px}
@@ -1282,7 +1303,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 }
 
 /* Los instrumentos ocupan el centro entre las dos bandas de controles. */
-body.playing #hud>:not(#salaDeporte,#penaltis,#rayuela,#balanza,#damas,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
+body.playing #hud>:not(#salaDeporte,#penaltis,#rayuela,#balanza,#damas,#nochevieja,#instrument,#percussion,#piano,#batuta,.utilities,#byline),
 body.playing .utilities time,body.playing #available,body.playing #toast {display:none!important}
 #instrument {position:absolute;inset:0;--b:clamp(42px,6.1vh,54px);font-size:15px;font-weight:650}
 #instrument .glass {border-radius:13px}
@@ -1454,6 +1475,18 @@ body.playing .utilities time,body.playing #available,body.playing #toast {displa
 @media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:750px) {
   #hud.teatro #doorHint {bottom:calc(var(--bottom) + 91px);max-width:86vw}
   #hud.teatro #joystick {width:86px;height:86px}
+}
+
+/* Dejar sitio para la lámina del tórculo y la vitrina de Granada. */
+#hud.primerPlano :is(#locality,#radar,#footStatus,#navigation,#todayChip,.brand),
+#hud.primerPlano~#available {display:none}
+@media (orientation:portrait) {
+  #hud.primerPlano~#toast {top:max(13%,calc(53px + env(safe-area-inset-top)))}
+  #hud.primerPlano #doorHint {bottom:max(21%,calc(var(--bottom) + 99px))}
+}
+@media (max-height:440px) {
+  #hud.primerPlano .utilities>:not(#pauseBtn) {display:none}
+  #hud.primerPlano~#toast {top:max(9px,env(safe-area-inset-top));padding:8px 12px;font-size:13px;max-width:64vw}
 }
 
 /* Cometa. Deja libre el cielo entre la palanca y el marcador. */
@@ -1823,7 +1856,124 @@ body.skating #available,body.skating #touch .actions,body.skating #touch .pedals
   #batuta [data-action=beat] {grid-column:1/-1;grid-row:1;width:100%;display:flex;gap:14px;min-height:44px}
 }
 
-/* El peso justo. Dejar libres los platillos entre el pedido y las frutas. */
+/* Caña en primera persona. El centro queda libre para seguir la boya. */
+body.pesca:not(.panelOpen) #hud {opacity:1;visibility:visible}
+body.pesca #hud>:not(#pesca,.utilities,#byline),body.pesca .utilities>:not(#audio,#pauseBtn),
+body.pesca #available,body.pesca #toast {display:none!important}
+#pesca {
+  position:absolute;inset:0;text-align:center;isolation:isolate;
+  background:linear-gradient(180deg,#0016287a,#00162800 24% 70%,#00162896);
+  --noche:#07233b;--sol:#ffdc76;--menta:#65edbf;--aviso:#ff9477;
+}
+#dejarPesca,#sitioPesca,#puestoPesca {
+  position:absolute;color:white;border:1px solid #d5faff38;background:#031c31e8;border-radius:16px;
+  box-shadow:0 6px 24px #05192935
+}
+#dejarPesca {left:var(--edge);top:var(--edge);min-height:42px;padding:0 13px;border-radius:12px}
+#sitioPesca,#puestoPesca {left:50%;transform:translateX(-50%)}
+#sitioPesca {top:var(--edge);padding:10px 22px;max-width:49%;font-size:clamp(14px,1.9vh,18px)}
+#cuentaPesca {margin-top:3px;color:var(--sol);font-size:.88em;font-weight:650;font-variant-numeric:tabular-nums}
+#puestoPesca {
+  bottom:calc(var(--edge) + 1.7em);width:min(410px,94%);padding:13px 15px 14px;
+  font-size:clamp(14px,1.75vh,17px);--boton:var(--sol)
+}
+#puestoPesca[data-estado=bien] {--boton:var(--menta)}
+#puestoPesca[data-estado=rojo] {--boton:var(--aviso)}
+#puestoPesca[data-estado=espera] {--boton:#bcd3de}
+#puestoPesca[data-estado=picada] {border-color:var(--sol);background:#12354ff7}
+#tituloPesca {font-size:1.41em;font-weight:820;letter-spacing:-.03em;color:var(--boton)}
+#pistaPesca {margin:4px 0 0;line-height:1.27;color:#f1f8ff;text-wrap:balance}
+#medidorPesca {
+  height:14px;position:relative;margin:15px 9px 5px;border-radius:6px;box-shadow:0 0 0 2px var(--noche),0 0 0 3px #ffffff42;
+  background:linear-gradient(to right,#526f84 calc(var(--sitio) - 13.9%),var(--sol) 0 calc(var(--sitio) + 13.9%),#526f84 0)
+}
+#medidorPesca i {
+  position:absolute;top:-5px;bottom:-5px;left:var(--valor);width:6px;background:white;
+  box-shadow:0 0 0 2px var(--noche),0 1px 5px #0009;border-radius:3px;transform:translateX(-50%)
+}
+#medidorPesca[data-fase=tira] {background:linear-gradient(to right,var(--menta) var(--sitio),#fa785e 0)}
+#medidorPesca[data-fase=picada] {background:linear-gradient(to right,var(--sol) var(--valor),#466277 0)}
+#pescar {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:11px;width:100%;min-height:47px;font-size:1.14em;margin-top:13px;color:var(--noche);
+  background:var(--boton);transition:none;touch-action:manipulation
+}
+#pescar:active {filter:brightness(.85)}
+#teclaPesca:not(:empty) {padding:2px 6px;background:var(--noche);font-weight:bold;font-size:.81em;border-radius:5px;color:white}
+@media (max-width:600px) {
+  #sitioPesca {top:calc(var(--edge) + 49px);padding:7px 13px;max-width:92%;width:max-content}
+  #puestoPesca {padding:10px 11px 11px}
+}
+@media (max-height:490px) {
+  #sitioPesca {top:var(--edge);font-size:12px;max-width:55%;padding:5px 10px}
+  #puestoPesca {width:min(93%,510px);bottom:calc(var(--edge) + 12px);padding:8px 158px 8px 12px;font-size:13px;min-height:76px}
+  #tituloPesca {font-size:1.17em}
+  #medidorPesca {margin:10px 6px 4px;height:9px}
+  #pescar {position:absolute;width:136px;right:9px;top:50%;margin:0;transform:translateY(-50%)}
+}
+/* Retransmisión de Nochevieja sobre el reloj de la torre. */
+body.uvas:not(.panelOpen) #hud {opacity:1;visibility:visible}
+body.uvas #hud>:not(#nochevieja,.utilities),body.uvas .utilities>:not(#audio,#pauseBtn),
+body.uvas #available,body.uvas #toast {display:none!important}
+#nochevieja {
+  position:absolute;inset:0;text-align:center;isolation:isolate;
+  --oro:#ffe7a4;--tinta:#0b1532;--uva:clamp(29px,min(6.7vh,7.15vw),62px);
+  --fila:12;
+  background:linear-gradient(180deg,#050c22ba,#050c2244 15%,transparent 33%,transparent 58%,#040c23b8 76%,#020717e8);
+}
+#nochevieja button {transition:none;touch-action:manipulation;min-height:40px;font-weight:700}
+#dejarUvas {position:absolute;top:calc(var(--edge)*.83);left:var(--edge);border-radius:11px;background:#0c151ebd;padding:0 12px;font-size:14px}
+#relojUvas,#saludoUvas,#tiraUvas {position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;flex-direction:column}
+#relojUvas {top:max(2.6vh,12px);font-size:clamp(13px,1.9vh,20px);gap:.12em;text-shadow:0 2px 6px #000}
+#relojUvas strong,#saludoUvas span {color:var(--oro);font-size:.84em;letter-spacing:.3em;padding-left:.3em}
+#relojUvas time {font-size:clamp(21px,4.7vh,48px);font-weight:770;margin-top:.09em;letter-spacing:.025em}
+#tiraUvas {bottom:clamp(10px,4.1vh,70px);gap:clamp(4px,1.13vh,13px);width:100%}
+#fraseUvas {font-size:clamp(20px,min(6.9vw,4.28vh),54px);font-weight:800;text-shadow:0 2px 6px #030816,0 1px 14px #000a;letter-spacing:-.03em}
+#turnoUvas {font-size:clamp(14px,min(4.1vw,2.38vh),29px);font-weight:650;color:var(--oro);text-shadow:0 1px 3px #000}
+#racimo {font-size:var(--uva);display:grid;grid-template-columns:repeat(var(--fila),1em);gap:.132em;border:1px solid #ffdb875e;border-radius:.72em;padding:.135em .21em;background:linear-gradient(#172442ef,#061228f5);box-shadow:0 5px 16px #02061c59}
+#racimo>div {width:1em;height:1em;border-radius:100%;position:relative;background:#06102c;box-shadow:inset 0 0 0 1.4px #a39472}
+#racimo b,#racimo i {position:absolute;display:grid;place-items:center;inset:0;border-radius:100%;font-size:.49em;font-style:normal}
+#racimo i {color:#ffd27f;font-weight:800}
+#racimo b {
+  color:#22340b;text-shadow:0 1px #ffffbc90;
+  background:radial-gradient(ellipse at 29% 20%,#fffff8 0%,#ffffea66 8%,transparent 18%),
+    radial-gradient(ellipse at 41% 30%,#fdffc4 0%,#dde966 42%,#9fbf3b 71%,#576d23 93%);
+  box-shadow:inset 0 .025em .1em #fff7b2,0 .04em .14em #0007
+}
+#racimo b::before {content:"";position:absolute;right:4%;top:-5%;width:36%;height:19%;background:linear-gradient(12deg,#226139,#72ca62 50%,#409040 54%);border-radius:95% 0;transform:rotate(-6deg)}
+#racimo .perdida b {opacity:.48;filter:grayscale(.82)}
+#racimo .perdida::after {content:"";position:absolute;inset:49% 7% 45%;background:#ff9870;transform:rotate(-48deg);border-radius:9px}
+#racimo .toca {z-index:1}
+#racimo .toca b {transform:scale(1.16);box-shadow:0 0 0 .13em #fffde6,0 0 .96em .18em #febb41}
+#racimo .comida b {opacity:0}
+#botonesUvas {display:flex;gap:12px}
+#botonesUvas button {border-radius:2em;color:white;background:#101b38;box-shadow:inset 0 0 0 1.5px #ffe4a579;font-size:clamp(15px,2.32vh,25px);padding:.64em 1.3em;min-height:46px}
+#uva {min-width:12em}
+#uva span {font-size:.78em;border:1px solid currentColor;border-radius:.4em;min-width:1.75em;line-height:1.65}
+#botonesUvas .toca,#botonesUvas .volver {color:var(--tinta);background:linear-gradient(120deg,#ffefb5,#ffc755);box-shadow:0 2px 21px #ffbc4363}
+#botonesUvas .comida {color:#eaffb5;background:#0d392f}
+#polvora {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#saludoUvas {top:14%;font-size:clamp(14px,min(4.1vw,2.6vh),31px);text-shadow:0 2px 7px #000,0 0 26px #061433;gap:.45em;font-weight:700}
+#saludoUvas strong {font:italic 700 clamp(38px,min(15.7vw,12vh),160px)/1.08 Georgia,serif;color:#fff4d3;letter-spacing:-.05em}
+@media (max-aspect-ratio:9/10),(max-width:499px) and (min-height:500px){
+  #nochevieja {--fila:6;--uva:clamp(30px,min(6vh,12.4vw),65px)}
+  #relojUvas {top:9%}
+  #saludoUvas {top:19%}
+  #tiraUvas {bottom:3.3vh}
+  #racimo {padding:.16em .28em;border-radius:.53em}
+  #uva.volver {min-width:0}
+}
+@media (max-height:490px) and (min-aspect-ratio:9/10){
+  #nochevieja {--uva:min(7vw,8vh)}
+  #relojUvas {top:2.6vh;font-size:12px}
+  #relojUvas span {display:none}
+  #dejarUvas {top:8px;left:8px}
+  #tiraUvas {bottom:2.6vh;gap:4px}
+  #fraseUvas {font-size:18px}
+  #turnoUvas {font-size:13px}
+  #botonesUvas button {min-height:38px;padding:.38em 1em;font-size:14px}
+}
+
 #damas {position:absolute;inset:0;height:100dvh;font-size:14px;font-weight:650}
 #damas .glass {border-radius:14px;background:#10292bf7;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
 #damas button {touch-action:manipulation}

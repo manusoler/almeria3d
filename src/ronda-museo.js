@@ -158,30 +158,46 @@ function casaPinzon(m,b,city,detalle){
 function sanidad({m,w,y,top,i,detalle,cota}){
   paño(m,0,(y+top)/2,0,w,top-y,0xece7df)
   paño(m,0,y+.87,.032,w,1.74,0xc0ad9c,M.ashlar,[0,0,w/3,1])
-  m.box(0,top-.067,.126,w,.177,.419,acero,M.metal)
-  const n=i===6?9:5,c=w/n
-  for(let k=0;k<n;k++){
-    const x=(k+.5-n/2)*c
-    if(i===6 && k===4){
-      const base=cota(x)
-      cristalera(m,x,base,c-.342,3.576,gris,vidrio,detalle)
-      for(const s of [-1,1])m.box(x+s*c*.5,base+1.771,.241,.328,3.843,.489,gris,M.ashlar)
-      m.box(x,base+3.683,.306,c+.77,.331,.763,gris,M.ashlar)
-      continue
+  m.box(0,top-.106,.126,w,.177,.419,acero,M.metal)
+  const principal=i===6,n=principal?9:5,c=w/n
+  if(principal){
+    const base=cota(0),d=2.216
+    paño(m,0,(top+y)/2,.043,c*2.186,top-y,0xe0d5c6,M.ashlar,[0,0,2.371,3.876])
+    cristalera(m,0,base,d,3.564,gris,vidrio,detalle)
+    for(const s of [-1,1]){
+      m.box(s*(d+.311)/2,base+1.771,.241,.328,3.843,.489,gris,M.ashlar)
+      ventana(m,s*c*.778,base+2.277,.081,.651,.835,gris,vidrio,detalle,1)
     }
-    for(const alto of [1.971,5.161]){
-      ventana(m,x,y+.714+alto,.042,c*.575,alto>3?1.458:1.886,gris,vidrio,detalle,2)
-      if(alto<3)paño(m,x,y+2.644,.154,c*.579,1.969,acero,M.rail,[0,0,2.648,1])
+    m.box(0,base+3.683,.306,d+.941,.331,.763,gris,M.ashlar)
+    if(detalle){
+      for(let j=0;j<2;j++)m.box(0,base+.051+j*.111,.437-j*.158,2.436,.115,.319,gris,M.marble)
+      letters(m,'101',[0,base+3.691,.694],[1,0],.488,.236,acero)
     }
   }
-  if(i!==6)return
-  const u=w*.376
-  paño(m,u,2.361+cota(u),.216,3.361,.983,0x236b53)
-  letters(m,'Junta de Andalucía',[u,cota(u)+2.594,.228],[1,0],3.201,.281,cal)
-  letters(m,'Sanidad y Consumo',[u,cota(u)+2.141,.228],[1,0],3.173,.254,cal)
+  for(let k=0;k<n;k++){
+    const x=(k+.5-n/2)*c
+    const l=principal && k>=3 && k<=5?x*.679:x
+    ventana(m,l,top-1.742,.074,c*.431,1.451,gris,vidrio,detalle,2)
+    if(principal && (k===3 || k===4 || k===5))continue
+    ventana(m,x,y+2.831,.049,c*.772,1.897,gris,vidrio,detalle,3)
+    paño(m,x,y+2.831,.161,c*.747,1.783,acero,M.rail,[0,0,2.648,1])
+    if(detalle && principal){
+      for(let j=-3;j<=3;j++)m.box(x,y+2.821+.241*j,.17,c*.753,.031,.042,acero,M.metal)
+      ventana(m,x,y+1.007,.056,1.055,.588,gris,vidrio,detalle)
+    }
+  }
+  if(!principal)return
+  const u=w*.45
+  paño(m,u,2.143+cota(u),.216,2.193,.752,0x236b53)
+  letters(m,'Junta de Andalucía',[u,cota(u)+2.286,.228],[1,0],2.038,.228,cal)
+  letters(m,'Sanidad y Consumo',[u,cota(u)+1.971,.228],[1,0],2.034,.201,cal)
   if(detalle){
-    m.post(u,top-4.248,.618,4.034,.037,acero,M.metal,7)
-    flag(m,u,top-.316,.619,1.692,1.113,[0x16814d,cal,0x16814d])
+    const banderas=[[0x16814d,cal,0x16814d],[0xc33829,0xf4bf32,0xc33829],[0x334999]]
+    for(const [j,colores] of banderas.entries()){
+      const x=u+(j-1)*.674
+      m.post(x,top-4.431,.418,2.674,.031,acero,M.metal,6)
+      flag(m,x,top-1.896,.419,.627,.746,colores,{stripe:j===1?.25:1/3,stars:j===2})
+    }
   }
 }
 

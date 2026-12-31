@@ -74,6 +74,14 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
           assert.ok(seat && s.walker.bench?.seat===seat,f.id)
         }else if(key.startsWith('sala-')){
           assert.ok(s.room && s.room.id===ruta.start.roomId && key==='sala-'+s.room.id,f.id)
+        }else if(key==='CromosPlaza'){
+          assert.ok(s.nearbyStickers && s.camera.sobre && s.camera.sobre.fin==null,f.id)
+          assert.equal(s.viewpoint(1/60).cromos,s.camera.sobre,f.id)
+        }else if(key==='AulaMarbe'){
+          assert.equal(ruta.start.insideAt,key,f.id)
+          assert.ok(s.room?.id===districtRooms.marbe && s.room.arrivals[key],f.id)
+          const [u,v]=s.room.arrivals[key]
+          assert.ok(distance(at(s.walker),s.room.point(u,v))<.1,f.id)
         }else if(key==='BalanzaAltamira'){
           const {scale}=city.vistasBarrio.get(f.barrio).get(key)
           assert.ok(scale && s.weighing?.scale===scale,f.id)
@@ -85,6 +93,16 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
           assert.ok(ruta.start.quickDrive && s.drive && !s.room,f.id)
           assert.ok(Math.hypot(s.car.x-x,s.car.z-z)<.01,f.id)
           assert.ok(Math.cos(s.car.yaw-yaw)>.999,f.id)
+        }else if(key==='Ciclos59'){
+          assert.ok(s.juntoAl59 && s.interact() && s.camera.recuerdo59,f.id)
+        }else if(key==='Torculo'){
+          assert.ok(s.nearbyPress && s.interact() && s.camera.torculo,f.id)
+        }else if(key==='Canicas'){
+          assert.ok(s.nearbyMarbles && s.interact() && s.camera.canicas,f.id)
+        }else if(key.startsWith('Pesca')){
+          const puesto=s.juntoPesca
+          assert.ok(puesto && ruta.start.corner===key,f.id)
+          assert.ok(s.interact() && s.pesca?.puesto===puesto,f.id)
         }else if(key==='KartTrafico'){
           assert.ok(ruta.start.kart && s.kart?.lane?.practica,f.id)
           assert.deepEqual(s.kart.lane.points[0],city.parqueTrafico.vuelta.points[0])

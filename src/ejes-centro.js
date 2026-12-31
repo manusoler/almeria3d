@@ -54,6 +54,13 @@ export function sueloRambla(x,z,margen=0){
 // calzadas son de sentido único y las casas quedan a la derecha de ambas.
 // La acera interior termina antes del carril bici y de los jardines.
 export function aceraCentro(e,real){
+  // La calzada norte de Níjar discurre separada de los bajos del
+  // Heraldo e Indalpizza. Incluir la explanada en la malla y la pisada.
+  if(real && e.road.name==='Carretera de Níjar' && e.dx<0 && e.a[0]>4398 &&
+    e.a[0]<4463 && e.a[1]<-33 && e.b[1]>-34 && e.road.oneway){
+    e.pavement=[0,10.717]
+    return
+  }
   // Los apliques de las pasarelas iluminan las dos aceras estrechas
   // de los dúplex. Un poste a pie de escalera cortaría la salida.
   if(real && e.a[0]>2820 && e.a[0]<2843 && e.a[1]<-450 && e.a[1]>-675 &&
@@ -96,6 +103,19 @@ export function aceraCentro(e,real){
     return
   }
   if(real && e.road.sebastian)return aceraSebastian(e)
+  if(real && e.road.chantre){
+    e.luzEnFachada=true
+    e.terrazo=0xd2c7af
+    e.pavement=[1.58,1.92]
+    return
+  }
+  if(real && e.road.jover){
+    // En el paso entre la Reina y la Misericordia los brazos de
+    // luz van en la pared y las señales junto al bordillo.
+    e.luzEnFachada=true
+    e.margenSenal=.239
+    return
+  }
   if(real && e.road.hospital){
     // La línea de farolas ocupaba el centro de la acera, incluso
     // delante del arco. Los apliques se apoyan en la propia fachada.
@@ -371,7 +391,7 @@ export function aceraCentro(e,real){
 // Las puertas y la parada de la Compañía de María comparten acera. Dejar
 // despejados los accesos también en la segunda pasada de estacionamientos.
 export function accesoCentro(e,x,z){
-  if(e.road.ildefonso || e.road.tejar || e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.moscardo || e.alix || e.entradaMendez ||
+  if(e.road.jover || e.road.ildefonso || e.road.tejar || e.orbera || e.reyes || e.rueda || e.sanLeonardo || e.moscardo || e.alix || e.entradaMendez ||
     e.entornoDiputacion && e.road.name==='Calle Aguilar de Campoo')return true
   if(e.rambla && e.pavement && andenRambla(x,z))return true
   if(e.rambla && e.dz<0){

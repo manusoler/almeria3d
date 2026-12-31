@@ -3,7 +3,7 @@ import { makeRoute } from './network.js'
 
 export function canApproach(sim){
   const p=sim.walker
-  return !sim.penalties && !sim.rayuela && !sim.weighing && !sim.damas && !sim.cometa && !sim.skate && !sim.agility && !sim.voyage && !sim.drive && !sim.rider && !sim.ride && !sim.room && !sim.passenger &&
+  return !sim.pesca && !sim.penalties && !sim.rayuela && !sim.weighing && !sim.damas && !sim.cometa && !sim.skate && !sim.agility && !sim.voyage && !sim.drive && !sim.rider && !sim.ride && !sim.room && !sim.passenger &&
     !sim.training && !sim.transfer && !sim.camera.scope && !p.onDeck && !p.bench && p.airY==null && !sim.neighbours.contact
 }
 

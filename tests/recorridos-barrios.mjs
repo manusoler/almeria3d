@@ -20,6 +20,11 @@ import { checkSantaRita } from './santa-rita.mjs'
 import { checkPlazaZapillo } from './plaza-zapillo.mjs'
 import { checkPatioAltamira } from './patio-altamira.mjs'
 import { checkMaranon } from './paseo-maranon.mjs'
+import { checkPaseoPalma } from './paseo-palma.mjs'
+import { checkDinamo } from './dinamo.mjs'
+import { checkPaseoAmalia } from './paseo-amalia.mjs'
+import { checkCanga } from './paseo-canga.mjs'
+import { checkPinzon } from './paseo-pinzon.mjs'
 import { checkAbril } from './paseo-abril.mjs'
 import { checkLlano } from './llano-amarillo.mjs'
 import { checkTagarete } from './tagarete.mjs'
@@ -29,18 +34,22 @@ import { checkGalerias } from './paseo-galerias.mjs'
 import { checkCubillas } from './paseo-cubillas.mjs'
 import { checkCostaSol } from './paseo-costa-sol.mjs'
 import { checkPreventorio } from './paseo-preventorio.mjs'
+import { checkSilencio } from './paseo-silencio.mjs'
+import { checkBerruezo } from './paseo-berruezo.mjs'
 import { checkVilches } from './paseo-vilches.mjs'
 import { checkSanAnton } from './paseo-san-anton.mjs'
 import { checkCastillo } from './paseo-castillo.mjs'
 import { checkIldefonso } from './paseo-ildefonso.mjs'
 import { checkRegiones } from './paseo-regiones.mjs'
 import { checkBoda } from './boda-burlo.mjs'
+import { checkPeru } from './paseo-peru.mjs'
 import { checkMerced } from './paseo-merced.mjs'
 import { checkEstadioBus } from './paseo-estadio.mjs'
 import { checkConsultas } from './paseo-consultas.mjs'
 import { checkParkingHospital } from './parking-hospital.mjs'
 import { checkBajadaGranada } from './bajada-granada.mjs'
 import { checkAbadia } from './instincion.mjs'
+import { checkIndalpizza } from './paseo-indalpizza.mjs'
 import { checkMeson } from './paseo-meson.mjs'
 import { checkNaranjito } from './paseo-naranjito.mjs'
 import { checkGoletaParque } from './paseo-goleta.mjs'
@@ -49,8 +58,29 @@ import { checkInfancia } from './paseo-infancia.mjs'
 import { checkSocorro } from './paseo-socorro.mjs'
 import { checkAlmanzor } from './paseo-almanzor.mjs'
 import { checkBancoFlores } from './banco-flores.mjs'
+import { checkCanicas } from './canicas.mjs'
+import { checkAlondra } from './paseo-alondra.mjs'
+import { checkTaller } from './torculo.mjs'
+import { checkChantre } from './paseo-chantre.mjs'
+import { checkJover } from './paseo-jover.mjs'
+import { checkTrajano } from './paseo-trajano.mjs'
+import { checkCazard } from './paseo-cazard.mjs'
+import { checkAzcona } from './paseo-azcona.mjs'
+import { checkPiscinaClub } from './paseo-piscina-club.mjs'
+import { checkClub } from './paseo-dique.mjs'
+import { checkPesca } from './pesca.mjs'
+import { checkUvas } from './uvas.mjs'
+import { checkSanidad } from './paseo-sanidad.mjs'
+import { checkResidencial } from './paseo-residencial.mjs'
+import { checkOrbera } from './paseo-orbera.mjs'
+import { checkRueda } from './paseo-rueda.mjs'
+import { checkIsla } from './paseo-isla.mjs'
+import { checkPintadas } from './paseo-pintadas.mjs'
+import { checkPrensa } from './paseo-prensa.mjs'
+import { checkCromos } from './cromos.mjs'
 import { checkArtes } from './paseo-artes.mjs'
 import { checkJulio } from './paseo-julio.mjs'
+import { checkRachid } from './rachid.mjs'
 import { checkMarbe } from './paseo-marbe.mjs'
 import { checkBares } from './paseo-bares.mjs'
 import { checkClasica } from './paseo-clasica.mjs'
@@ -137,6 +167,11 @@ export function checkDistricts(check,city,world,plan){
   checkPatioAltamira(check,city,plan)
   checkMaranon(check,city,plan)
   checkAbril(check,city,plan)
+  checkPinzon(check,city,plan)
+  checkCanga(check,city,plan)
+  checkPaseoAmalia(check,city,plan)
+  checkDinamo(check,city,plan)
+  checkPaseoPalma(check,city,plan)
   checkLlano(check,city,plan)
   checkTagarete(check,city,plan)
   checkPaseoOliveros(check,city,plan)
@@ -158,23 +193,28 @@ export function checkDistricts(check,city,world,plan){
   if(city.survey)checkArtes(check,city,plan)
   if(city.survey)checkJulio(check,city,plan)
   if(city.survey)checkMarbe(check,city,plan)
+  checkRachid(check,city,plan)
   checkBares(check,city,plan)
   checkNaranjos(check,city,plan)
   checkSocorro(check,city,plan)
   checkInfancia(check,city,world,plan)
   checkCisterna(check,city,plan)
   checkVilches(check,city,plan)
+  checkBerruezo(check,city,plan)
+  checkSilencio(check,city,plan)
   checkSanAnton(check,city,plan)
   checkCastillo(check,city,plan)
   checkIldefonso(check,city,plan)
   checkRegiones(check,city,plan)
   checkBoda(check,city,plan)
   checkMerced(check,city,plan)
+  checkPeru(check,city,plan)
   checkEstadioBus(check,city,plan)
   checkConsultas(check,city,plan)
   checkParkingHospital(check,city,plan)
   checkBajadaGranada(check,city,plan)
   checkAbadia(check,city,plan)
+  checkIndalpizza(check,city,plan)
   checkMeson(check,city,plan)
   checkNaranjito(check,city,plan)
   checkGoletaParque(check,city,plan)
@@ -239,6 +279,26 @@ export function checkDistricts(check,city,world,plan){
   checkCompania(check,city,plan)
   checkSindicatos(check,city,plan)
   checkPaseosCentro(check,city,plan)
+  checkPrensa(check,city,plan)
+  checkPintadas(check,city,plan)
+  checkIsla(check,city,plan)
+  checkRueda(check,city,plan)
+  checkOrbera(check,city,plan)
+  checkResidencial(check,city,plan)
+  checkSanidad(check,city,plan)
+  checkPesca(check,city,world,plan)
+  checkClub(check,city,world,plan)
+  checkPiscinaClub(check,city,plan)
+  checkUvas(check,city,world,plan)
+  checkAzcona(check,city,plan)
+  checkCazard(check,city,plan)
+  checkTrajano(check,city,plan)
+  checkJover(check,city,plan)
+  checkChantre(check,city,plan)
+  checkTaller(check,city,plan)
+  checkAlondra(check,city,plan)
+  checkCanicas(check,city,plan)
+  checkCromos(check,city,plan)
   checkEstrellas(check,city,plan)
   checkAmalia(check,city,plan)
   checkCaridad(check,city,world,plan)
@@ -559,7 +619,7 @@ export function checkDistricts(check,city,world,plan){
     const sim=new Simulation(city)
     const views=orderedPlaces('districts',sim).flatMap(place=>otherViews(place,city))
       .filter(q=>q.place.corner==='Prismaticos')
-    assert.equal(views.length,city.survey?3:2)
+    assert.equal(views.length,city.survey?4:2)
     for(const {place} of views){
       sim.view=2
       assert.ok(sim.visit(place,false))
