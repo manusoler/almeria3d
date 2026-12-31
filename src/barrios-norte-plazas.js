@@ -176,6 +176,6 @@ export function derechosHumanos(world){
   if(!libre(city,origin[0],origin[1],19.5,19.5,origin[2]))return
   const {p}=forecourt(world,origin,plaza,19,244)
   settleGarden(city,first)
-  vistaBarrio(city,'Plaza de Toros',{key:'DerechosHumanos',description:'Plaza de los Derechos Humanos',
+  vistaBarrio(city,'Plaza de Toros',{key:'DerechosHumanos',description:'Plaza de los Derechos Humanos',origen:origin,
     access:p(1.063,8.749),face:p(-3.572,-1.412),pitch:-.036,hour:14.576})
 }

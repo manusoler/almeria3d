@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Un desayuno en la plaza de los Derechos Humanos · 31 de diciembre de 2026
+
+El [paseo de la placeta](http://127.0.0.1:4173/?real&offline&plan=PaseoPlaceta) arranca en la losa de piedra de [La Gitanilla](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Gitanilla). Sigue la acera de los bajos del bloque de ladrillo. Busca la S roja de [Sandra](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=Sandra), el portal del 3, la cancela blanca de Mar-Mar y las [cajas de fruta](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=FruteriaPlaceta). El tramo va de Pablo Iglesias hacia Juan del Olmo.
+
+En la sombrilla que queda más cerca de la frutería hay dos sillas libres. Al sentarte, el personaje alterna el café con un bocado de [media tostada de atún con queso](http://127.0.0.1:4173/?real&offline&plan=TostadaSandra). Puedes levantarte sin dejar la tostada en el aire. La vuelta sigue la pérgola y los bancos. Hay [un balón junto al respaldo](http://127.0.0.1:4173/?real&offline&barrio=Plaza%20de%20Toros&vista=BalonPlaceta) en recuerdo de los partidos de la placeta. Los 110 metros del paseo se quedan en 98 en el plano sencillo.
+
 ## Del quiosco de La Salle a la Policlínica de la Rambla · 31 de diciembre de 2026
 
 El [paseo de 129 m](http://127.0.0.1:4173/?real&offline&plan=PaseoPoliclinica) sale de Gregorio Marañón junto al [quiosco Carmen Palenzuela](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Palenzuela). La acera de los pares lleva por el lado de los escaparates de [Vintage 54](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Vintage54) hasta el 50. En la cristalera izquierda de la Policlínica se lee [OBESIDAD ALMERÍA](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Obesidad). Es un detalle pedido para el juego. La entrada conserva las dos hojas de cristal y el cartel de Podología a la derecha.

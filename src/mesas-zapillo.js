@@ -1,4 +1,4 @@
-import { platosBarro } from './cherigan.js'
+import { platosTosta } from './cherigan.js'
 import { forecourt } from './forecourt.js'
 import { M } from './mesh.js'
 import { pose } from './math.js'
@@ -11,7 +11,7 @@ const rojo=0xbd1b29,carbón=0x302a2b,marfil=0xffecd4
 function mesa({city,p,m,y,a,rect},u,v,h,giro,c,color,pedido){
   m.at(pose(u,h,v,giro),()=>{
     table(m,color,0,1,color)
-    if(pedido==='cherigan')platosBarro(m)
+    if(pedido==='cherigan')platosTosta(m)
     else{
       m.box(-.273,.834,0,.131,.127,.103,marfil,M.plaster)
       m.box(-.273,.892,0,.105,.034,.057,0xe29d6e,M.iroko)

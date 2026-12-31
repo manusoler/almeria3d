@@ -139,6 +139,7 @@ function seatAction(seat,activity){
   if(activity)return 'Levantarse'
   if(seat.cafe?.zumo)return 'Tomar un zumo'
   if(seat.cafe?.americano)return 'Tomar un americano'
+  if(seat.cafe?.tostada)return 'Café y media tostada'
   if(seat.cafe?.cherigan)return 'Probar un chérigan'
   if(seat.cafe?.churro)return 'Café con churros'
   return seat.cafe?'Tomar un café':'Sentarse'
@@ -149,6 +150,7 @@ function walkMode(sim,speed,looking){
   if(seat?.exercise)return seat.exercise.name
   if(seat?.cafe?.zumo)return 'Zumo de naranja'
   if(seat?.cafe?.americano)return 'Americano en Amalia'
+  if(seat?.cafe?.tostada)return 'Atún con queso en Sandra'
   if(seat?.cafe?.cherigan)return 'Un chérigan en el Bar Barro'
   if(seat?.cafe)return seat.cafe.churro?'Café con churros':'Tomando café'
   if(seat?.bars)return seat.bars.name

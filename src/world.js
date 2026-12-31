@@ -98,6 +98,7 @@ import { connectParks } from './paseo-pajaros.js'
 import { connectRestoy } from './paseo-restoy.js'
 import { paseoSilencio } from './paseo-silencio.js'
 import { paseoBerruezo } from './paseo-berruezo.js'
+import { paseoPlaceta } from './paseo-placeta.js'
 import { paseoVilches } from './paseo-vilches.js'
 import { walkingSigns, senalesFeria } from './senales-paseos.js'
 import { dogPark } from './pista-canina.js'
@@ -466,6 +467,8 @@ export class World {
     yield* paseoAmalia(city)
     yield
     yield* paseoPalma(city)
+    yield
+    yield* paseoPlaceta(this)
     yield
     yield [78,'Marcando los aparcamientos…']
     yield* addBays(city)

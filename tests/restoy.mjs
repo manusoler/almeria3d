@@ -37,8 +37,9 @@ export function checkRestoy(check,city,plan){
         assert.ok(distance(at(sim.player),sim.resolve(place).access)<.01)
         assert.ok(!city.collision(...at(sim.player),.35))
         assert.equal(!!sim.weighing,place.corner==='Balanza')
-        assert.equal(!!sim.walker.bench,['Banco','CafeJijona','BancoVilches'].includes(place.corner))
-        if(['CafeJijona','BancoVilches'].includes(place.corner))assert.equal(sim.walker.bench.seat,sim.resolve(place).seat)
+        const asiento=['CafeJijona','BancoVilches','TostadaSandra'].includes(place.corner)
+        assert.equal(!!sim.walker.bench,place.corner==='Banco' || asiento,place.corner)
+        if(asiento)assert.equal(sim.walker.bench.seat,sim.resolve(place).seat,place.corner)
         assert.ok(sim.visit(place,true))
         const {x,z,yaw}=sim.car
         assert.ok(sim.drive && !sim.weighing && !sim.walker.bench)

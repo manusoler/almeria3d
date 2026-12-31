@@ -98,7 +98,7 @@ function enMesa(b,lugar){
   const {seat}=lugar
   // Las dos sillas de una misma mesa quedan enfrentadas.
   return b.seat===seat || cerca(b.seat,[seat.x,seat.z],1.9) &&
-    ['churro','cherigan','americano','zumo'].every(k=>!!b.seat.cafe[k]===!!seat.cafe[k])
+    ['churro','cherigan','tostada','americano','zumo'].every(k=>!!b.seat.cafe[k]===!!seat.cafe[k])
 }
 
 function cumplido(s,paso,evento,marca){
