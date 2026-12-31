@@ -1,3 +1,4 @@
+import { sonarBrutus } from './karaoke-ritmo.js'
 import { random, smooth } from './math.js'
 import { coastZ } from './almeria.js'
 import { caudal } from './riego.js'
@@ -264,6 +265,13 @@ export class Sound {
         for(const t of [0,.23])this.hit(1577,.041,.19,false,'sine',1,t)
         this.hit(1481,.236,.53,true,'sine',1,.41)
         this.hit(128,.16,.17,false,'sine',.51,.772)
+        break
+      case 'pulsoBrutus':
+        if(this.enabled && !this.paused)sonarBrutus(this,value)
+        break
+      case 'palmaBrutus':
+        this.hit(2123,.053,.092,true)
+        this.hit(1326,.033,.116,true,'sine',1,.022)
         break
       case 'vueloDardo':
         this.hit(941,.042,.127,true,'sine',.69)

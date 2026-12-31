@@ -1,3 +1,4 @@
+import { guia, notas } from './karaoke-ritmo.js'
 import { pulso } from './entrenamiento.js'
 import { siguiente } from './escalada.js'
 import { clamp } from './math.js'
@@ -9,6 +10,8 @@ const texto=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 export function entrenamientoHelp(p,pad,touch){
   const salir=pad?'Y cambia la vista, X reinicia y B sale.':touch?
     'Usa los botones de cámara, reinicio y salida.':'V cambia la vista, R reinicia y F sale.'
+  if(p.sitio.tipo==='karaoke')return (pad?'Pulsa A':touch?'Toca Cantar':'Pulsa Espacio')+
+    ' una vez por sílaba cuando la bola amarilla baje al recuadro. No hace falta micrófono. '+salir
   if(p.sitio.tipo==='billar')return 'Mete la 1, la 2 y la 8 en cualquier orden. Si cae la blanca, suma un golpe. '+
     (pad?'Gira con la palanca o la cruceta. Pulsa A para fijar y otra vez para tirar.':
       touch?'Toca el paño o gira con las flechas. Toca Fijar y después Tirar cuando tengas la fuerza deseada.':
@@ -28,9 +31,45 @@ export function entrenamientoHelp(p,pad,touch){
 export class MarcadorSala {
   constructor(el){
     this.el=el
-    for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Barras','Flechas','Accion','Verbo'])
+    for(const id of ['Lugar','Titulo','Cuenta','Dato','Reloj','Pista','Aviso','Pulso','Barras','Flechas','Accion','Verbo','Verso'])
       this[id]=el.querySelector('#sala'+id)
     this.botones=Array.from(this.Flechas.querySelectorAll('button'))
+  }
+  karaoke(p,pad,touch){
+    const {espera,fin,aciertos,racha,tiempo}=p
+    const {linea,letra,silabas,x,y,ahora,cuenta}=guia(p)
+    this.el.style.setProperty('--tono','#6debc8')
+    texto(this.Lugar,'Brutus')
+    texto(this.Titulo,fin?'Fin de la canción':p.sitio.nombre)
+    texto(this.Cuenta,aciertos+' / '+notas)
+    texto(this.Dato,espera?'Karaoke':fin?'Mejor racha · '+p.record:'Racha · '+racha)
+    texto(this.Reloj,espera?'18 s':fin?p.combos+' al pulso':(linea+1)+' / 4')
+    this.Flechas.hidden=this.Pulso.hidden=this.Barras.hidden=true
+    const manuscrito=this.Verso
+    if(manuscrito.hidden!==fin)manuscrito.hidden=fin
+    if(!fin){
+      const pasos=manuscrito.children
+      for(let j=0;j<6;j++){
+        const estado=p.estado[6*linea+j],el=pasos[j]
+        texto(el,silabas[j])
+        el.classList.toggle('acierto',estado===1)
+        el.classList.toggle('omitida',estado===-1)
+        el.classList.toggle('ahora',ahora && p.turno===6*linea+j)
+      }
+      pasos[6].hidden=espera
+      pasos[6].style.left=(100*(x+.5)/6).toFixed(3)+'%'
+      pasos[6].style.transform='translateY('+(-y*14).toFixed(1)+'px)'
+    }
+    const pulso=cuenta>0 && !espera
+    const accion=pad?'Pulsa A':touch?'Toca Cantar':'Pulsa Espacio'
+    const cierre=aciertos===notas?'¡Las 24 sílabas!':aciertos>=18?'¡Qué ritmo!':'¿Otra ronda?'
+    const ayuda=espera?'Una pulsación por sílaba. No hace falta micrófono.':
+      pulso?'Prepárate · '+cuenta:tiempo<p.hasta?p.aviso:accion+' cuando baje la bola'
+    texto(this.Aviso,fin?cierre:letra)
+    texto(this.Pista,fin?'Mejor de la visita · '+p.mejor+' / '+notas:ayuda)
+    texto(this.Verbo,fin?'Repetir':espera?'Empezar':'Cantar')
+    this.Accion.hidden=false
+    this.Accion.classList.toggle('lista',fin || espera || ahora)
   }
   billar(p,pad,touch){
     const {fase,fin,golpes,faltas,metidas}=p
@@ -114,6 +153,9 @@ export class MarcadorSala {
     this.el.classList.toggle('futbolin',futbolin)
     this.el.classList.toggle('dardos',s.tipo==='dardos')
     this.el.classList.toggle('billar',s.tipo==='billar')
+    this.el.classList.toggle('karaoke',s.tipo==='karaoke')
+    if(s.tipo!=='karaoke' && !this.Verso.hidden)this.Verso.hidden=true
+    if(s.tipo==='karaoke')return this.karaoke(p,pad,touch)
     if(s.tipo==='billar')return this.billar(p,pad,touch)
     if(s.tipo==='dardos')return this.dardos(p,pad,touch)
     if(futbolin)return this.futbolin(p,pad,touch)

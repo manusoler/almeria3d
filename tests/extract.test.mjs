@@ -77,11 +77,15 @@ verify('El plan de la capital cubre los barrios y enlaza cada acceso en su posic
         }else if(key==='CromosPlaza'){
           assert.ok(s.nearbyStickers && s.camera.sobre && s.camera.sobre.fin==null,f.id)
           assert.equal(s.viewpoint(1/60).cromos,s.camera.sobre,f.id)
-        }else if(key==='AulaMarbe'){
+        }else if(key==='AulaMarbe' || key==='SalaKaraoke'){
+          // Son visitas a una sala. La actividad comienza en otro punto.
+          const id=key==='AulaMarbe'?districtRooms.marbe:districtRooms.brutus
           assert.equal(ruta.start.insideAt,key,f.id)
-          assert.ok(s.room?.id===districtRooms.marbe && s.room.arrivals[key],f.id)
-          const [u,v]=s.room.arrivals[key]
+          assert.ok(s.room?.id===id && s.room.arrivals[key],f.id)
+          const [u,v,,,piso=0]=s.room.arrivals[key]
           assert.ok(distance(at(s.walker),s.room.point(u,v))<.1,f.id)
+          assert.equal(s.room.deck,piso,f.id)
+          if(key==='SalaKaraoke')assert.ok(piso>0 && !s.roomState.practica,f.id)
         }else if(key==='BalanzaAltamira'){
           const {scale}=city.vistasBarrio.get(f.barrio).get(key)
           assert.ok(scale && s.weighing?.scale===scale,f.id)
