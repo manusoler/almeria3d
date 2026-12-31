@@ -171,6 +171,10 @@ import { paseoSeneca } from './paseo-seneca.js'
 import { paseoPubsReal } from './paseo-pubs-real.js'
 import { paseoMayorazgo } from './paseo-mayorazgo.js'
 import { paseoEduardo } from './paseo-eduardo.js'
+import { paseoOfalia } from './paseo-ofalia.js'
+import { paseoSocrates } from './paseo-socrates.js'
+import { paseoGuzman } from './paseo-guzman.js'
+import { paseoCuatroCalles } from './paseo-cuatro-calles.js'
 import { paseoTrajano } from './paseo-trajano.js'
 import { paseoCazard } from './paseo-cazard.js'
 import { paseoRueda } from './paseo-rueda.js'
@@ -450,6 +454,14 @@ export class World {
     yield* paseoIsla(city)
     yield* paseoCazard(this)
     yield* paseoTrajano(city)
+    yield
+    yield* paseoCuatroCalles(this)
+    yield
+    yield* paseoGuzman(this)
+    yield
+    yield* paseoSocrates(this)
+    yield
+    yield* paseoOfalia(this)
     yield* paseoJover(city)
     yield* paseoChantre(city)
     yield* paseoPoliclinica(city)

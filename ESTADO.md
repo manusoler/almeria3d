@@ -1,5 +1,33 @@
 # Almería · A tu aire
 
+## Una canción en Brutus · 31 de diciembre de 2026
+
+[Entra por Conde Ofalia](http://127.0.0.1:4173/?real&offline&plan=sala-1030) para ver [la barra roja](http://127.0.0.1:4173/?real&offline&plan=BarraBrutus). La escalera lleva a [la sala de la lámpara verde](http://127.0.0.1:4173/?real&offline&plan=SalaKaraoke). Acércate al pie de micro o elige [Cantar en Brutus](http://127.0.0.1:4173/?real&offline&plan=Karaoke) en el mapa.
+
+Pulsa **Espacio**, **A** en el mando o **Empezar** en la pantalla. Tras la cuenta de cuatro, pulsa una vez por sílaba cuando la bola amarilla baje al recuadro. En el móvil toca **Cantar**. Se puede seguir la letra sin sonido y sin micrófono. La mejor marca se conserva durante la visita.
+
+Cambia de cámara con **V** o **Y**, vuelve a empezar con **R** o **X** y deja el micrófono con **F** o **B**. Para salir del local, baja por la escalera y pasa a la puerta junto al cartel verde.
+
+## El diez de Conde Ofalia · 31 de diciembre de 2026
+
+Desde la esquina de Trajano, [sigue la acera de Jäätelö](http://127.0.0.1:4173/?real&offline&plan=PaseoOfalia) y pasa por detrás de la señal. Tras la franja de [la oficina del doce](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PortalDoce) aparece el balcón corrido del diez. A un lado del [portal de madera](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaOfalia) se ve el [micrófono de Brutus](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Brutus). Al otro, [las letras doradas de El Burro Triste](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=BurroTriste).
+
+## El gato de Sócrates · 31 de diciembre de 2026
+
+El [callejón de Sócrates](http://127.0.0.1:4173/?real&offline&plan=PaseoSocrates) comunica la terraza de El Postigo con el mirador de madera de Trajano. A la derecha van pasando [los balcones del diez](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=DiezSocrates), [el gato del doce](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=GatoSocrates) y los arcos de [la casa del catorce](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=CatorceSocrates).
+
+## Del Cafetín al Postigo · 31 de diciembre de 2026
+
+En la esquina de San Pedro con [Guzmán](http://127.0.0.1:4173/?real&offline&plan=PaseoGuzman), camina hacia Sócrates con las Esclavas a la izquierda. Bajo el balcón corrido del [Cafetín](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=FirmaCafetin) hay dos ventanillas con repisa. Puedes [tomar café junto a Bordiú](http://127.0.0.1:4173/?real&offline&plan=CafeGuzman) debajo de una de las sombrillas.
+
+En la siguiente manzana, busca el toldo verde de la [taberna El Postigo](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Postigo). La barrica y el farol quedan en la puerta, junto a la pizarra.
+
+## Del once de San Pedro a Trajano · 31 de diciembre de 2026
+
+Baja [por San Pedro desde González Egea](http://127.0.0.1:4173/?real&offline&plan=PaseoPubCuatro). Tras la galería de la esquina de Guzmán vuelven a verse [los tres balcones blancos del once](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=OnceSanPedro). Debajo del farol del [pub 4 Calles](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PubCuatro) hay dos puertas y una reja central. Al final de la calle se ve Dalia al otro lado de Trajano.
+
+En el mapa, «Calle 13» lleva al billar del 6. «San Pedro 13» lleva al pub. Se mantiene la [ruta de las Cuatro Calles desde Real](http://127.0.0.1:4173/?real&offline&plan=PaseoCuatroCalles) por Eduardo Pérez.
+
 ## Billar en Calle 13 · 31 de diciembre de 2026
 
 En el 6 de San Pedro se abre la [puerta de cristal](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PuertaTrece). Entra en [Calle 13](http://127.0.0.1:4173/?real&offline&plan=sala-1029) y busca el paño rojo bajo las dos lámparas. Para acercarte a la [mesa de billar](http://127.0.0.1:4173/?real&offline&plan=MesaBillar) ve por el pasillo que queda entre la esquina de los ventanales y la barra.
