@@ -4,6 +4,8 @@ import { codoValente, recorteValente } from './valente-plan.js'
 import { huellaHoya } from './hoya-plan.js'
 import { callesSebastian } from './sebastian-plan.js'
 import { northPavement } from './azana-via.js'
+import { callejonSereno } from './sereno-plan.js'
+import { crucesBajas } from './cruces-bajas.js'
 import { callesAlmanzor } from './almanzor-plan.js'
 import { calleManuelLuque, pasosBendicho } from './bendicho-plan.js'
 import { beachWalk, extendPromenade } from './carmen-plan.js'
@@ -801,7 +803,7 @@ export function* surveyRoads(map){
   // ver el resultado del anterior, también al reanudar la carga.
   for(const apply of [bocacallesPaseo,acerasLachambre,acerasTejar,salidaPorLachambre,salidaDiputacion,
     salidaRueda,pasoPavia,callesChanca,calzadasVilches,callesJardin,plataformaLeonardo,salidasPurchena,
-    acerasSantiago,juntoAlConvento,calleValente,calzadaReal,callesSebastian,calleManuelLuque,callesAlmanzor]){
+    acerasSantiago,juntoAlConvento,calleValente,calzadaReal,callesSebastian,calleManuelLuque,callesAlmanzor,crucesBajas,callejonSereno]){
     yield
     apply(roads)
   }

@@ -7,6 +7,7 @@ import { pasoCerrado, rasanteVado } from './channel.js'
 import { villaHomes } from './villa-plan.js'
 import { planoPlazas, solaresPlazas } from './plazas-plan.js'
 import { casetaDeParque } from './casetas.js'
+import { bajoFernandez } from './sereno-plan.js'
 import { surveyedBuilding, addUpperFloors } from './alturas.js'
 import { fillBlocks, finishBlocks } from './manzanas.js'
 import { beachWalk, beachStructures } from './carmen-plan.js'
@@ -357,6 +358,8 @@ export class City {
       if(this.nueva?.cooperative && b.type==='school' && Math.hypot(box.cx-1097.49,box.cz-70.77)<.18)continue
       if(this.survey && (villaHomes(box.cx,box.cz) || generalifePlot(box.cx,box.cz) || academicPlot(box.cx,box.cz) || beachStructures(box.cx,box.cz) || hospitalPlot(box.cx,box.cz) || torreParcel(box.cx,box.cz)))continue
       if(this.survey && (len2(box.cx-3021.63,box.cz-1659.76)<3.64 || len2(box.cx-2383.385,box.cz+42.805)<2.31))continue
+      if(this.survey && box.cx< -687 && box.cx> -862 && box.cz<7 && box.cz> -44 &&
+        bajoFernandez(this,b,box))continue
       if(special(box.cx,box.cz) || this.survey && (len2(box.cx-1485.7,box.cz+1562.87)<18 ||
           len2(box.cx-1851.63,box.cz+1112.39)<1.9 || len2(box.cx-206.95,box.cz+761.91)<37 || len2(box.cx-1897.15,box.cz+263.217)<1.76 ||
           len2(box.cx-1895.83,box.cz+219.13)<1.75 || /mercado de plaza pavía/i.test(b.name)||box.cx> -352 && box.cx< -239 && box.cz> -84 && box.cz<18 ||
