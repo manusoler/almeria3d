@@ -2287,6 +2287,30 @@ body.uvas #available,body.uvas #toast {display:none!important}
   #salaDeporte.futbolin .salaEstado b {font-size:17px}
   #salaDeporte.futbolin .salaEstado strong {font-size:12px}
 }
+#salaDeporte.dardos .salaResumen {width:clamp(170px,25vw,211px)}
+#salaDeporte.dardos .salaEstado {padding:10px 12px;gap:4px 8px}
+#salaDeporte.dardos .salaJuego {width:clamp(163px,28vw,223px);padding:10px;bottom:max(34px,var(--bottom))}
+#salaDeporte.dardos .salaJuego strong {font-size:16px}
+#salaDeporte.dardos #salaCuenta {color:var(--tono)}
+#salaDeporte.dardos #salaAccion.lista {background:var(--tono);color:#082927}
+@media (max-width:780px),(max-height:530px) {
+  #salaDeporte.dardos .salaResumen {width:187px}
+  #salaDeporte.dardos .salaEstado {padding:7px 10px}
+  #salaDeporte.dardos .salaJuego {width:186px}
+  #salaDeporte.dardos .salaMandos button {padding:0 6px}
+}
+@media (max-width:574px),(max-height:530px) {
+  #salaDeporte.dardos .salaResumen {top:8px;width:159px}
+  #salaDeporte.dardos .salaEstado {padding:5px 8px;gap:3px}
+  #salaDeporte.dardos .salaEstado strong,#salaDeporte.dardos .salaJuego strong {font-size:14px}
+  #salaDeporte.dardos #salaLugar {font-size:10px;letter-spacing:0}
+  #salaDeporte.dardos #salaDato,#salaDeporte.dardos #salaReloj {font-size:11px}
+  #salaDeporte.dardos .salaJuego {width:155px;padding:7px;right:var(--margen);transform:none}
+  #salaDeporte.dardos #salaAccion {margin-top:5px}
+}
+@media (max-width:580px) and (max-aspect-ratio:1/1) {
+  #salaDeporte.dardos .salaJuego {width:min(308px,93%);right:50%;transform:translateX(50%)}
+}
 #salaDeporte {position:absolute;inset:0;--margen:clamp(10px,2.4vw,36px);font-size:14px;font-weight:650}
 #salaDeporte .glass {border-radius:15px;background:#10212ef0;box-shadow:0 6px 21px #0004,inset 0 0 0 1px #fff3}
 #salaDeporte button {min-width:44px;min-height:44px;touch-action:manipulation}
@@ -4125,7 +4149,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-e41e61bc7db8ef.js"></script>
-<script id="game-code" src="recursos/juego-c205f6bc58fd1d.js"></script>
+  <script src="recursos/datos-d666e4e0be59e9.js"></script>
+<script id="game-code" src="recursos/juego-244c8923d26106.js"></script>
 </body>
 </html>
