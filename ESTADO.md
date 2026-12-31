@@ -1,5 +1,11 @@
 # Almería · A tu aire
 
+## Del soportal del Vhada a la diana del Porrón · 31 de diciembre de 2026
+
+El [paseo de Real](http://127.0.0.1:4173/?real&offline&plan=PaseoPubsReal) enlaza las Cuatro Calles con el comienzo de la plaza Masnou. Desde Eva se ven los [tres vanos](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ArcosReal) que se han abierto bajo el edificio de La Parada. Se puede pasar entre los pilares y la puerta del [Vhada](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Vhada).
+
+Desde el [portal de piedra del 65](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=PortalReal) se llega al [Porrón](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=Porron), en el número 67. Las partidas con el destino anterior del bar y del Vhada conservan la ruta a pie hasta el nuevo frente.
+
 ## Una vuelta por la pista de Palo Santo · 31 de diciembre de 2026
 
 Entra por la [puerta del 20 de Eduardo Pérez](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=EntradaPaloSanto) o ve [directamente a la sala](http://127.0.0.1:4173/?real&offline&plan=sala-1025). Las líneas de luz llevan hasta la [pista de baile](http://127.0.0.1:4173/?real&offline&plan=PistaPaloSanto). Cada persona lleva el compás a su manera y se ve el cambio de apoyo al dar un paso. Puedes dejar de bailar con el botón de interacción o al moverte.
