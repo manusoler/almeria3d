@@ -2,9 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { densidad,Humo } from '../src/humo.js'
 import { iluminarHumo,prepararHumo,ruidoHumo } from '../src/humo-gl.js'
-import { HumoView } from '../src/humo-vista.js'
-import { lighting } from '../src/render.js'
-import { SoftwareRenderer } from '../src/software.js'
+import { lighting,Renderer,TargetError } from '../src/render.js'
 import { Sound } from '../src/audio.js'
 import { driveCar } from '../src/driving.js'
 import { inMotion } from '../src/ritmo.js'
@@ -158,31 +156,74 @@ test('El humo se ordena desde el fondo y se da sombra a sí mismo',()=>{
   assert.ok(Math.max(...ruido)>220 && Math.min(...ruido)<30)
 })
 
-test('El dibujo por software muestra el humo y WebGL recibe sólo los datos',()=>{
-  const s=escena()
-  s.derrapar(5)
-  const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}}
-  const r=new SoftwareRenderer({getContext:()=>ctx},{layers:[],size:1024,
-    sky:{width:12,height:8,bytes:new Uint8Array(12*8*4).fill(90)},decal:{bytes:new Uint8Array(1024*1024*4).fill(255)}},1)
-  r.resize(160,90)
-  const cam={eye:[s.car.x+9,2.4,s.car.z+9],target:[s.car.x,1,s.car.z],fov:1.04}
-  const imagen=items=>{
-    r.render(items,cam,s.car,1,13)
-    return r.buf.slice()
+test('Sin humo, como en el dibujo por software, se derrapa igual y la pantalla puede reposar',()=>{
+  const con=escena(),sin=escena()
+  sin.sim.humo=null
+  const mover=s=>{
+    for(let i=0;i<360;i++)driveCar(s.sim,1/120,{forward:1,right:1,run:i<36})
+    return [s.car.x,s.car.z,s.car.yaw,s.car.rev]
   }
-  const items=[]
-  new HumoView(r).draw(items,s.humo,cam,13)
-  assert.equal(items.length,1)
-  assert.ok(items[0].blend && items[0].mesh.count>60)
-  const con=imagen(items),sin=imagen([])
-  const tocados=con.filter((c,i)=>Math.abs((c&255)-(sin[i]&255))>4).length
-  assert.ok(tocados>con.length*.05,tocados)
-  const gl=[]
-  const vista=new HumoView({nube:{}})
-  vista.draw(gl,s.humo,cam,13)
-  assert.equal(gl[0].humo,s.humo)
-  vista.draw(gl,new Humo(),cam,13)
-  assert.equal(gl.length,1)
+  assert.deepEqual(mover(sin),mover(con))
+  assert.ok(con.humo.n>0)
+  assert.equal(inMotion({player:{speed:0},neighbours:{},humo:null},{}),false)
+})
+
+// Lo justo de WebGL para seguir las reservas del pase de humo.
+function motorGrafico(falla=()=>false){
+  const vivos=new Set()
+  const crear=tipo=>()=>{const o={tipo};vivos.add(o);return o}
+  const borrar=o=>{vivos.delete(o)}
+  const gl=new Proxy({createTexture:crear('textura'),createFramebuffer:crear('destino'),createBuffer:crear('bufer'),
+    createVertexArray:crear('vao'),deleteTexture:borrar,deleteFramebuffer:borrar,deleteBuffer:borrar,deleteVertexArray:borrar},
+  {get:(o,k)=>o[k]??(/^[A-Z]/.test(String(k))?1:()=>{})})
+  const r=Object.create(Renderer.prototype)
+  const programa=new Proxy({},{get:()=>()=>{}})
+  Object.assign(r,{gl,textureSizes:new Map(),smoke:programa,width:200,height:100,quality:1,drawCalls:0,triangles:0,
+    environment(){},bindTexture(){},checkBuffer(){if(falla())throw new TargetError('sin memoria')}})
+  return {r,vivos}
+}
+const vista=s=>[s.humo,{eye:[s.car.x,3,s.car.z+20],forward:[0,0,-1],right:[1,0,0],up:[0,1,0],near:.11},lighting(13),1,true]
+
+test('El humo no reserva nada hasta derrapar y devuelve su imagen al disiparse',()=>{
+  const s=escena(),{r,vivos}=motorGrafico(),reloj=performance.now
+  let ahora=1000
+  performance.now=()=>ahora
+  try{
+    assert.equal(r.prepareSmoke(undefined),null)
+    assert.equal(vivos.size,0)
+    s.derrapar(5)
+    // El grano se reparte entre varios fotogramas.
+    let espera=0
+    while(!r.prepareSmoke(s.humo))espera++
+    assert.ok(espera>=6 && espera<=10,String(espera))
+    iluminarHumo(s.humo,lighting(13),[],s.car)
+    assert.equal(r.drawSmoke(...vista(s)),true)
+    const lleno=vivos.size
+    assert.equal(r.textureSizes.size,2)
+    ahora+=4000
+    r.prepareSmoke(undefined)
+    assert.equal(vivos.size,lleno)
+    ahora+=2000
+    r.prepareSmoke(undefined)
+    assert.equal(vivos.size,lleno-2)
+    assert.equal(r.textureSizes.size,1)
+    // Otro derrape reutiliza el grano y vuelve a pedir la imagen.
+    assert.equal(r.prepareSmoke(s.humo),s.humo)
+    assert.equal(r.drawSmoke(...vista(s)),true)
+    assert.equal(vivos.size,lleno)
+    r.nube.liberar()
+    assert.equal(vivos.size+r.textureSizes.size,0)
+  }finally{performance.now=reloj}
+})
+
+test('Si no cabe la imagen del humo, el juego sigue sin él',()=>{
+  const s=escena(),{r,vivos}=motorGrafico(()=>true)
+  s.derrapar(5)
+  while(!r.prepareSmoke(s.humo));
+  iluminarHumo(s.humo,lighting(13),[],s.car)
+  assert.equal(r.drawSmoke(...vista(s)),null)
+  assert.equal(vivos.size+r.textureSizes.size,0)
+  assert.equal(r.prepareSmoke(s.humo),null)
 })
 
 test('El sonido revoluciona el motor sólo mientras se derrapa con gas',()=>{

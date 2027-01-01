@@ -137,7 +137,7 @@ export function lighting(hour,room=null) {
 
 // Hand every program to the driver before asking for any result. Reading
 // a status waits for that program, so drivers that build in the background
-// can work on all six while the textures are decoded.
+// can work on all of them while the textures are decoded.
 function submit(gl,vs,fs) {
   const p=gl.createProgram()
   if(!p)throw new Error('No se pudo crear el programa de dibujo.')
@@ -579,6 +579,8 @@ export function drawOrder(items,eye,first,rest,transparent){
   }
   if(back)for(const it of items)if(it.backdrop && !it.blend)rest.push(it)
 }
+// Milisegundos sin humo antes de devolver su imagen auxiliar.
+const SMOKE_REST=5000
 // Tope del borrador de subidas que se conserva entre mallas.
 const DRAFT=16<<20
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
@@ -643,7 +645,6 @@ export class Renderer {
       this.width=this.height=0
       this.setQuality(quality)
       this.lights=new StreetLights(this)
-      this.nube=new PaseHumo(this,this.smoke)
       this.checkMemory()
     }catch(error){
       this.release()
@@ -757,6 +758,7 @@ export class Renderer {
     for(const name of targets)this[name]=null
     this.programs=this.empty=this.instanceBuffer=this.lights=this.nube=this.humo=this.shadow=this.atlas=this.skyTexture=this.decal=null
     this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
+    this.sinHumo=false
     this.backup=this.lastProbe=this.mirrorKept=this.keptShadow=this.draft=null
     // La textura lejana se ha borrado con las demás de textureSizes.
     this.farShadow=this.farTarget=this.farKept=null
@@ -1492,6 +1494,32 @@ export class Renderer {
       }
     }
   }
+  // El humo se reserva con el primer derrape. Mientras se forma su grano,
+  // unos fotogramas, no se dibuja. La imagen auxiliar se devuelve al rato
+  // de disiparse. Es un adorno: si no cabe, el juego sigue sin él.
+  prepareSmoke(humo){
+    const now=performance.now()
+    if(!humo){
+      if(this.nube?.imagen && now-this.nube.usado>SMOKE_REST)this.nube.soltar()
+      return null
+    }
+    if(this.sinHumo)return null
+    try{this.nube??=new PaseHumo(this,this.smoke)}
+    catch(error){return this.dropSmoke(error)}
+    this.nube.usado=now
+    return this.nube.preparado()?humo:null
+  }
+  drawSmoke(...args){
+    try{return this.nube.dibujar(...args)}
+    catch(error){return this.dropSmoke(error)}
+  }
+  dropSmoke(error){
+    if(!(error instanceof TargetError))throw error
+    this.nube?.liberar()
+    this.nube=null
+    this.sinHumo=true
+    return null
+  }
   // En Fluido, reservar parte del tiempo de construcción para el fotograma
   // que puede reutilizar las sombras. Un giro rápido conserva el presupuesto
   // habitual. El dibujo sigue decidiendo si hay que actualizar la luz.
@@ -1537,7 +1565,7 @@ export class Renderer {
     const shadowMatrix=reuse?kept.matrix:shadowProjection(center,dir,radius,size)
     if(reuse)kept.reused=true
     else this.keptShadow={matrix:shadowMatrix,center,dir,radius,reused:false}
-    this.humo=items.find(it=>it.humo)?.humo
+    this.humo=this.prepareSmoke(items.find(it=>it.humo)?.humo)
     if(this.humo)iluminarHumo(this.humo,light,this.lights.cerca,car)
     this.bindTexture(0,this.atlas,true)
     this.bindTexture(1,this.skyTexture)
@@ -1670,7 +1698,7 @@ export class Renderer {
       g.colorMask(true,true,true,true)
     }
     g.disable(g.DEPTH_TEST)
-    const humo=this.humo && this.nube.dibujar(this.humo,{eye,forward,right:right.map(v=>v*tan*w/h),up:up.map(v=>v*tan),
+    const humo=this.humo && this.drawSmoke(this.humo,{eye,forward,right:right.map(v=>v*tan*w/h),up:up.map(v=>v*tan),
       matrix,near,shadow:shadowMatrix},light,time,true)
 
     g.bindFramebuffer(g.FRAMEBUFFER,null)

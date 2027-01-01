@@ -1,11 +1,18 @@
 import { random,smooth } from './math.js'
 import { densidad } from './humo.js'
 import { lampSpots } from './faros.js'
+import { TargetError } from './render.js'
 
 // Ruido en tres dimensiones que se repite sin costuras. Las celdas dan los
 // bultos redondeados del humo y la rejilla fina, los jirones.
 export function ruidoHumo(lado=32){
-  const datos=new Uint8Array(lado**3),azar=random(911)
+  const datos=new Uint8Array(lado**3)
+  for(const _ of formarRuido(datos,lado));
+  return datos
+}
+// Cede tras cada capa para repartir el cálculo entre fotogramas.
+function *formarRuido(datos,lado){
+  const azar=random(911)
   const celdas=n=>{
     const puntos=Float32Array.from({length:n*n*n*3},azar)
     return (x,y,z)=>{
@@ -20,12 +27,14 @@ export function ruidoHumo(lado=32){
     }
   }
   const grande=celdas(4),chica=celdas(8)
-  for(let z=0,i=0;z<lado;z++)for(let y=0;y<lado;y++)for(let x=0;x<lado;x++,i++)
-    datos[i]=255*smooth(.12,.86,.66*grande(x,y,z)+.34*chica(x,y,z))
-  return datos
+  for(let z=0,i=0;z<lado;z++){
+    for(let y=0;y<lado;y++)for(let x=0;x<lado;x++,i++)
+      datos[i]=255*smooth(.12,.86,.66*grande(x,y,z)+.34*chica(x,y,z))
+    yield
+  }
 }
 
-const datosPorBocanada=15
+const datosPorBocanada=15,lado=32
 
 // La luz que llega a cada bocanada: el sol a través de las demás, las farolas
 // y los pilotos. Se calcula una vez por imagen, también para los espejos.
@@ -100,23 +109,49 @@ export class PaseHumo{
       g.vertexAttribDivisor(i,1)
     }
     g.bindVertexArray(null)
-    this.ruido=g.createTexture()
+    this.ruido=null
+    this.grano=new Uint8Array(lado**3)
+    this.etapas=formarRuido(this.grano,lado)
+    this.destino=null
+    this.imagen=null
+    this.usado=0
+    this.w=this.h=0
+  }
+  // Cuatro capas del grano por fotograma, hasta tener la textura.
+  preparado(){
+    if(this.ruido)return true
+    for(let i=0;i<4;i++)if(this.etapas.next().done){
+      this.subirGrano()
+      return true
+    }
+    return false
+  }
+  subirGrano(){
+    const g=this.r.gl,t=g.createTexture()
+    if(!t)throw new TargetError('No se pudo reservar el grano del humo.')
+    this.ruido=t
+    this.r.textureSizes.set(t,Math.round(lado**3*8/7))
     g.activeTexture(g.TEXTURE0)
-    g.bindTexture(g.TEXTURE_3D,this.ruido)
-    g.texImage3D(g.TEXTURE_3D,0,g.R8,32,32,32,0,g.RED,g.UNSIGNED_BYTE,ruidoHumo())
+    g.bindTexture(g.TEXTURE_3D,t)
+    // Las filas miden 32 bytes, múltiplo de la alineación habitual.
+    g.texImage3D(g.TEXTURE_3D,0,g.R8,lado,lado,lado,0,g.RED,g.UNSIGNED_BYTE,this.grano)
     g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR)
     g.texParameteri(g.TEXTURE_3D,g.TEXTURE_MAG_FILTER,g.LINEAR)
     g.generateMipmap(g.TEXTURE_3D)
     g.bindTexture(g.TEXTURE_3D,null)
-    this.destino=null
-    this.imagen=null
+    this.grano=this.etapas=null
+  }
+  // Devolver la imagen auxiliar y conservar lo pequeño para otro derrape.
+  soltar(){
+    if(this.imagen)this.r.deleteTexture(this.imagen)
+    if(this.destino)this.r.gl.deleteFramebuffer(this.destino)
+    this.imagen=this.destino=null
     this.w=this.h=0
   }
   liberar(){
     const g=this.r.gl
-    if(this.imagen)this.r.deleteTexture(this.imagen)
-    if(this.destino)g.deleteFramebuffer(this.destino)
-    g.deleteTexture(this.ruido)
+    this.soltar()
+    if(this.ruido)this.r.deleteTexture(this.ruido)
     g.deleteBuffer(this.vb)
     g.deleteVertexArray(this.vao)
   }
@@ -124,6 +159,8 @@ export class PaseHumo{
     if(this.w===w && this.h===h)return
     const g=this.r.gl
     if(this.imagen)this.r.deleteTexture(this.imagen)
+    this.imagen=null
+    this.w=this.h=0
     this.imagen=this.r.texture(w,h)
     this.destino??=g.createFramebuffer()
     g.bindFramebuffer(g.FRAMEBUFFER,this.destino)

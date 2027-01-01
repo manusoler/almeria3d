@@ -1,4 +1,5 @@
 import { clamp,mix,random,smooth } from './math.js'
+import { programar } from './parametros.js'
 import { fases,frecuencia,piezas,soplos,timbres } from './motor-banco.js'
 
 // Motor del coupé: un seis cilindros en línea con turbo. Cada régimen lleva la
@@ -7,6 +8,9 @@ import { fases,frecuencia,piezas,soplos,timbres } from './motor-banco.js'
 // velocidad sostenida. tools/motor.py explica de dónde salen los datos.
 export const regimenes=Object.keys(timbres).map(Number).sort((a,b)=>a-b)
 const ralenti=900,corte=7400
+// Metros a los que deja de oírse al ralentí y segundos en silencio antes de
+// soltar sus fuentes.
+const alcance=60,reposo=3
 
 // El cuentavueltas del juego va de cero a uno y descansa en .126.
 export const regimen=rev=>mix(ralenti,corte,clamp((rev-.126)/.874,0,1))
@@ -88,40 +92,58 @@ export class Turbo{
 }
 
 export class MotorGrabado{
-  constructor(ctx,output){
+  constructor(ctx,output,sent=new Map()){
     this.ctx=ctx
     this.output=output
+    this.sent=sent
     this.turbo=new Turbo()
     this.buffers={}
     this.listo=false
     this.reintento=0
   }
   // Pedir el banco la primera vez que hace falta. Si falla, el motor
-  // sintético sigue sonando y se vuelve a intentar más tarde.
-  cargar(){
-    if(this.listo || this.pedido || this.ctx.currentTime<this.reintento)return this.pedido
-    this.pedido=this.leer().then(()=>{this.listo=true}).catch(()=>{
+  // sintético sigue sonando y se vuelve a intentar más tarde. El claxon
+  // viaja en el mismo archivo y no necesita preparar el motor.
+  cargar(){return this.listo?undefined:this.pedir(true)}
+  cargarClaxon(){return this.buffers.claxon?undefined:this.pedir(false)}
+  pedir(entero){
+    if(this.pedido || this.ctx.currentTime<this.reintento)return this.pedido
+    this.pedido=this.leer(entero).catch(()=>{
       this.reintento=this.ctx.currentTime+20
     }).finally(()=>{this.pedido=null})
     return this.pedido
   }
-  async leer(){
-    const respuesta=await fetch(globalThis.ALMERIA_FILES?.motor||'assets/motor.bin')
-    if(!respuesta.ok)throw new Error('Falta el banco del motor.')
-    const banco=new Uint8Array(await respuesta.arrayBuffer())
-    for(const [clave,[inicio,largo]] of Object.entries(piezas)){
-      if(inicio+largo>banco.length)throw new Error('Banco del motor incompleto.')
-      const datos=descomprimir(banco.subarray(inicio,inicio+largo))
-      const buffer=this.buffers[clave]=this.ctx.createBuffer(1,datos.length,frecuencia)
-      buffer.getChannelData(0).set(datos)
+  async leer(entero){
+    if(!this.banco){
+      const respuesta=await fetch(globalThis.ALMERIA_FILES?.motor||'assets/motor.bin')
+      if(!respuesta.ok)throw new Error('Falta el banco del motor.')
+      const banco=new Uint8Array(await respuesta.arrayBuffer())
+      if(Object.values(piezas).some(([inicio,largo])=>inicio+largo>banco.length))throw new Error('Banco del motor incompleto.')
+      this.banco=banco
     }
-    // Una onda por turno, para no parar el dibujo mientras se forman.
-    this.ondas=[]
+    if(!this.buffers.claxon)this.extraer('claxon')
+    if(!entero)return
+    for(const clave of Object.keys(piezas))if(!this.buffers[clave])this.extraer(clave)
+    // Una onda por turno, para no parar el dibujo mientras se forman. Se
+    // conservan para volver a montar el motor sin calcularlas otra vez.
+    const ondas=[]
     for(const rpm of regimenes){
-      this.ondas.push(onda(timbres[rpm]))
+      ondas.push(this.guardar(onda(timbres[rpm])))
       await new Promise(seguir=>setTimeout(seguir))
     }
-    this.montar()
+    this.ondas=ondas
+    this.golpeo=this.guardar(onda([0,0,0,0,0,1e4]))
+    this.banco=null
+    this.listo=true
+  }
+  extraer(clave){
+    const [inicio,largo]=piezas[clave]
+    this.buffers[clave]=this.guardar(descomprimir(this.banco.subarray(inicio,inicio+largo)))
+  }
+  guardar(datos){
+    const buffer=this.ctx.createBuffer(1,datos.length,frecuencia)
+    buffer.getChannelData(0).set(datos)
+    return buffer
   }
   montar(){
     const {ctx}=this,t=ctx.currentTime+.05
@@ -146,9 +168,7 @@ export class MotorGrabado{
     this.golpe=ganancia(0,this.salida.gain)
     this.pulso.connect(this.vaiven)
     this.pulso.connect(this.golpe)
-    const girar=(datos,destino)=>{
-      const buffer=ctx.createBuffer(1,datos.length,frecuencia)
-      buffer.getChannelData(0).set(datos)
+    const girar=(buffer,destino)=>{
       const fuente=ctx.createBufferSource()
       fuente.buffer=buffer
       fuente.loop=true
@@ -158,23 +178,39 @@ export class MotorGrabado{
       this.vueltas.connect(escala)
       this.vaiven.connect(escala)
       fuente.start(t)
+      this.fuentes.push(fuente)
     }
-    this.voces=this.ondas.map(datos=>{
+    this.fuentes=[this.vueltas,this.pulso]
+    this.voces=this.ondas.map(buffer=>{
       const nivel=ganancia(0,this.filtro)
-      girar(datos,nivel)
+      girar(buffer,nivel)
       return nivel.gain
     })
-    this.ondas=null
     // El aire del escape sale a golpes, uno por explosión.
     this.aire=ganancia(0,this.filtro)
     this.golpes=ganancia(0,this.aire.gain)
-    girar(onda([0,0,0,0,0,1e4]),this.golpes)
-    this.bucle('aire',this.aire).start(t)
+    girar(this.golpeo,this.golpes)
+    const aire=this.bucle('aire',this.aire)
+    aire.start(t)
     this.soplo=ganancia(0,this.output)
     this.silbido=this.bucle('silbido',this.soplo)
     this.silbido.start(t)
     this.vueltas.start(t)
     this.pulso.start(t)
+    this.fuentes.push(aire,this.silbido)
+  }
+  // Las fuentes se calculan aunque su volumen sea cero. Parado el motor un
+  // rato se sueltan todas y se vuelven a montar cuando haga falta.
+  desmontar(){
+    for(const fuente of this.fuentes)fuente.stop()
+    for(const nodo of [this.salida,this.soplo])nodo.disconnect?.()
+    for(const p of this.parametros())this.sent.delete(p)
+    this.salida=this.soplo=this.golpe=this.filtro=this.aire=this.golpes=this.vaiven=this.vueltas=this.pulso=this.silbido=null
+    this.fuentes=this.voces=null
+  }
+  parametros(){
+    return [this.vueltas.offset,...this.voces,this.aire.gain,this.golpes.gain,this.vaiven.gain,this.filtro.frequency,
+      this.salida.gain,this.golpe.gain,this.silbido.playbackRate,this.soplo.gain]
   }
   bucle(clave,destino){
     const fuente=this.ctx.createBufferSource()
@@ -194,17 +230,24 @@ export class MotorGrabado{
   // Sin estado, el coche no se oye. gas y patina van de cero a uno, limite
   // marca el corte y lejos es la distancia de quien lo oye desde fuera.
   update(estado){
+    // De lejos ya no se oye.
+    if(estado?.lejos>alcance)estado=null
     if(estado)this.cargar()
     if(!this.listo)return
     const t=this.ctx.currentTime,dt=clamp(t-(this.antes??t),0,.1)
     this.antes=t
-    const poner=(p,v,k=.045)=>p.setTargetAtTime(v,t,k)
+    const poner=(p,v,k=.045)=>programar(this.sent,p,v,t,k)
     if(!estado){
       this.turbo.presion=0
       this.turbo.armado=false
+      if(!this.salida)return
+      this.callado??=t
+      if(t-this.callado>reposo)return this.desmontar()
       for(const p of [this.salida,this.soplo,this.golpe])poner(p.gain,0)
       return
     }
+    this.callado=null
+    if(!this.salida)this.montar()
     const {rev,gas,patina=0,limite=0,cambio=false,dentro=false,lejos=null}=estado
     // Entre marcha y marcha se levanta el pie. Con las ruedas patinando, no.
     const carga=lejos!=null || cambio && patina<.5?0:gas
@@ -218,7 +261,7 @@ export class MotorGrabado{
     // En retención el escape se cierra: queda el zumbido grave.
     const abierto=mix(1150+900*rev,10500,carga**.8)
     poner(this.filtro.frequency,abierto*(dentro?.34:1),.05)
-    const nivel=lejos!=null?.13/(1+lejos*.35):(.12+.21*rev+carga*(.22+.3*rev))*(dentro?.88:1)
+    const nivel=lejos!=null?.13/(1+lejos*.35)*(1-smooth(alcance*.7,alcance,lejos)):(.12+.21*rev+carga*(.22+.3*rev))*(dentro?.88:1)
     poner(this.salida.gain,nivel)
     poner(this.golpe.gain,limite*nivel*.42)
     const escape=this.turbo.avanzar(dt,carga,rev),{presion}=this.turbo

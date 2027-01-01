@@ -186,6 +186,45 @@ test('Al levantar el pie suena la válvula y al cambiar de marcha, la mitad',asy
   assert.equal(nuevas(null,1).length,0)
 })
 
+test('El motor calla sus fuentes al rato de no oírse y no repite órdenes iguales',async()=>{
+  const {ctx,m,oir}=await motor()
+  const estado={rev:.5,gas:.4}
+  oir(estado,8)
+  let ordenes=0
+  for(const p of m.parametros()){
+    const enviar=p.setTargetAtTime
+    p.setTargetAtTime=function(...a){ordenes++;return enviar.apply(this,a)}
+  }
+  oir(estado,1)
+  assert.ok(ordenes<10,'velocidad constante: '+ordenes)
+  const antes=ctx.fuentes.length,paradas=[...m.fuentes]
+  let detenidas=0
+  for(const f of paradas)f.stop=()=>{detenidas++}
+  // Un silencio corto no desmonta nada. Uno largo, todo.
+  oir(null,1)
+  assert.ok(m.salida)
+  oir(null,3)
+  assert.equal(m.salida,null)
+  assert.equal(detenidas,paradas.length)
+  assert.equal(m.sent.size,0)
+  // Desde lejos tampoco suena, ni se vuelve a montar.
+  oir({rev:.126,gas:0,lejos:80},1)
+  assert.equal(ctx.fuentes.length,antes)
+  oir(estado,1)
+  assert.ok(m.salida.gain.value>0 && ctx.fuentes.length===antes+paradas.length-2)
+})
+
+test('El claxon se carga sin preparar el motor',async()=>{
+  const ctx=new (contexto())(),m=new MotorGrabado(ctx,ctx.destination)
+  await conBanco(()=>m.cargarClaxon())
+  assert.ok(m.buffers.claxon && !m.listo && !m.buffers.aire)
+  assert.equal(ctx.fuentes.length,0)
+  // El motor aprovecha el banco ya descargado.
+  let pedidos=0
+  await conBanco(()=>m.cargar(),()=>{pedidos++;return new Response(banco)})
+  assert.ok(m.listo && !pedidos)
+})
+
 test('Si falta el banco sigue el motor sintético y se vuelve a pedir más tarde',async()=>{
   const ctx=new (contexto())(),m=new MotorGrabado(ctx,ctx.destination)
   let pedidos=0

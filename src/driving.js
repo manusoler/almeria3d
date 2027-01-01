@@ -14,8 +14,10 @@ const gravity=9.81
 
 // Manejo de juego, no de simulador. Los neumáticos sujetan de lado más de
 // lo que permitiría la goma real, para poder tomar las esquinas del centro
-// a velocidad de calle. El margen baja en carretera, donde estorbaría.
-const lateralGrip=(grip,v)=>grip*mix(1.62,1.18,smooth(16,38,Math.abs(v)))
+// a velocidad de calle. El margen baja en carretera, donde estorbaría. Al
+// derrapar se aplica entero y en la conducción normal, la mitad.
+const driftGrip=(grip,v)=>grip*mix(1.62,1.18,smooth(16,38,Math.abs(v)))
+const lateralGrip=(grip,v)=>(grip+driftGrip(grip,v))*.5
 
 function carMotion(sim,c,b,dt){
   const r=b===coupe?.893:b.w-.016
@@ -111,11 +113,11 @@ function cornering(c,s,b,v,force,grip,dt){
   const frontSlip=Math.atan2(v*sa-(previous+a*omega)*ca,Math.max(1.65,Math.abs(forward)))
   const rearSlip=Math.atan2(r*omega-previous,Math.max(1.65,speed))
   const capacity=gravity*lateralGrip(grip,v)
-  const use=clamp(force/capacity,-.94,.94)
+  const use=clamp(force/capacity,-.957,.957)
   const available=capacity*Math.sqrt(1-use*use)
   const load=clamp((r-force*b.y*.319/gravity)/base,.26,.74)
-  const front=tyre(frontSlip,94,available*load)*ca
-  const rear=tyre(rearSlip,109,available*(1-load))
+  const front=tyre(frontSlip,75,available*load)*ca
+  const rear=tyre(rearSlip,87,available*(1-load))
   const yawAccel=(a*front-r*rear)/(.235*base*base)
   const lateral=front+rear-gravity*Math.sin(c.roll)
   const turnLimit=capacity/Math.max(1.65,speed)
@@ -130,7 +132,7 @@ function cornering(c,s,b,v,force,grip,dt){
   // El morro entra al mover el volante, sin esperar a que los neumáticos
   // venzan la inercia, y deja de girar en cuanto se endereza.
   const slipping=smooth(.034,.12,Math.abs(rearSlip))
-  const rate=damp(corrected,clamp(rolling,-limit,limit),5.4+slipping*3.6,dt)
+  const rate=damp(corrected,clamp(rolling,-limit,limit),2.7+slipping*5.2,dt)
   const side=previous+(lateral-v*(rate+omega)*.5)*dt
   // Rolling backwards is inherently unstable in a forward-facing
   // bicycle model. Blend to a rear-axle turn at the reverse speed cap.
@@ -312,7 +314,7 @@ function drift(sim,c,s,b,model,input,brake,hand,grip,dt){
     s.angulo=damp(s.angulo,goal,opening?4.2:stopping || !s.sostiene?4:into<0?2.1-1.9*into:2.1,dt)
   }
 
-  const capacity=gravity*lateralGrip(grip,v)
+  const capacity=gravity*driftGrip(grip,v)
   const front=capacity*r/base,back=capacity*a/base
   const reaction=Math.max(1.65,v)
   // El seno vale igual hacia delante que marcha atrás.
@@ -391,14 +393,18 @@ export function driveCar(sim,dt,input){
     s.sostiene=false
   }
   c.speed=parkingSpeed(sim.city.land.carPark,c,beltLimit(sim.city.tunnel,next,dt),dt)
-  // El tope del volante es el giro que admiten los neumáticos a esa
-  // velocidad más su deriva, de modo que a fondo no se arrastra el morro.
-  // Al derrapar, las ruedas miran solas hacia donde va el coche.
-  const reach=(b.rear-b.front)*gravity*lateralGrip(grip,speed)/Math.max(1,speed*speed)
-  const maxAngle=Math.min(.604,Math.atan(reach)+.085)
-  const counter=s.deriva && old>0?.8*Math.atan2(s.side,old):0
-  const steer=damp(c.steer,clamp(input.right*maxAngle+counter,-.604,.604),Math.abs(input.right)>.08?13:15,dt)
-  c.steer+=clamp(steer-c.steer,-5.2*dt,5.2*dt)
+  // Al derrapar, el tope del volante es el giro que admiten los neumáticos
+  // a esa velocidad más su deriva, y las ruedas miran solas hacia donde va
+  // el coche. En la conducción normal el tope queda a medio camino de una
+  // curva más suave con la velocidad, y el volante se mueve más despacio.
+  const sliding=s.deriva,turning=Math.abs(input.right)>.08
+  const reach=(b.rear-b.front)*gravity*driftGrip(grip,speed)/Math.max(1,speed*speed)
+  const open=Math.min(.604,Math.atan(reach)+.085)
+  const maxAngle=sliding?open:(open+.604/(1+speed*.034+.0053*speed*speed))*.5
+  const counter=sliding && old>0?.8*Math.atan2(s.side,old):0
+  const pace=sliding?(turning?13:15):turning?10.6:13.6,most=(sliding?5.2:4.5)*dt
+  const steer=damp(c.steer,clamp(input.right*maxAngle+counter,-.604,.604),pace,dt)
+  c.steer+=clamp(steer-c.steer,-most,most)
   if(c.signal){
     if(c.signal*c.steer>.093 && speed>.54)c.turned=true
     if(c.turned && c.signal*c.steer<.028)c.signal=0

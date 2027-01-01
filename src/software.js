@@ -12,10 +12,7 @@ import { elevationFloors, elevationModules } from './balcones.js'
 
 const near=.115, levels=7
 const opaque=(obj,mirror)=>!obj.blend && (!obj.hidden || mirror) && obj.mesh?.count
-const transparent=obj=>obj.blend && !obj.aire && !obj.hidden && obj.mesh?.count
-// El cielo se pinta al final, donde no hay nada opaco. El humo va después
-// para que también se vea por encima del horizonte.
-const airborne=obj=>obj.aire && obj.mesh?.count
+const transparent=obj=>obj.blend && !obj.hidden && obj.mesh?.count
 const profiles=[
   {pixels:128000,near:70,far:186},
   {pixels:236000,near:90,far:249},
@@ -507,7 +504,6 @@ export class SoftwareRenderer {
     for(const obj of items)if(opaque(obj,mirror))this.draw(obj)
     for(const obj of items)if(transparent(obj))this.draw(obj)
     this.drawSky()
-    for(const obj of items)if(airborne(obj))this.draw(obj)
     this.lightGrid?.glow(this)
   }
   beginFrame(camera,car,time,hour){

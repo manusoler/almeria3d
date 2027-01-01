@@ -10,6 +10,7 @@ import { PianoSound } from './martillos.js'
 import { GuitarSound } from './pulsacion.js'
 import { Claxon, ClaxonesTrafico } from './claxon.js'
 import { MotorGrabado } from './motor.js'
+import { programar } from './parametros.js'
 import { chimes } from './repique.js'
 
 // La altura del surtidor central sigue la misma onda en ambos motores.
@@ -65,7 +66,7 @@ export class Sound {
     master.connect(compressor).connect(ctx.destination)
     this.guitar=new GuitarSound(ctx,master)
     this.piano=new PianoSound(ctx,master)
-    this.motor=new MotorGrabado(ctx,master)
+    this.motor=new MotorGrabado(ctx,master,this.sent)
     this.claxon=new Claxon(ctx,master)
     this.ajenos=new ClaxonesTrafico(ctx,master)
     compressor.threshold.value=-16;compressor.ratio.value=5
@@ -478,20 +479,7 @@ export class Sound {
     }
     this.ball=ball
     const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.rider?.speed??c.speed)
-    // Repetir el mismo objetivo no cambia la curva del parámetro, pero
-    // llena su línea de tiempo en el hilo de audio. Se vuelve a enviar
-    // si varía más de un 0,1 %, si cambia el ritmo o si entra o sale de cero.
-    const {sent}=this
-    const set=(slot,value,k=.05)=>{
-      const last=sent.get(slot)
-      if(!last)sent.set(slot,{value,k})
-      else{
-        if(last.k===k && (value===0)===(last.value===0) &&
-           Math.abs(value-last.value)<=Math.abs(last.value)*.001)return
-        last.value=value;last.k=k
-      }
-      slot.setTargetAtTime(value,t,k)
-    }
+    const set=(slot,value,k=.05)=>programar(this.sent,slot,value,t,k)
     // Derrapando con gas las ruedas patinan y el motor se queda arriba.
     const patina=sim.drive && !c.bus && !sim.room && c.chassis?.patinaje||0
     const limite=patina*smooth(.84,.96,c.rev)
@@ -513,7 +501,7 @@ export class Sound {
     // El claxon va en el mismo banco y lo comparten todos los coches,
     // también los del tráfico.
     this.coche=libre && sim.drive && !c.bus
-    if(this.coche || sim.traffic?.enabled)this.motor.cargar()
+    if(this.coche || sim.traffic?.enabled)this.motor.cargarClaxon()
     this.claxon.update(this.coche && input.horn,sim.view===2)
     this.ajenos.update(sim.room || sim.passenger || sim.voyage?[]:sim.traffic?.pitidos?.activos||[],this.motor.buffers.claxon,sim)
     set(this.wind.filter.frequency,limpio?900:360,.3)

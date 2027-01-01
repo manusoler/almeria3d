@@ -1602,7 +1602,7 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
-    this.humo.avanzar(dt,this)
+    this.humo?.avanzar(dt,this)
     if(this.camera.recuerdo59)paso59(this,input)
     if(this.camera.torculo)pasoTaller(this,input)
     if(this.camera.canicas)pasoCanicas(this,input)
