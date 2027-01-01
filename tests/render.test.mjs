@@ -4,7 +4,7 @@ import { Writable } from 'node:stream'
 import { finished } from 'node:stream/promises'
 import { Mesh, M, STRIDE } from '../src/mesh.js'
 import { cross, diff, normal, point, pose, unit } from '../src/math.js'
-import { Renderer } from '../src/render.js'
+import { Renderer, probeTurn } from '../src/render.js'
 import { SoftwareRenderer } from '../src/software.js'
 import { breeze } from '../src/brisa.js'
 import { landscape } from '../src/ground.js'
@@ -666,6 +666,113 @@ test('WebGL conserva el reflejo de la pintura y reserva los espejos para la cabi
   capture(false)
   assert.equal(r.backup,null)
   assert.equal(targets.length,3)
+})
+
+test('El reflejo de la pintura y los espejos se reparten entre fotogramas al conducir',()=>{
+  const shader={use(){},int(){},vec3(){},mat(){}}
+  // Cada llamada a draw es una pasada: una cara del cubo o un espejo.
+  const rig=(quality,extra={})=>{
+    const log=[]
+    let target=null,scissor=false,cell=null
+    const r={quality,width:1280,height:720,faceSize:64,mirrorWidth:128,mirrorHeight:32,frame:0,
+      gl:{SCISSOR_TEST:'recorte',enable(v){if(v==='recorte')scissor=true},disable(v){if(v==='recorte')scissor=false},
+        depthFunc(){},bindFramebuffer(_,id){target=id},clear(){log.at(-1).clears.push(scissor?cell:target)},
+        scissor(...box){cell=box.join()},viewport(...box){this.port=box.join()},bindVertexArray(){},drawArrays(){}},
+      probeTarget:'pintura',mirrorTarget:'espejos',backupTarget:'trasera',
+      capture:shader,sky:shader,environment(){},neighborhood(){return []},
+      draw(){log.at(-1)[target]++;if(target==='pintura')log.at(-1).cells.push(this.gl.port)},...extra}
+    const frame=(camera,car,time,cabin)=>{
+      r.frame++
+      log.push({pintura:0,espejos:0,trasera:0,clears:[],cells:[]})
+      assert.equal(scissor,false)
+      Renderer.prototype.captureSurroundings.call(r,[{ownCar:true}],camera,car,time,16,{},cabin)
+      assert.equal(scissor,false,'el recorte no llega a la escena')
+      return log.at(-1)
+    }
+    return {r,log,frame}
+  }
+  // 50 km/h hacia el norte a 60 fotogramas por segundo, con la cámara detrás.
+  const speed=50/3.6,dt=1/60
+  const at=i=>({...driver,x:0,z:-speed*dt*i,yaw:0,reverse:0})
+  const chase=car=>({...cam,eye:[car.x,car.y+2,car.z+6],target:[car.x,car.y+1,car.z]})
+  // Antes: las seis caras a la vez cada vez que el coche avanzaba 0,38 m.
+  const before=[]
+  for(let i=0,last=null;i<12;i++){
+    const car=at(i),fresh=!last || Math.hypot(last.x-car.x,last.z-car.z)>.38 || i*dt-last.time>.35
+    if(fresh)last={x:car.x,z:car.z,time:i*dt}
+    before.push(fresh?6:0)
+  }
+  assert.deepEqual(before,[6,0,6,0,6,0,6,0,6,0,6,0])
+  const paint=rig(2)
+  for(let i=0;i<12;i++){const car=at(i);paint.frame(chase(car),car,i*dt,false)}
+  const after=paint.log.map(f=>f.pintura)
+  // La primera captura es completa. Después, ningún fotograma paga más de dos.
+  assert.deepEqual(after,[6,0,2,2,2,2,2,2,2,2,2,2])
+  assert.equal(Math.max(...after.slice(1)),2)
+  assert.equal(Math.max(...before.slice(1)),6)
+  assert.deepEqual(paint.log[0].clears,['pintura'])
+  // Una cara por turnos solo borra su celda del atlas.
+  assert.deepEqual(paint.log[2].clears,paint.log[2].cells)
+  assert.equal(paint.log[2].cells.length,2)
+  // La de delante (−Z con rumbo norte) abre el turno y repite antes que el
+  // suelo, pero ninguna cara se queda más de tres pasos de 0,38 m atrás.
+  assert.equal(paint.log[2].cells[0],[0,64,64,64].join())
+  assert.equal(new Set(paint.log.slice(2,8).flatMap(f=>f.cells)).size,6)
+  assert.equal(paint.r.lastProbe.faces.length,6)
+  for(const f of paint.r.lastProbe.faces)assert.ok(Math.hypot(f.x-at(11).x,f.z-at(11).z)<3*.38+speed*dt)
+  // Un salto de posición o de hora vuelve a capturar las seis.
+  const far={...at(11),x:400}
+  assert.equal(paint.frame(chase(far),far,12*dt,false).pintura,6)
+  assert.equal(probeTurn(paint.r.lastProbe,2,far,12*dt,19).length,6)
+  // El garaje rehace el cubo entero cuando le toca, no por caras.
+  assert.equal(probeTurn(paint.r.lastProbe,2,far,12*dt+.36,16).length,2)
+  assert.equal(probeTurn(paint.r.lastProbe,2,far,12*dt+.36,16,[]).length,6)
+  assert.equal(probeTurn(paint.r.lastProbe,2,far,12*dt+.1,16,[]).length,0)
+  // Muy deprisa se abre un tercer turno antes que dejar crecer la costura.
+  const fast=rig(2)
+  for(let i=0;i<12;i++){const car={...at(i),z:-1.1*i};fast.frame(chase(car),car,i/30,false)}
+  assert.deepEqual(fast.log.map(f=>f.pintura),[6,2,3,4,3,3,3,3,3,3,3,3])
+
+  // En cabina, Equilibrado rehace los espejos en fotogramas alternos.
+  const inside=car=>({...cam,inside:true,eye:[car.x,car.y+1.2,car.z],target:[car.x,car.y+1.2,car.z-1]})
+  const drive=(q,extra,gear=()=>0)=>{
+    const cabin=rig(q,extra),car=at(0)
+    for(let i=0;i<12;i++){
+      car.z=at(i).z
+      car.reverse=gear(i)
+      cabin.frame(inside(car),car,i*dt,true)
+    }
+    return cabin.log.map(f=>f.espejos+f.trasera)
+  }
+  const views=drive(3)[0]
+  assert.ok(views>=1 && views<=3)
+  assert.deepEqual(drive(1),[views,0,views,0,views,0,views,0,views,0,views,0])
+  assert.deepEqual(drive(0),drive(1))
+  // Alto y Ultra los rehacen siempre, salvo con la calidad automática
+  // reducida o cuando el cristal ocupa pocos píxeles.
+  assert.deepEqual(drive(2),Array(12).fill(views))
+  assert.deepEqual(drive(3),Array(12).fill(views))
+  assert.deepEqual(drive(3,{reduced:true}),drive(1))
+  assert.deepEqual(drive(2,{width:480,height:270}),drive(1))
+  // La cámara trasera se dibuja en el mismo fotograma en que entra la marcha.
+  const backing=drive(1,{},i=>i>=5?.4:0)
+  assert.equal(backing[4],views)
+  assert.equal(backing[5],views+1)
+  assert.equal(backing[6],0)
+  // Al volver a la cabina, y tras pedir una foto, el primer fotograma es completo.
+  const cabin=rig(1)
+  const car=at(0)
+  assert.equal(cabin.frame(inside(car),car,0,true).espejos,views)
+  assert.equal(cabin.frame(inside(car),car,dt,false).espejos,0)
+  assert.equal(cabin.frame(inside(car),car,2*dt,true).espejos,views)
+  assert.equal(cabin.frame(inside(car),car,3*dt,true).espejos,0)
+  cabin.frame(inside(car),car,4*dt,true)
+  cabin.r.lastProbe=cabin.r.mirrorKept=null
+  assert.equal(cabin.frame(inside(car),car,5*dt,true).espejos,views)
+  // Otro coche, como el del garaje, no hereda los espejos del anterior.
+  cabin.frame(inside(car),car,6*dt,true)
+  cabin.frame(inside(car),car,7*dt,true)
+  assert.equal(cabin.frame(inside(car),{...car},8*dt,true).espejos,views)
 })
 
 test('El dibujo por software conserva las caras finas que cubren centros de píxel',()=>{

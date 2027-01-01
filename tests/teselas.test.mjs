@@ -172,16 +172,21 @@ test('La pintura puede avanzar el barrio con el coche quieto sin dibujar seis ca
   const car={x:0,z:0},camera={eye:[0,1,1]}
   const probe={quality:1,neighborhoodPending:true,
     neighborhood(){this.neighborhoodPending=++calls<2;return []},
-    gl:{enable(){},depthFunc(){},bindFramebuffer(){},clear(){},viewport(){}},
+    gl:{enable(){},disable(){},scissor(){},depthFunc(){},bindFramebuffer(){},clear(){},viewport(){}},
     capture:{use(){},int(){},vec3(){},mat(){}},environment(){},draw(){draws++},
     lastProbe:{...car,time:1,hour:14}}
   const frame=()=>Renderer.prototype.captureSurroundings.call(probe,[],camera,car,1,14)
   frame()
   assert.deepEqual([calls,draws],[1,0])
+  // El barrio terminado entra en el reflejo de dos en dos caras.
   frame()
-  assert.deepEqual([calls,draws],[2,6])
+  assert.deepEqual([calls,draws],[2,2])
   frame()
-  assert.deepEqual([calls,draws],[2,6])
+  assert.deepEqual([calls,draws],[3,4])
+  frame()
+  assert.deepEqual([calls,draws],[4,6])
+  frame()
+  assert.deepEqual([calls,draws],[4,6])
 })
 
 test('Una tesela construida por piezas es idéntica a la de una vez',()=>{
