@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Horizon } from '../src/horizon.js'
 import { Renderer,textureBytes } from '../src/render.js'
+import { Atlas } from '../src/map.js'
 
 const fotos=['noroeste','noreste','suroeste','sureste']
 const activo=()=>true
@@ -120,6 +121,42 @@ test('WebGL sube la ortofoto por cuadrantes y genera todos sus niveles al final'
   assert.ok(await h.setMosaic(null,async()=>{},activo))
   assert.deepEqual(released,[texture])
   assert.equal(h.renderer.resources().ortho,0)
+})
+
+test('Con el atlas ligero o en Estable la ortofoto del terreno ocupa 8 MiB y se rehace al cambiar de perfil',async t=>{
+  const {h,storage,uploads,canvases,dibujos}=grafica(t)
+  const r=h.renderer
+  assert.equal(r.orthoStale,false)
+  for(const [capa,ancho,alto,bytes] of [[512,1536,1024,8388604],[256,1536,1024,8388604],[1024,3072,2048,33554428]]){
+    r.layerSize=capa
+    storage.length=uploads.length=dibujos.length=0
+    assert.deepEqual(r.orthoSize(),[ancho,alto])
+    // Las fotos no cambian. El horizonte se vacía como tras cambiar el atlas.
+    h.images=null
+    assert.ok(await h.setMosaic(fotos,()=>assert.fail('Pausa innecesaria'),activo))
+    assert.deepEqual(storage,[[10,1+Math.floor(Math.log2(ancho)),11,ancho,alto]])
+    assert.deepEqual(uploads,fotos.map((_,i)=>[10,0,i%2*ancho/2,(i>>1)*alto/2,12,13,ancho/2,alto/2]))
+    assert.deepEqual(dibujos,fotos.map(f=>[f,0,0,ancho/2,alto/2]))
+    assert.equal(r.resources().ortho,bytes)
+    assert.equal(r.resources().bytes,bytes)
+    assert.equal(r.orthoStale,false)
+  }
+  assert.deepEqual(canvases.map(c=>[c.width,c.height]),[[1,1],[1,1],[1,1]])
+  // De 1024 a Estable, y solo mientras haya una ortofoto instalada.
+  r.layerSize=256
+  assert.equal(r.orthoStale,true)
+  await h.setMosaic(null,async()=>{},activo)
+  assert.equal(r.orthoStale,false)
+})
+
+test('El callejero no pinta la vista aérea mientras las fotos están sin decodificar',()=>{
+  const {get}=Object.getOwnPropertyDescriptor(Atlas.prototype,'ortho')
+  const fotosSueltas=[]
+  assert.equal(get.call({showAerial:true,aerial:fotosSueltas}),false)
+  fotosSueltas.push(...fotos)
+  assert.equal(get.call({showAerial:true,aerial:fotosSueltas}),true)
+  assert.equal(get.call({showAerial:false,aerial:fotosSueltas}),false)
+  assert.equal(get.call({showAerial:true,aerial:null}),false)
 })
 
 test('Si la nueva ortofoto no cabe, soltar la anterior y la reserva fallida para volver al terreno',async t=>{

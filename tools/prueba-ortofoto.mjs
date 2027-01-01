@@ -40,7 +40,7 @@ async function check(material){
     if(!g)return Promise.all(r.maps[material].map(hash))
     const result=[],target=g.createFramebuffer()
     try{
-      let w=Math.min(3072,g.getParameter(g.MAX_TEXTURE_SIZE)),h=2048
+      let [w,h]=r.orthoSize()
       for(let i=0;;i++){
         const old=g.getParameter(g.FRAMEBUFFER_BINDING),data=new Uint8Array(w*h*4)
         try{
@@ -59,8 +59,9 @@ async function check(material){
   }
   const first=await layers(),size=bytes()
   // El motor por software lee desde 2048 × 2048 hasta 32 × 32.
-  // WebGL recorre la cadena completa de 3072 × 2048 hasta 1 × 1.
-  if(first.length!==(g?12:7))throw Error('Niveles incompletos de la ortofoto')
+  // WebGL recorre la cadena completa hasta 1 × 1: desde 1536 × 1024 con
+  // el atlas ligero o en Estable y desde 3072 × 2048 con el normal.
+  if(first.length!==(g?1+Math.floor(Math.log2(r.orthoSize()[0])):7))throw Error('Niveles incompletos de la ortofoto')
   async function same(){
     if(JSON.stringify(first)!==JSON.stringify(await layers()))throw Error('Ha cambiado un nivel de la ortofoto')
     if(size!==bytes())throw Error('Ha cambiado la reserva de la ortofoto')
@@ -103,7 +104,9 @@ if(process.argv.includes('--sonda')){
   const result=await page.evaluate(check,M.ortho)
   assert.ok(result.bytes>0)
   assert.equal(result.motor,cpu?'software':'WebGL 2')
-  assert.equal(result.niveles,cpu?7:12)
+  assert.equal(result.niveles,cpu?7:11)
+  // 1536 × 1024 con sus once niveles, frente a 33.554.428 bytes con el atlas normal.
+  if(!cpu)assert.equal(result.bytes,8388604)
   assert.equal(navigations.length,1)
   assert.deepEqual(errors,[])
   console.log(JSON.stringify(result))
