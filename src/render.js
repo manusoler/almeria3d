@@ -174,6 +174,30 @@ function shared(){
     }}
 }
 
+// El atlas ligero acompaña a pantallas con menos píxeles y menos memoria:
+// el cielo va a media resolución y, en Estable, también los rótulos. Sus
+// glifos de 31 × 49 píxeles siguen cubriendo un letrero visto a pie.
+export const skyScale=size=>size<1024?.5:1
+export const decalSize=size=>size<=256?512:1024
+// Reducir el cielo antes de subirlo. El lienzo se devuelve al crear la
+// textura. Sin lienzo se sube la imagen entera.
+function fitSky(image,size){
+  const scale=skyScale(size)
+  if(!image || scale===1)return image
+  const c=document.createElement('canvas')
+  c.width=Math.round(image.width*scale)
+  c.height=Math.round(image.height*scale)
+  const g=c.getContext('2d',{alpha:false})
+  if(!g){
+    c.width=c.height=1
+    return image
+  }
+  g.imageSmoothingQuality='high'
+  g.drawImage(image,0,0,c.width,c.height)
+  return c
+}
+const returnCanvas=image=>{if(image?.getContext)image.width=image.height=1}
+
 export function makeDecals(size=1024) {
   const c=document.createElement('canvas')
   c.width=c.height=size
@@ -294,7 +318,7 @@ export function layerWriter(gl,g,size){
 }
 // Con ASTC la gráfica guarda las 37 capas tal como llegan, sin descodificar
 // ni generar los niveles. Devuelve null si hay que volver a las imágenes.
-async function loadCompressed(gl,files,size,progress,bytesOf,sky,current,atlasOnly){
+async function loadCompressed(gl,files,size,progress,bytesOf,sky,current,atlasOnly,decals){
   // Cada contexto nuevo debe volver a activar la extensión.
   if(!gl.getExtension('WEBGL_compressed_texture_astc'))return null
   // Con el primer fichero se conocen el bloque y los niveles. Si falta o
@@ -352,14 +376,21 @@ async function loadCompressed(gl,files,size,progress,bytesOf,sky,current,atlasOn
   }
   if(!current())return null
   const state=gl.isContextLost()?gl.CONTEXT_LOST_WEBGL:gl.getError()
-  if(!error && state===gl.NO_ERROR)return {size,layers:null,atlas,atlasBytes:total,sky:await sky,decal:atlasOnly?null:makeDecals()}
+  if(!error && state===gl.NO_ERROR)return {size,layers:null,atlas,atlasBytes:total,decal:decals(),sky:fitSky(await sky,size)}
   if(!gl.isContextLost())gl.deleteTexture(atlas)
   if(state===gl.OUT_OF_MEMORY || state===gl.CONTEXT_LOST_WEBGL)throw new Error('No hay memoria gráfica para las texturas.')
   if(error instanceof DownloadError && globalThis.ALMERIA_MAP_URL)throw error
   return null
 }
 
-export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,atlasOnly=false,compressed=null) {
+// Con `atlasOnly`, `previous` es el tamaño del atlas instalado: el cielo y
+// los rótulos solo se rehacen si su medida cambia con el nuevo.
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,atlasOnly=false,compressed=null,previous=0) {
+  const needSky=!atlasOnly || !!previous && skyScale(previous)!==skyScale(size)
+  const needDecal=!atlasOnly || !!previous && decalSize(previous)!==decalSize(size)
+  // El motor por software conserva los tamaños completos.
+  const decals=()=>needDecal?makeDecals(gl?decalSize(size):1024):null
+  const fit=image=>gl?fitSky(image,size):image
   // Para volver a subir el atlas sin conexión basta el fichero comprimido.
   // En la copia portátil ya está incluido en el HTML.
   async function bytesOf(url,reload=false){
@@ -394,9 +425,9 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
   // El cielo se pide una sola vez, también si hay que volver a las imágenes.
   let sky=null
   if(gl && compressed){
-    sky=atlasOnly?null:load('cielo')
+    sky=needSky?load('cielo'):null
     sky?.catch(()=>{})
-    const result=await loadCompressed(gl,compressed,size,progress,bytesOf,sky,current,atlasOnly)
+    const result=await loadCompressed(gl,compressed,size,progress,bytesOf,sky,current,atlasOnly,decals)
     if(result || !current())return result
   }
   // Keep the number of decoded originals alive at once small. The final
@@ -436,14 +467,14 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       progress(++done,textures.length)
     }
   }
-  const pending=[atlasOnly?null:sky||load('cielo'),...Array.from({length:size<1024?4:7},fill)]
+  const pending=[needSky?sky||load('cielo'):null,...Array.from({length:size<1024?4:7},fill)]
   try{
     const [sky]=await Promise.all(pending)
     if(!current())return null
     if(gl && (gl.isContextLost() || gl.getError()!==gl.NO_ERROR))throw new Error('No hay memoria gráfica para las texturas.')
     // No mantener el lienzo de transferencia al pedir el de los rótulos.
     canvas.width=canvas.height=1
-    return {size,layers,atlas,sky,decal:atlasOnly?null:makeDecals()}
+    return {size,layers,atlas,decal:decals(),sky:fit(sky)}
   }catch(error){
     failed=true
     // Esperar al cierre de los ImageBitmap en vuelo antes de reintentar.
@@ -516,9 +547,13 @@ export class Renderer {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
       if(layers)for(let i=0;i<layers.length;i++)putLayer(gl,i,size,layers[i])
       this.filterAtlas(!!surfaces.atlasBytes)
-      this.skyTexture=this.imageTexture(surfaces.sky,true)
-      this.decal=this.imageTexture(surfaces.decal,false)
-      if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
+      try{
+        this.skyTexture=this.imageTexture(surfaces.sky,true)
+        this.decal=this.imageTexture(surfaces.decal,false)
+      }finally{
+        returnCanvas(surfaces.sky)
+        returnCanvas(surfaces.decal)
+      }
       for(const name of targets){
         this[name]=gl.createFramebuffer()
         if(!this[name])throw new TargetError('No se pudo reservar el destino de imagen.')
@@ -571,15 +606,34 @@ export class Renderer {
     const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
     if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   }
-  replaceAtlas({atlas,size,atlasBytes}){
+  // El cielo y los rótulos llegan solo si cambian de medida con el atlas.
+  // Se sustituyen a la vez: si algo falla, sigue el juego anterior completo.
+  replaceAtlas({atlas,size,atlasBytes,sky,decal}){
     const gl=this.gl
+    let clouds=null,signs=null
     try{
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
       this.filterAtlas(!!atlasBytes)
+      if(sky)clouds=this.imageTexture(sky,true)
+      if(decal)signs=this.imageTexture(decal,false)
       this.checkMemory()
     }catch(error){
-      if(!gl.isContextLost())gl.deleteTexture(atlas)
+      if(!gl.isContextLost()){
+        gl.deleteTexture(atlas)
+        for(const texture of [clouds,signs])if(texture)this.deleteTexture(texture)
+      }
       throw error
+    }finally{
+      returnCanvas(sky)
+      returnCanvas(decal)
+    }
+    if(clouds){
+      this.deleteTexture(this.skyTexture)
+      this.skyTexture=clouds
+    }
+    if(signs){
+      this.deleteTexture(this.decal)
+      this.decal=signs
     }
     this.deleteTexture(this.atlas)
     this.atlas=atlas

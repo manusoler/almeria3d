@@ -540,3 +540,88 @@ test('El cielo y los rótulos no cuentan como texturas si WebGL rechaza su reser
     assert.equal(r.textureSizes.size,0)
   }
 })
+
+test('El cielo y los rótulos se cargan a la medida del perfil y solo se rehacen si cambia',async t=>{
+  const saved=['document','Image'].map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)])
+  t.after(()=>{
+    for(const [name,before] of saved){
+      if(before)Object.defineProperty(globalThis,name,before)
+      else delete globalThis[name]
+    }
+  })
+  const canvases=[]
+  const context=canvas=>new Proxy({canvas},{get:(o,key)=>key in o?o[key]:
+    key==='getImageData'?(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{}})
+  globalThis.document={createElement(){
+    const canvas={getContext(){return context(canvas)}}
+    canvases.push(canvas)
+    return canvas
+  }}
+  globalThis.Image=class {
+    async decode(){
+      const sky=this.src==='cielo'
+      this.width=sky?2172:1024
+      this.height=sky?724:1024
+    }
+  }
+  const gl={NO_ERROR:0,createTexture:()=>({}),bindTexture(){},texStorage3D(){},texSubImage3D(){},
+    deleteTexture(){},isContextLost:()=>false,getError:()=>0}
+  const sizes=s=>[s.sky?.width,s.sky?.height,s.decal?.width]
+  const load=(size,gl,atlasOnly,previous)=>loadSurfaces(name=>name,size,undefined,gl,undefined,null,undefined,atlasOnly,null,previous)
+  assert.deepEqual(sizes(await load(1024,gl)),[2172,724,1024])
+  assert.deepEqual(sizes(await load(512,gl)),[1086,362,1024])
+  const stable=await load(256,gl)
+  assert.deepEqual(sizes(stable),[1086,362,512])
+  assert.ok(stable.sky.getContext && stable.decal.getContext)
+  // Por software no cambia nada, tampoco en Estable.
+  const cpu=await load(256,null)
+  assert.deepEqual(sizes(cpu),[2172,724,1024])
+  assert.ok(cpu.sky instanceof Image && cpu.layers.length>0)
+  // Entre Estable y el atlas ligero solo cambian los rótulos.
+  assert.deepEqual(sizes(await load(256,gl,true,512)),[undefined,undefined,512])
+  assert.deepEqual(sizes(await load(512,gl,true,256)),[undefined,undefined,1024])
+  assert.deepEqual(sizes(await load(256,gl,true,1024)),[1086,362,512])
+  assert.deepEqual(sizes(await load(1024,gl,true,256)),[2172,724,1024])
+  assert.deepEqual(sizes(await load(256,gl,true)),[undefined,undefined,undefined])
+  // Los lienzos de transferencia del atlas ya se han devuelto.
+  assert.ok(canvases.filter(c=>c.width===1 && c.height===1).length>=9)
+})
+
+test('Al cambiar de perfil el cielo y los rótulos se sustituyen sin fugas y con su tamaño real',()=>{
+  const deleted=[],uploads=[]
+  let fail=false
+  const gl={createTexture:()=>fail && uploads.length?null:{},bindTexture(){},texParameteri(){},generateMipmap(){},
+    texImage2D(...args){uploads.push(args.at(-1))},isContextLost:()=>false,deleteTexture:t=>deleted.push(t)}
+  const atlas={},sky={},decal={}
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,atlas,skyTexture:sky,decal,layerSize:1024,filterAtlas(){},checkMemory(){},
+    textureSizes:new Map([[atlas,1000],[sky,textureBytes(2172,724,true)],[decal,textureBytes(1024,1024,true)]])
+  })
+  const before=r.resources().bytes
+  const canvas=(width,height)=>({width,height,getContext(){}})
+  // Si no cabe la segunda textura, se conserva el juego anterior completo.
+  fail=true
+  let next={atlas:{},size:256,atlasBytes:250,sky:canvas(1086,362),decal:canvas(512,512)}
+  assert.throws(()=>r.replaceAtlas(next),TargetError)
+  assert.equal(deleted.length,2)
+  assert.ok(deleted.includes(next.atlas) && !deleted.includes(sky) && !deleted.includes(decal))
+  assert.deepEqual([r.atlas,r.skyTexture,r.decal,r.layerSize],[atlas,sky,decal,1024])
+  assert.equal(r.resources().bytes,before)
+  assert.deepEqual([next.sky.width,next.decal.width],[1,1])
+  fail=false
+  deleted.length=0
+  next={atlas:{},size:256,atlasBytes:250,sky:canvas(1086,362),decal:canvas(512,512)}
+  r.replaceAtlas(next)
+  assert.deepEqual(new Set(deleted),new Set([atlas,sky,decal]))
+  assert.equal(r.textureSizes.size,3)
+  assert.equal(r.textureSizes.get(r.skyTexture),textureBytes(1086,362,true))
+  assert.equal(r.textureSizes.get(r.decal),textureBytes(512,512,true))
+  assert.equal(r.resources().bytes,250+textureBytes(1086,362,true)+textureBytes(512,512,true))
+  assert.deepEqual([next.sky.width,next.sky.height,next.decal.width],[1,1,1])
+  // De Estable al atlas ligero el cielo no llega y sigue siendo el mismo.
+  const clouds=r.skyTexture
+  r.replaceAtlas({atlas:{},size:512,atlasBytes:1000,decal:canvas(1024,1024)})
+  assert.equal(r.skyTexture,clouds)
+  assert.equal(r.textureSizes.size,3)
+  assert.equal(r.textureSizes.get(r.decal),textureBytes(1024,1024,true))
+})

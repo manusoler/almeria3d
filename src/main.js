@@ -1583,12 +1583,13 @@ async function changeTextures(){
   select.disabled=true
   qualityNote('Ajustando el tamaño de las texturas…')
   try{
-    const surfaces=await loadSurfaces(surfacesSource.path,size,undefined,gl,undefined,webp,current,true,size<=512?surfacesSource.astc:null)
+    const surfaces=await loadSurfaces(surfacesSource.path,size,undefined,gl,undefined,webp,current,true,size<=512?surfacesSource.astc:null,renderer.layerSize)
     if(!current())return
     // Un giro puede haber activado Estable mientras se decodificaba el
     // atlas normal. El pequeño sigue instalado. Descartar el sobrante.
     if(size!==layerSize() || broken){
       gl.deleteTexture(surfaces.atlas)
+      for(const image of [surfaces.sky,surfaces.decal])if(image?.getContext)image.width=image.height=1
       qualityNote()
       return
     }

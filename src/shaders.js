@@ -104,7 +104,9 @@ vec3 sky(vec3 d, bool disc) {
   float sun=max(0.,dot(d,uSun));
   vec3 c=vec3(0.);
   if(uTime.z<1.){
-    vec3 cloud=textureLod(uSky,uv,disc?0.:1.8).rgb;
+    // Nivel 1,8 de la imagen de 2172 px. Con el cielo reducido, el
+    // reflejo lee el nivel que tiene ese mismo detalle.
+    vec3 cloud=textureLod(uSky,uv,disc?0.:max(0.,log2(float(textureSize(uSky,0).x))-9.285)).rgb;
     float horizon=1.-smoothstep(-.04,.25,d.y);
     vec3 sunset=vec3(.234,.309,.522)+vec3(.554,.228,.106)*horizon+.38*cloud.r;
     c=mix(cloud,sunset,uTime.y*.76);
