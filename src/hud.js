@@ -95,26 +95,25 @@ function navigationArrow(nav,turn,rotation,walking=false){
   }
 }
 
-function dial(canvas,rpm){
-  const size=canvas.clientWidth
-  if(!size) return
-  const dpr=Math.min(2,window.devicePixelRatio || 1),g=canvas.getContext('2d')
-  if(canvas.width!==Math.round(size*dpr))canvas.width=canvas.height=Math.round(size*dpr)
-  const scale=canvas.width/200
+const start=Math.PI*.765,span=Math.PI*1.47
+function arc(g,from,to,c,w){
+  g.beginPath();g.strokeStyle=c;g.lineWidth=w
+  g.arc(100,100,91,start+span*from,start+span*to);g.stroke()
+}
+// El fondo, el arco gris y las marcas no cambian: se pintan una vez en
+// un lienzo auxiliar del tamaño del visible. Las marcas acaban en el
+// radio 82 y los arcos empiezan en el 88, así que copiarlas antes del
+// arco de revoluciones deja la misma imagen que pintarlas después.
+function dialFace(px){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=px
+  const g=canvas.getContext('2d'),scale=px/200
   g.setTransform(scale,0,0,scale,0,0)
-  g.clearRect(0,0,200,200)
   const grad=g.createRadialGradient(100,100,6,100,100,99)
   grad.addColorStop(0,'#09101a8c');grad.addColorStop(.8,'#0c1620bd');grad.addColorStop(1,'#0b152100')
   g.fillStyle=grad;g.fillRect(0,0,200,200)
-  const start=Math.PI*.765,span=Math.PI*1.47
-  const arc=(r,from,to,c,w)=>{
-    g.beginPath();g.strokeStyle=c;g.lineWidth=w
-    g.arc(100,100,r,start+span*from,start+span*to);g.stroke()
-  }
   g.lineCap='round'
-  arc(91,0,1,'#ffffff45',5.1)
-  arc(91,0,Math.max(.061,rpm),'#ffcb55',5.6)
-  arc(91,.9,1,'#ff815e',4)
+  arc(g,0,1,'#ffffff45',5.1)
   g.lineCap='butt'
   for(let i=0;i<=48;i++){
     const a=start+span*i/48, length=i%6===0?10:4
@@ -123,6 +122,47 @@ function dial(canvas,rpm){
     g.beginPath()
     for(const r of [82,82-length])g.lineTo(100+Math.cos(a)*r,100+Math.sin(a)*r)
     g.stroke()
+  }
+  return canvas
+}
+export class Dial {
+  constructor(canvas){
+    this.canvas=canvas
+    this.size=0
+    this.rev=-1
+  }
+  // Tras girar la pantalla o cambiar de vista hay que volver a medir.
+  // Entre tanto se evita la lectura de maquetación de cada repintado.
+  measure(){this.size=0}
+  // Con la esfera fuera de la vista se devuelve la capa fija. El lienzo
+  // visible conserva su dibujo y la capa se rehace en el siguiente cambio.
+  release(){
+    if(this.face)this.face.width=this.face.height=0
+    this.face=null
+    this.rev=-1
+  }
+  draw(rpm){
+    const {canvas}=this,size=this.size||=canvas.clientWidth
+    if(!size) return
+    const px=Math.round(size*Math.min(2,window.devicePixelRatio || 1)),scale=px/200
+    const rev=Math.max(.061,rpm)
+    // Con menos de medio píxel de recorrido en el extremo del arco la
+    // imagen sería la misma: se conserva la anterior.
+    if(canvas.width===px && Math.abs(rev-this.rev)*span*91*scale<.5)return
+    if(canvas.width!==px)canvas.width=canvas.height=px
+    if(this.face?.width!==px){
+      this.release()
+      this.face=dialFace(px)
+    }
+    const g=canvas.getContext('2d')
+    g.setTransform(1,0,0,1,0,0)
+    g.clearRect(0,0,px,px)
+    g.drawImage(this.face,0,0)
+    g.setTransform(scale,0,0,scale,0,0)
+    g.lineCap='round'
+    arc(g,0,rev,'#ffcb55',5.6)
+    arc(g,.9,1,'#ff815e',4)
+    this.rev=rev
   }
 }
 function controls(key,title,action){
@@ -173,6 +213,7 @@ export class Hud {
     this.nextMini=0
     this.slow=0
     this.dialWait=0
+    this.dial=new Dial(byId('dial'))
     this.silent=false
     this.timer=0
     this.hidden=false
@@ -189,7 +230,7 @@ export class Hud {
     this.damas=new MarcadorDamas(byId('damas'),act)
     this.reyes=new MarcadorReyes(act)
     this.helm=new Helm(byId('helm'))
-    addEventListener('resize',()=>this.fitStreet())
+    addEventListener('resize',()=>{this.fitStreet();this.dial.measure()})
     byId('tips').addEventListener('click',e=>{
       const button=e.target.closest('button')
       if (button)act(button.dataset.hint)
@@ -300,6 +341,7 @@ export class Hud {
   toggle() {
     this.hidden=!this.hidden
     document.body.classList.toggle('clean',this.hidden)
+    if(this.hidden)this.dial.release()
     if(this.hidden)this.note('Interfaz oculta. H para mostrarla',2400)
     else byId('toast').hidden=true
   }
@@ -416,10 +458,13 @@ export class Hud {
       htmlIcon(byId('enterTouch'),walking?'car':'walk')
       this.slow=0
       this.dialWait=0
+      // La esfera no se ve a pie, en cabina ni sobre dos ruedas.
+      this.dial.measure()
+      if(walking || rider || display==='cockpit')this.dial.release()
     }
     if(this.dialWait<=0&&!walking) {
       this.dialWait=1/30
-      if(!rider)dial(byId('dial'),car.rev)
+      if(!rider && display!=='cockpit')this.dial.draw(car.rev)
       write(byId('speed'),Math.round(speed*3.6))
       write(byId('gear'),sim.bike?'BICI':sim.kart?'KART':rider?'PATINETE':car.reverse>0?'R':speed<.14?'N':car.speed<0?'R':car.gear)
     }
