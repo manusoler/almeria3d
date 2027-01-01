@@ -214,6 +214,9 @@ test('Durante la carga se prepara una sola versión de cada tesela y se puede em
   // el barrio. No rehacer el fondo ni bloquear la entrada si falla.
   first.city=Object.create(city)
   first.city.map={...city.map,aerial:[]}
+  // Solo el atlas normal abre la ortofoto al arrancar; con el ligero se
+  // aplaza hasta pedir el mapa y el fondo no la espera.
+  first.renderer.layerSize=1024
   let horizon=0
   first.horizon.append=()=>{
     assert.ok(first.cache.get(0)?.mesh)
@@ -224,6 +227,14 @@ test('Durante la carga se prepara una sola versión de cada tesela y se puede em
     calls.push([x,z,lod])
     return world.construct.call(this,x,z,lod,...args)
   }
+  const light=scene()
+  light.city=first.city
+  light.renderer.layerSize=512
+  let early=0
+  light.horizon.append=()=>(early++,0)
+  for(let i=0;i<1000 && !early;i++)light.visible(here,i?2:0,true)
+  assert.ok(early>0,'el fondo ligero no espera a la ortofoto')
+  assert.ok(light.pending,'y lo empieza con teselas aún pendientes, como un plano sin ortofoto')
   first.visible(here,0,true)
   assert.ok(first.job && first.cache.size===0 && first.pending)
   assert.deepEqual(calls,[[0,0,2]])
