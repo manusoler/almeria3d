@@ -77,13 +77,50 @@ export class Occlusion {
     this.above=new Float64Array(count)
     this.below=new Float64Array(count)
     this.spans=new WeakMap()
+    this.fed=[]
   }
+  // La tabla solo depende del ojo y de las listas de edificios recibidas.
+  // Con la cámara quieta se conserva la del fotograma anterior: cada lista
+  // cuesta un atan2 por vértice. El ojo se compara con sus tres valores
+  // exactos, así que otra cámara o un paso de un milímetro la rehacen.
   start(eye){
+    const at=this.at||=[NaN,NaN,NaN]
     this.eye=eye
+    this.n=0
+    this.same=at[0]===eye[0] && at[1]===eye[1] && at[2]===eye[2]
+    if(this.same)return
+    at[0]=eye[0];at[1]=eye[1];at[2]=eye[2]
+    this.fed.length=0
+    this.clear()
+  }
+  clear(){
     this.depth.fill(Infinity)
     this.active=false
   }
+  // Rehacer la tabla con las listas que sí han vuelto a llegar. `fed`
+  // contiene siempre las que están anotadas en la tabla, y en su orden.
+  redo(n){
+    this.same=false
+    this.fed.length=n
+    this.clear()
+    for(let i=0;i<n;i++)this.cover(this.fed[i])
+  }
   blockers(buildings){
+    const i=this.n++
+    if(this.same && i<this.fed.length){
+      if(this.fed[i]===buildings)return
+      // Ha terminado una tesela o ha cambiado el encuadre. Las listas que
+      // llegan detrás de las ya anotadas se añaden sin rehacer nada.
+      this.redo(i)
+    }
+    this.fed[i]=buildings
+    this.cover(buildings)
+  }
+  // Al acabar la pasada, comprobar que no han llegado menos listas.
+  settle(){
+    if(this.same && this.fed.length!==this.n)this.redo(this.n)
+  }
+  cover(buildings){
     const [x,y,z]=this.eye
     for(const b of buildings){
       if(b.passages || b.clearance || b.minHeight || b.holes || b.type==='greenhouse')continue
@@ -142,6 +179,7 @@ export class Occlusion {
     return true
   }
   filter(list){
+    this.settle()
     if(!this.active)return
     let write=0
     for(const obj of list){

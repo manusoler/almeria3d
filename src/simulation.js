@@ -266,6 +266,8 @@ export class Simulation {
     this.toursDone=new Set()
     this.visited=new Set()
     this.streetTimer=0
+    this.placeTimer=0
+    this.placeAt=[Infinity,Infinity]
     this.goal=null
     this.tour=null
     this.route=null
@@ -1520,10 +1522,18 @@ export class Simulation {
         this.walkPreview=null
       }
     }
+    // Los radios son de 40 y 45 m: basta mirar cada 0,21 s, como el rótulo
+    // de la calle. Un viaje o la salida de un interior mueven al jugador
+    // de golpe y se atienden en el mismo paso, sin esperar al turno.
+    this.placeTimer-=dt
+    const here=this.placeAt
+    if(this.placeTimer>0 && len2(p.x-here[0],p.z-here[1])<12)return
+    this.placeTimer=.21
+    here[0]=p.x;here[1]=p.z
     for(const original of places){
       if(this.found.has(original.id))continue
       const place=this.resolve(original)
-      if(distance(at(p),place.p)<45 || (place.access && distance(at(p),destination(place,this.drive))<40)){
+      if(distance(here,place.p)<45 || (place.access && distance(here,destination(place,this.drive))<40)){
         this.found.add(place.id)
         this.event('discover',place)
       }

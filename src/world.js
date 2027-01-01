@@ -207,6 +207,66 @@ import { clockHand, handAngle, segundero } from './relojes.js'
 const SIZE=96
 const key=(x,z)=>x+z*65536
 
+export const newRequests=()=>({key:new Float64Array(12).fill(NaN),list:null})
+
+// Teselas que pide una cámara, ordenadas: primero las que faltan junto al
+// ojo y después de cerca a lejos. Qué celdas entran, su distancia y si
+// quedan a la espalda solo dependen del encuadre. Con la cámara quieta se
+// conserva la lista y solo se repasa lo que depende de lo ya construido:
+// el detalle con su histéresis y la urgencia de las que aún faltan. La
+// clave son los valores exactos, así que cualquier otra cámara, perfil o
+// tamaño de lienzo rehace la lista. El índice deshace los empates como lo
+// haría una ordenación estable desde la cuadrícula.
+export function tileRequests(memo,cache,ex,ez,dx,dz,range,cutoff,far,near,aerial,altitude,photo,preload){
+  const q=memo.key,d=len2(dx,dz)||1
+  const fresh=!memo.list || q[0]!==ex || q[1]!==ez || q[2]!==dx || q[3]!==dz || q[4]!==range || q[5]!==cutoff ||
+    q[6]!==far || q[7]!==near || q[8]!==+aerial || q[9]!==altitude || q[10]!==+photo || q[11]!==+preload
+  let sort=fresh
+  if(fresh){
+    q[0]=ex;q[1]=ez;q[2]=dx;q[3]=dz;q[4]=range;q[5]=cutoff
+    q[6]=far;q[7]=near;q[8]=+aerial;q[9]=altitude;q[10]=+photo;q[11]=+preload
+    const focusRadius=aerial?Math.min(far+73,316):0
+    const column=Math.floor(ex/SIZE),row=Math.floor(ez/SIZE)
+    const count=Math.ceil(range/SIZE)+1
+    const list=memo.list=[]
+    for (let i=-count;i<=count;i++) for (let j=-count;j<=count;j++) {
+      const x=column+i,z=row+j
+      const u=(x+.5)*SIZE-ex,v=(z+.5)*SIZE-ez
+      const dist=len2(u,v)
+      if (dist>range+73) continue
+      const fwd=(u*dx+v*dz)/d
+      const behind=outOfView(fwd,dist,cutoff,84)
+      if (behind && dist>160) continue
+      const fromAim=aerial?len2(u-dx,v-dz):dist
+      if(aerial && dist>far+73 && fromAim>focusRadius+73)continue
+      const scale=aerial?Math.min(dist,fromAim)+altitude*.54:dist
+      const middle=aerial?Math.min(dist,fromAim):dist
+      // Al saltar de calle, una fachada cercana puede pertenecer a la
+      // tesela de al lado. Cubrir primero los 40 m que hay por delante,
+      // antes de detallar las aceras que ya se ven bajo la cámara.
+      const front=!photo && (dist<72 || !aerial && fwd>0 &&
+        len2(Math.max(0,Math.abs(u)-SIZE/2),Math.max(0,Math.abs(v)-SIZE/2))<40)
+      list.push({x,z,k:key(x,z),dist,scale,front,behind,priority:middle,i:list.length,lod:0,goal:0,old:undefined,close:null})
+    }
+  }
+  const list=memo.list
+  for(const r of list){
+    const old=cache.get(r.k)
+    // Hysteresis prevents rebuilding the same tile repeatedly at a detail boundary.
+    const goal=r.scale<near+(old?.lod===2?40:0)?2:r.priority<near+142+(old?.lod===1?52:0)?1:0
+    const close=!old && r.front
+    if(close!==r.close)sort=true
+    r.old=old
+    r.goal=goal
+    r.close=close
+    // Bajo la pantalla de carga no se llega a ver la versión provisional.
+    // Preparar el detalle definitivo por partes, empezando por el suelo.
+    r.lod=close && !preload?Math.min(goal,1):goal
+  }
+  if(sort)list.sort((a,b)=>b.close-a.close || a.priority-b.priority || a.i-b.i)
+  return list
+}
+
 // Siempre avanzar una pieza, incluso si ya se agotó el tiempo del
 // fotograma. Sin límite (foto o suelo urgente), acabar en esta llamada.
 function buildUntil(work,late){
@@ -223,6 +283,7 @@ export class World {
     this.city=city
     this.renderer=renderer
     this.occlusion=new Occlusion(city.land)
+    this.asked=newRequests()
     this.obrador=new Obrador()
     this.arrived=[]
     this.tiles=new Map()
@@ -967,6 +1028,7 @@ export class World {
   visible(camera,ms=6,preload=false,activeRoom=camera.room) {
     if(camera.room){
       this.pending=0
+      this.asked.list=null
       const room=camera.room
       const entering=this.renderer.hall!==room || !room.handle
       this.renderer.hall=room
@@ -1019,7 +1081,6 @@ export class World {
       this.renderer.supportProbe && this.local && !this.local.pending?this.reflectionBudget:0
     this.reflectionBudget-=spare
     const late=()=>performance.now()-start>=ms+spare
-    const column=Math.floor(eye[0]/SIZE),row=Math.floor(eye[2]/SIZE)
     if(!preload)this.occlusion.start(eye)
     this.frame++
     if(this.reflectionTiles.size && this.frame%64===0)this.dropReflection()
@@ -1035,33 +1096,7 @@ export class World {
       }
       this.trimLandmarks(eye,true)
     }
-    const count=Math.ceil(range/SIZE)+1
-    const requests=[]
-    for (let i=-count;i<=count;i++) for (let j=-count;j<=count;j++) {
-      const x=column+i,z=row+j
-      const u=(x+.5)*SIZE-eye[0],v=(z+.5)*SIZE-eye[2]
-      const dist=len2(u,v)
-      if (dist>range+73) continue
-      const fwd=(u*dx+v*dz)/d
-      const behind=outOfView(fwd,dist,cutoff,84)
-      if (behind && dist>160) continue
-      const k=key(x,z), old=this.cache.get(k)
-      // Hysteresis prevents rebuilding the same tile repeatedly at a detail boundary.
-      const fromAim=camera.aerial?len2(u-dx,v-dz):dist
-      if(camera.aerial && dist>far+73 && fromAim>focusRadius+73)continue
-      const scale=camera.aerial?Math.min(dist,fromAim)+camera.altitude*.54:dist
-      const middle=camera.aerial?Math.min(dist,fromAim):dist
-      const lod=scale<near+(old?.lod===2?40:0)?2:middle<near+142+(old?.lod===1?52:0)?1:0
-      // Al saltar de calle, una fachada cercana puede pertenecer a la
-      // tesela de al lado. Cubrir primero los 40 m que hay por delante,
-      // antes de detallar las aceras que ya se ven bajo la cámara.
-      const close=!old && !photo && (dist<72 || !camera.aerial && fwd>0 &&
-        len2(Math.max(0,Math.abs(u)-SIZE/2),Math.max(0,Math.abs(v)-SIZE/2))<40)
-      // Bajo la pantalla de carga no se llega a ver la versión provisional.
-      // Preparar el detalle definitivo por partes, empezando por el suelo.
-      requests.push({x,z,dist,lod:close && !preload?Math.min(lod,1):lod,goal:lod,old,behind,close,priority:middle})
-    }
-    requests.sort((a,b)=>b.close-a.close || a.priority-b.priority)
+    const requests=tileRequests(this.asked,this.cache,eye[0],eye[2],dx,dz,range,cutoff,far,near,!!camera.aerial,camera.aerial?camera.altitude:0,photo,preload)
     let steps=0,closePending=false
     this.pending=0
     const {job}=this
