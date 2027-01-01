@@ -579,7 +579,24 @@ export class BigMap {
       if(button){button.focus({preventScroll:true});return}
     }
   }
-  update(atlas,sim) {this.atlas=atlas;this.sim=sim;this.plans=null}
+  update(atlas,sim){
+    // La lista se completa al desplazarla. Sus botones y los cierres de
+    // fill pueden conservar el mundo anterior aunque el mapa esté oculto.
+    // Vaciarla solo al cambiar de plano. Al volver del álbum o de Hoy se
+    // sigue necesitando la búsqueda, la escala y el elemento con el foco.
+    this.release()
+    clearTimeout(this.statusTimer)
+    this.list.onscroll=null
+    this.list.replaceChildren()
+    this.reveal=this.origin=this.plans=this.filtered=this.districtList=null
+    this.preview=this.selected=this.choice=null
+    this.views=[]
+    this.hits=[]
+    this.held.clear()
+    this.found=0
+    this.atlas=atlas
+    this.sim=sim
+  }
   get guided(){
     const {goal,route,taxiRank}=this.sim
     return !taxiRank && goal===this.selected && !!(this.sim.walkPreview || route?.cycleTrip || route?.guidedWalk)

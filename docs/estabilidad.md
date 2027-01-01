@@ -409,6 +409,30 @@ Con `0a3c118` los 124,17 MiB de mallas de San Pedro se conservaban al ocultar la
 
 La diferencia en la última sala depende de lo devuelto en las paradas anteriores. No se deben sumar las filas para estimar la memoria simultánea. El proceso de Chromium siguió usando buena parte de su memoria al pausar. Se verificó la liberación de recursos del juego. Para estimar el efecto en un teléfono hay que repetir en él.
 
+## Al sustituir el plano
+
+Abrir el mapa, cerrarlo y pasar del plano incluido al aproximado dejaba en memoria objetos de la ciudad anterior. Se comprobó en Chromium con la versión `6792568`. Ocurría también sin mostrar la ortofoto. En otro ensayo se cargaron las fotos sin abrir la lista del mapa y no quedó ninguna de las referencias observadas.
+
+El mapa conserva los resultados para volver desde el álbum o desde Hoy sin perder la búsqueda ni el foco. La lista se completa al desplazarla. Los botones y las funciones pendientes pueden seguir apuntando a datos antiguos después de cerrar el panel. Al **sustituir el plano** se vacían la lista y la ficha, se cancelan los avisos pendientes y se descartan sus marcas y vistas. El plano de origen sigue disponible para volver sin red.
+
+La prueba abrió y cerró el garaje, la cámara aérea y el mapa. A continuación se activó el plano aproximado y se volvió al incluido, todo en el mismo documento sin red tras arrancar. Se usó Chromium en Linux a 844 × 390 con densidad 2, atlas ligero, Fluido y Ahorro. Una pasada por combinación. La tabla distingue el montón de JavaScript y la memoria externa de V8 en MiB después de solicitar la recogida de basura. Se probaron en orden inverso los dos motores.
+
+| Motor | Tras el cambio | Montón antes | Montón después | Externa antes | Externa después |
+| --- | --- | ---: | ---: | ---: | ---: |
+| WebGL 2 | Aproximado | 242,38 | 142,17 | 142,89 | 75,30 |
+| WebGL 2 | Vuelta al incluido | 302,05 | 203,73 | 177,87 | 110,64 |
+| Software | Aproximado | 239,78 | 140,28 | 237,46 | 171,21 |
+| Software | Vuelta al incluido | 300,04 | 201,62 | 294,07 | 227,81 |
+
+Antes seguían accesibles el mundo, la ciudad, la red viaria, el terreno y el horizonte al entrar en el plano aproximado. Después se liberaron las cinco referencias en ambos motores. La prueba detecta retenciones en esta transición. Los valores dependen del recolector y no permiten atribuir el aviso de Safari en el Paseo a un cambio de plano.
+
+Para repetir la prueba con las dependencias de navegador indicadas abajo, ejecutar por turnos los dos comandos. El medidor comprueba referencias débiles y distingue entre una muestra completa y la lectura parcial de procesos en Linux. Usar `--referencia` únicamente para medir una versión anterior que aún conserva referencias. No usar estos tiempos de espera como medida de fluidez.
+
+```sh
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-planos.mjs --paneles --vueltas=2 --procesos
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-planos.mjs --paneles --vueltas=2 --procesos --cpu
+```
+
 ## Repetir las pruebas
 
 Ejecutar por turnos. Las pruebas ordinarias usan Node. Las de navegador abren un perfil temporal y usan la web compilada en `dist/`. Puppeteer es opcional, solo para el equipo de desarrollo. Para los cortes se necesita un navegador con WebGL 2 y la extensión de prueba.
