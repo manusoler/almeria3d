@@ -93,6 +93,10 @@ test('El barrio del reflejo se devuelve tras un rato sin pedirlo y se rehace al 
   scene.frame+=599
   assert.equal(scene.dropReflection(),false)
   assert.equal(scene.reflected(48,48,Infinity).length,full.length)
+  // Mientras se siga pidiendo no caduca, aunque lleve mucho tiempo hecho.
+  scene.frame+=599
+  assert.equal(scene.dropReflection(),false)
+  assert.equal(scene.reflected(48,48,Infinity).length,full.length)
   scene.frame+=600
   assert.equal(scene.dropReflection(),true)
   assert.equal(scene.reflectionTiles.size,0)

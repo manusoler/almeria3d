@@ -972,7 +972,8 @@ export class World {
   // Conservar lo que ya está listo y preparar primero la calle más próxima.
   reflected(x,z,ms=this.reflectionBudget??Infinity){
     if(this.local && len2(x-this.local.x,z-this.local.z)<12){
-      if(!this.local.pending)return this.local.objects
+      // Seguir pidiéndolo es usarlo: sin esta marca caducaba con el coche delante.
+      if(!this.local.pending){this.local.frame=this.frame;return this.local.objects}
       x=this.local.x;z=this.local.z
     }
     const start=performance.now(),late=()=>performance.now()-start>=ms
