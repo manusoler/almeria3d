@@ -63,7 +63,8 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
     if(!cpu){
       // Dos por malla y el de las matrices de los lotes.
       assert.equal(now.búferes,now.mallas*2+1)
-      assert.equal(now.sombrasMiB,4)
+      // 1024 px con 16 bits de profundidad.
+      assert.equal(now.sombrasMiB,2)
       assert.ok(now.profundidadMiB>now.sombrasMiB)
     }
     assert.ok(now.fps>0 && now.p95Ms>0)
