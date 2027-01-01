@@ -121,10 +121,11 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
       assert.equal(current.gráficos,value)
       assert.equal(current.capasPx,stable?256:512)
       assert.equal(current.texturas,first.texturas)
-      // El atlas pequeño ocupa la cuarta parte, comprimido o no.
+      // El atlas pequeño ocupa la cuarta parte, comprimido o no. En Estable los
+      // rótulos pasan además de 1024 a 512 px: 4 MiB menos.
       const atlas=first.atlasMiB-current.atlasMiB
       assert.ok(stable?Math.abs(atlas-first.atlasMiB*.75)<.05:atlas===0)
-      assert.ok(Math.abs(current.texturasMiB-first.texturasMiB+atlas+(first.ancho*first.alto-current.ancho*current.alto)*8/1048576)<.02)
+      assert.ok(Math.abs(current.texturasMiB-first.texturasMiB+atlas+(first.ancho*first.alto-current.ancho*current.alto)*8/1048576+(stable?4:0))<.02)
       assert.equal(await page.evaluate(()=>document.querySelector('#scene').getContext('webgl2').getError()),0)
     }
   }
