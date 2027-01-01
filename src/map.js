@@ -197,6 +197,50 @@ export class Atlas {
     }
     return this[key]={a,b,c,d,lots,roads}
   }
+  // El fondo del minimapa no cambia al girar la cámara ni al dar unos
+  // pasos. Se guarda con el norte arriba en un lienzo auxiliar que cubre
+  // el círculo visible y medio radio más, y cada repintado lo copia
+  // girado. Solo se rehace cuando el jugador agota ese margen, cuando el
+  // zoom se aparta un 8 % (los grosores se fijan en píxeles) o cuando
+  // cambian el tamaño o la densidad. Con densidad 1 se guarda a 1,5×
+  // para que el giro no emborrone las líneas finas. El lado no pasa de
+  // 1,5 × 220 px × 2: 435.600 píxeles, 1,66 MiB.
+  backdrop(g,size,x,z,scale,yaw){
+    const dpr=g.canvas.width/size
+    const density=Math.max(dpr,Math.min(2,dpr*1.5))
+    const side=Math.ceil(size*density*1.5)
+    let c=this.base
+    if(!c || c.side!==side || c.density!==density || Math.abs(Math.log(scale/c.scale))>.077 ||
+       Math.max(Math.abs(x-c.x),Math.abs(z-c.z))+(size*.5+1)/scale>c.half){
+      const canvas=c?.canvas||document.createElement('canvas')
+      resizeCanvas(canvas,side,side)
+      const b=canvas.getContext('2d',{alpha:false})
+      // Sin memoria para el lienzo se dibuja como antes, en vectorial.
+      if(!b){this.releaseMini();return false}
+      const k=scale*density,half=side*.5/k
+      b.setTransform(1,0,0,1,0,0)
+      b.fillStyle='#293440';b.fillRect(0,0,side,side)
+      b.setTransform(k,0,0,k,side*.5-x*k,side*.5-z*k)
+      this.ground(b,x,z,half,half,scale,true,false,half<2500)
+      c=this.base={canvas,side,density,scale,k,x,z,half}
+    }
+    // Las esquinas quedan fuera del círculo del radar y pueden no estar
+    // cubiertas por la copia.
+    g.fillStyle='#293440';g.fillRect(0,0,size,size)
+    const q=scale/c.k
+    g.save()
+    g.translate(size*.5,size*.5);g.rotate(-yaw);g.scale(q,q)
+    g.drawImage(c.canvas,(c.x-x)*c.k-side*.5,(c.z-z)*c.k-side*.5)
+    g.restore()
+    return true
+  }
+  // Al cambiar de plano, entrar en una sala u ocultar la página. El
+  // siguiente repintado de la calle lo reconstruye.
+  releaseMini(){
+    if(!this.base)return
+    resizeCanvas(this.base.canvas,1,1)
+    this.base=null
+  }
   // Mar, zonas, edificios y vías, en metros. `half` es medio lado visible.
   ground(g,x,z,range,half,scale,mini,ortho,detail){
     g.fillStyle=sea;g.fill(this.shore)
@@ -262,15 +306,18 @@ export class Atlas {
     const [x,z]=center, css=Math.cos(yaw), sn=Math.sin(yaw)
     const xy=p=>[(p[0]-x)*scale*css+(p[1]-z)*scale*sn+w*.5,(p[1]-z)*scale*css-(p[0]-x)*scale*sn+h*.5]
     const range=Math.hypot(w,h)/scale*.5
-    if(mini){g.fillStyle='#293440';g.fillRect(0,0,w,h)}
-    else{
+    // El navegador del coche estira su lienzo y sigue en vectorial.
+    const cached=mini && g.canvas!==this.display && this.backdrop(g,w,x,z,scale,yaw)
+    if(mini){
+      if(!cached){g.fillStyle='#293440';g.fillRect(0,0,w,h)}
+    }else{
       g.fillStyle='#242e36';g.fillRect(0,0,w,h)
       const ortho=!!(this.showAerial && this.aerial),detail=scale>.38 && range<2500
       this.tiles.draw(g,w,h,center,scale,(ortho?'a':'')+(detail?'d':''))
     }
     g.save()
     g.translate(w*.5,h*.5);g.scale(scale,scale);g.rotate(-yaw);g.translate(-x,-z)
-    if(mini)this.ground(g,x,z,range,range,scale,true,false,range<2500)
+    if(mini && !cached)this.ground(g,x,z,range,range,scale,true,false,range<2500)
     const paintStreet=(entries,color,width)=>{
       g.beginPath()
       for (const name of entries){
@@ -429,7 +476,10 @@ export class Atlas {
   mini(canvas,sim) {
     const size=canvas.clientWidth
     if(!size) return
-    if(sim.room)return sim.room.drawMap(setup(canvas,size,size),size,sim)
+    if(sim.room){
+      this.releaseMini()
+      return sim.room.drawMap(setup(canvas,size,size),size,sim)
+    }
     if(sim.voyage)return this.paint(setup(canvas,size,size),size,size,at(sim.voyage),size/319,sim.voyage.yaw,sim,true)
     const scale=size/(sim.drive?311+Math.abs(sim.car.speed)*4.5:171)
     this.paint(setup(canvas,size,size),size,size,at(sim.player),scale,sim.camera.yaw,sim,true)

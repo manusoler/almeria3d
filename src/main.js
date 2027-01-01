@@ -484,6 +484,7 @@ async function chooseCity(data) {
     else renderer.setOrtho(null)
   }
   world?.dispose()
+  atlas?.releaseMini()
   sim=game;world=next;atlas=plan
   if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:closeMap,hoy,album,openAlbum})
   else big.update(atlas,sim)
@@ -987,6 +988,8 @@ function settings(){
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       keepGame()
+      // El fondo del minimapa se rehace en el primer repintado al volver.
+      atlas?.releaseMini()
       // Si sigue viva la pestaña, la última vista estará lista al volver.
       if(!busy && !broken && !recovery.paused && world && !renderer.gl?.isContextLost())
         world.releaseInactive(sim.room)
