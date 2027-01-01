@@ -62,8 +62,12 @@ async function check(material){
   // WebGL recorre la cadena completa hasta 1 × 1: desde 1536 × 1024 con
   // el atlas ligero o en Estable y desde 3072 × 2048 con el normal.
   if(first.length!==(g?1+Math.floor(Math.log2(r.orthoSize()[0])):7))throw Error('Niveles incompletos de la ortofoto')
-  async function same(){
-    if(JSON.stringify(first)!==JSON.stringify(await layers()))throw Error('Ha cambiado un nivel de la ortofoto')
+  async function same(when=''){
+    // Las fotos se redecodifican y la textura se rehace por cuadrantes:
+    // esperar hasta cinco segundos a que vuelva completa.
+    let now=await layers()
+    for(let i=0;i<20 && JSON.stringify(first)!==JSON.stringify(now);i++){await wait(250);now=await layers()}
+    if(JSON.stringify(first)!==JSON.stringify(now))throw Error('Ha cambiado un nivel de la ortofoto '+when+': '+now.map((v,i)=>v===first[i]?'=':'x').join(''))
     if(size!==bytes())throw Error('Ha cambiado la reserva de la ortofoto')
   }
   if(g){
@@ -76,14 +80,17 @@ async function check(material){
     await wait(600)
     ext.restoreContext()
     await until(()=>mosaico.restored)
-    await same()
+    // Las fotos se vuelven a decodificar antes de rehacer la textura.
+    await until(()=>bytes()===size).catch(()=>{throw Error('La ortofoto no vuelve tras recuperar el contexto')})
+    await same('tras recuperar el contexto')
   }
   if(!await mosaico.switch(true))throw Error('No se pudo abrir el plano aproximado')
   await until(()=>mosaico.quiet)
   const local=bytes()
   if(mosaico.visible || local)throw Error('Queda la ortofoto anterior en el motor')
   if(!await mosaico.switch(false))throw Error('No se pudo volver al callejero incluido')
-  await same()
+  await until(()=>bytes()===size).catch(()=>{throw Error('La ortofoto no vuelve al regresar al callejero')})
+  await same('al volver al callejero')
   return {motor:g?'WebGL 2':'software',bytes:size,aproximado:local,niveles:first.length,
     firma:await hash(new TextEncoder().encode(first.join('')))}
 }
