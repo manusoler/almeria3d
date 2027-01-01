@@ -65,7 +65,8 @@ function engine(){
     createVertexArray:()=>({}),createBuffer:()=>({}),
     bindVertexArray(vao){bound.set(2,vao?.ib);this.vao=vao},
     bindBuffer(key,b){bound.set(key,b);if(key===2)this.vao.ib=b},
-    bufferData(key,data){buffers.set(bound.get(key),data.slice())},
+    // Firma de WebGL 2: desde «pos», «size» elementos, o hasta el final si es cero.
+    bufferData(key,data,use,pos=0,size=0){buffers.set(bound.get(key),data.slice(pos,size?pos+size:undefined))},
     bufferSubData(key,start,data,pos,size){buffers.get(bound.get(key)).set(data.subarray(pos,pos+size),start)},
     enableVertexAttribArray(){},disableVertexAttribArray(){},vertexAttribPointer(){},vertexAttribIPointer(){},deleteVertexArray(){},
     deleteBuffer(b){assert.ok(buffers.delete(b))}
@@ -135,6 +136,74 @@ test('Las poses dinámicas se actualizan tras un corte sin copiar el modelo en c
   assert.deepEqual(buffers.get(gpu.vb),mesh.data().vertices)
   r.free(gpu)
   assert.equal(r.meshBytes+r.savedBytes,0)
+})
+
+test('El borrador compartido sube los mismos bytes que las copias sueltas y nadie se queda con una vista suya',async()=>{
+  const {cutLast}=await import('../src/frustum.js')
+  const {M}=await import('../src/mesh.js')
+  const {renderer:r,buffers,lost}=engine()
+  // Con y sin recortes, en 16 y 32 bits, y de mayor a menor para que
+  // cada malla encuentre en el borrador los restos de la anterior.
+  const build=(size,mixed,wide)=>{
+    const mesh=new Mesh()
+    for(let i=0;i<size;i++)mesh.tri([wide?i:i%900,0,i%7],[i%900+1,.5,0],[i%900,1,3],0xc0ffee+i,mixed && i%5===2?M.rail:mixed && i%9===4?M.tree:M.plaster)
+    return mesh
+  }
+  const meshes=[build(40000,true),build(30000,false),build(9000,true),build(700,false),build(5,true),build(23000,true,true)]
+  // La última mide más de 1024 m y conserva los tres flotantes.
+  assert.equal(packVertices(meshes[5].data().vertices),null)
+  const expected=mesh=>{
+    const {vertices,indices}=mesh.data(),sorted=cutLast(mesh)||indices
+    return {vertices:(packVertices(vertices)?.vertices||vertices).slice(),
+      indices:mesh.n<=65535 && sorted.BYTES_PER_ELEMENT!==2?new Uint16Array(sorted):sorted.slice()}
+  }
+  const same=(gpu,want)=>{
+    const vb=buffers.get(gpu.vb),ib=buffers.get(gpu.ib)
+    // Sin deepEqual: el diff de una malla grande que falla tarda minutos.
+    const equal=(a,b)=>a.length===b.length && a.findIndex((v,i)=>v!==b[i])
+    assert.equal(equal(vb,want.vertices),-1)
+    assert.equal(ib.constructor,want.indices.constructor)
+    assert.equal(equal(ib,want.indices),-1)
+    assert.equal(gpu.bytes,want.vertices.byteLength+want.indices.byteLength)
+    assert.equal(gpu.indexBytes,want.indices.byteLength)
+    assert.equal(gpu.count,want.indices.length)
+  }
+  const wanted=meshes.map(expected)
+  assert.ok(wanted[0].indices instanceof Uint32Array && wanted[2].indices instanceof Uint16Array)
+  const kept=meshes.map(mesh=>r.upload(mesh)),cached=meshes.map(mesh=>uploadCached(r,mesh))
+  const draft=r.draft
+  // Un solo búfer para todas, del tamaño de la mayor.
+  assert.ok(draft.bytes.length>=wanted[0].vertices.byteLength+wanted[0].indices.byteLength+40000)
+  assert.ok(draft.bytes.length<wanted[0].vertices.byteLength+wanted[0].indices.byteLength+40000+65536)
+  cached.forEach((gpu,i)=>same(gpu,wanted[i]))
+  for(const gpu of kept){
+    assert.equal(gpu.vb,undefined)
+    for(const block of [gpu.saved.vertices,gpu.saved.indices])assert.ok((block.bytes||block).buffer!==draft.buffer)
+  }
+  // Las copias de recuperación siguen intactas con el borrador ya pisado.
+  draft.bytes.fill(0xa5)
+  for(let turn=0;turn<2;turn++){
+    kept.forEach((gpu,i)=>{r.restoreMesh(gpu);same(gpu,wanted[i])})
+    cached.forEach((gpu,i)=>{if(!turn)same(gpu,wanted[i])})
+    // Tras el corte, la restauración estrena otro. Sin equal: imprimiría el búfer.
+    assert.ok(turn?r.draft!==draft && r.draft.bytes.length<=draft.bytes.length:r.draft===draft)
+    lost()
+    assert.equal(r.draft,null)
+  }
+  // Al ocultar la página se suelta y la siguiente subida lo rehace a su medida.
+  const small=uploadCached(r,meshes[4])
+  same(small,wanted[4])
+  assert.equal(r.draft.bytes.length,65536)
+  r.dropDraft()
+  assert.equal(r.draft,null)
+  // Una malla vacía no sube el borrador entero.
+  const empty=uploadCached(r,new Mesh())
+  assert.equal(buffers.get(empty.ib).byteLength+buffers.get(empty.vb).byteLength,0)
+  // Por encima del tope se usa un búfer propio que no se conserva.
+  const own=r.room(16*1024*1024+1)
+  assert.ok(own.bytes.length>16*1024*1024)
+  assert.ok(r.draft!==own)
+  assert.ok(r.room(16*1024*1024).bytes.length===16*1024*1024 && r.draft.bytes.length===16*1024*1024)
 })
 
 test('La estimación incluye la cadena de niveles de texturas rectangulares y la profundidad',()=>{

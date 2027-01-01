@@ -499,6 +499,8 @@ export function textureBytes(w,h,mips=false){
 // Tamaño máximo de una pieza que se agrupa y ejemplares mínimos para que
 // compense activar los atributos del lote.
 const BATCH_INDICES=9000,BATCH_MIN=4
+// Tope del borrador de subidas que se conserva entre mallas.
+const DRAFT=16<<20
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
 // Falló una reserva de imagen. El contexto y las mallas pueden seguir
 // siendo válidos y admitir un destino más pequeño.
@@ -672,7 +674,7 @@ export class Renderer {
     for(const name of targets)this[name]=null
     this.programs=this.empty=this.instanceBuffer=this.lights=this.shadow=this.atlas=this.skyTexture=this.decal=null
     this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
-    this.backup=this.lastProbe=this.keptShadow=null
+    this.backup=this.lastProbe=this.keptShadow=this.draft=null
     this.textureSizes.clear()
     this.generation++
     this.meshCount=this.meshBytes=this.indexBytes=0
@@ -864,7 +866,26 @@ export class Renderer {
       g.vertexAttribPointer(i,n,type,norm,stride,offset-skip)
     }
   }
-  transfer(gpu,vertices,indices,dynamic){
+  // Espacio de trabajo de las subidas estáticas: índices ordenados o
+  // estrechados, vértices compactos y marcas, que antes eran de dos a
+  // cuatro reservas nuevas por malla a merced del recolector. Crece hasta
+  // la mayor malla vista y se suelta al ocultar la página o al perder el
+  // contexto. Una malla que no quepa bajo el tope usa uno propio y no lo
+  // deja guardado. Nada puede retener una vista suya: cada subida escribe,
+  // copia a la gráfica y termina sin ceder el hilo ni anidar otra subida.
+  room(bytes){
+    let d=this.draft
+    if(!d || d.bytes.length<bytes){
+      const keep=bytes<=DRAFT
+      const size=keep?Math.max(bytes,Math.min(DRAFT,(d?.bytes.length||0)*1.5)):bytes
+      const buffer=new ArrayBuffer(Math.ceil(size/65536)*65536)
+      d={buffer,bytes:new Uint8Array(buffer),shorts:new Uint16Array(buffer),words:new Uint32Array(buffer)}
+      if(keep)this.draft=d
+    }
+    return d
+  }
+  dropDraft(){this.draft=null}
+  transfer(gpu,vertices,indices,dynamic,count=indices.length){
     const g=this.gl
     if(gpu.generation!==this.generation)this.allocate(gpu)
     else{
@@ -876,14 +897,17 @@ export class Renderer {
     const packed=!!gpu.origin
     if(gpu.layout!==packed)this.layout(gpu,packed)
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
-    g.bufferData(g.ARRAY_BUFFER,vertices,target)
-    g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
+    // Los índices pueden ser la vista entera del borrador: subir solo su
+    // tramo. Con longitud cero WebGL tomaría la vista hasta el final, y
+    // por eso una malla vacía nunca llega aquí con el borrador.
+    g.bufferData(g.ARRAY_BUFFER,vertices,target,0,vertices.length)
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target,0,count)
     this.uploaded=true
     gpu.indexType=indices.BYTES_PER_ELEMENT===2?g.UNSIGNED_SHORT:g.UNSIGNED_INT
-    gpu.count=indices.length
-    gpu.indexBytes=indices.byteLength
+    gpu.count=count
+    gpu.indexBytes=count*indices.BYTES_PER_ELEMENT
     this.indexBytes+=gpu.indexBytes
-    gpu.bytes=vertices.byteLength+indices.byteLength
+    gpu.bytes=vertices.byteLength+gpu.indexBytes
     this.meshBytes+=gpu.bytes
     this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
   }
@@ -893,45 +917,60 @@ export class Renderer {
     gpu.source=gpu.saved=gpu.groups=gpu.cut=null
   }
   update(gpu,mesh,dynamic=true,transient=false) {
-    let {vertices,indices:input}=mesh.data()
-    const sorted=dynamic?null:cutLast(mesh)
-    const order=sorted?{indices:sorted,floats:mesh.floats,bytes:mesh.bytes,count:mesh.count}:mesh
-    if(sorted)input=sorted
-    // WebGL 2 reserva el índice máximo para reiniciar las primitivas.
-    const short=!dynamic && mesh.n<=65535
-    const indices=short && input.BYTES_PER_ELEMENT!==2?new Uint16Array(input):input
+    let {vertices,indices}=mesh.data()
+    const count=indices.length
     this.forget(gpu)
     gpu.origin=null
     if(dynamic){
       gpu.source=mesh
       gpu.cut=cutGroups(mesh,true)
     }else{
-      const packed=packVertices(vertices)
+      // WebGL 2 reserva el índice máximo para reiniciar las primitivas.
+      const Type=mesh.n<=65535?Uint16Array:indices.constructor
+      // En el borrador van los índices, los vértices compactos y las marcas.
+      const size=Type.BYTES_PER_ELEMENT,at=count*size+3&~3,marks=at+mesh.n*PACKED
+      const draft=this.room(marks+Math.ceil(count/3))
+      const out=size===2?draft.shorts:draft.words
+      let order=mesh
+      // Ordenar y estrechar en la misma pasada.
+      if(cutLast(mesh,out,draft.bytes,marks)){
+        indices=out
+        order={indices,floats:mesh.floats,bytes:mesh.bytes,count}
+      }else if(Type!==indices.constructor){
+        out.set(indices)
+        indices=count?out:out.subarray(0,0)
+      }
+      const packed=packVertices(vertices,draft.words,at>>2)
       if(packed)({vertices,origin:gpu.origin}=packed)
       gpu.groups=groupBounds(order)
       gpu.cut=cutGroups(order)
       this.groupBytes+=gpu.groups.byteLength+(gpu.cut?.byteLength||0)
       if(!transient){
-        gpu.saved={vertices:compact(vertices),indices:compact(indices,true)}
+        // compact copia lo que conserva: la siguiente subida sobrescribe el borrador.
+        gpu.saved={vertices:compact(vertices),indices:compact(indices===out?out.subarray(0,count):indices,true)}
         this.savedBytes+=gpu.saved.vertices.byteLength+gpu.saved.indices.byteLength
         // Hasta el primer dibujo, el respaldo ya contiene la malla.
         if(gpu.generation!==this.generation){
           gpu.generation=-1
-          gpu.count=indices.length
-          gpu.indexBytes=indices.byteLength
-          gpu.bytes=vertices.byteLength+indices.byteLength
+          gpu.count=count
+          gpu.indexBytes=count*size
+          gpu.bytes=vertices.byteLength+gpu.indexBytes
           return
         }
       }
     }
-    this.transfer(gpu,vertices,indices,dynamic)
+    this.transfer(gpu,vertices,indices,dynamic,count)
   }
   // Recuperar solo lo que ha llegado a la cámara o a la pasada de sombras.
   // Los límites de los grupos permanecen en la CPU y siguen siendo válidos.
   restoreMesh(gpu){
     if(gpu.source)return this.update(gpu,gpu.source)
     const {vertices,indices}=gpu.saved
-    this.transfer(gpu,expand(vertices),expand(indices),false)
+    // Expandir sobre el borrador. Un bloque sin comprimir se sube tal cual.
+    const size=block=>block.Type?block.length*block.Type.BYTES_PER_ELEMENT+3&~3:0
+    const at=size(indices),{buffer}=this.room(at+size(vertices))
+    this.transfer(gpu,expand(vertices,vertices.Type && new Uint8Array(buffer,at,vertices.length)),
+      expand(indices,indices.Type && new indices.Type(buffer,0,indices.length)),false)
   }
   updateVertices(gpu,mesh){
     if(gpu.generation!==this.generation || gpu.origin)return this.update(gpu,mesh)
