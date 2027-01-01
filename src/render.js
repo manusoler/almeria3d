@@ -678,9 +678,12 @@ export class Renderer {
       g.getError()
       throw new TargetError('No se pudo reservar la imagen.')
     }
-    this.textureSizes.set(t,textureBytes(w,h))
+    // La sombra cubre de 10 a 384 m con proyección ortográfica: con 16 bits
+    // cada paso mide 6 mm, diez veces menos que el margen de la comparación.
+    // La profundidad de la escena es en perspectiva y conserva los 24.
+    this.textureSizes.set(t,textureBytes(w,h)/(compare?2:1))
     g.bindTexture(target,t)
-    g.texStorage2D(target,1,depth?g.DEPTH_COMPONENT24:g.RGBA8,w,h)
+    g.texStorage2D(target,1,depth?compare?g.DEPTH_COMPONENT16:g.DEPTH_COMPONENT24:g.RGBA8,w,h)
     g.texParameteri(target,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE)
     g.texParameteri(target,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)
     for (const p of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER]) g.texParameteri(target,p,depth&&!compare?g.NEAREST:g.LINEAR)
