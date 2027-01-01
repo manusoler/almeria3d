@@ -160,7 +160,8 @@ body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
 #mini {width:100%;height:100%;opacity:.94}
 .placeText {display:grid;gap:5px;text-shadow:0 2px 6px #000b,0 1px 3px #0009; padding-bottom:7px;line-height:1.13}
 .placeText strong { font-size:clamp(15px,1.27vw,22px);text-wrap:balance; max-width:clamp(150px,18vw,330px) }
-.zone {font-size:clamp(11px,.88vw,14px);text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+/* Amarillo pequeño sobre pavimento claro: un contorno oscuro ceñido lo sostiene sin placa. */
+.zone {font-size:clamp(11px,.88vw,14px);text-transform:uppercase;letter-spacing:.16em;font-weight:800;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 4px #000d,0 2px 7px #000b}
 #meter {
   position:absolute;right:var(--edge);bottom:calc(var(--bottom) - 7px);width:var(--meter);height:var(--meter);
   filter:drop-shadow(0 3px 5px #0006);
@@ -767,7 +768,8 @@ body.cockpit .readout {display:flex;align-items:baseline;gap:5px;position:static
 body.cockpit #speed {font-size:25px}
 body.cockpit .readout small {font-size:10px}
 body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px;padding:2px 6px}
-@media (pointer:coarse),(max-width:750px){
+/* En tableta sobra sitio arriba: abajo taparía la cámara trasera del salpicadero. */
+@media (max-width:750px),(pointer:coarse) and (max-height:550px){
   body.cockpit #meter {top:auto;bottom:158px}
 }
 @media(max-height:550px) and (min-width:580px){
@@ -1113,7 +1115,7 @@ body.passenger #tips>span {display:flex;gap:6px;align-items:center}
   #sonar {gap:6px;padding:5px 8px;font-size:11px}
   #sonar i {width:6px;height:10px}
 }
-@media (min-width:751px) and (pointer:fine),(max-height:550px) and (min-width:580px) {
+@media (min-width:751px) and (pointer:fine),(min-width:751px) and (pointer:none),(min-width:751px) and (min-height:551px) and (pointer:coarse),(max-height:550px) and (min-width:580px) {
   body.cockpit #sonar {top:calc(100% + 6px);bottom:auto}
 }
 
