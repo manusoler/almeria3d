@@ -1,6 +1,11 @@
 // Una instancia por matriz de pose. Dieciséis matrices de cuatro filas
 // dejan margen para la cámara y el reloj en el mínimo de WebGL 2.
 export const shadowBatch=16
+// Proyección de la roca en el fragmento de escena: vueltas de textura por
+// metro, sesgo de la planta con la altura y fracción mínima del grano que
+// se admite a lo largo de una cara antes de proyectarla por su eje dominante.
+export const roca=Object.freeze({escala:.102,sesgo:Object.freeze([.27,-.82]),minimo:.5})
+const glsl=v=>Number.isInteger(v)?v+'.':String(v)
 const vertex=shadow=>`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -551,10 +556,20 @@ void main() {
       vec2 coord=kind==35?vUV:vPos.xz;
       // Los laterales de los setos recortados proyectan en vertical.
       if(kind==16 && abs(n.y)<.39)coord=abs(n.x)>abs(n.z)?vPos.zy:vPos.xy;
+      vec2 lean=vPos.xz+vPos.y*vec2(${glsl(roca.sesgo[0])},${glsl(roca.sesgo[1])});
+      // La planta barre la roca en vetas en las caras empinadas, y el
+      // sesgo con la altura también en las que contienen su dirección
+      // nula. Esas caras proyectan por el eje dominante de la normal,
+      // con el mismo grano. El resto conserva su dibujo.
+      if(kind==18 && (abs(n.y)<${glsl(roca.minimo)} || abs(dot(n,vec3(${glsl(-roca.sesgo[0])},1.,${glsl(-roca.sesgo[1])})))<${glsl(roca.minimo*Math.hypot(1,...roca.sesgo))})){
+        vec3 eje=abs(n);
+        coord=eje.y>=max(eje.x,eje.z)?vPos.xz:eje.x>eje.z?vPos.zy:vPos.xy;
+        lean=coord;
+      }
       float macro=noise(coord*.043);
       if(kind==18 || kind==35) {
         float pattern=texture(uTexture,vec3(coord*.085,0)).r;
-        vec2 uv=kind==35?vUV*.31:(vPos.xz+vPos.y*vec2(.27,-.82))*.102;
+        vec2 uv=kind==35?vUV*.31:lean*${glsl(roca.escala)};
         vec3 rock=groundTexture(uv,vec2(1.,0.));
         vec3 detail=groundTexture(uv*2.7+vec2(.15,.83),vec2(1.,0.));
         alb=alb*mix(rock,detail,.37)*(.93+pattern*.32+macro*.37);
