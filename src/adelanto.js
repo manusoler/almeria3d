@@ -11,6 +11,8 @@ export function adelantar(origen,{fondo,pause,parada,now=()=>performance.now()})
   let held=null,release=null,show=null,last=null,dropped=false
   const task=(async()=>{
     const stages=(await origen)[Symbol.iterator]()
+    // Las etapas llevan a la ciudad: no retenerlas desde este contexto.
+    origen=null
     let start=now()
     try{
       for(;;){

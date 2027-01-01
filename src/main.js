@@ -1903,10 +1903,12 @@ async function start(){
   if(local)pending=data
   loading(51,'Trazando las calles…')
   await step()
-  const early=adelanto
+  // `early` vive en el contexto de `start`, que retienen los manejadores
+  // creados aquí: soltarlo al terminar para no conservar la primera ciudad.
+  let early=adelanto
   try {await chooseCity(mapa,{city,ready:()=>early.unir(loading)})}
   catch(err){
-    adelanto=null
+    adelanto=early=null
     if(!data || local)throw err
     console.warn(err)
     // Un mapa propio de otra versión puede no montarse. Volver al incluido.
@@ -1920,7 +1922,7 @@ async function start(){
     if(own)resumed='El mapa guardado no es compatible con esta versión. '+
       (sim.city.map===originalMap?'Se ha abierto el incluido.':'Se ha abierto el plano aproximado.')
   }
-  adelanto=null
+  adelanto=early=null
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style
     if(!sim.car.work)sim.fitCar()
