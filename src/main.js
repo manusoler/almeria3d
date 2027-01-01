@@ -45,7 +45,7 @@ import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { CheckpointClock, cleanRoute, courseKey, gameKey, gameKeyFor, penaltyKey, rayuelaKey, readGame, skateKey, snapshot, restorable, syncBest, syncPenalties, syncRayuela, syncSkate, writeGame } from './partida.js'
+import { CheckpointClock, cleanRoute, courseKey, gameKey, gameKeyFor, penaltyKey, rayuelaKey, readGame, skateKey, restorable, storeGame, syncBest, syncPenalties, syncRayuela, syncSkate, writeGame } from './partida.js'
 import { startRayuela } from './rayuela.js'
 import { cancelPenalty, penaltyPress, startPenalties } from './penaltis.js'
 import { tours } from './tours.js'
@@ -83,20 +83,21 @@ const steady=()=>typeof prefs.calm==='boolean'?prefs.calm:calmMotion.matches
 calmMotion.addEventListener?.('change',()=>{if(sim)sim.calm=steady()})
 let unsaved=false
 function keepGame(){
-  if(!sim || busy || visiting || panel==='tutorial' && !tutorial.replay)return
+  // El reloj de guardado reintenta en la siguiente llamada un salto que
+  // no se haya podido registrar.
+  if(!sim || busy || visiting || panel==='tutorial' && !tutorial.replay)return false
   // With the day and night cycle on, the clock goes on from where it stopped.
   if(prefs.cycle && Number.isFinite(sim.hour) && Math.abs(sim.hour-prefs.hour)>1/60){prefs.hour=sim.hour;save()}
-  const state=snapshot(sim)
-  const text=state && JSON.stringify(state)
-  if(text && text!==savedGame){
-    if(writeGame(gameKeyFor(sim.city.map),text)){
-      savedGame=text
-      unsaved=false
-    }else if(!unsaved){
+  const text=storeGame(sim,savedGame)
+  if(text===null){
+    if(!unsaved){
       unsaved=true
       diagnostics.save('fallo de guardado')
       hud.note('Este navegador no permite guardar la partida. Al cerrar se perderán la posición y los ajustes.',7000)
     }
+  }else if(text!==savedGame){
+    savedGame=text
+    unsaved=false
   }
   return !unsaved
 }
@@ -395,9 +396,11 @@ async function chooseCity(data,early) {
     if(name==='finishRayuela')syncRayuela(game)
     if(name==='finishPenalties')syncPenalties(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
-    if(name==='door' && game===sim){
+    // Subir, bajar, entrar en un interior y salir a la calle se guardan
+    // en el momento, sin esperar al reloj.
+    if((name==='door' || name==='inside') && game===sim){
       keepGame()
-      diagnostics.save(game.drive?'subir':'bajar')
+      if(name==='door')diagnostics.save(game.drive?'subir':'bajar')
     }
     if(name==='inside' && game===sim)diagnostics.save(game.room?'entrada al interior':'salida a la calle')
     if(name==='street')addSetting(streetKey,game.visited)
@@ -984,12 +987,14 @@ function settings(){
   })
   // Un proceso puede desaparecer sin pagehide. Aprovechar el reloj de
   // un segundo ya existente. El diagnóstico mantiene su cadencia anterior.
+  // Los traslados marcan los viajes y el cambio de plano, que se guardan
+  // en la siguiente llamada aunque el coche esté parado.
   const checkpoint=new CheckpointClock(()=>keepGame())
   setInterval(()=>{
     revisarDia()
     const active=!busy && !document.hidden && !leaving
     const moving=active && !panel && sim?.drive && Math.abs(sim.car.speed)>.5
-    checkpoint.tick(moving,pace.limit)
+    checkpoint.tick(moving,pace.limit,sim?.distanceDriven,sim?.traslados)
     if(!active)return
     // getError puede esperar a que termine todo el dibujo pendiente.
     // Consultar errores diferidos solo con la vista en pausa y ya preparada.
@@ -1087,6 +1092,8 @@ function reading(value,file){
 }
 async function activate(data){
   if(!data || busy)return false
+  // Dejar al día la partida del plano que se abandona.
+  try{keepGame()}catch{}
   busy=true
   input.clear();sound.togglePause(true)
   loading(41,'Trazando las calles de Almería…')

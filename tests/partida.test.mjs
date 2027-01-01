@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CheckpointClock, snapshot, restorable, gameKeyFor, readGame, writeGame } from '../src/partida.js'
+import { CheckpointClock, checkpointMetres, checkpointSeconds, storeGame, snapshot, restorable, gameKeyFor, readGame, writeGame } from '../src/partida.js'
 
 const map={source:'osm',date:'2026-12-17',roads:new Array(7)}
 const game=extra=>({city:{map},drive:false,view:1,distanceDriven:1234.6,distanceWalked:80.2,distanceScooted:0,
@@ -137,43 +137,153 @@ test('cada cartografía guarda su propia partida', () => {
   assert.equal(gameKeyFor({}),'almeria.partida.v1.mapa')
 })
 
-test('El coche en movimiento guarda cada segundo y al detenerse. El resto sigue a doce segundos',t=>{
+test('El coche en movimiento guarda cada cinco segundos y al detenerse. El resto sigue a doce segundos',t=>{
   t.mock.method(performance,'now',()=>0)
   const seconds=[]
   const clock=new CheckpointClock(()=>seconds.push(clock.seconds))
   for(let i=1;i<=25;i++)clock.tick(i>=4 && i<8,60)
-  assert.deepEqual(seconds,[4,5,6,7,8,12,24])
+  assert.deepEqual(seconds,[4,8,12,24])
+  seconds.length=0
+  for(let i=26;i<=40;i++)clock.tick(true,60)
+  assert.deepEqual(seconds,[29,34,39])
+  assert.equal(checkpointSeconds,5)
 })
 
-test('Una pausa aislada de 47,8 ms al conducir no deja cuatro segundos sin guardar',t=>{
+test('A más de 12 m/s la distancia adelanta el guardado y nunca pasan más de cinco segundos ni de 60 m más un paso',t=>{
+  t.mock.method(performance,'now',()=>0)
+  for(const speed of [3,10,14,25,40]){
+    const saved=[]
+    let metres=0
+    const clock=new CheckpointClock(()=>saved.push([clock.seconds,metres]))
+    for(let i=1;i<=60;i++){metres+=speed;clock.tick(true,60,metres)}
+    let previous=saved[0]
+    assert.equal(previous[0],1)
+    for(const item of saved.slice(1)){
+      assert.ok(item[0]-previous[0]<=checkpointSeconds)
+      assert.ok(item[1]-previous[1]<checkpointMetres+speed || item[0]-previous[0]===1)
+      previous=item
+    }
+    assert.equal(saved.length,{3:12,10:12,14:12,25:20,40:30}[speed])
+  }
+})
+
+test('Un viaje o un cambio de plano se guardan en la misma llamada, también a pie, y se reintentan si no se pudo',t=>{
+  t.mock.method(performance,'now',()=>0)
+  const seconds=[]
+  let ok=true
+  const clock=new CheckpointClock(()=>{seconds.push(clock.seconds);return ok})
+  clock.tick(false,60,0,0)
+  for(let i=2;i<=4;i++)clock.tick(false,60,0,0)
+  clock.tick(false,60,0,1)
+  clock.tick(false,60,0,1)
+  clock.tick(true,60,0,1)
+  clock.tick(true,60,2,2)
+  ok=false
+  clock.tick(true,60,4,3)
+  clock.tick(true,60,6,3)
+  ok=true
+  clock.tick(true,60,8,3)
+  clock.tick(true,60,10,3)
+  assert.deepEqual(seconds,[1,5,8,9,10,11])
+})
+
+test('Una escritura lenta aislada no cambia la cadencia. Un bloqueo o dos lentas seguidas dejan solo el reloj de cinco segundos',t=>{
   let time=0
   t.mock.method(performance,'now',()=>time)
   const seconds=[]
-  const clock=new CheckpointClock(()=>{
-    const s=clock.seconds
-    seconds.push(s)
-    time+=s===2?47.8:.7
-    return true
-  })
-  for(let i=1;i<=7;i++)clock.tick(true,30)
-  assert.deepEqual(seconds,[1,2,3,4,5,6,7])
-})
-
-test('Un bloqueo o dos escrituras lentas seguidas espacian los intentos hasta que se recupera el almacén',t=>{
-  let time=0
-  t.mock.method(performance,'now',()=>time)
-  const seconds=[]
-  const clock=new CheckpointClock(()=>{
-    const s=clock.seconds
-    seconds.push(s)
-    if(s<3 || s>=11)time+=25
-    return s!==6
-  })
-  for(let i=1;i<=13;i++)clock.tick(true,i<11?60:30)
-  assert.deepEqual(seconds,[1,2,6,10,11,12,13])
+  let cost=.7,ok=true
+  const clock=new CheckpointClock(()=>{seconds.push(clock.seconds);time+=cost;return ok})
+  const drive=n=>{for(let i=0;i<n;i++)clock.tick(true,30,clock.seconds*30+30)}
+  // 30 m/s: cada dos segundos por distancia.
+  drive(5)
+  assert.deepEqual(seconds,[1,3,5])
+  cost=47.8
+  drive(2)
+  cost=.7
+  drive(4)
+  assert.deepEqual(seconds,[1,3,5,7,9,11])
+  cost=47.8
+  drive(4)
+  assert.deepEqual(seconds.slice(6),[13,15])
+  assert.equal(clock.wait,true)
+  drive(5)
+  assert.deepEqual(seconds.slice(8),[20])
+  cost=.7
+  drive(7)
+  assert.deepEqual(seconds.slice(9),[25,27])
+  ok=false
+  drive(12)
+  assert.deepEqual(seconds.slice(11),[29,34,39])
   const blocked=new CheckpointClock(()=>false)
   for(let i=1;i<=12;i++)blocked.tick(true)
-  assert.equal(blocked.next,13)
+  assert.equal(blocked.next,16)
   blocked.tick(false)
-  assert.equal(blocked.next,17)
+  assert.equal(blocked.next,18)
+})
+
+// Un minuto al volante a 10 m/s con la instantánea y el almacén reales.
+function trayecto(cadencia){
+  const store=storage(),env={localStorage:store}
+  let writes=0,last=''
+  const set=store.setItem
+  store.setItem=(k,v)=>{writes++;set(k,v)}
+  const sim=game({drive:true,traslados:0})
+  const keep=()=>{
+    const text=storeGame(sim,last,env)
+    if(text===null)return false
+    last=text
+  }
+  const clock=new CheckpointClock(keep)
+  const avanzar=moving=>{
+    if(moving){sim.car.x+=10;sim.distanceDriven+=10}
+    if(cadencia)clock.tick(moving,60,sim.distanceDriven,sim.traslados)
+    else keep()
+  }
+  return {sim,env,store,keep,avanzar,writes:()=>writes}
+}
+
+test('Sesenta segundos conduciendo pasan de 60 escrituras a 12 y al parar queda guardado lo mismo',t=>{
+  t.mock.method(performance,'now',()=>0)
+  const antes=trayecto(false),ahora=trayecto(true)
+  for(const viaje of [antes,ahora])for(let i=0;i<60;i++)viaje.avanzar(true)
+  assert.equal(antes.writes(),60)
+  assert.equal(ahora.writes(),12)
+  const key=gameKeyFor(map)
+  // Sin aviso se pierden como mucho cinco segundos de recorrido.
+  const atras=antes.sim.car.x-readGame(key,ahora.env).car.x
+  assert.ok(atras>=0 && atras<10*(checkpointSeconds-1)+.01)
+  for(const viaje of [antes,ahora])viaje.avanzar(false)
+  assert.equal(ahora.writes(),13)
+  assert.equal(ahora.store.getItem(key),antes.store.getItem(key))
+  assert.equal(ahora.store.getItem(key),JSON.stringify(snapshot(ahora.sim)))
+  // Parado no cambia lo serializado y no se vuelve a escribir.
+  for(let i=0;i<30;i++)ahora.avanzar(false)
+  assert.equal(ahora.writes(),13)
+})
+
+test('Los guardados inmediatos escriben al momento lo mismo que la instantánea y no repiten un texto igual',t=>{
+  t.mock.method(performance,'now',()=>0)
+  const viaje=trayecto(true),key=gameKeyFor(map)
+  for(let i=0;i<3;i++)viaje.avanzar(true)
+  assert.equal(viaje.writes(),1)
+  // Ocultar la página, bajar del coche o entrar en un interior llaman
+  // directamente al guardado entre dos pasos del reloj.
+  viaje.keep()
+  assert.equal(viaje.writes(),2)
+  assert.equal(viaje.store.getItem(key),JSON.stringify(snapshot(viaje.sim)))
+  viaje.keep()
+  assert.equal(viaje.writes(),2)
+  // Un viaje a pie se guarda en el paso siguiente.
+  viaje.sim.drive=false
+  viaje.avanzar(false)
+  assert.equal(viaje.writes(),3)
+  Object.assign(viaje.sim.walker,{x:500,z:-300})
+  viaje.sim.traslados++
+  viaje.avanzar(false)
+  assert.equal(viaje.writes(),4)
+  assert.deepEqual(readGame(key,viaje.env).walker,{x:500,z:-300,yaw:1.25})
+  // El almacén bloqueado no se da por guardado.
+  viaje.store.setItem=()=>{throw Error()}
+  viaje.sim.walker.x=501
+  assert.equal(storeGame(viaje.sim,'',viaje.env),null)
 })
