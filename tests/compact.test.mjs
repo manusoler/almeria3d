@@ -10,6 +10,7 @@ import { Mesh, textures, uploadCached } from '../src/mesh.js'
 import { astcBytes } from '../src/astc.js'
 import { Renderer, MeshError, TargetError, drawOrder, loadSurfaces, textureBytes } from '../src/render.js'
 import { interleave, nearEdge } from '../src/occlusion.js'
+import { World } from '../src/world.js'
 
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
 test('Las copias de recuperación conservan todos los bits, incluidas las colas y las vistas parciales',()=>{
@@ -846,4 +847,91 @@ test('El borrador de subida se devuelve tras cinco segundos sin subidas y una su
   assert.equal(r.draft,null)
   r.restDraft()
   assert.ok(r.room(10).bytes.length>=10)
+})
+
+test('La sierra se sube sin copia de recuperación y se reconstruye idéntica, una sola vez, tras perder el contexto',()=>{
+  const {renderer:r,buffers,lost}=engine()
+  // Solo el tramo de la carga que monta el fondo, con el plano aproximado.
+  const scene=new World(),city={land:{}}
+  for(const step of scene.prepare(city,r))if(step?.[0]===62)break
+  const [sierra,mar]=scene.background
+  assert.equal(sierra,scene.sierra)
+  assert.equal(sierra.mesh.saved,null,'la sierra no deja copia compacta')
+  assert.ok(mar.mesh.saved,'el mar conserva la suya')
+  const respaldo=r.savedBytes
+  assert.equal(respaldo,mar.mesh.saved.vertices.byteLength+mar.mesh.saved.indices.byteLength)
+  const copia=gpu=>[buffers.get(gpu.vb).slice(),buffers.get(gpu.ib).slice()]
+  const {count,bytes,groups}=sierra.mesh
+  const antes=copia(sierra.mesh)
+  assert.equal(antes[0].byteLength+antes[1].byteLength,bytes)
+  assert.ok(bytes>2e6)
+  const fondo=()=>{
+    const list=[]
+    for(const item of scene.background)if(item.mesh)list.push(item)
+    return list
+  }
+  for(const medias of [true,false]){
+    lost()
+    scene.clearViews()
+    assert.equal(sierra.mesh,null)
+    assert.equal(r.meshCount,0)
+    let pasos=0
+    const tarde=()=>true
+    if(medias){
+      // Otro corte con la sierra a medio hacer: se descarta y empieza de nuevo.
+      assert.equal(scene.loadSierra(tarde),false)
+      assert.ok(scene.sierraJob)
+      lost()
+      scene.clearViews()
+      assert.equal(scene.sierraJob,null)
+    }
+    while(!scene.loadSierra(tarde)){
+      pasos++
+      assert.equal(sierra.mesh,null)
+      assert.equal(buffers.size,0,'nada llega a la gráfica hasta terminar')
+    }
+    assert.ok(pasos>3,'la reconstrucción cede el hilo entre tramos')
+    const hecha=sierra.mesh,despues=copia(hecha)
+    assert.deepEqual(despues[0],antes[0])
+    assert.deepEqual(despues[1],antes[1])
+    assert.ok(despues[1] instanceof antes[1].constructor)
+    assert.deepEqual(hecha.groups,groups)
+    assert.deepEqual([hecha.count,hecha.bytes,hecha.saved],[count,bytes,null])
+    assert.equal(hecha.generation,r.generation)
+    assert.equal(r.savedBytes,respaldo)
+    assert.equal(r.meshCount,1)
+    assert.equal(r.meshBytes,bytes)
+    // Ya hecha, los fotogramas siguientes no la rehacen ni la vuelven a subir.
+    assert.equal(scene.loadSierra(tarde),true)
+    assert.equal(scene.loadSierra(),true)
+    assert.equal(sierra.mesh,hecha)
+    assert.equal(scene.sierraJob,null)
+    assert.equal(r.meshCount,1)
+    assert.equal(buffers.size,2)
+    assert.deepEqual(fondo(),[sierra,mar])
+  }
+  // El mar vuelve desde su copia, como antes.
+  r.restoreMesh(mar.mesh)
+  assert.equal(r.meshCount,2)
+  scene.dropSierra()
+  assert.equal(r.meshCount,1)
+  assert.deepEqual(fondo(),[mar])
+})
+
+test('Por software la sierra se sube como siempre y no se suelta al limpiar las vistas',()=>{
+  const subidas=[],libres=[]
+  const r={upload(...args){subidas.push(args);return {count:args[0].count}},free:m=>libres.push(m)}
+  const scene=new World()
+  for(const step of scene.prepare({land:{}},r))if(step?.[0]===62)break
+  assert.equal(scene.sierra,null)
+  assert.equal(subidas.length,2)
+  assert.ok(subidas.every(args=>args.length===1))
+  assert.ok(subidas[0][0].faceNormals)
+  const [sierra]=scene.background,{mesh}=sierra
+  scene.clearViews()
+  assert.equal(sierra.mesh,mesh)
+  assert.equal(scene.loadSierra(),true)
+  assert.equal(scene.sierraJob,null)
+  assert.equal(subidas.length,2)
+  assert.deepEqual(libres,[])
 })

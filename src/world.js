@@ -293,8 +293,13 @@ export class World {
     this.frame=0
     this.pending=0
     this.bytes=0
-    const background=yield* landscape(city.land,!!renderer.gl)
-    this.background=background.map(m=>({mesh:renderer.upload(m),backdrop:true}))
+    const [sierra,sea]=yield* landscape(city.land,!!renderer.gl)
+    // En WebGL la sierra es la mayor malla fija y sale entera de
+    // landscape: en vez de guardar su copia de recuperación se vuelve a
+    // construir tras un corte. Por software no hay copia que ahorrar.
+    this.sierra=renderer.gl?{mesh:uploadCached(renderer,sierra),backdrop:true}:null
+    this.sierraJob=null
+    this.background=[this.sierra||{mesh:renderer.upload(sierra),backdrop:true},{mesh:renderer.upload(sea),backdrop:true}]
     this.landmarks=[]
     this.resident=0
     this.hands=[]
@@ -728,6 +733,25 @@ export class World {
     this.resident+=obj.mesh?.bytes||0
     return true
   }
+  // Rehacer la sierra por tramos tras soltarla. El relieve no cambia
+  // después de la carga, así que la malla sale idéntica a la primera.
+  loadSierra(late){
+    const item=this.sierra
+    if(!item || item.mesh)return true
+    this.sierraJob??=landscape(this.city.land,true)
+    const parts=buildUntil(this.sierraJob,late)
+    if(!parts)return false
+    this.sierraJob=null
+    item.mesh=uploadCached(this.renderer,parts[0])
+    return true
+  }
+  // Sin copia de recuperación, un contexto nuevo no podría restaurarla.
+  dropSierra(){
+    this.sierraJob=null
+    if(!this.sierra?.mesh)return
+    this.renderer.free(this.sierra.mesh)
+    this.sierra.mesh=null
+  }
   // Guardar la malla que llega hasta el siguiente fotograma que la pida.
   // Subirla aquí podría coincidir con un corte del contexto gráfico.
   receive=(obj,mesh)=>{
@@ -861,6 +885,7 @@ export class World {
     for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)
     this.reflectionTiles.clear()
     this.horizon?.clear()
+    this.dropSierra()
     for(const obj of this.landmarks||[])if(obj.plan && obj.mesh){
       this.renderer.free(obj.mesh)
       obj.mesh=null
@@ -1162,6 +1187,9 @@ export class World {
       if(photo || !preload && dist<=obj.radius+24)this.loadLandmark(obj)
       else if((i && late()) || !this.loadLandmark(obj,late))this.pending++
     }
+    // La sierra cierra el fondo. Va después de lo cercano y cuenta como
+    // pendiente para que la recuperación de la imagen espere a tenerla.
+    if(!this.loadSierra(photo?null:late))this.pending++
     for(const entry of singular){
       const {obj,reach,cast,behind}=entry
       if(obj.plan && !obj.mesh)continue
@@ -1227,7 +1255,7 @@ export class World {
       list.push({mesh:h.mesh,model:pose(h.x,h.y,h.z,h.yaw,0,theta),far:250})
     }
     // El relieve y el mar, al final: lo que tapan las calles no se sombrea.
-    for(const item of this.background)list.push(item)
+    for(const item of this.background)if(item.mesh)list.push(item)
     const limit=this.streetLimit()
     for (const [k,v] of this.cache) if (this.frame-v.used>240 || (this.bytes>limit && v.used!==this.frame)) this.evict(k)
   }
