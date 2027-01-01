@@ -147,3 +147,47 @@ test('El mapa ligero conserva la precisión y deja las ortofotos para cuando se 
   assert.deepEqual(map.roads[0].points,data.roads[0].points)
   assert.deepEqual(JSON.parse(gunzipSync(aerial)),data.aerial)
 })
+
+test('La web deja la plantilla fuera del arranque y la pide al guardar una copia del juego',async()=>{
+  const plantilla='<head><style>b{color:red}</style></head><body><!--game-scripts--></body>'
+  const archivos=webFiles(plantilla,'const juego=true',{cielo:Buffer.from('cielo')},Buffer.from('mapa'))
+  const ruta=nombre=>[...archivos.keys()].find(k=>k.startsWith('recursos/'+nombre+'-'))
+  const datos=archivos.get(ruta('datos')).toString()
+  assert.ok(!datos.includes('color:red') && !datos.includes('ALMERIA_TEMPLATE='))
+  assert.match(ruta('plantilla'),/^recursos\/plantilla-[0-9a-f]{14}\.bin$/)
+  assert.ok(datos.includes('ALMERIA_TEMPLATE_URL="'+ruta('plantilla')+'"'))
+  assert.equal(archivos.get(ruta('plantilla')).toString(),plantilla)
+
+  const nombres=['ALMERIA_FILES','ALMERIA_MAP_URL','ALMERIA_TEMPLATE','ALMERIA_TEMPLATE_URL','document','fetch']
+  const antes=nombres.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)])
+  const pedidos=[]
+  let red=true
+  try{
+    Object.assign(globalThis,{ALMERIA_FILES:{cielo:ruta('cielo')},ALMERIA_MAP_URL:ruta('ciudad'),ALMERIA_TEMPLATE_URL:ruta('plantilla')})
+    delete globalThis.ALMERIA_TEMPLATE
+    globalThis.document={getElementById:()=>({src:ruta('juego')})}
+    globalThis.fetch=async url=>{
+      pedidos.push(url)
+      if(!red && url===ruta('plantilla'))throw new TypeError('Sin conexión')
+      return new Response(archivos.get(url))
+    }
+    const {portableGame}=await import('../src/pack.js')
+    red=false
+    await assert.rejects(portableGame({roads:[]}),/Sin conexión/)
+    assert.equal(globalThis.ALMERIA_TEMPLATE,undefined)
+    red=true
+    const copia=await (await portableGame({roads:[]})).text()
+    assert.ok(copia.includes('color:red') && copia.includes('const juego=true'))
+    // La copia portátil lleva la plantilla dentro para volver a exportarse.
+    assert.ok(copia.includes('globalThis.ALMERIA_TEMPLATE='))
+    // La segunda copia ya no la pide: sirve aunque se haya perdido la red.
+    red=false
+    assert.equal(await (await portableGame({roads:[]})).text(),copia)
+    assert.equal(pedidos.filter(url=>url===ruta('plantilla')).length,2)
+  }finally{
+    for(const [k,d] of antes){
+      if(d)Object.defineProperty(globalThis,k,d)
+      else delete globalThis[k]
+    }
+  }
+})
