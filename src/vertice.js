@@ -11,7 +11,9 @@ export const STEP=1/4096
 const WORDS=STRIDE/4,PWORDS=PACKED/4
 const SIDE=(1<<22)-1,RISE=(1<<20)-1
 
-export function packVertices(vertices){
+// Con «out» escribe desde la palabra «at» de un búfer prestado. La vista
+// devuelta solo vale hasta que su dueño lo reutilice.
+export function packVertices(vertices,out,at=0){
   const n=vertices.byteLength/STRIDE
   if(!n || vertices.byteOffset%4)return null
   const f=new Float32Array(vertices.buffer,vertices.byteOffset,n*WORDS)
@@ -29,14 +31,14 @@ export function packVertices(vertices){
   // También descarta los valores no finitos.
   if(!((x1-x0)*4096<=SIDE && (z1-z0)*4096<=SIDE && (y1-y0)*4096<=RISE))return null
   const src=new Uint32Array(vertices.buffer,vertices.byteOffset,n*WORDS)
-  const out=new Uint32Array(n*PWORDS)
-  for(let i=0,j=0;i<f.length;i+=WORDS,j+=PWORDS){
+  out||=new Uint32Array(n*PWORDS)
+  for(let i=0,j=at;i<f.length;i+=WORDS,j+=PWORDS){
     const x=Math.round((f[i]-x0)*4096),y=Math.round((f[i+1]-y0)*4096),z=Math.round((f[i+2]-z0)*4096)
     out[j]=x|y<<22
     out[j+1]=z|y>>>10<<22
     out[j+2]=src[i+3];out[j+3]=src[i+4];out[j+4]=src[i+5];out[j+5]=src[i+6]
   }
-  return {vertices:new Uint8Array(out.buffer),origin:[x0,y0,z0]}
+  return {vertices:new Uint8Array(out.buffer,out.byteOffset+at*4,n*PACKED),origin:[x0,y0,z0]}
 }
 
 // Para las pruebas y el motor de medida: la posición que calcula el shader.

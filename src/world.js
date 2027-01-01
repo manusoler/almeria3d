@@ -778,6 +778,8 @@ export class World {
     if(this.city.roomPool)this.city.roomPool.data=null
     for(const [k,block] of this.cache)if(block.used!==this.frame)this.evict(k)
     this.dropReflection(30)
+    // Ni el borrador de las subidas, que se rehace con la siguiente malla.
+    this.renderer.dropDraft?.()
     // Tampoco conservar lo que llegó del otro hilo y aún no se ha subido.
     for(const obj of this.arrived||[])obj.built=null
     this.arrived=[]

@@ -62,12 +62,14 @@ export function compact(data,delta=false){
   return {bytes,Type:data.constructor,length:data.length,byteLength:bytes.byteLength,delta}
 }
 
-export function expand(block){
+// «data» permite restaurar sobre un búfer prestado: una vista del tipo y
+// la longitud del bloque, alineada a cuatro bytes. No hace falta vaciarla.
+export function expand(block,data){
   if(!block.Type)return block
   const {Type,length,bytes,delta}=block
-  const data=new Type(length)
+  data||=new Type(length)
   const n=data.byteLength>>>2
-  const words=new Uint32Array(data.buffer,0,n)
+  const words=new Uint32Array(data.buffer,data.byteOffset,n)
   const codes=new Uint16Array(bytes.buffer,0,bytes.length>>>1)
   let i=0,j=0
   while(i<n){
@@ -81,6 +83,6 @@ export function expand(block){
     }
   }
   if(delta)for(let k=1;k<n;k++)words[k]+=words[k-1]
-  if(data.byteLength%4)new Uint8Array(data.buffer,n*4).set(bytes.subarray(j*2))
+  if(data.byteLength%4)new Uint8Array(data.buffer,data.byteOffset+n*4,data.byteLength%4).set(bytes.subarray(j*2))
   return data
 }

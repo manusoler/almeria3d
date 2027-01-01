@@ -74,21 +74,23 @@ export function cutGroups(mesh,whole=false){
 // Los triángulos recortados quedan salpicados entre los opacos. Llevarlos
 // al final, sin cambiar el orden dentro de cada clase, deja casi toda la
 // malla en grupos opacos. Devuelve null si no hay nada que mover.
-export function cutLast(mesh){
+// El renderizador presta el destino y las marcas (desde «from») de su
+// borrador, que llega con restos de otra malla: escribir todas las marcas.
+// El destino puede ser más estrecho que los índices si la malla cabe.
+export function cutLast(mesh,sorted,marks,from=0){
   const {indices,bytes,count}=mesh
-  const marks=new Uint8Array(count/3)
+  marks||=new Uint8Array(count/3)
   let cut=0
-  for(let i=0,t=0;i<count;i+=3,t++){
-    if(cutout[bytes[indices[i]*28+15]] || cutout[bytes[indices[i+1]*28+15]] || cutout[bytes[indices[i+2]*28+15]]){
-      marks[t]=1
-      cut++
-    }
+  for(let i=0,t=from;i<count;i+=3,t++){
+    const c=cutout[bytes[indices[i]*28+15]] || cutout[bytes[indices[i+1]*28+15]] || cutout[bytes[indices[i+2]*28+15]]
+    marks[t]=c
+    cut+=c
   }
-  if(!cut || cut===marks.length)return null
-  // Conservar el tipo de los índices de la malla.
-  const sorted=new indices.constructor(count)
+  if(!cut || cut===Math.floor(count/3))return null
+  // Sin destino, conservar el tipo de los índices de la malla.
+  sorted||=new indices.constructor(count)
   let a=0,b=count-cut*3
-  for(let i=0,t=0;i<count;i+=3,t++){
+  for(let i=0,t=from;i<count;i+=3,t++){
     if(marks[t]){sorted[b++]=indices[i];sorted[b++]=indices[i+1];sorted[b++]=indices[i+2]}
     else{sorted[a++]=indices[i];sorted[a++]=indices[i+1];sorted[a++]=indices[i+2]}
   }
