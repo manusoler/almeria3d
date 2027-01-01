@@ -2,6 +2,14 @@
 
 Juego de exploración 3D en JavaScript con módulos ES. La documentación y la interfaz están en español. Conserva el funcionamiento sin conexión, la partida guardada y los controles de teclado, mando y pantalla táctil.
 
+## Este proyecto se ocupa solo del juego
+
+Al desarrollar, probar o entregar el juego, nunca generes material para redes sociales. Esto incluye vídeos, imágenes promocionales, textos, guiones, portadas, subtítulos, fichas y propuestas de publicación. La regla se aplica también a los encargos delegados, a las copias de trabajo y a los archivos que se guardarían fuera del repositorio.
+
+No añadas encargos de promoción a los commits, no abras sesiones de Promo, no escribas en su carpeta, no actualices su agenda y no accedas a Buffer ni programes o publiques en redes. Todo ese trabajo se hace exclusivamente en el proyecto independiente Almería 3D Promo, que consulta por su cuenta el historial ya publicado del juego.
+
+Las capturas técnicas necesarias para comprobar el juego son locales y se usan solo para esa prueba. El comando de entrega publica exclusivamente el código y la web del juego. La tarea termina al verificar las ramas y los resultados de la entrega.
+
 ## Trabajar desde el código
 
 - Usa Node.js 22.23 o posterior. Ejecuta `npm ci` al clonar o cuando cambie el bloqueo de dependencias.
@@ -48,20 +56,7 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 - Para iterar, por ejemplo, usa `node --test tests/animacion.test.mjs tests/render.test.mjs`. En física compara resultados con tasas de fotogramas distintas y comprueba el estado tras viajar o recuperar el vehículo.
 - Para revisar personajes y vehículos abre `?lugar=36&vista=Cien`, `?garaje` y `?lugar=4&vista=PatineteMar`. Usa `V` para cambiar de vista y `K` para capturar. Prueba WebGL 2 y la alternativa por software con `&webgl` o `&cpu`.
 - Para transporte, `npm run conduccion` comprueba el paso de los autobuses, `npm run conduccion -- --trafico` prueba salidas con tráfico y `npm run trayectos` simula viajes en autobús y taxi.
-
-## Promoción en Twitter e Instagram
-
-El juego aporta novedades y [Almería 3D Promo](../almeria3d-promo/AGENTS.md) lleva la única agenda. En este equipo son `/home/manu/projects/gtalmeria/` y `/home/manu/projects/almeria3d-promo/`. Resuelve esas rutas desde el repositorio principal, también cuando trabajes en un árbol auxiliar.
-
-Para encargar la revisión a Codex, ejecuta `../almeria3d-promo/promo.sh`. Para actualizar solo el [índice de redes](../almeria3d-promo/index.html), utiliza `../almeria3d-promo/promo.sh --agenda`. El Git privado de Promo comparte fichas, estados de cada red, guiones, herramientas y guías. Antes de trabajar en otro ordenador sincroniza `main` y regenera el índice. Los medios, credenciales y recibos completos se conservan fuera de Git.
-
-1. **Al cambiar el juego**, si hay algo que merezca la pena enseñar, describe cómo probarlo al final del mensaje del commit, tras una línea en blanco. Usa una nota opcional como `Promo: Arranca el tren de la estación con la palanca en ?real&plan=Maqueta`. Omítela en ajustes internos. Evita generar un vídeo, imágenes o ficheros de redes por cada cambio.
-2. **Después de publicar y verificar ambas ramas**, ejecuta una vez desde la carpeta principal del juego `node ../almeria3d-promo/edicion/redes/revisar.mjs --escribir` si está disponible. Esto añade cambios a `agenda/revision.json` de Promo a partir de `origin/master`. Conserva lo pendiente para que la sesión de Promo pueda revisar y compartir el seguimiento. Si falta Promo o hay un bloqueo, deja constancia para la siguiente revisión. Se recupera el intervalo desde el último corte sin repetir la publicación del juego.
-3. **Al preparar redes**, trabaja desde Promo siguiendo su `AGENTS.md`. Revisa cambios pendientes, marcas por red, recibos, agenda y montajes del mismo tema. Confirma la novedad en el juego público. Agrupa hasta tres cambios de una misma historia. Con seis propuestas pendientes, decide qué sustituir antes de grabar. Deja las demás ideas en reserva.
-4. **Solo para una historia elegida**, guarda en Promo `AAAAMMDD-nombre/ficha.json` y un único `Video.mp4` vertical o `Foto.jpg` con ALT. Sigue el [ejemplo de ficha](../almeria3d-promo/README.md) y conserva las revisiones en la misma carpeta. Desde Promo usa `node edicion/redes/revisar.mjs --proponer AAAAMMDD-nombre --escribir` para asignar un turno local y actualizar el panel. Respeta las publicaciones confirmadas, máximo una al día y tres a la semana por red.
-5. **Antes de enviar**, presenta una pieza, fecha, hora, medios, textos y destinos a Manu. Cada envío requiere su aprobación expresa. X admite programación e Instagram personal usa aviso al móvil. Registra por separado lo que Manu haya hecho por su cuenta. Una entrega del juego nunca autoriza subir medios ni programar redes.
-
-Para un evento de un solo día, verifica la hora civil de Almería, su acceso directo dentro y fuera de fecha y la versión instalada. Simula la fecha solo en las pruebas. Un aviso en la víspera debe indicar cuándo se abre el juego especial y caducar ese mismo día. No marques un aviso de Instagram como publicación confirmada.
+- En un evento de un solo día, verifica la hora civil de Almería y su acceso directo dentro y fuera de fecha. Simula la fecha solo en las pruebas.
 
 ## Compilar y entregar
 

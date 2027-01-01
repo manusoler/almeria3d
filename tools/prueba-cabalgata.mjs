@@ -8,7 +8,7 @@ const cpu=process.argv.includes('--cpu')
 const publica=process.argv.includes('--publica')
 const entrega=publica || process.argv.includes('--entrega')
 
-// Probar el mismo enlace del anuncio sin sustituir el JavaScript de la web.
+// Probar el enlace directo de la actividad sin sustituir el JavaScript de la web.
 // Por defecto se usa dist/. Solo --publica contacta con el alojamiento.
 async function verificarEnlace({origin,page,errors}){
   const url=(publica?'https://almeria3d.es':origin)+'/?real&offline&plan=Cabalgata'

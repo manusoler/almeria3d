@@ -24,5 +24,8 @@ fotos/
 /Almeria-servidor.zip.tmp
 /para-subir/
 /dist/
-/docs/*.mp4
+*.mp4
+*.mov
+*.webm
+*.mkv
 /.web-*/
