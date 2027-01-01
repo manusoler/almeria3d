@@ -6,11 +6,18 @@
 const previous=new Uint32Array(65536)
 let cursor=0
 
+// Un edificio o un vehículo comprime varias mallas consecutivas. Reusar
+// el espacio de trabajo durante ese turno. Ningún plano apunta a él.
+let codes,differences
+function release(){codes=differences=null}
+
 export function compact(data,delta=false){
   const n=data.byteLength>>>2
   if(n<32 || data.byteOffset%4)return data.slice()
   const words=new Uint32Array(data.buffer,data.byteOffset,n)
-  const tmp=new Uint16Array(n*2)
+  if(!codes)queueMicrotask(release)
+  if(!codes || codes.length<n*2)codes=new Uint16Array(n*2)
+  const tmp=codes
   // Cada llamada usa un intervalo distinto, incluso si abandona la
   // compresión. Así el orden de carga no cambia el tamaño de otro plano.
   if(cursor+n>0xffffffff){previous.fill(0);cursor=0}
@@ -20,13 +27,14 @@ export function compact(data,delta=false){
   if(delta){
     // Los índices crecen de triángulo en triángulo. Sus diferencias se
     // repiten tanto en las mallas de 32 bits como en las parejas de 16.
-    a=new Uint32Array(n)
+    if(!differences || differences.length<n)differences=new Uint32Array(n)
+    a=differences
     a[0]=words[0]
     for(let i=1;i<n;i++)a[i]=words[i]-words[i-1]
   }
   let i=0,j=0
   while(i<n){
-    if(j+33>tmp.length)return data.slice()
+    if(j+33>n*2)return data.slice()
     const flag=j++
     let mask=0
     for(let bit=1;bit<65536 && i<n;bit<<=1){

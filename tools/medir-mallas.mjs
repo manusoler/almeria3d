@@ -26,12 +26,14 @@ function contador(){
 // Solo se instala en la copia de diagnóstico. Los dos motores llaman a
 // update tanto al crear la malla como al cambiar su tamaño.
 export function observarMallas(engine){
-  const stats=contador(),{update,free,release,restoreMesh}=engine
+  const stats=contador(),{update,free,release,restoreMesh,unload}=engine
   stats.projection=0
   stats.bounds=contador()
   engine.update=function(mesh,...args){
     const result=update.call(this,mesh,...args)
-    stats.registrar(mesh)
+    // Una malla con copia compacta se sube cuando se ve por primera vez.
+    if(this.gl && mesh.generation!==this.generation)stats.retirar(mesh)
+    else stats.registrar(mesh)
     // Los límites de los grupos de triángulos se guardan aparte de
     // los vértices e índices. Al moverlos sin cambiar el número de
     // caras, updateVertices mantiene el mismo tamaño de los límites.
@@ -41,6 +43,10 @@ export function observarMallas(engine){
     // Se conserva al liberar una de ellas. Anotar sólo el tamaño.
     stats.projection=this.vertex?.byteLength||0
     return result
+  }
+  if(unload)engine.unload=function(mesh){
+    unload.call(this,mesh)
+    if(mesh?.generation!==this.generation)stats.retirar(mesh)
   }
   engine.free=function(mesh){
     const result=free.call(this,mesh)
@@ -70,7 +76,7 @@ export function medirMallas(quality=0,recuperacion=false){
     upload(m,dynamic=false,transient=false){
       let {vertices,indices}=m.data()
       if(!dynamic)vertices=packVertices(vertices)?.vertices||vertices
-      const packed=!dynamic && m.n<=65535?new Uint16Array(indices):indices
+      const packed=!dynamic && m.n<=65535 && indices.BYTES_PER_ELEMENT!==2?new Uint16Array(indices):indices
       const bytes=vertices.byteLength+packed.byteLength
       const mesh={count:m.count,bytes,groups:dynamic?null:groupBounds(m)}
       if(recuperacion && !dynamic && !transient){

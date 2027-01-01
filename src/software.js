@@ -29,18 +29,19 @@ function pixels(img) {
   c.width=img.width;c.height=img.height
   const ctx=c.getContext('2d',{willReadFrequently:true})
   ctx.drawImage(img,0,0)
-  return ctx.getImageData(0,0,c.width,c.height).data
+  try{return ctx.getImageData(0,0,c.width,c.height).data}
+  finally{c.width=c.height=1}
 }
-function mips(array,size) {
-  const list=[new Uint32Array(array.buffer,array.byteOffset,array.byteLength/4)]
+function mips(array,size,prev) {
+  const list=prev?.[0].length===size*size?prev:[]
+  list[0]=array instanceof Uint32Array?array:new Uint32Array(array.buffer,array.byteOffset,array.byteLength/4)
   const pair=(a,b)=>((a&b)+(((a^b)&0xfefefefe)>>>1))>>>0
   for(let l=1;l<levels;l++) {
-    const n=size>>l,p=list.at(-1),out=new Uint32Array(n*n)
+    const n=size>>l,p=list[l-1],out=list[l]??=new Uint32Array(n*n)
     for (let y=0;y<n;y++) for(let x=0;x<n;x++){
       const i=4*y*n+x*2
       out[y*n+x]=pair(pair(p[i],p[i+1]),pair(p[i+n*2],p[i+n*2+1]))
     }
-    list.push(out)
   }
   return list
 }
@@ -161,6 +162,8 @@ export class SoftwareRenderer {
   // Al abrir el juego alternar las texturas con el repintado de la barra.
   *prepare(canvas,surfaces,q=1){
     this.ctx=canvas.getContext('2d',{alpha:false})
+    this.layerSize=surfaces.size
+    this.meshCount=this.meshBytes=this.indexBytes=this.peakBytes=this.groupBytes=0
     // Marcar como variables desde el primer dibujo las medidas y los
     // búferes del perfil. Así V8 no tiene que volver a optimizar el dibujo
     // de triángulos al cambiar de resolución por primera vez.
@@ -168,7 +171,7 @@ export class SoftwareRenderer {
     this.inner=this.width=this.height=0
     this.rgba=this.buf=this.z=this.covered=null
     this.setQuality(q)
-    this.sky=surfaces.sky
+    this.sky={width:surfaces.sky.width,height:surfaces.sky.height}
     const sky=pixels(surfaces.sky)
     this.clouds=new Uint32Array(sky.buffer,sky.byteOffset,sky.byteLength/4)
     yield
@@ -280,7 +283,9 @@ export class SoftwareRenderer {
     })
     this.maps[M.farWall]=this.maps[M.levante]
     yield
-    this.maps[M.decal]=mips(pixels(surfaces.decal),1024)
+    const {decal}=surfaces
+    try{this.maps[M.decal]=mips(pixels(decal),decal.width??1024)}
+    finally{if(decal.getContext)decal.width=decal.height=1}
     this.maps[M.signLED]=this.maps[M.backlit]=this.maps[M.decal]
     this.vertex=new Float64Array(0)
     this.serial=0
@@ -321,7 +326,7 @@ export class SoftwareRenderer {
   setQuality(q){this.quality=q;this.profile=profiles[q]}
   setNavigation(image) {
     const bytes=image.bytes||image.getContext('2d').getImageData(0,0,256,256).data
-    this.navMap=this.maps[M.dashboard]=mips(bytes,256)
+    this.navMap=this.maps[M.dashboard]=mips(bytes,256,this.navMap)
   }
   resize(w,h){
     if(w===this.width && h===this.height)return
@@ -340,8 +345,15 @@ export class SoftwareRenderer {
     return gpu
   }
   update(gpu,mesh){
+    if(gpu.bytes==null)this.meshCount++
+    else{
+      this.meshBytes-=gpu.bytes
+      this.indexBytes-=gpu.idx.byteLength
+      this.groupBytes-=gpu.bounds.byteLength
+    }
     const {vertices,indices}=mesh.data()
-    gpu.idx=mesh.n<=65536?new Uint16Array(indices):indices.slice()
+    gpu.idx=mesh.n<=65536 && indices.BYTES_PER_ELEMENT!==2?new Uint16Array(indices):indices.slice()
+    this.indexBytes+=gpu.idx.byteLength
     gpu.faceNormals=mesh.faceNormals||null
     gpu.bytes=vertices.byteLength+gpu.idx.byteLength+(gpu.faceNormals?.byteLength||0)
     gpu.count=indices.length
@@ -358,8 +370,34 @@ export class SoftwareRenderer {
       this.vertex=new Float64Array((n+1024)*4)
     }
     gpu.bounds=batchBounds(gpu,this.used)
+    this.groupBytes+=gpu.bounds.byteLength
+    this.meshBytes+=gpu.bytes
+    this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
   }
-  free(){}
+  free(gpu){
+    if(gpu?.bytes==null)return
+    this.meshCount--
+    this.meshBytes-=gpu.bytes
+    this.indexBytes-=gpu.idx.byteLength
+    this.groupBytes-=gpu.bounds.byteLength
+    if(this.mesh===gpu)this.mesh=null
+    gpu.bytes=gpu.v=gpu.idx=gpu.s=gpu.c=gpu.faceNormals=null
+    gpu.bounds=emptyBounds
+    gpu.count=0
+  }
+  resources(){
+    // Varias superficies usan el mismo material. Contar una sola vez
+    // tanto la imagen original como sus niveles de detalle.
+    const maps=new Set([this.navMap,this.backupMap,...this.maps].filter(Boolean))
+    let bytes=this.clouds.byteLength
+    for(const map of maps)for(const layer of map)bytes+=layer.byteLength
+    const size=a=>a?.byteLength||0
+    const mirrors=size(this.mirror?.buf)+size(this.mirror?.depth)+size(this.backupView?.buf)+size(this.backupView?.z)
+    const depth=size(this.z)+size(this.mirror?.depth)+size(this.backupView?.z)
+    const screen=size(this.buf)+size(this.z)+size(this.covered)+mirrors
+    const ortho=this.maps[M.ortho]?.reduce((sum,layer)=>sum+layer.byteLength,0)||0
+    return {count:maps.size+1,bytes,screen,depth,mirrors,ortho,projection:this.vertex.byteLength+this.flags.byteLength+this.used.byteLength}
+  }
   // Para una prenda o cara que conserva sus índices, guardar una sola
   // referencia a cada vértice por lote. El primer número indica cuántas
   // referencias siguen. Cero conserva la caja del lote inmóvil.
@@ -456,10 +494,10 @@ export class SoftwareRenderer {
           lens.sample[j*size*2+i]=lens.sample[j*size*2+size+i]=color
         }
       }
-      this.backupMap=mips(lens.sample,size)
+      this.backupMap=mips(lens.sample,size,this.backupMap)
     }
     this.buf=buf;this.z=z;this.width=width;this.height=height
-    this.maps[M.mirror]=mips(view.sample,side)
+    this.maps[M.mirror]=mips(view.sample,side,this.maps[M.mirror])
   }
   drawFrame(items,camera,car,time,hour,mirror=false){
     this.beginFrame(camera,car,time,hour)

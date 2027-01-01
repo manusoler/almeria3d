@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AdaptiveQuality } from '../src/calidad.js'
+import { AdaptiveQuality, resizeCanvas, surfacePlan } from '../src/calidad.js'
 import { FramePacer } from '../src/ritmo.js'
 
 // Suministrar intervalos ya presentados, incluido el tiempo del limitador.
-function play(q,seconds,fps,{limit=30,work=.005,loading=false}={}){
+function play(q,seconds,fps,{limit=30,work=.005,loading=false,driving=false}={}){
   const changes=[]
   for(let i=0;i<Math.round(seconds*fps);i++){
-    if(q.sample(1/fps,work,limit,loading))changes.push([q.level,q.scale])
+    if(q.sample(1/fps,work,limit,loading,driving))changes.push([q.level,q.scale])
   }
   return changes
 }
@@ -156,4 +156,82 @@ test('El limitador de ahorro y las pantallas de alta frecuencia permiten recuper
       assert.equal(q.level,1)
     }
   }
+})
+
+test('Estable comparte los niveles bajos de Automático y mantiene el margen al mejorar el ritmo',()=>{
+  const q=new AdaptiveQuality(-1)
+  assert.equal(q.level,0)
+  assert.equal(q.scale,.85)
+  assert.deepEqual(play(q,40,10),[[0,.85**2],[0,.85**3]])
+  assert.deepEqual(play(q,60,30),[[0,.85**2],[0,.85]])
+  assert.equal(q.reduced,false)
+})
+
+test('Decidir la resolución del atlas respeta los perfiles, las capacidades y los enlaces existentes',()=>{
+  const plan=(quality,query='',gl=true,level=2,memory)=>surfacePlan(quality,new URLSearchParams(query),gl,level,memory)
+  assert.deepEqual(plan('stable'),{light:true,normal:512,size:256})
+  assert.equal(plan('stable','',false).size,256)
+  assert.equal(plan('0').size,512)
+  assert.equal(plan('0','hd').size,1024)
+  assert.equal(plan('1','ligero').size,512)
+  assert.equal(plan('3','ligero').size,512)
+  assert.equal(plan('auto','',true,1,4).size,512)
+  assert.equal(plan('auto','',true,1,8).size,1024)
+  assert.equal(plan('auto','',true,0).size,512)
+  assert.equal(plan('auto','',false).size,512)
+  assert.equal(plan('auto','hd',true,0).size,1024)
+})
+
+test('Al girar la pantalla se acorta el lado que disminuye antes de ampliar el otro',()=>{
+  const sizes=[]
+  const canvas=new Proxy({width:1356,height:627},{
+    set(c,k,v){c[k]=v;sizes.push([c.width,c.height]);return true}
+  })
+  resizeCanvas(canvas,627,1356)
+  resizeCanvas(canvas,1356,627)
+  resizeCanvas(canvas,1356,627)
+  assert.deepEqual(sizes,[[627,627],[627,1356],[627,627],[1356,627]])
+  resizeCanvas(canvas,1356,604)
+  assert.equal(sizes.length,5)
+})
+
+test('Seguir cargando calles mientras se conduce permite bajar ante lentitud sostenida',()=>{
+  const moving={loading:true,driving:true}
+  const q=new AdaptiveQuality(1)
+  assert.deepEqual(play(q,3,12,moving),[])
+  assert.deepEqual(play(q,2,12,moving),[[0,1]])
+  assert.deepEqual(play(q,5,12,moving),[[0,.85]])
+  assert.deepEqual(play(q,18,30,moving),[])
+  assert.equal(q.step,-1)
+  assert.ok(play(q,16,30).length)
+  assert.equal(q.level,0)
+  assert.equal(q.scale,1)
+})
+
+test('Un traslado, una calle breve o un coche parado no bastan para reducir la calidad',()=>{
+  const q=new AdaptiveQuality(0)
+  assert.deepEqual(play(q,3,10,{loading:true,driving:true}),[])
+  assert.deepEqual(play(q,12,10,{loading:true}),[])
+  assert.deepEqual(play(q,3,10,{loading:true,driving:true}),[])
+  assert.deepEqual(play(q,6,30,{loading:true,driving:true}),[])
+  assert.equal(q.scale,1)
+})
+
+test('El trabajo de preparar calles a 26 FPS no reduce la resolución ni la distancia de la vista',()=>{
+  const moving={loading:true,driving:true,limit:60}
+  for(const initial of [0,1,2]){
+    const q=new AdaptiveQuality(initial)
+    assert.deepEqual(play(q,15,26,moving),[])
+    assert.equal(q.step,initial)
+  }
+  const q=new AdaptiveQuality(1)
+  assert.deepEqual(play(q,6,20,moving),[[0,1]])
+  q.reset()
+  assert.deepEqual(play(q,15,17,moving),[])
+  q.reset()
+  assert.deepEqual(play(q,5,12,moving),[[0,.85]])
+  q.reset()
+  assert.deepEqual(play(q,10,15,moving),[])
+  q.reset()
+  assert.deepEqual(play(q,5,26,{limit:60}),[[0,.85**2]])
 })

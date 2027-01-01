@@ -85,7 +85,8 @@ export function cutLast(mesh){
     }
   }
   if(!cut || cut===marks.length)return null
-  const sorted=new Uint32Array(count)
+  // Conservar el tipo de los índices de la malla.
+  const sorted=new indices.constructor(count)
   let a=0,b=count-cut*3
   for(let i=0,t=0;i<count;i+=3,t++){
     if(marks[t]){sorted[b++]=indices[i];sorted[b++]=indices[i+1];sorted[b++]=indices[i+2]}

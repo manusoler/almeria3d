@@ -5,8 +5,10 @@ import { importPlan } from './landmark-mesh.js'
 self.onmessage=({data:{id,plan}})=>{
   try{
     const mesh=importPlan(plan).build()
-    const vertices=mesh.bytes.buffer,indices=mesh.indices.buffer
-    self.postMessage({id,vertices,indices,n:mesh.n,count:mesh.count},[vertices,indices])
+    // Los índices pueden ser de 16 o de 32 bits y ocupar parte de un búfer.
+    const {vertices:view,indices:list}=mesh.data()
+    const vertices=view.slice().buffer,indices=list.slice().buffer
+    self.postMessage({id,vertices,indices,n:mesh.n,count:mesh.count,short:list.BYTES_PER_ELEMENT===2},[vertices,indices])
   }catch(error){
     self.postMessage({id,error:String(error?.message||error)})
   }

@@ -87,11 +87,7 @@ export class StreetGrades {
   finish(land){for(const _ of this.finishing(land)){}}
   // The same work in stages, so that the loader can yield between them.
   *finishing(land){
-    if(this.ready)return
-    if(!land.heights?.mdt){
-      this.freeze()
-      return
-    }
+    if(this.ready || !land.heights?.mdt)return
     const affected=new Set()
     let count=0
     for(const line of this.lines){
@@ -113,24 +109,7 @@ export class StreetGrades {
     yield* this.relax()
     yield
     yield* this.matchLevels()
-    this.freeze()
     this.ready=true
-  }
-  // Mientras se nivelan, los tramos comparten un objeto por cruce. Al
-  // terminar basta la cota de cada muestra: ocho bytes en una sola tabla
-  // en vez de un objeto por muestra.
-  freeze(){
-    if(this.heights)return
-    let total=0
-    for(const line of this.lines)total+=line.profile.length
-    const heights=this.heights=new Float64Array(total)
-    let next=0
-    for(const line of this.lines){
-      line.first=next
-      line.samples=line.profile.length
-      for(const point of line.profile)heights[next++]=point.h
-      line.profile=null
-    }
   }
   // Las calzadas separadas no comparten nodos. En laderas, limitar la
   // diferencia de altura a través de la mediana evita saltos entre vías.
@@ -202,6 +181,23 @@ export class StreetGrades {
       }
     }
   }
+  // Los extremos compartidos hacen falta hasta terminar de nivelar.
+  // Al dibujar y mover las ruedas basta con las cotas en doble precisión.
+  // Se llama una vez por plano, después de finishing.
+  *compact(){
+    if(this.heights)return
+    let total=0
+    for(const line of this.lines)total+=line.profile.length
+    const heights=this.heights=new Float64Array(total)
+    let next=0,count=0
+    for(const line of this.lines){
+      line.first=next
+      line.samples=line.profile.length
+      for(const point of line.profile)heights[next++]=point.h
+      line.profile=null
+      if(++count%1024===0)yield
+    }
+  }
   height(x,z,h){
     const lines=this.grid.cell(x,z)
     let w=0,sum=0,blend=0
@@ -214,12 +210,11 @@ export class StreetGrades {
       const {profile,step}=line
       const factor=smooth(extent,paved,Math.sqrt(d2))
       const weight=factor/((13+d2)*(13+d2))
-      if(profile){
-        const k=Math.min(profile.length-2,Math.floor(t/step))
-        sum+=mix(profile[k].h,profile[k+1].h,t/step-k)*weight
-      }else{
-        const k=line.first+Math.min(line.samples-2,Math.floor(t/step)),heights=this.heights
-        sum+=mix(heights[k],heights[k+1],t/step-(k-line.first))*weight
+      const sample=t/step,k=Math.min((profile?profile.length:line.samples)-2,Math.floor(sample))
+      if(profile)sum+=mix(profile[k].h,profile[k+1].h,sample-k)*weight
+      else{
+        const i=line.first+k
+        sum+=mix(this.heights[i],this.heights[i+1],sample-k)*weight
       }
       w+=weight
       blend=Math.max(blend,factor)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { snapshot, restorable, gameKeyFor, readGame, writeGame } from '../src/partida.js'
+import { CheckpointClock, snapshot, restorable, gameKeyFor, readGame, writeGame } from '../src/partida.js'
 
 const map={source:'osm',date:'2026-12-17',roads:new Array(7)}
 const game=extra=>({city:{map},drive:false,view:1,distanceDriven:1234.6,distanceWalked:80.2,distanceScooted:0,
@@ -135,4 +135,45 @@ test('cada cartografía guarda su propia partida', () => {
   assert.equal(gameKeyFor({source:'osm'}),'almeria.partida.v1.osm')
   assert.notEqual(gameKeyFor({source:'local'}),gameKeyFor({source:'osm'}))
   assert.equal(gameKeyFor({}),'almeria.partida.v1.mapa')
+})
+
+test('El coche en movimiento guarda cada segundo y al detenerse. El resto sigue a doce segundos',t=>{
+  t.mock.method(performance,'now',()=>0)
+  const seconds=[]
+  const clock=new CheckpointClock(()=>seconds.push(clock.seconds))
+  for(let i=1;i<=25;i++)clock.tick(i>=4 && i<8,60)
+  assert.deepEqual(seconds,[4,5,6,7,8,12,24])
+})
+
+test('Una pausa aislada de 47,8 ms al conducir no deja cuatro segundos sin guardar',t=>{
+  let time=0
+  t.mock.method(performance,'now',()=>time)
+  const seconds=[]
+  const clock=new CheckpointClock(()=>{
+    const s=clock.seconds
+    seconds.push(s)
+    time+=s===2?47.8:.7
+    return true
+  })
+  for(let i=1;i<=7;i++)clock.tick(true,30)
+  assert.deepEqual(seconds,[1,2,3,4,5,6,7])
+})
+
+test('Un bloqueo o dos escrituras lentas seguidas espacian los intentos hasta que se recupera el almacén',t=>{
+  let time=0
+  t.mock.method(performance,'now',()=>time)
+  const seconds=[]
+  const clock=new CheckpointClock(()=>{
+    const s=clock.seconds
+    seconds.push(s)
+    if(s<3 || s>=11)time+=25
+    return s!==6
+  })
+  for(let i=1;i<=13;i++)clock.tick(true,i<11?60:30)
+  assert.deepEqual(seconds,[1,2,6,10,11,12,13])
+  const blocked=new CheckpointClock(()=>false)
+  for(let i=1;i<=12;i++)blocked.tick(true)
+  assert.equal(blocked.next,13)
+  blocked.tick(false)
+  assert.equal(blocked.next,17)
 })

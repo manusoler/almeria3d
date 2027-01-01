@@ -908,7 +908,8 @@
           </div>
           <div class="prefs">
             <h3>Ajustes</h3>
-            <label>Gráficos<select id="quality"><option value="auto">Automático</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <label>Gráficos<select id="quality" aria-describedby="qualityNote"><option value="auto">Automático</option><option value="stable">Estable</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
+            <small id="qualityNote" role="status" hidden></small>
             <label>Fotogramas<select id="pacing"><option value="auto">Automático</option><option value="eco">Ahorro · 30 FPS</option><option value="60">Hasta 60 FPS</option><option value="free">Sin límite</option></select></label>
             <label>Hora <b id="hourText"></b><input type="range" min="0" max="23.95" step="0.05" id="hour"></label>
             <label>Ciclo de día y noche<input type="checkbox" id="cycle"></label>
@@ -923,6 +924,17 @@
             <div class="paint"><span>Pintura</span><div id="finishes" class="row"></div></div>
           </div>
         </div>
+        <details id="diagnostic">
+          <summary>Diagnóstico de la partida</summary>
+          <p>Si se recarga la página, vuelve a abrir este apartado en la misma pestaña. Podrás revisar la última sesión disponible y la actual.</p>
+          <p>El informe incluye navegador, sistema, zona del juego, actividad, gráficos y errores. Se guarda en esta pestaña. Solo se comparte si tú lo envías.</p>
+          <div class="row dataActions">
+            <button id="copyReport">Copiar informe</button>
+            <button id="downloadReport">Descargar informe</button>
+          </div>
+          <output id="reportMessage" role="status"></output>
+          <textarea id="reportText" aria-label="Contenido del informe de diagnóstico" rows="8" readonly spellcheck="false"></textarea>
+        </details>
         <details id="controls" open>
           <summary>Controles</summary>
           <div class="keys">

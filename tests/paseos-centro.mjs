@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { activityEntry, beginActivity, starterPlans } from '../src/actividades.js'
 import { rambla } from '../src/ejes-centro.js'
+import { carCollision } from '../src/driving.js'
 import { along, distance, nearest } from '../src/math.js'
 import { nextTurn } from '../src/network.js'
 import { restorable, snapshot } from '../src/partida.js'
@@ -12,6 +13,38 @@ import { paso } from './aceras-centro.mjs'
 
 export function checkPaseosCentro(check,city,plan){
   const real=city.survey
+  check(plan+' · Al reabrir al volante en el Paseo se conserva el último punto sin convertirlo en aparcamiento',()=>{
+    // El primer punto del plano incluido corresponde a una interrupción
+    // real del proceso de prueba tras salir de Puerta de Purchena.
+    const edges=city.net.names.get('Paseo de Almería').edges.filter(e=>e.paseo)
+    const s=new Simulation(city)
+    let checks=0
+    for(const z of [-29.31,64,-114,-77,14,56,94]){
+      const e=edges.find(e=>e.a[1]<=z && e.b[1]>=z)
+      if(!e)continue
+      const x=real && !checks?29.4:e.a[0]+(z-e.a[1])*e.dx/e.dz
+      if(city.net.surface(x,z,.6,true) || carCollision(city,x,z,e.yaw))continue
+      if(real && !checks)assert.equal(z,-29.31)
+      Object.assign(s.car,{x,z,yaw:e.yaw,speed:14})
+      s.drive=true
+      s.view=1
+      s.distanceDriven=124
+      const saved=snapshot(s)
+      const back=new Simulation(city)
+      back.resumeFrom(restorable(saved,city.map))
+      assert.ok(back.drive && distance(at(back.car),[x,z])<.01)
+      assert.equal(back.view,1)
+      assert.equal(back.distanceDriven,124)
+      assert.equal(back.car.speed,0)
+      assert.ok(!carCollision(city,...at(back.car),back.car.yaw))
+      // Si iba a pie se conserva la regla de buscar una calle para el coche.
+      saved.drive=false
+      back.resumeFrom(restorable(saved,city.map))
+      assert.ok(!back.drive && distance(at(back.car),[x,z])>1)
+      checks++
+    }
+    assert.ok(checks>=2)
+  })
   for(const [key,inicio,fin] of [
     ['PaseoAlmeria',real?'Canillo':'FuentePurchena','FuenteCircular'],
     ['PaseoReyes','Diputacion',real?'SanNicolas':'ReyesCatolicos'],

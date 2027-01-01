@@ -43,7 +43,7 @@ export class Obrador {
       mesh.bytes=new Uint8Array(data.vertices)
       mesh.floats=new Float32Array(data.vertices)
       mesh.capacity=mesh.n=data.n
-      mesh.indices=new Uint32Array(data.indices)
+      mesh.indices=new (data.short?Uint16Array:Uint32Array)(data.indices)
       mesh.count=data.count
       job.done(job.obj,mesh)
     }

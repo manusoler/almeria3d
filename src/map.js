@@ -12,6 +12,7 @@ import { tours, stopName, itinerary, stopsFor } from './tours.js'
 import { clamp, distance, heading, len2, mix } from './math.js'
 import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
+import { resizeCanvas } from './calidad.js'
 import { MapTiles } from './map-base.js'
 import { cornerMatches, terms, landmarksFor, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
@@ -23,9 +24,7 @@ const palette={park:'#3a6154',sand:'#aa966d',plaza:'#605e56',water:sea,pitch:'#4
 
 function setup(canvas,w,h){
   const scale=Math.min(2,window.devicePixelRatio || 1)
-  if (canvas.width!==Math.round(w*scale) || canvas.height!==Math.round(h*scale)) {
-    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
-  }
+  resizeCanvas(canvas,Math.round(w*scale),Math.round(h*scale))
   const g=canvas.getContext('2d')
   g.setTransform(scale,0,0,scale,0,0)
   g.clearRect(0,0,w,h)
@@ -171,6 +170,33 @@ export class Atlas {
     const {variant}=this.tiles
     this.ground(g,x,z,half*Math.SQRT2,half,scale,false,variant.includes('a'),variant.includes('d'))
   }
+  // El minimapa y el navegador del coche usan escalas distintas. Cada
+  // uno necesita solo la última consulta de calles y manzanas. La ciudad
+  // ya está construida y las celdas no cambian al girar la cámara.
+  miniLayout(g,x,z,r){
+    const key=g.canvas===this.display?'dashboardLayout':'miniLayoutData'
+    const {blocks,net:{grid}}=this.city
+    const a=blocks.key(x-r,z-r),b=blocks.key(x+r,z+r)
+    const c=grid.key(x-r,z-r),d=grid.key(x+r,z+r)
+    const old=this[key]
+    if(old && old.a===a && old.b===b && old.c===c && old.d===d)return old
+    const lots=[]
+    let batch=0,path
+    for(const building of blocks.rect(x-r,z-r,x+r,z+r)){
+      if(batch++%24===0){
+        path=new Path2D()
+        lots.push(path)
+      }
+      line(path,building.points)
+      if(building.holes)for(const ring of building.holes)line(path,ring)
+    }
+    const roads=[new Path2D(),new Path2D(),new Path2D()]
+    for(const e of grid.near(x,z,r)){
+      const path=roads[e.road.foot?0:e.road.major?2:1]
+      path.moveTo(e.a[0],e.a[1]);path.lineTo(e.b[0],e.b[1])
+    }
+    return this[key]={a,b,c,d,lots,roads}
+  }
   // Mar, zonas, edificios y vías, en metros. `half` es medio lado visible.
   ground(g,x,z,range,half,scale,mini,ortho,detail){
     g.fillStyle=sea;g.fill(this.shore)
@@ -192,31 +218,33 @@ export class Atlas {
       g.stroke()
     }
     if(ortho)drawAerial(g,this.aerial,x,z,range)
+    const layout=mini?this.miniLayout(g,x,z,range):null
     if (!ortho && detail) {
       g.fillStyle=mini?'#53606c':'#42515c'
       // fill() closes every subpath, including reversed courtyards. On a
       // large current path, explicitly calling closePath for each plot made
       // Chromium rescan all preceding polygons on every call. Short batches
       // are also much cheaper to rasterise than one path for the whole view.
-      let batch=0
-      g.beginPath()
-      for(const b of this.city.blocks.rect(x-half,z-half,x+half,z+half)){
-        line(g,b.points)
-        if(b.holes)for(const ring of b.holes)line(g,ring)
-        if(++batch%24===0){g.fill();g.beginPath()}
+      if(layout){
+        for(const path of layout.lots)g.fill(path)
+      }else{
+        let batch=0
+        g.beginPath()
+        for(const b of this.city.blocks.rect(x-half,z-half,x+half,z+half)){
+          line(g,b.points)
+          if(b.holes)for(const ring of b.holes)line(g,ring)
+          if(++batch%24===0){g.fill();g.beginPath()}
+        }
+        g.fill()
       }
-      g.fill()
     }
     g.lineJoin='round';g.lineCap='round'
     if(!ortho)paintSports(g,this.city,x,z,range,scale)
     if (mini) {
-      const groups=[[],[],[]]
-      for(const e of this.city.net.grid.near(x,z,range))groups[e.road.foot?0:e.road.major?2:1].push(e)
+      const groups=layout.roads
       for(let i=0;i<groups.length;i++){
-        g.beginPath()
-        for (const e of groups[i]) {g.moveTo(...e.a);g.lineTo(...e.b)}
         g.lineWidth=[1.6,4.7,7.7][i]/scale;g.strokeStyle=['#a3b1b886','#c6cecb','#f1e8ce'][i]
-        g.stroke()
+        g.stroke(groups[i])
       }
     } else if(!ortho || this.city.map.source!=='local') {
       if(ortho)g.globalAlpha=.31
@@ -580,7 +608,24 @@ export class BigMap {
       if(button){button.focus({preventScroll:true});return}
     }
   }
-  update(atlas,sim) {this.atlas=atlas;this.sim=sim;this.plans=null}
+  update(atlas,sim){
+    // La lista se completa al desplazarla. Sus botones y los cierres de
+    // fill pueden conservar el mundo anterior aunque el mapa esté oculto.
+    // Vaciarla solo al cambiar de plano. Al volver del álbum o de Hoy se
+    // sigue necesitando la búsqueda, la escala y el elemento con el foco.
+    this.release()
+    clearTimeout(this.statusTimer)
+    this.list.onscroll=null
+    this.list.replaceChildren()
+    this.reveal=this.origin=this.plans=this.filtered=this.districtList=null
+    this.preview=this.selected=this.choice=null
+    this.views=[]
+    this.hits=[]
+    this.held.clear()
+    this.found=0
+    this.atlas=atlas
+    this.sim=sim
+  }
   get guided(){
     const {goal,route,taxiRank}=this.sim
     return !taxiRank && goal===this.selected && !!(this.sim.walkPreview || route?.cycleTrip || route?.guidedWalk)
@@ -664,6 +709,15 @@ export class BigMap {
       return {plans:this.filtered||[],panels}
     }
     return this.tab==='places' && ['districts','corners','shops','doors','scooters','bikes'].includes(mode)?mode:null
+  }
+  // Soltar también el lienzo grande y los repintados pendientes.
+  // El centro, el zoom y la selección se conservan al volver.
+  release(){
+    clearTimeout(this.mapTimer)
+    cancelAnimationFrame(this.drawing);this.drawing=0
+    this.atlas.refresh=null
+    this.atlas.tiles.clear()
+    resizeCanvas(this.canvas,1,1)
   }
   // El ratón y los dedos envían varios avisos por fotograma.
   redrawSoon(){

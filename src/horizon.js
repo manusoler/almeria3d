@@ -1,11 +1,13 @@
 import { extents } from './occlusion.js'
 import { M, Mesh, UP, tint, uploadCached } from './mesh.js'
-import { area, len2, outOfView, unit } from './math.js'
+import { area, len2, outOfView, unit3 } from './math.js'
 import { EXTENT } from './geo.js'
 import { SURFACE } from './terrain.js'
 
 const SIZE=512, MID=SIZE/2, RADIUS=SIZE*Math.SQRT1_2
 const walls=[0xc9bca6,0xcacdd0,0xf6e6c8,0xdaaa95,0xe7d0bc,0xcabd9c,0xacc3cc]
+const roofs=walls.map(c=>tint(c,.93))
+const shade=[.7,.7,.98,.98]
 const ground=[0xabaa9f,0x8e8467,0x788963,0xe9ca96,0xc6beb1,0x297481,0x78885c,0xaa876d,0xafaba2,0x6a6865,0xa69b5a,0xab9d7d]
 const key=(x,z)=>Math.floor(x/SIZE)+Math.floor(z/SIZE)*32768
 
@@ -50,29 +52,35 @@ export class Horizon {
     }
   }
   *composeMosaic(images){
-    // Usar las mismas teselas que el callejero. Solo el suelo lejano
-    // lleva esta textura. Se instala al final, junto con sus niveles.
-    let image=null
-    if(images){
-      image=document.createElement('canvas')
-      image.width=this.simple?2048:3072;image.height=2048
-      const g=image.getContext('2d',{alpha:false,willReadFrequently:this.simple})
-      const w=image.width/2,h=image.height/2
-      for(let i=0;i<4;i++){
-        g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
-        if(this.simple && i%2)yield
-      }
-      if(this.simple){
-        // El navegador puede terminar de escalar las fotos antes de
-        // leer los píxeles. Liberar el lienzo antes de crear los niveles.
-        const {data}=g.getImageData(0,0,image.width,image.height)
-        image.width=1
+    // Usar las mismas teselas que el callejero. WebGL las recibe por
+    // separado. El renderizador por software necesita los píxeles unidos.
+    let canvas=null
+    try{
+      let image=images
+      if(images && this.simple){
+        canvas=document.createElement('canvas')
+        canvas.width=canvas.height=2048
+        const g=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
+        const w=canvas.width/2,h=canvas.height/2
+        for(let i=0;i<4;i++){
+          g.drawImage(images[i],i%2*w,(i>>1)*h,w,h)
+          if(i%2)yield
+        }
+        // Liberar el lienzo antes de crear los niveles.
+        const {data}=g.getImageData(0,0,canvas.width,canvas.height)
+        canvas.width=canvas.height=1
+        canvas=null
         image={bytes:data}
         yield
       }
+      this.renderer.setOrtho(image)
+    }catch(error){
+      // Si falló la sustitución en WebGL, seguir mostrando el terreno.
+      if(!this.simple && this.images){this.images=null;this.clear()}
+      throw error
+    }finally{
+      if(canvas)canvas.width=canvas.height=1
     }
-    try{this.renderer.setOrtho(image)}
-    finally{if(image && !this.simple)image.width=image.height=1}
     this.images=images
     this.clear()
   }
@@ -80,8 +88,8 @@ export class Horizon {
     this.job=null
     for(const s of this.sectors){
       if(s.mesh)this.renderer.free(s.mesh)
-      s.mesh=null
-      s.ready=false
+      s.mesh=s.box=null
+      s.ready=s.released=false
     }
   }
   *build(s){
@@ -91,7 +99,12 @@ export class Horizon {
     // Los cuatro vértices se comparten con las celdas vecinas. Mantener
     // las cotas en doble precisión hasta escribir la malla, como antes.
     const step=this.simple?64:32,width=SIZE/step+1
-    const heights=new Float64Array(width*width)
+    const heights=this.heights??=new Float64Array(width*width)
+    // Se termina o se abandona un sector antes de preparar el siguiente.
+    // Mesh copia los puntos y las normales al añadir cada cara.
+    const left=[0,0,0],right=[0,0,0],to=[0,0,0],from=[0,0,0]
+    const normal=[0,0,0],uv=[0,0,1,1]
+    const position=(p,x,y,z)=>{p[0]=x;p[1]=y;p[2]=z}
     for(let i=0;i<width;i++){
       if(i && i%4===0)yield
       for(let j=0;j<width;j++)heights[i*width+j]=land.height(s.x+i*step,s.z+j*step)-.71
@@ -102,30 +115,39 @@ export class Horizon {
       if (Math.max(a,b,c,d)<-.8)continue
       const t=land.type(x+step*.5,z+step*.5)
       const hill=t===SURFACE.town && (x<-1090 || z<-2390 || x>3350 || Math.abs(a-c)>4)
-      const n=unit([a-b+d-c,2*step,a-d+b-c])
+      unit3(a-b+d-c,2*step,a-d+b-c,normal)
       const mapped=this.images && x>=west && x+step<=east && z>=north && z+step<=south
-      const uv=mapped?[(x-west)/(east-west),(z-north)/(south-north),(x+step-west)/(east-west),(z+step-north)/(south-north)]:undefined
+      if(mapped){
+        uv[0]=(x-west)/(east-west);uv[1]=(z-north)/(south-north)
+        uv[2]=(x+step-west)/(east-west);uv[3]=(z+step-north)/(south-north)
+      }
       // La foto ya trae la luz del sol: sin rebajarla, los cerros salen blancos.
       const color=mapped?0xc4a07c:hill?0xa8815e:ground[t]??ground[0]
-      m.quad([x,d,z+step],[x+step,c,z+step],[x+step,b,z],[x,a,z],color,mapped?M.ortho:M.farLand,uv,n)
+      position(left,x,d,z+step);position(right,x+step,c,z+step)
+      position(to,x+step,b,z);position(from,x,a,z)
+      m.quad(left,right,to,from,color,mapped?M.ortho:M.farLand,mapped?uv:undefined,normal)
     }
+    uv[0]=uv[1]=normal[1]=0
     let count=0
     for(const b of s.buildings) {
       if(b.height<3.6 || (this.simple && (b.height<7 || b.seed%3===0)))continue
       if(count++%24===0)yield
       const p=b.points,base=b.datum?land.base(...b.datum):land.base(b.cx,b.cz),top=base+b.height-.3
       const tintIndex=Math.abs(b.seed)%walls.length,c=walls[tintIndex]
-      const roof=b.roofPaint??tint(c,.93)
+      const roof=b.roofPaint??roofs[tintIndex]
       const a=area(p)>0?1:-1
-      const inset=v=>[b.cx+(v[0]-b.cx)*.976,b.cz+(v[1]-b.cz)*.976]
-      let prev=inset(p.at(-1)),center
+      const last=p.at(-1)
+      let x=b.cx+(last[0]-b.cx)*.976,z=b.cz+(last[1]-b.cz)*.976,center
+      uv[3]=b.height/13
       for(const v of p){
-        const next=inset(v)
-        const dx=next[0]-prev[0],dz=next[1]-prev[1],width=len2(dx,dz)
-        const from=[prev[0],top,prev[1]],to=[next[0],top,next[1]]
+        const u=b.cx+(v[0]-b.cx)*.976,w=b.cz+(v[1]-b.cz)*.976
+        const dx=u-x,dz=w-z,width=len2(dx,dz)
         if(width>.26){
-          m.quad([from[0],base-3,from[2]],[to[0],base-3,to[2]],to,from,c,M.farWall,[0,0,width/14,b.height/13],
-            [dz/width*a,0,-dx/width*a],[.7,.7,.98,.98])
+          position(left,x,base-3,z);position(right,u,base-3,w)
+          position(to,u,top,w);position(from,x,top,z)
+          normal[0]=dz/width*a;normal[2]=-dx/width*a
+          uv[2]=width/14
+          m.quad(left,right,to,from,c,M.farWall,uv,normal,shade)
           // Cada triángulo de la azotea tiene el mismo vértice central.
           // Los extremos mantienen sus UV y el orden de dibujo original.
           center??=m.vertex([b.cx,top,b.cz],UP,roof,M.farLand,0,1)
@@ -133,7 +155,7 @@ export class Horizon {
           m.vertex(to,UP,roof,M.farLand,.5,0)
           m.index(center,edge,edge+1)
         }
-        prev=next
+        x=u;z=w
       }
     }
     if(m.count){s.box=extents(m);s.mesh=uploadCached(this.renderer,m)}
@@ -141,13 +163,27 @@ export class Horizon {
   }
   append(items,eye,nx,nz,cosine,far,budget){
     const queue=[]
+    let rebuilding
     const range=this.simple?2250:this.renderer.quality===0?2600:5910
     for(const s of this.sectors){
       const x=s.x+MID-eye[0],z=s.z+MID-eye[2]
       const d=len2(x,z)
+      // Conservar un sector de margen para no rehacer las colinas cada
+      // vez que se cruza el límite. Al girar permanece todo lo cercano.
+      if(d>range+RADIUS+SIZE && s.mesh){
+        this.renderer.free(s.mesh)
+        s.box=s.mesh=null
+        s.ready=false
+        s.released=true
+      }
       if(d>range+RADIUS || d<far*.71-RADIUS || outOfView(x*nx+z*nz,d,cosine,RADIUS+20))continue
-      if(!s.ready)queue.push({s,d:s===this.job?.s?-1:d})
-      else if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
+      if(!s.ready){
+        queue.push({s,d:s===this.job?.s?-1:d})
+        if(s.released){
+          rebuilding??=[]
+          rebuilding.push({s,at:items.length})
+        }
+      }else if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
     }
     if(!queue.length){this.job=null;return 0}
     queue.sort((a,b)=>a.d-b.d)
@@ -155,16 +191,25 @@ export class Horizon {
     // vista y descartarla al girar o cambiar de mosaico.
     if(this.job && this.job.s!==queue[0].s)this.job=null
     const begin=performance.now()
-    for(let i=0;i<queue.length;i++){
-      if(i && performance.now()-begin>=budget)return queue.length-i
+    let i=0
+    building: for(;i<queue.length;i++){
+      if(i && performance.now()-begin>=budget)break
       const {s}=queue[i]
       this.job??={s,work:this.build(s)}
       while(!this.job.work.next().done){
-        if(performance.now()-begin>=budget)return queue.length-i
+        if(performance.now()-begin>=budget)break building
       }
       this.job=null
-      if(s.mesh)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
+      if(s.mesh && !s.released)items.push({mesh:s.mesh,box:s.box,far:range,horizon:true})
     }
-    return 0
+    // Mantener el orden de los sectores ya visitados, incluso si se
+    // reconstruyen primero los más cercanos. No dibujar trabajos a medias.
+    if(rebuilding)for(let k=rebuilding.length-1;k>=0;k--){
+      const {s,at}=rebuilding[k]
+      if(!s.ready)continue
+      s.released=false
+      if(s.mesh)items.splice(at,0,{mesh:s.mesh,box:s.box,far:range,horizon:true})
+    }
+    return queue.length-i
   }
 }

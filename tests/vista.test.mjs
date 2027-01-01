@@ -49,3 +49,28 @@ test('Arrastrar el mapa reutiliza sus teselas y ampliar las renueva al detenerse
     assert.equal(tiles.tiles.size,0)
   }finally{Object.assign(globalThis,saved)}
 })
+
+test('Al invertir el zoom rápido se reutilizan las mismas teselas y al cerrar se devuelven todos los lienzos',t=>{
+  const canvases=[]
+  const signal={document:globalThis.document,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame}
+  t.after(()=>Object.assign(globalThis,signal))
+  Object.assign(globalThis,{
+    document:{createElement(){
+      const canvas={getContext:()=>({setTransform(){}})}
+      canvases.push(canvas)
+      return canvas
+    }},
+    requestAnimationFrame:()=>1,cancelAnimationFrame(){}
+  })
+  const g={getTransform:()=>({a:2}),drawImage(canvas){assert.equal(canvas.width,768)}}
+  const tiles=new MapTiles(()=>{},()=>{})
+  const draw=scale=>tiles.draw(g,844,390,[0,0],scale,'d')
+  for(let i=0;i<36;i++)draw(i%2?2:1)
+  assert.equal(canvases.length,4)
+  for(let i=0;i<10;i++)draw(2)
+  assert.equal(tiles.old.length,0)
+  assert.ok(canvases.some(c=>c.width===1))
+  assert.ok(canvases.some(c=>c.width===768))
+  tiles.clear()
+  assert.ok(canvases.every(c=>c.width===1 && c.height===1))
+})

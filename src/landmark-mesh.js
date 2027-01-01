@@ -96,7 +96,7 @@ export class LandmarkMesh {
   finish(light){
     const {vertices,indices}=this.raw.data()
     this.ops=compact(new Float64Array(this.ops))
-    const small=this.n<=65536?new Uint16Array(indices):indices
+    const small=this.n<=65536 && indices.BYTES_PER_ELEMENT!==2?new Uint16Array(indices):indices
     this.raw={bytes:compact(vertices),indices:compact(small,true),n:this.raw.n,count:this.raw.count}
     this.light=light
     this.bytes=this.ops.byteLength+this.raw.bytes.byteLength+this.raw.indices.byteLength+this.matrices.length*64

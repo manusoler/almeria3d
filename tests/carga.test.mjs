@@ -239,13 +239,8 @@ test('Tres calzadas vecinas conservan el orden del ajuste y solo nivelan una vez
   }
   land.pads.insert({},bounds([[0,0],[25,8]]))
   const grades=new StreetGrades(net.edges,land)
-  // Al terminar, las cotas pasan a una sola tabla. Los objetos que se
-  // comparten en cada unión solo existen mientras se nivela.
-  const perfiles=grades.lines.map(line=>line.profile)
-  const puntos=new Set(perfiles.flat())
   grades.finish(land)
-  assert.ok(grades.lines.every((line,i)=>line.profile===null && line.samples===perfiles[i].length))
-  assert.equal(grades.heights.length,15)
+  const puntos=new Set(grades.lines.flatMap(line=>line.profile))
   assert.equal(muestras.size,12)
   assert.equal(puntos.size,12)
   for(const p of puntos)suma-=p.h
@@ -254,10 +249,8 @@ test('Tres calzadas vecinas conservan el orden del ajuste y solo nivelan una vez
   // cambian las cotas de los tres enlaces y de los puntos interiores.
   const referencia=[[14.587119213,14.655914171],[14.555063594,14.538300701],[14.223146558,14.199036421]]
   for(const [i,[enlace,interior]] of referencia.entries()){
-    const perfil=perfiles[2*i+1],{first}=grades.lines[2*i+1]
-    assert.equal(perfil[0],perfiles[2*i].at(-1))
-    assert.equal(grades.heights[first],grades.heights[first-1])
-    assert.deepEqual([...grades.heights.subarray(first,first+perfil.length)],perfil.map(p=>p.h))
+    const perfil=grades.lines[2*i+1].profile
+    assert.equal(perfil[0],grades.lines[2*i].profile.at(-1))
     assert.ok(Math.abs(perfil[0].h-enlace)<1e-8)
     assert.ok(Math.abs(perfil[1].h-interior)<1e-8)
   }

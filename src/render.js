@@ -11,7 +11,7 @@ import { mirrorViews } from './mirrors.js'
 import { glyphs } from './lettering.js'
 import { StreetLights } from './lights.js'
 import { lampReach } from './faros.js'
-import { meshVertex, depthFragment, sceneFragment, solidFragment, castFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
+import { meshVertex, depthVertex, shadowBatch, depthFragment, sceneFragment, solidFragment, castFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
 
 // Each face of the reflection texture is one viewport in a 3 × 2 atlas.
 const faces=[
@@ -120,8 +120,8 @@ export function startShaders(gl) {
   try{
     pending.scene=submit(gl,meshVertex,sceneFragment)
     pending.solid=submit(gl,meshVertex,solidFragment)
-    pending.depth=submit(gl,meshVertex,depthFragment)
-    pending.cast=submit(gl,meshVertex,castFragment)
+    pending.depth=submit(gl,depthVertex,depthFragment)
+    pending.cast=submit(gl,depthVertex,castFragment)
     pending.sky=submit(gl,fullscreen,skyFragment)
     pending.finish=submit(gl,fullscreen,finishFragment)
     pending.capture=submit(gl,meshVertex,captureFragment)
@@ -157,6 +157,7 @@ function compile(gl,{p,shaders}) {
     vec2:(name,x,y)=>gl.uniform2f(at(name),x,y),
     vec3:(name,v)=>gl.uniform3f(at(name),v[0],v[1],v[2]),
     vec4:(name,x,y,z,w)=>gl.uniform4f(at(name),x,y,z,w),
+    models:(data,n)=>gl.uniformMatrix4fv(at('uModels[0]'),false,data,0,16*n),
     mat:(name,v)=>gl.uniformMatrix4fv(at(name),false,v)
   }
 }
@@ -173,10 +174,17 @@ function shared(){
     }}
 }
 
-export function makeDecals() {
+export function makeDecals(size=1024) {
   const c=document.createElement('canvas')
-  c.width=1024;c.height=1024
+  c.width=c.height=size
   const g=c.getContext('2d')
+  if(!g){
+    c.width=c.height=1
+    // Las coordenadas de los rótulos y matrículas son las mismas.
+    if(size===1024)return makeDecals(512)
+    throw new Error('No se pudo preparar el lienzo de los rótulos.')
+  }
+  if(size!==1024)g.scale(size/1024,size/1024)
   const rect=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)}
   const text=(s,x,y,font,color)=>{g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillStyle=color;g.fillText(s,x,y)}
   rect(0,0,512,112,'#eaeaec')
@@ -227,9 +235,20 @@ export function makeDecals() {
 
 function allocateAtlas(gl,size,count){
   const atlas=gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
-  return atlas
+  if(!atlas){
+    gl.getError()
+    throw new TargetError('No se pudo crear el atlas.')
+  }
+  try{
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
+    // Comprobar una vez antes de descargar o decodificar las capas.
+    if(gl.getError()!==gl.NO_ERROR)throw new TargetError('No se pudo reservar el atlas.')
+    return atlas
+  }catch(error){
+    if(!gl.isContextLost())gl.deleteTexture(atlas)
+    throw error
+  }
 }
 function putLayer(gl,i,size,data){
   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
@@ -275,26 +294,48 @@ export function layerWriter(gl,g,size){
 }
 // Con ASTC la gráfica guarda las 37 capas tal como llegan, sin descodificar
 // ni generar los niveles. Devuelve null si hay que volver a las imágenes.
-async function loadCompressed(gl,files,size,progress,bytesOf,sky,current){
-  // Cada contexto nuevo debe volver a activar la extensión. Descartar
-  // también el aviso de pérdida que queda pendiente tras recuperarlo.
+async function loadCompressed(gl,files,size,progress,bytesOf,sky,current,atlasOnly){
+  // Cada contexto nuevo debe volver a activar la extensión.
   if(!gl.getExtension('WEBGL_compressed_texture_astc'))return null
-  gl.getError()
-  let atlas=null,format=0,total=0,next=0,done=0,failed=false
+  // Con el primer fichero se conocen el bloque y los niveles. Si falta o
+  // no sirve, las imágenes siguen disponibles.
+  let first
+  try{first=readAstc(await bytesOf(files(textures[0])))}
+  catch(error){
+    if(error instanceof DownloadError && globalThis.ALMERIA_MAP_URL)throw error
+    return null
+  }
+  if(!current())return null
+  // El atlas de Estable empieza en un nivel más pequeño del mismo fichero.
+  const skip=first.levels.findIndex(level=>level.size===size)
+  if(skip<0)return null
+  const format=astcFormat(first.block),count=first.levels.length-skip
+  // Misma reserva y mismos avisos que con el atlas sin comprimir. Un
+  // fallo aquí no se arregla con las imágenes, que ocupan ocho veces más.
+  const atlas=gl.createTexture()
+  if(!atlas)throw new TargetError('No se pudo reservar el atlas.')
+  try{
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+    // Durante la partida, los errores pendientes son de quien los revisa
+    // en la pausa.
+    if(!atlasOnly)gl.getError()
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,count,format,size,size,textures.length)
+    if(gl.getError()!==gl.NO_ERROR)throw new TargetError('No se pudo reservar el atlas.')
+  }catch(error){
+    if(!gl.isContextLost())gl.deleteTexture(atlas)
+    throw error
+  }
+  let total=0,next=0,done=0,failed=false
   async function fill(){
     while(!failed && current() && next<textures.length){
       const i=next++
-      const {block,levels}=readAstc(await bytesOf(files(textures[i])))
+      const file=i?readAstc(await bytesOf(files(textures[i]))):first
       if(failed || !current())return
-      if(levels[0].size!==size)throw new Error('Textura comprimida de otro tamaño.')
-      if(!atlas){
-        format=astcFormat(block)
-        atlas=gl.createTexture()
-        gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
-        gl.texStorage3D(gl.TEXTURE_2D_ARRAY,levels.length,format,size,size,textures.length)
-      }
+      if(file.block!==first.block || file.levels.length!==first.levels.length)throw new Error('Textura comprimida de otro formato.')
+      // Al cambiar de calidad puede seguir dibujándose el atlas anterior.
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
-      for(const [level,{size:side,data}] of levels.entries()){
+      for(let level=0;level<count;level++){
+        const {size:side,data}=file.levels[skip+level]
         gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY,level,0,0,i,side,side,1,format,data)
         total+=data.length
       }
@@ -311,14 +352,14 @@ async function loadCompressed(gl,files,size,progress,bytesOf,sky,current){
   }
   if(!current())return null
   const state=gl.isContextLost()?gl.CONTEXT_LOST_WEBGL:gl.getError()
-  if(!error && state===gl.NO_ERROR)return {size,layers:null,atlas,atlasBytes:total,sky:await sky,decal:makeDecals()}
-  if(atlas && !gl.isContextLost())gl.deleteTexture(atlas)
+  if(!error && state===gl.NO_ERROR)return {size,layers:null,atlas,atlasBytes:total,sky:await sky,decal:atlasOnly?null:makeDecals()}
+  if(!gl.isContextLost())gl.deleteTexture(atlas)
   if(state===gl.OUT_OF_MEMORY || state===gl.CONTEXT_LOST_WEBGL)throw new Error('No hay memoria gráfica para las texturas.')
   if(error instanceof DownloadError && globalThis.ALMERIA_MAP_URL)throw error
   return null
 }
 
-export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,compressed=null) {
+export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retrying,cache=null,current=()=>true,atlasOnly=false,compressed=null) {
   // Para volver a subir el atlas sin conexión basta el fichero comprimido.
   // En la copia portátil ya está incluido en el HTML.
   async function bytesOf(url,reload=false){
@@ -350,8 +391,12 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
     }finally{URL.revokeObjectURL(url)}
     return img
   }
+  // El cielo se pide una sola vez, también si hay que volver a las imágenes.
+  let sky=null
   if(gl && compressed){
-    const result=await loadCompressed(gl,compressed,size,progress,bytesOf,load('cielo'),current)
+    sky=atlasOnly?null:load('cielo')
+    sky?.catch(()=>{})
+    const result=await loadCompressed(gl,compressed,size,progress,bytesOf,sky,current,atlasOnly)
     if(result || !current())return result
   }
   // Keep the number of decoded originals alive at once small. The final
@@ -361,7 +406,14 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
   const g=canvas.getContext('2d',{willReadFrequently:true})
   // Hardware mode uploads as each image finishes decoding, so a second
   // complete RGBA atlas never needs to live in JavaScript memory.
-  const atlas=gl?allocateAtlas(gl,size,textures.length):null
+  let atlas=null
+  try{
+    if(!g)throw new TargetError('No se pudo preparar el lienzo de las texturas.')
+    if(gl)atlas=allocateAtlas(gl,size,textures.length)
+  }catch(error){
+    canvas.width=canvas.height=1
+    throw error
+  }
   const layers=gl?null:new Array(textures.length)
   const write=layerWriter(gl,g,size)
   let next=0,done=0,failed=false
@@ -375,25 +427,30 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       const img=picture?.image||await load(textures[i])
       try{
         if(failed || !current())return
+        // Al cambiar de calidad puede seguir dibujándose el atlas anterior
+        // mientras se decodifica cada imagen del siguiente.
+        if(atlasOnly)gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
         const data=write(i,img,picture?.opaque)
         if(layers)layers[i]=data
       }finally{picture?.image.close()}
       progress(++done,textures.length)
     }
   }
-  const pending=[load('cielo'),...Array.from({length:size<1024?4:7},fill)]
+  const pending=[atlasOnly?null:sky||load('cielo'),...Array.from({length:size<1024?4:7},fill)]
   try{
     const [sky]=await Promise.all(pending)
     if(!current())return null
     if(gl && (gl.isContextLost() || gl.getError()!==gl.NO_ERROR))throw new Error('No hay memoria gráfica para las texturas.')
-    return {size,layers,atlas,sky,decal:makeDecals()}
+    // No mantener el lienzo de transferencia al pedir el de los rótulos.
+    canvas.width=canvas.height=1
+    return {size,layers,atlas,sky,decal:atlasOnly?null:makeDecals()}
   }catch(error){
     failed=true
     // Esperar al cierre de los ImageBitmap en vuelo antes de reintentar.
     await Promise.allSettled(pending)
     if(gl && current() && !gl.isContextLost())gl.deleteTexture(atlas)
     throw error
-  }finally{canvas.width=canvas.height=1}
+  }finally{if(canvas.width!==1)canvas.width=canvas.height=1}
 }
 
 // Tamaño lógico RGBA8 o profundidad de 24 bits en una palabra. No incluye
@@ -411,17 +468,24 @@ export function textureBytes(w,h,mips=false){
 // Tamaño máximo de una pieza que se agrupa y ejemplares mínimos para que
 // compense activar los atributos del lote.
 const BATCH_INDICES=9000,BATCH_MIN=4
-const mesh_clear=mesh=>{mesh.batch=null}
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
+// Falló una reserva de imagen. El contexto y las mallas pueden seguir
+// siendo válidos y admitir un destino más pequeño.
+export class TargetError extends Error {}
+export class MemoryError extends Error {}
+export class MeshError extends MemoryError {}
+
 export class Renderer {
   constructor(gl,surfaces,quality,shaders=null) {
     this.gl=gl
     this.supportProbe=true
     this.eye=identity()
+    this.shadowBatches=[]
+    this.ranges=[]
     this.id=identity()
     this.generation=0
     this.savedBytes=this.groupBytes=0
-    this.meshCount=this.meshBytes=this.peakBytes=0
+    this.meshCount=this.meshBytes=this.indexBytes=this.peakBytes=0
     this.drawToken=0
     this.textureSizes=new Map()
     this.initialize(surfaces,quality,shaders)
@@ -431,30 +495,34 @@ export class Renderer {
   initialize(surfaces,quality,shaders) {
     const gl=this.gl
     const {size,layers}=surfaces
+    this.layerSize=size
     this.atlas=surfaces.atlas||allocateAtlas(gl,size,layers.length)
     this.textureSizes.set(this.atlas,surfaces.atlasBytes||textureBytes(size,size,true)*(layers?.length??textures.length))
     try{
       this.programs=shaders||startShaders(gl)
       for(const [name,program] of Object.entries(this.programs))this[name]=compile(gl,program)
       this.empty=gl.createVertexArray()
+      if(!this.empty)throw new TargetError('No se pudo preparar la presentación de la imagen.')
       // Sin búfer, un atributo entero debe tener también un valor entero.
       gl.vertexAttribI4ui(4,0,0,0,0)
       // La matriz de cada ejemplar ocupa cuatro atributos. Fuera de los
       // dibujos por lotes vale la identidad.
       for(let i=0;i<4;i++)gl.vertexAttrib4f(5+i,i===0?1:0,i===1?1:0,i===2?1:0,i===3?1:0)
       this.instanceBuffer=gl.createBuffer()
+      if(!this.instanceBuffer)throw new TargetError('No se pudo preparar el dibujo por lotes.')
       this.instanceData??=new Float32Array(16*128)
       this.drawCalls=0
       this.triangles=0
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
       if(layers)for(let i=0;i<layers.length;i++)putLayer(gl,i,size,layers[i])
-      if(!surfaces.atlasBytes)gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-      const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
-      if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+      this.filterAtlas(!!surfaces.atlasBytes)
       this.skyTexture=this.imageTexture(surfaces.sky,true)
       this.decal=this.imageTexture(surfaces.decal,false)
       if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
-      for(const name of targets)this[name]=gl.createFramebuffer()
+      for(const name of targets){
+        this[name]=gl.createFramebuffer()
+        if(!this[name])throw new TargetError('No se pudo reservar el destino de imagen.')
+      }
       this.width=this.height=0
       this.setQuality(quality)
       this.lights=new StreetLights(this)
@@ -464,9 +532,70 @@ export class Renderer {
       throw error
     }
   }
+  // bufferData puede fallar aunque createBuffer haya devuelto un objeto.
+  // Evitar la sincronización de getError en cada malla o fotograma.
+  checkUploads(){
+    const gl=this.gl
+    if(!this.uploaded || gl.isContextLost())return
+    this.uploaded=false
+    const code=gl.getError()
+    if(code===gl.OUT_OF_MEMORY)return 'memoria'
+    if(code!==gl.NO_ERROR && code!==gl.CONTEXT_LOST_WEBGL)return 'error'
+  }
   checkMemory(){
+    this.uploaded=false
     const gl=this.gl
     if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)throw new Error('No se pudieron reservar los recursos gráficos.')
+  }
+  // Las mallas con copia se reservan al dibujarlas. Una reconstrucción
+  // solo está completa cuando también cabe la primera vista. Si falla,
+  // devolver sus búferes y mantener las copias para el siguiente intento.
+  verifyScene(draw){
+    // No intentar dibujar si ya falló la preparación de la calle.
+    this.checkMemory()
+    const pending=this.preparing=[]
+    try{
+      draw()
+      this.checkMemory()
+    }catch(error){
+      if(!this.gl.isContextLost()){
+        for(const gpu of pending)if(gpu.generation===this.generation)this.deleteBuffers(gpu)
+      }
+      throw error
+    }finally{this.preparing=null}
+  }
+  // Un atlas comprimido ya trae sus niveles.
+  filterAtlas(compressed=false){
+    const gl=this.gl
+    if(!compressed)gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
+    if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+  }
+  replaceAtlas({atlas,size,atlasBytes}){
+    const gl=this.gl
+    try{
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+      this.filterAtlas(!!atlasBytes)
+      this.checkMemory()
+    }catch(error){
+      if(!gl.isContextLost())gl.deleteTexture(atlas)
+      throw error
+    }
+    this.deleteTexture(this.atlas)
+    this.atlas=atlas
+    this.layerSize=size
+    this.textureSizes.set(atlas,atlasBytes||textureBytes(size,size,true)*textures.length)
+  }
+  resources(){
+    let bytes=0
+    for(const size of this.textureSizes.values())bytes+=size
+    const size=t=>this.textureSizes.get(t)||0
+    const pair=target=>size(target?.rgb)+size(target?.depth)
+    return {count:this.textureSizes.size,bytes,targets:targets.filter(name=>this[name]).length,
+      screen:size(this.rgb)+size(this.zbuffer),atlas:size(this.atlas),shadow:size(this.shadow),
+      depth:size(this.zbuffer)+size(this.shadow)+size(this.rear?.depth)+size(this.reverseBuffer?.depth)+size(this.probe?.depth),
+      mirrors:pair(this.rear)+pair(this.reverseBuffer),probe:pair(this.probe),ortho:size(this.ortho),
+      programs:Object.keys(this.programs||{}).length}
   }
   // Si el navegador ha invalidado los objetos no se pueden volver a pasar
   // a WebGL, ni siquiera para borrarlos. Si falló el montaje, sí hay que
@@ -475,7 +604,11 @@ export class Renderer {
     const gl=this.gl
     if(!lost && !gl.isContextLost()){
       if(this.lights)this.free(this.lights.gpu)
-      if(this.programs)discardShaders(gl,this.programs)
+      if(this.programs){
+        // El programa que sigue en uso sobreviviría a deleteProgram.
+        gl.useProgram(null)
+        discardShaders(gl,this.programs)
+      }
       if(this.empty)gl.deleteVertexArray(this.empty)
       if(this.instanceBuffer)gl.deleteBuffer(this.instanceBuffer)
       for(const texture of this.textureSizes.keys())gl.deleteTexture(texture)
@@ -488,7 +621,7 @@ export class Renderer {
     this.backup=this.lastProbe=this.keptShadow=null
     this.textureSizes.clear()
     this.generation++
-    this.meshCount=this.meshBytes=0
+    this.meshCount=this.meshBytes=this.indexBytes=0
   }
   deleteTexture(texture){
     this.gl.deleteTexture(texture)
@@ -496,21 +629,55 @@ export class Renderer {
   }
   imageTexture(image,wrap){
     const gl=this.gl,texture=gl.createTexture()
+    if(!texture)throw new TargetError('No se pudo reservar la textura.')
     this.textureSizes.set(texture,textureBytes(image.width,image.height,true))
     gl.bindTexture(gl.TEXTURE_2D,texture)
     if(image.bytes)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,image.width,image.height,0,gl.RGBA,gl.UNSIGNED_BYTE,image.bytes)
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+    this.filterImage(wrap)
+    return texture
+  }
+  filterImage(wrap){
+    const gl=this.gl
     if(!wrap)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     gl.generateMipmap(gl.TEXTURE_2D)
-    return texture
   }
-  setOrtho(image){
+  setOrtho(tiles){
     if(this.ortho)this.deleteTexture(this.ortho)
-    this.ortho=image?this.imageTexture(image,false):null
+    this.ortho=null
+    if(!tiles)return
+    // Las cuatro fotos del IGN ocupan cuadrantes exactos. Reutilizar el
+    // mismo lienzo de 6 MiB hasta completar la imagen de 3072 × 2048.
+    const g=this.gl,target=g.TEXTURE_2D
+    const width=Math.min(3072,g.getParameter(g.MAX_TEXTURE_SIZE)),height=2048
+    const canvas=document.createElement('canvas'),texture=g.createTexture()
+    if(!texture)throw new Error('No se pudo reservar la ortofoto.')
+    try{
+      const w=canvas.width=width/2,h=canvas.height=height/2
+      const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:false})
+      if(!ctx)throw new Error('No se pudo preparar la ortofoto.')
+      g.bindTexture(target,texture)
+      g.texStorage2D(target,1+Math.floor(Math.log2(width)),g.RGBA8,width,height)
+      for(let i=0;i<4;i++){
+        ctx.drawImage(tiles[i],0,0,w,h)
+        g.texSubImage2D(target,0,i%2*w,(i>>1)*h,g.RGBA,g.UNSIGNED_BYTE,canvas)
+      }
+      this.filterImage(false)
+      this.checkMemory()
+      this.textureSizes.set(texture,textureBytes(width,height,true))
+      this.ortho=texture
+    }catch(error){
+      if(!g.isContextLost())g.deleteTexture(texture)
+      throw error
+    }finally{canvas.width=canvas.height=1}
   }
   texture(w,h,depth=false,compare=false) {
     const g=this.gl,t=g.createTexture(),target=g.TEXTURE_2D
+    if(!t){
+      g.getError()
+      throw new TargetError('No se pudo reservar la imagen.')
+    }
     this.textureSizes.set(t,textureBytes(w,h))
     g.bindTexture(target,t)
     g.texStorage2D(target,1,depth?g.DEPTH_COMPONENT24:g.RGBA8,w,h)
@@ -527,48 +694,67 @@ export class Renderer {
     const gl=this.gl
     this.quality=index; this.profile=presets[index]
     const n=this.profile.shadow
-    if (this.shadow) this.deleteTexture(this.shadow)
-    this.shadow=this.texture(n,n,true,true)
-    this.keptShadow=null
-    gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
-    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
-    this.checkBuffer()
-    this.faceSize=[48,112,176,256][index]
-    this.mirrorWidth=[240,336,448,608][index]
-    this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
-    const colorTarget=(fb,w,h,old)=>{
-      if(old){this.deleteTexture(old.rgb);this.deleteTexture(old.depth)}
-      const rgb=this.texture(w,h),depth=this.texture(w,h,true)
-      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rgb,0)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+    // Borrar cada textura con su destino enlazado la separa del búfer
+    // antes de reservar la siguiente. Lo mismo al girar la pantalla.
+    try{
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
+      if(this.shadow)this.deleteTexture(this.shadow)
+      this.shadow=null
+      this.shadow=this.texture(n,n,true,true)
+      this.keptShadow=null
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
+      gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
       this.checkBuffer()
-      return {rgb,depth}
-    }
-    this.probe=colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
-    this.reverseBuffer=colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
-    this.rear=colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
-    this.lastProbe=null
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      this.faceSize=[48,112,176,256][index]
+      this.mirrorWidth=[240,336,448,608][index]
+      this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
+      this.probe=this.colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
+      this.reverseBuffer=this.colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
+      this.rear=this.colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
+      this.lastProbe=null
+    }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   }
   checkBuffer() {
     const gl=this.gl
     const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
-    if (status!==gl.FRAMEBUFFER_COMPLETE) throw new Error('Búfer de imagen incompleto. Código '+status)
+    if(status!==gl.FRAMEBUFFER_COMPLETE){
+      // Si falló texStorage2D, recoger su error antes de reintentar.
+      gl.getError()
+      throw new TargetError('Búfer de imagen incompleto. Código '+status)
+    }
+  }
+  colorTarget(fb,w,h,old){
+    const g=this.gl
+    g.bindFramebuffer(g.FRAMEBUFFER,fb)
+    if(old?.rgb){
+      this.deleteTexture(old.rgb);this.deleteTexture(old.depth)
+      old.rgb=old.depth=null
+    }
+    let rgb,depth
+    try{
+      rgb=this.texture(w,h)
+      depth=this.texture(w,h,true)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,rgb,0)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,depth,0)
+      this.checkBuffer()
+      return {rgb,depth}
+    }catch(error){
+      if(rgb)this.deleteTexture(rgb)
+      if(depth)this.deleteTexture(depth)
+      throw error
+    }
   }
   resize(w,h) {
-    if (this.width===w && this.height===h) return
-    this.width=w;this.height=h
-    const g=this.gl
-    if (this.rgb) {this.deleteTexture(this.rgb);this.deleteTexture(this.zbuffer)}
-    this.rgb=this.texture(w,h)
-    this.zbuffer=this.texture(w,h,true)
-    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
-    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.rgb,0)
-    g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.zbuffer,0)
-    this.checkBuffer()
-    g.bindFramebuffer(g.FRAMEBUFFER,null)
+    if(this.width===w && this.height===h)return
+    const old={rgb:this.rgb,depth:this.zbuffer}
+    // Si la foto o el giro falla, permitir incluso volver al tamaño previo.
+    this.width=this.height=0
+    this.rgb=this.zbuffer=null
+    try{
+      const {rgb,depth}=this.colorTarget(this.buffer,w,h,old)
+      this.rgb=rgb;this.zbuffer=depth
+      this.width=w;this.height=h
+    }finally{this.gl.bindFramebuffer(this.gl.FRAMEBUFFER,null)}
   }
   // Una calle, un interior o un edificio con plano se reconstruyen desde
   // World. Para el resto guardar los datos compactos con su propia malla,
@@ -576,7 +762,7 @@ export class Renderer {
   upload(mesh,dynamic=false,transient=false) {
     const gpu={count:0,bytes:0}
     this.update(gpu,mesh,dynamic,transient)
-    this.gl.bindVertexArray(null)
+    if(gpu.vao)this.gl.bindVertexArray(null)
     return gpu
   }
   allocate(gpu){
@@ -586,11 +772,15 @@ export class Renderer {
     gpu.ib=g.createBuffer()
     if(!gpu.vao || !gpu.vb || !gpu.ib){
       if(!g.isContextLost()){
-        g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib);g.deleteVertexArray(gpu.vao)
+        if(gpu.vb)g.deleteBuffer(gpu.vb)
+        if(gpu.ib)g.deleteBuffer(gpu.ib)
+        if(gpu.vao)g.deleteVertexArray(gpu.vao)
       }
-      throw new Error('No se ha podido reservar memoria para la malla.')
+      gpu.vb=gpu.ib=gpu.vao=null
+      throw new MeshError('No se ha podido reservar memoria para la malla.')
     }
     gpu.generation=this.generation
+    this.preparing?.push(gpu)
     g.bindVertexArray(gpu.vao)
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,gpu.ib)
@@ -622,6 +812,7 @@ export class Renderer {
     if(gpu.generation!==this.generation)this.allocate(gpu)
     else{
       this.meshBytes-=gpu.bytes
+      this.indexBytes-=gpu.indexBytes
       g.bindVertexArray(gpu.vao)
       g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     }
@@ -630,8 +821,11 @@ export class Renderer {
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
     g.bufferData(g.ARRAY_BUFFER,vertices,target)
     g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
+    this.uploaded=true
     gpu.indexType=indices.BYTES_PER_ELEMENT===2?g.UNSIGNED_SHORT:g.UNSIGNED_INT
     gpu.count=indices.length
+    gpu.indexBytes=indices.byteLength
+    this.indexBytes+=gpu.indexBytes
     gpu.bytes=vertices.byteLength+indices.byteLength
     this.meshBytes+=gpu.bytes
     this.peakBytes=Math.max(this.peakBytes,this.meshBytes)
@@ -648,7 +842,7 @@ export class Renderer {
     if(sorted)input=sorted
     // WebGL 2 reserva el índice máximo para reiniciar las primitivas.
     const short=!dynamic && mesh.n<=65535
-    const indices=short?new Uint16Array(input):input
+    const indices=short && input.BYTES_PER_ELEMENT!==2?new Uint16Array(input):input
     this.forget(gpu)
     gpu.origin=null
     if(dynamic){
@@ -663,6 +857,14 @@ export class Renderer {
       if(!transient){
         gpu.saved={vertices:compact(vertices),indices:compact(indices,true)}
         this.savedBytes+=gpu.saved.vertices.byteLength+gpu.saved.indices.byteLength
+        // Hasta el primer dibujo, el respaldo ya contiene la malla.
+        if(gpu.generation!==this.generation){
+          gpu.generation=-1
+          gpu.count=indices.length
+          gpu.indexBytes=indices.byteLength
+          gpu.bytes=vertices.byteLength+indices.byteLength
+          return
+        }
       }
     }
     this.transfer(gpu,vertices,indices,dynamic)
@@ -680,14 +882,24 @@ export class Renderer {
     g.bindBuffer(g.ARRAY_BUFFER,gpu.vb)
     g.bufferSubData(g.ARRAY_BUFFER,0,mesh.bytes,0,mesh.n*STRIDE)
   }
+  // El garaje puede volver a mostrar un coche con su copia compacta.
+  // Al perder el contexto, los identificadores antiguos ya son inválidos.
+  unload(gpu){
+    if(gpu?.saved && gpu.generation===this.generation)this.deleteBuffers(gpu)
+  }
+  deleteBuffers(gpu){
+    const g=this.gl
+    g.deleteVertexArray(gpu.vao)
+    g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib)
+    this.meshCount--
+    this.meshBytes-=gpu.bytes
+    this.indexBytes-=gpu.indexBytes
+    gpu.generation=-1
+    gpu.vao=gpu.vb=gpu.ib=null
+  }
   free(gpu) {
     if(!gpu || gpu.generation==null)return
-    if(gpu.generation===this.generation){
-      const g=this.gl
-      g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib);g.deleteVertexArray(gpu.vao)
-      this.meshCount--
-      this.meshBytes-=gpu.bytes
-    }
+    if(gpu.generation===this.generation)this.deleteBuffers(gpu)
     this.forget(gpu)
     gpu.generation=gpu.vao=gpu.vb=gpu.ib=null
     gpu.count=0
@@ -698,13 +910,32 @@ export class Renderer {
     g.bindTexture(layered?g.TEXTURE_2D_ARRAY:g.TEXTURE_2D,t)
   }
   setNavigation(image){
-    const g=this.gl
-    if(!this.dash)this.dash=g.createTexture()
-    this.textureSizes.set(this.dash,textureBytes(image.width,image.height,true))
-    this.bindTexture(6,this.dash)
-    if(image.bytes)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,image.width,image.height,0,g.RGBA,g.UNSIGNED_BYTE,image.bytes)
-    else g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image)
-    g.generateMipmap(g.TEXTURE_2D)
+    const g=this.gl,target=g.TEXTURE_2D
+    const {width:w,height:h}=image
+    // El mapa de la cabina se actualiza varias veces por segundo. Mantener
+    // la misma reserva hasta el siguiente cambio de tamaño o contexto.
+    if(this.dash && (w!==this.dashWidth || h!==this.dashHeight)){
+      this.deleteTexture(this.dash)
+      this.dash=null
+    }
+    if(!this.dash){
+      if(this.dash===false)return
+      const t=g.createTexture()
+      if(!t){
+        // El mapa se puede consultar desde el menú. El material del
+        // salpicadero también se dibuja cuando no hay pantalla.
+        this.dash=false
+        return
+      }
+      this.dash=t
+      this.dashWidth=w;this.dashHeight=h
+      this.bindTexture(6,t)
+      g.texStorage2D(target,1+Math.floor(Math.log2(Math.max(w,h))),g.RGBA8,w,h)
+      this.textureSizes.set(t,textureBytes(w,h,true))
+    }else this.bindTexture(6,this.dash)
+    if(image.bytes)g.texSubImage2D(target,0,0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,image.bytes)
+    else g.texSubImage2D(target,0,0,0,g.RGBA,g.UNSIGNED_BYTE,image)
+    g.generateMipmap(target)
   }
   environment(program,time,light,zoom=1) {
     program.vec3('uAmbient',light.ambient)
@@ -715,26 +946,56 @@ export class Renderer {
     program.int('uSky',1)
   }
   draw(items,program,planes,shadow=false,pass=0) {
-    const g=this.gl,ranges=[],batches=[],token=++this.drawToken
-    let mat=null, tint=null, transparent=false, far=0, origin
-    for (const obj of items) {
+    const g=this.gl,ranges=this.ranges,lots=[],token=++this.drawToken
+    let mat=null, tint=null, transparent=false, far=0,used=0,origin
+    const batches=this.shadowBatches
+    const place=mesh=>{
+      if(mesh.generation!==this.generation)this.restoreMesh(mesh)
+      else g.bindVertexArray(mesh.vao)
+      if(origin!==mesh.origin){
+        origin=mesh.origin
+        if(origin)program.vec4('uOrigin',origin[0],origin[1],origin[2],1)
+        else program.vec4('uOrigin',0,0,0,0)
+      }
+    }
+    for(let i=0;i<items.length;i++){
+      const obj=items[i]
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
       drawRanges(planes,mesh,obj.model,ranges,pass)
       if(!ranges.length)continue
-      // Las piezas pequeñas que se repiten (ruedas, bancos, peatones
-      // lejanos) esperan al final para salir juntas en una sola llamada.
-      if(obj.model && !obj.blend && mesh.count<=BATCH_INDICES && ranges.length===2 && ranges[1]-ranges[0]===mesh.count){
-        const reach=shadow?0:obj.far||this.profile.far,paint=shadow?undefined:obj.tint
-        let batch=mesh.batchToken===token?mesh.batch:null
-        while(batch && (batch.tint!==paint || batch.far!==reach))batch=batch.next
-        if(!batch){
-          batch={mesh,tint:paint,far:reach,models:[],next:mesh.batchToken===token?mesh.batch:null}
-          mesh.batch=batch
-          mesh.batchToken=token
-          batches.push(batch)
+      const whole=obj.model && ranges.length===2 && !ranges[0] && ranges[1]===mesh.count
+      // La sombra solo escribe profundidad. Se pueden agrupar las copias
+      // completas de una malla tras comprobar la visibilidad de cada una.
+      // Las caras recortadas o sin matriz siguen el camino individual.
+      if(shadow && whole){
+        const index=mesh.shadowSlot
+        let batch=index<used && batches[index]
+        if(!batch || items[batch.first].mesh!==mesh || batch.count===shadowBatch){
+          mesh.shadowSlot=used
+          batch=batches[used++]??={}
+          batch.first=i
+          batch.count=1
+        }else{
+          batch.data??=new Float32Array(16*shadowBatch)
+          if(batch.count===1)batch.data.set(items[batch.first].model)
+          batch.data.set(obj.model,16*batch.count++)
         }
-        batch.models.push(obj.model)
+        continue
+      }
+      // En la escena, las piezas pequeñas que se repiten (ruedas, bancos,
+      // peatones lejanos) esperan al final para salir en una sola llamada.
+      if(!shadow && whole && !obj.blend && mesh.count<=BATCH_INDICES){
+        const reach=obj.far||this.profile.far,paint=obj.tint
+        let lot=mesh.lotToken===token?mesh.lot:null
+        while(lot && (lot.tint!==paint || lot.far!==reach))lot=lot.next
+        if(!lot){
+          lot={mesh,tint:paint,far:reach,models:[],next:mesh.lotToken===token?mesh.lot:null}
+          mesh.lot=lot
+          mesh.lotToken=token
+          lots.push(lot)
+        }
+        lot.models.push(obj.model)
         continue
       }
       if (!shadow && !!obj.blend!==transparent) {
@@ -746,20 +1007,14 @@ export class Renderer {
         g.depthMask(!transparent)
       }
       const m=obj.model||this.id
-      if (mat!==m) {program.mat('uModel',m);mat=m}
+      if (mat!==m) {program.mat(shadow?'uModels[0]':'uModel',m);mat=m}
       if (!shadow && far!==(obj.far||this.profile.far)) {far=obj.far||this.profile.far;program.float('uFar',far)}
       if (!shadow && tint!==obj.tint) {
         tint=obj.tint
         if (tint) program.vec4('uTint',tint[0],tint[1],tint[2],tint[3]||0)
         else program.vec4('uTint',1,1,1,0)
       }
-      if(mesh.generation!==this.generation)this.restoreMesh(mesh)
-      if(origin!==mesh.origin){
-        origin=mesh.origin
-        if(origin)program.vec4('uOrigin',origin[0],origin[1],origin[2],1)
-        else program.vec4('uOrigin',0,0,0,0)
-      }
-      g.bindVertexArray(mesh.vao)
+      place(mesh)
       const bytes=mesh.indexType===g.UNSIGNED_SHORT?2:4
       for(let i=0;i<ranges.length;i+=2){
         const count=ranges[i+1]-ranges[i]
@@ -767,18 +1022,34 @@ export class Renderer {
         this.drawCalls++; this.triangles+=count/3
       }
     }
+    // Conservar solo índices y matrices numéricas entre dibujos. Ningún
+    // lote mantiene con vida la malla, el personaje o la sala anterior.
+    for(let i=0;i<used;i++){
+      const {first,count,data}=batches[i],{model,mesh}=items[first]
+      place(mesh)
+      if(count===1){
+        program.mat('uModels[0]',model)
+        g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
+      }else{
+        program.models(data,count)
+        g.drawElementsInstanced(g.TRIANGLES,mesh.count,mesh.indexType,0,count)
+      }
+      this.drawCalls++
+      this.triangles+=count*mesh.count/3
+    }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
-    if(!batches.length)return
+    if(!lots.length)return
     // Una sola subida con las matrices de todos los lotes de esta pasada.
+    // Los lotes son locales y cada malla suelta el suyo al terminar.
     let total=0
-    for(const batch of batches){
-      mesh_clear(batch.mesh)
-      if(batch.models.length>=BATCH_MIN)total+=batch.models.length
+    for(const lot of lots){
+      lot.mesh.lot=null
+      if(lot.models.length>=BATCH_MIN)total+=lot.models.length
     }
     if(total){
       if(this.instanceData.length<total*16)this.instanceData=new Float32Array(total*24)
       let k=0
-      for(const {models} of batches)if(models.length>=BATCH_MIN)for(const model of models){
+      for(const {models} of lots)if(models.length>=BATCH_MIN)for(const model of models){
         this.instanceData.set(model,k)
         k+=16
       }
@@ -786,22 +1057,14 @@ export class Renderer {
       g.bufferData(g.ARRAY_BUFFER,this.instanceData.subarray(0,total*16),g.DYNAMIC_DRAW)
     }
     let first=0
-    for(const {mesh,models,tint:paint,far:reach} of batches){
-      if(!shadow){
-        if(far!==reach){far=reach;program.float('uFar',far)}
-        if(tint!==paint || tint===null){
-          tint=paint
-          if(tint)program.vec4('uTint',tint[0],tint[1],tint[2],tint[3]||0)
-          else program.vec4('uTint',1,1,1,0)
-        }
+    for(const {mesh,models,tint:paint,far:reach} of lots){
+      if(far!==reach){far=reach;program.float('uFar',far)}
+      if(tint!==paint || tint===null){
+        tint=paint
+        if(tint)program.vec4('uTint',tint[0],tint[1],tint[2],tint[3]||0)
+        else program.vec4('uTint',1,1,1,0)
       }
-      if(mesh.generation!==this.generation)this.restoreMesh(mesh)
-      if(origin!==mesh.origin){
-        origin=mesh.origin
-        if(origin)program.vec4('uOrigin',origin[0],origin[1],origin[2],1)
-        else program.vec4('uOrigin',0,0,0,0)
-      }
-      g.bindVertexArray(mesh.vao)
+      place(mesh)
       const n=models.length
       if(n<BATCH_MIN){
         for(const model of models){
@@ -920,7 +1183,7 @@ export class Renderer {
   }
   render(items,camera,car,time,hour,cabin) {
     const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
-    this.drawCalls=this.triangles=0
+    this.drawCalls=this.triangles=this.shadowCalls=0
     const {eye,target,fov}=camera
     const forward=unit(diff(target,eye)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward))
     // At 400 m a fixed 11 cm near plane loses the depth difference
@@ -957,7 +1220,8 @@ export class Renderer {
       g.clear(g.DEPTH_BUFFER_BIT)
       g.enable(g.POLYGON_OFFSET_FILL)
       g.polygonOffset(1.35,2.1)
-      const cone=frustum(shadowMatrix)
+      const cone=frustum(shadowMatrix),start=this.drawCalls
+      // Primero lo opaco, con un fragmento vacío, y después lo recortado.
       for(const [program,pass] of [[this.cast,1],[this.depth,2]]){
         program.use()
         program.mat('uMatrix',shadowMatrix)
@@ -965,6 +1229,7 @@ export class Renderer {
         program.int('uTexture',0)
         this.draw(items,program,cone,true,pass)
       }
+      this.shadowCalls=this.drawCalls-start
       g.disable(g.POLYGON_OFFSET_FILL)
     }
 

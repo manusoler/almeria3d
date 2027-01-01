@@ -1,3 +1,13 @@
+// Estable reutiliza Fluido y el primer escalón de resolución que ya
+// prueba Automático. La elección explícita permite bajar también el atlas.
+export function surfacePlan(quality,options,gl,level,memory){
+  const stable=quality==='stable'
+  const light=stable || options.has('ligero') || !options.has('hd') && (quality==='0' ||
+    quality==='auto' && (!gl || level===0 || memory<=4))
+  const normal=light?512:1024
+  return {light,normal,size:stable?256:normal}
+}
+
 // En Automático se parte del perfil del dispositivo. Por debajo de Fluido
 // solo cambia la resolución, en los mismos tres pasos del 85 % de cada lado.
 export class AdaptiveQuality {
@@ -15,6 +25,7 @@ export class AdaptiveQuality {
   clearWindow(){
     this.frames=this.elapsed=this.longest=this.work=this.loading=0
     this.recentFrames=this.recentTime=0
+    this.streaming=false
   }
   // Las pausas cortan las rachas, pero no anulan la espera tras una
   // subida fallida ni cambian el perfil que ya se ve en pantalla.
@@ -29,14 +40,18 @@ export class AdaptiveQuality {
   }
   // dt incluye la espera del limitador. work mide en segundos la simulación
   // y el envío del dibujo anterior, sin pedir a la GPU que se sincronice.
-  sample(dt,work,limit,pending){
-    // Ignorar los dibujos que aún preparan el barrio. Una carga continua
-    // separa dos escenas. Si son ráfagas, medir entre ellas para poder bajar.
+  sample(dt,work,limit,pending,driving=false){
+    // Una llegada con calles pendientes corta las rachas. Si el coche
+    // avanza, la carga forma parte de la conducción y puede justificar
+    // una bajada, pero todavía no hay margen para subir la calidad.
     if(pending){
       this.fast=0
-      this.loading+=dt
-      if(this.loading>.5)this.reset()
-      return false
+      if(!driving){
+        this.loading+=dt
+        if(this.loading>.5)this.reset()
+        return false
+      }
+      this.streaming=true
     }
     this.loading=0
     // Conservar aparte los últimos 750 ms del tramo de dos segundos.
@@ -57,8 +72,9 @@ export class AdaptiveQuality {
     const recent=this.recentTime?this.recentFrames/this.recentTime:0
     // Para subir cuentan todos los intervalos. Reservar más margen al
     // ampliar también las distancias, las sombras y los reflejos.
-    const spare=this.frames/this.elapsed>=Math.min(48,limit*.95) && this.longest<.1 &&
+    const spare=!this.streaming && this.frames/this.elapsed>=Math.min(48,limit*.95) && this.longest<.1 &&
       this.work/this.frames*Math.min(60,limit)<(this.step<0 ? .6 : .45)
+    const preparing=this.streaming
     this.active+=this.elapsed
     this.clearWindow()
     if(this.trial){
@@ -74,9 +90,10 @@ export class AdaptiveQuality {
       this.trial--
       if(!this.trial)this.retries.delete(this.step)
     }
-    // Por software, primero reducir la distancia de dibujo. En Fluido
-    // ya se usan muy pocos píxeles y se conserva el umbral de 15 fps.
-    const minimum=Math.min(this.software?(this.step>0?24:15):28,limit*.8)
+    // Con calles todavía en preparación, bajar los píxeles apenas
+    // alivia el trabajo de la CPU. Aplicar los márgenes que ya usa el
+    // modo por software. Primero distancia y sombras, después resolución.
+    const minimum=Math.min(this.software || preparing?(this.step>0?24:15):28,limit*.8)
     this.slow=fps<minimum?this.slow+1:0
     // Si acaba de mejorar, esperar un tramo más. Tres tramos lentos
     // seguidos pesan más que una recuperación breve al final de cada uno.
@@ -88,4 +105,13 @@ export class AdaptiveQuality {
     }
     return false
   }
+}
+
+// Cambiar una dimensión de un lienzo ya reserva su nueva superficie.
+// Al girar el móvil, acortar primero el lado que disminuye para evitar
+// un paso intermedio con los dos lados largos.
+export function resizeCanvas(canvas,width,height){
+  if(height<canvas.height)canvas.height=height
+  if(width!==canvas.width)canvas.width=width
+  if(height!==canvas.height)canvas.height=height
 }

@@ -135,8 +135,10 @@ test('El horizonte por software lee el lienzo de la ortofoto sin hacer otra copi
   const maps=r.maps[M.ortho]
   assert.equal(maps[0].buffer,data.buffer)
   assert.equal(maps[1].length,size*size/4)
+  assert.equal(r.resources().ortho,maps.reduce((sum,m)=>sum+m.byteLength,0))
   r.setOrtho(null)
   assert.equal(r.maps[M.ortho],null)
+  assert.equal(r.resources().ortho,0)
 })
 test('La sierra por software comparte puntos sin cambiar las caras ni la luz de sus laderas',()=>{
   function sierra(webgl){
@@ -1411,4 +1413,158 @@ test('The three rear mirrors face distinct lanes and the blind spot clears after
   near.yaw=Math.PI
   blindSpots(car,traffic)
   assert.ok(!car.blindRight)
+})
+
+test('El informe de software cuenta una sola vez cada malla y cada serie de texturas compartidas',()=>{
+  const r=cpu(),m=new Mesh(8)
+  m.floor(0,0,0,2,2,0xffffee)
+  const gpu=r.upload(m)
+  assert.equal(r.meshCount,1)
+  assert.equal(r.meshBytes,gpu.bytes)
+  assert.equal(r.groupBytes,gpu.bounds.byteLength)
+  assert.equal(r.indexBytes,gpu.idx.byteLength)
+  m.box(0,0,0,2,2,2,0xeeffff)
+  r.update(gpu,m)
+  assert.equal(r.meshBytes,gpu.bytes)
+  assert.equal(r.meshCount,1)
+  assert.equal(r.peakBytes,gpu.bytes)
+  const bytes=r.resources().bytes
+  assert.ok(bytes>=1024*1024*4)
+  r.maps.push(r.maps[M.decal])
+  assert.equal(r.resources().bytes,bytes)
+  r.mesh=gpu
+  const peak=r.peakBytes
+  r.free(gpu);r.free(gpu)
+  assert.equal(r.meshBytes+r.meshCount+r.groupBytes+r.indexBytes,0)
+  assert.equal(r.mesh,null)
+  assert.equal(gpu.c,null)
+  assert.equal(r.peakBytes,peak)
+})
+
+test('Un ajuste de calidad fallido conserva el atlas anterior y descarta el candidato',()=>{
+  const old={},next={},deleted=[]
+  const gl={bindTexture(){},isContextLost:()=>false,deleteTexture:t=>deleted.push(t)}
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,atlas:old,layerSize:512,textureSizes:new Map([[old,1234]]),filterAtlas(){},
+    checkMemory(){throw Error('Reserva rechazada')}
+  })
+  assert.throws(()=>r.replaceAtlas({atlas:next,size:256}),/Reserva rechazada/)
+  assert.equal(r.atlas,old)
+  assert.equal(r.layerSize,512)
+  assert.deepEqual(deleted,[next])
+  assert.equal(r.textureSizes.size,1)
+  r.checkMemory=()=>{}
+  const final={}
+  r.replaceAtlas({atlas:final,size:256})
+  assert.equal(r.atlas,final)
+  assert.equal(r.layerSize,256)
+  assert.deepEqual(deleted,[next,old])
+  assert.equal(r.textureSizes.size,1)
+  assert.ok(r.textureSizes.get(final)>0)
+})
+
+test('El desglose de WebGL comparte el total de texturas de la pantalla, la profundidad y los destinos auxiliares',()=>{
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    textureSizes:new Map(),programs:{depth:{},scene:{}},shadows:{},buffer:{},probeTarget:{},mirrorTarget:{},backupTarget:{}
+  })
+  const texture=bytes=>{const t={};r.textureSizes.set(t,bytes);return t}
+  const pair=bytes=>({rgb:texture(bytes),depth:texture(bytes)})
+  r.atlas=texture(500)
+  r.shadow=texture(100)
+  r.rgb=texture(50)
+  r.zbuffer=texture(50)
+  r.rear=pair(7)
+  r.reverseBuffer=pair(21)
+  r.probe=pair(2)
+  const a=r.resources()
+  assert.deepEqual(a,{count:10,bytes:760,targets:5,screen:100,atlas:500,shadow:100,
+    mirrors:56,depth:180,probe:4,ortho:0,programs:2})
+  r.ortho=texture(80)
+  const b=r.resources()
+  assert.equal(b.ortho,80)
+  assert.equal(b.bytes,840)
+})
+
+test('El software reutiliza los niveles de retrovisores, cámara de marcha atrás y navegador con los píxeles nuevos',()=>{
+  const r=cpu(),car={...driver,reverse:.4},camera={...cam,inside:true}
+  const items=[{...quad(r,-2,0xaa2200),ownCar:true}]
+  const nav=color=>r.setNavigation({bytes:new Uint8Array(256*256*4).fill(color)})
+  const draw=time=>r.render(items,camera,car,time,16,true)
+  nav(0)
+  draw(1)
+  const maps=()=>[r.maps[M.mirror],r.backupMap,r.navMap]
+  const before=maps().map(list=>list.slice())
+  const expected=maps().map(list=>list[1].slice())
+  for(const list of maps())for(const layer of list.slice(1))layer.fill(0x11335577)
+  nav(255)
+  draw(2)
+  for(const [i,list] of maps().entries()){
+    for(let j=1;j<list.length;j++)assert.equal(list[j],before[i][j])
+  }
+  assert.deepEqual(r.maps[M.mirror][1],expected[0])
+  assert.deepEqual(r.backupMap[1],expected[1])
+  assert.ok(r.navMap.every(layer=>layer.every(pixel=>pixel===0xffffffff)))
+})
+
+test('Al girar y cambiar de calidad se separan las texturas antes de reservar las sustitutas',()=>{
+  let current=null
+  const attached=new Map()
+  const gl={
+    FRAMEBUFFER_COMPLETE:1,bindFramebuffer(_,target){current=target},
+    texStorage2D(){},texParameteri(){},bindTexture(){},drawBuffers(){},readBuffer(){},
+    checkFramebufferStatus:()=>1,createTexture:()=>({}),
+    framebufferTexture2D(_target,_attachment,_kind,texture){
+      assert.ok(current)
+      attached.set(texture,current)
+    },
+    deleteTexture(texture){
+      assert.equal(attached.get(texture),current)
+      attached.delete(texture)
+    }
+  }
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,textureSizes:new Map(),shadows:{},buffer:{},probeTarget:{},mirrorTarget:{},backupTarget:{}
+  })
+  for(const [w,h,q] of [[1356,627,0],[627,1356,0],[1356,627,2],[1920,1080,3],[1356,627,0]]){
+    if(q!==r.quality)r.setQuality(q)
+    r.resize(w,h)
+    assert.equal(current,null)
+    assert.equal(attached.size,9)
+    assert.equal(r.textureSizes.size,attached.size)
+    for(const texture of r.textureSizes.keys())assert.ok(attached.has(texture))
+  }
+})
+
+test('El navegador del coche conserva la misma reserva hasta cambiar de tamaño o perder el contexto',()=>{
+  let creadas=0,cambios=0,borradas=0,niveles=0,actual,fallo=false
+  const gl={
+    createTexture(){creadas++;return fallo?null:{}},
+    activeTexture(){},bindTexture(target,t){actual=t},
+    texStorage2D(target,n,format,w,h){niveles=n;actual.size=[w,h]},
+    texSubImage2D(...args){
+      cambios++
+      const dato=args.at(-1)
+      if(ArrayBuffer.isView(dato))assert.deepEqual(args.slice(4,6),actual.size)
+      else assert.deepEqual([dato.width,dato.height],actual.size)
+    },
+    deleteTexture(t){borradas++;assert.equal(t,actual)},generateMipmap(){}
+  }
+  const r=Object.assign(Object.create(Renderer.prototype),{gl,textureSizes:new Map()})
+  for(let i=0;i<50;i++)r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas,niveles],[1,50,0,9])
+  assert.equal(r.textureSizes.size,1)
+  assert.equal(r.textureSizes.get(actual),349524)
+  r.setNavigation({width:128,height:64,bytes:new Uint8Array(128*64*4)})
+  assert.deepEqual([creadas,cambios,borradas,niveles],[2,51,1,8])
+  assert.equal(r.textureSizes.size,1)
+  fallo=true
+  r.setNavigation({width:256,height:256})
+  r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas],[3,51,2])
+  assert.equal(r.textureSizes.size,0)
+  assert.ok(!r.dash)
+  r.dash=null
+  fallo=false
+  r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas],[4,52,2])
 })

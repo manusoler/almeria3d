@@ -74,7 +74,7 @@ test('La medida recoge el pico, distingue los índices dinámicos y detecta libe
   m.floor(0,0,0,2,2,0xffffff)
   const small=renderer.upload(m),dynamic=renderer.upload(m,true)
   assert.equal(small.bytes,4*24+6*2)
-  assert.equal(dynamic.bytes,4*28+6*4)
+  assert.equal(dynamic.bytes,4*28+6*2)
   assert.equal(renderer.bytes,small.bytes+dynamic.bytes)
   renderer.free(small)
   assert.throws(()=>renderer.free(small),/liberado/)
@@ -82,6 +82,19 @@ test('La medida recoge el pico, distingue los índices dinámicos y detecta libe
   renderer.free(dynamic)
   assert.equal(renderer.bytes,0)
   assert.equal(renderer.peak,small.bytes+dynamic.bytes)
+
+  // Una reserva grande ya usa índices de cuatro bytes. Si se envía
+  // como dinámica los conserva incluso si por ahora solo hay un suelo.
+  const large=new Mesh(65536,6)
+  large.floor(0,0,0,2,2,0xffffff)
+  const fixed=renderer.upload(large),changing=renderer.upload(large,true)
+  assert.equal(fixed.bytes,4*24+6*2)
+  assert.equal(changing.bytes,4*28+6*4)
+  assert.equal(renderer.bytes,fixed.bytes+changing.bytes)
+  renderer.free(fixed)
+  renderer.free(changing)
+  assert.equal(renderer.bytes,0)
+  assert.equal(renderer.peak,fixed.bytes+changing.bytes)
 })
 
 function example(mesh){
@@ -310,4 +323,28 @@ test('Al alejarse se libera la malla, se conservan las dimensiones y se puede vo
   scene.loadLandmark(obj)
   assert.equal(uploads,3)
   assert.deepEqual(obj.box,first)
+})
+
+test('Ocultar la página conserva la calle visible, la sala ocupada y los reflejos en uso',()=>{
+  const freed=[],renderer={free(m){if(m)freed.push(m)}}
+  const street={bytes:29},old={bytes:8},shade={bytes:5}
+  const visible={last:2,plan:{},mesh:{bytes:7}},mirror={last:1,plan:{},mesh:{bytes:5}}
+  const distant={last:1,plan:{},mesh:{bytes:9}},fixed={last:1,mesh:{bytes:11}}
+  const active={handle:[],release(){assert.fail('Interior activo')}}
+  const other={handle:[],release(r){assert.equal(r,renderer);freed.push(this);this.handle=null}}
+  const scene=Object.assign(new World(),{
+    city:{rooms:new Map([[1,active],[2,other]])},renderer,frame:2,bytes:42,resident:21,local:{objects:[mirror]},
+    cache:new Map([[0,{used:2,mesh:street,bytes:29}],[1,{used:1,mesh:old,shade,bytes:13}]]),
+    landmarks:[visible,mirror,distant,fixed]
+  })
+  const discard=distant.mesh
+  scene.releaseInactive(active)
+  scene.releaseInactive(active)
+  assert.deepEqual(freed,[old,shade,discard,other])
+  assert.equal(scene.bytes,29)
+  assert.equal(scene.cache.size,1)
+  assert.equal(scene.cache.get(0).mesh,street)
+  assert.equal(scene.resident,12)
+  assert.equal(distant.mesh,null)
+  assert.ok(distant.plan && fixed.mesh && mirror.mesh && visible.mesh)
 })

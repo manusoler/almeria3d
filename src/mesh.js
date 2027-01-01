@@ -63,12 +63,31 @@ export function tint(c,factor) {
 
 // Indexed geometry with packed normals and vertex colour. Small draw-call count on integrated GPUs.
 export class Mesh {
-  constructor(size=256,indexCapacity=size*2) {
+  // Un mismo borrador puede contener varias mallas de un interior.
+  // El siguiente bloque debe quedar alineado para Float32Array.
+  static storage(size,indices){
+    const bytes=Math.max(3,indices)*(size<=65535?2:4)
+    return Math.max(1,size)*STRIDE+Math.ceil(bytes/4)*4
+  }
+  constructor(size=256,indexCapacity=size*2,draft=null) {
     this.n=0; this.count=0
     // Los modelos diferidos conocen ambas cantidades. Una malla
     // inicialmente vacía también debe poder crecer al añadir una cara.
-    this.reserve(Math.max(1,size))
-    this.indices=new Uint32Array(Math.max(3,indexCapacity))
+    size=Math.max(1,size)
+    indexCapacity=Math.max(3,indexCapacity)
+    const Type=size<=65535?Uint16Array:Uint32Array
+    const end=draft && draft.offset+Mesh.storage(size,indexCapacity)
+    if(draft && end<=draft.data.byteLength){
+      const {data,offset}=draft,length=size*STRIDE
+      this.bytes=new Uint8Array(data,offset,length)
+      this.floats=new Float32Array(data,offset,length/4)
+      this.capacity=size
+      this.indices=new Type(data,offset+length,indexCapacity)
+      draft.offset=end
+    }else{
+      this.reserve(size)
+      this.indices=new Type(indexCapacity)
+    }
     this.transform=null
   }
   reserve(size) {
@@ -120,8 +139,13 @@ export class Mesh {
     return i
   }
   index(a,b,c) {
-    if (this.count+3>this.indices.length) {
-      const more=new Uint32Array(this.indices.length*2)
+    // El índice 65535 reinicia la primitiva en WebGL 2. Un edificio
+    // diferido puede referirse a vértices aún no escritos en la malla.
+    const short=this.indices.BYTES_PER_ELEMENT===2
+    const grow=this.count+3>this.indices.length
+    if(grow || short && (a>=65535 || b>=65535 || c>=65535)){
+      const Type=short && a<65535 && b<65535 && c<65535?Uint16Array:Uint32Array
+      const more=new Type(this.indices.length*(grow?2:1))
       more.set(this.indices)
       this.indices=more
     }

@@ -1,14 +1,18 @@
-export const meshVertex = `#version 300 es
+// Una instancia por matriz de pose. Dieciséis matrices de cuatro filas
+// dejan margen para la cámara y el reloj en el mínimo de WebGL 2.
+export const shadowBatch=16
+const vertex=shadow=>`#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 normalMaterial;
 layout(location=2) in vec4 color;
 layout(location=3) in vec2 uv;
 layout(location=4) in uvec2 cell;
-// Una matriz por ejemplar al dibujar varias copias de una pieza. Sin
+${shadow?'':`// Una matriz por ejemplar al dibujar varias copias de una pieza. Sin
 // búfer vale la identidad.
-layout(location=5) in mat4 instance;
-uniform mat4 uMatrix, uModel;
+layout(location=5) in mat4 instance;`}
+uniform mat4 uMatrix;
+${shadow?'uniform mat4 uModels['+shadowBatch+'];':'uniform mat4 uModel;'}
 uniform vec4 uOrigin;
 uniform vec3 uEye;
 uniform vec4 uTime;
@@ -17,6 +21,7 @@ out float vAccent;
 out vec2 vUV;
 flat out int kind;
 void main(){
+  ${shadow?'mat4 uModel=uModels[gl_InstanceID];':''}
   // Solo las normales tienen signo. Recuperar el cuarto octeto tal como
   // se escribió, también para los materiales a partir del 128.
   kind=int(normalMaterial.w)&255;
@@ -24,8 +29,8 @@ void main(){
   // un origen propio: 22 bits para X y Z y 20 para la altura.
   vec3 local=uOrigin.w>0.?uOrigin.xyz+vec3(float(cell.x&0x3fffffu),
     float(cell.x>>22u|cell.y>>22u<<10u),float(cell.y&0x3fffffu))*.000244140625:position;
-  vec4 p=uModel*(instance*vec4(local,1.));
-  vNormal=mat3(uModel)*(mat3(instance)*(normalMaterial.xyz/127.));
+  vec4 p=uModel*(${shadow?'':'instance*'}vec4(local,1.));
+  vNormal=mat3(uModel)*(${shadow?'':'mat3(instance)*'}(normalMaterial.xyz/127.));
   if(kind==8 || kind==9){
     float amp=kind==8?uv.x:(1.-uv.y);
     p.xz+=vec2(.068,.034)*amp*amp*sin(uTime.x*1.72+p.z*.96+p.x*.39);
@@ -51,6 +56,9 @@ void main(){
   // Subtract the eye before projecting to avoid depth rounding on distant street signs.
   gl_Position=uMatrix*vec4(p.xyz-uEye,1.);
 }`
+
+export const meshVertex=vertex(false)
+export const depthVertex=vertex(true)
 
 const fragmentIn = `precision highp float;
 precision highp int;

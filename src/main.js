@@ -33,18 +33,19 @@ import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { HuellasView } from './huellas.js'
 import { World } from './world.js'
-import { loadSurfaces, startShaders, discardShaders, Renderer } from './render.js'
+import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError } from './render.js'
 import { ContextRecovery } from './contexto.js'
+import { Diagnostics } from './diagnostico.js'
 import { SoftwareRenderer } from './software.js'
 import { Atlas, BigMap } from './map.js'
 import { Hud, byId, formatTime, write } from './hud.js'
 import { stopChoices, choiceTitle } from './choices.js'
-import { cleanRoute, courseKey, gameKey, gameKeyFor, penaltyKey, rayuelaKey, readGame, skateKey, snapshot, restorable, syncBest, syncPenalties, syncRayuela, syncSkate, writeGame } from './partida.js'
+import { CheckpointClock, cleanRoute, courseKey, gameKey, gameKeyFor, penaltyKey, rayuelaKey, readGame, skateKey, snapshot, restorable, syncBest, syncPenalties, syncRayuela, syncSkate, writeGame } from './partida.js'
 import { startRayuela } from './rayuela.js'
 import { cancelPenalty, penaltyPress, startPenalties } from './penaltis.js'
 import { tours } from './tours.js'
 import { FramePacer, inMotion } from './ritmo.js'
-import { AdaptiveQuality } from './calidad.js'
+import { AdaptiveQuality, resizeCanvas, surfacePlan } from './calidad.js'
 import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
@@ -83,18 +84,22 @@ function keepGame(){
   const state=snapshot(sim)
   const text=state && JSON.stringify(state)
   if(text && text!==savedGame){
-    if(writeGame(gameKeyFor(sim.city.map),text))savedGame=text
-    else if(!unsaved){
+    if(writeGame(gameKeyFor(sim.city.map),text)){
+      savedGame=text
+      unsaved=false
+    }else if(!unsaved){
       unsaved=true
+      diagnostics.save('fallo de guardado')
       hud.note('Este navegador no permite guardar la partida. Al cerrar se perderán la posición y los ajustes.',7000)
     }
   }
+  return !unsaved
 }
 let renderer,canvas,car,huellas,people,trafficView,sim,world,big,atlas,garage,air
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!Number.isInteger(prefs.color) || !finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
-if(!['auto','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
+if(!['auto','stable','0','1','2','3'].includes(prefs.quality))prefs.quality='auto'
 if(!['auto','eco','60','free'].includes(prefs.pacing))prefs.pacing='auto'
 if(!Number.isFinite(prefs.hour) || prefs.hour<0 || prefs.hour>=24)prefs.hour=17+10/60
 if(!Array.isArray(prefs.found))prefs.found=[]
@@ -200,7 +205,7 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
   playing:()=>!panel && (sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
-  menu:()=>recovery.paused?byId('loading'):!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
+  menu:()=>recovery.paused || protecting?byId('loading'):!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
     if(busy)return
     const now=performance.now(),dt=Math.min(.05,(now-lastScroll)/1000)
     lastScroll=now
@@ -216,7 +221,10 @@ function showHour(){
 const step=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 let opener=null
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
-let lastTime=0,frameWork=0,autoQuality=new AdaptiveQuality(autoLevel())
+let temporaryStable=options.has('estable'),protecting=false
+const quality=()=>temporaryStable?'stable':prefs.quality
+const newQuality=()=>new AdaptiveQuality(quality()==='stable'?-1:software?1:autoLevel(),software)
+let lastTime=0,frameWork=0,autoQuality=newQuality()
 let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
 let originalMap=null,activeKey=prefKey
 function rememberMap(map){
@@ -249,34 +257,81 @@ function loading(percent,message){
 }
 
 function selectedQuality(){
-  return prefs.quality==='auto'?autoQuality.level:Number(prefs.quality)
+  return quality()==='auto' || quality()==='stable'?autoQuality.level:Number(prefs.quality)
 }
-function applyQuality(){
-  const q=selectedQuality()
-  if(renderer.quality!==q)renderer.setQuality(q)
-  if(sim)sim.traffic.quality=software?0:q
-  resize()
+function chooseStable(){
+  temporaryStable=true
+  autoQuality=newQuality()
+  byId('quality').value='stable'
+  qualityNote()
+  diagnostics.save('calidad reducida')
+}
+function qualityNote(note=''){
+  const field=byId('qualityNote')
+  if(!note && quality()==='stable'){
+    note='Estable reduce la resolución y la memoria de texturas.'
+    if(temporaryStable && prefs.quality!=='stable')note+=' Solo durante esta sesión.'
+  }
+  if(software && renderer && (renderer.layerSize===256)!==(quality()==='stable'))
+    note+=' El tamaño de las texturas por software cambiará al volver a abrir el juego.'
+  field.hidden=!note
+  write(field,note)
+}
+function applyQuality(previous){
+  if(!renderer || broken || recovery.paused)return false
+  try{
+    const q=selectedQuality()
+    if(renderer.quality!==q)renderer.setQuality(q)
+    if(sim)sim.traffic.quality=software?0:q
+    resize()
+    return true
+  }catch(error){
+    const gl=renderer.gl
+    if(gl?.isContextLost())return false
+    if(!(error instanceof TargetError))throw error
+    // Se han sustituido los destinos, pero el contexto sigue disponible.
+    // Un único reintento con menos píxeles, sin repetir la carga de mallas.
+    const stable=quality()==='stable'
+    // Guardar también el reloj sin persistir un ajuste fallido.
+    if(previous!==undefined)prefs.quality=previous
+    try{keepGame()}catch{}
+    diagnostics.save('reserva de imagen fallida',null,error)
+    chooseStable()
+    if(stable)autoQuality.change(-3-autoQuality.step)
+    try{
+      renderer.setQuality(0)
+      if(sim)sim.traffic.quality=0
+      resize()
+      renderer.checkMemory()
+      updateAtlas()
+      hud.note('No se pudo preparar la imagen. Se ha reducido la calidad durante esta partida.',5500)
+    }catch(cause){
+      if(!gl.isContextLost())fail(cause,'No se ha podido ajustar la imagen. Puedes abrir el juego por software.')
+    }
+    return false
+  }
 }
 function resize(restoring=false){
   if(!renderer || broken || recovery.paused && restoring!==true)return
   const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
   const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*autoQuality.scale
   const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
-  if(canvas.width!==width || canvas.height!==height) {
-    canvas.width=width;canvas.height=height
-  }
+  resizeCanvas(canvas,width,height)
   renderer.resize(width,height)
   dirty=true
   hud.nextMini=0
   if (panel==='map')big.redraw()
 }
 function adaptive(dt){
-  if(prefs.quality!=='auto')return false
+  if(quality()!=='auto' && quality()!=='stable')return false
   if(!lastTime || pace.idle || takingPhoto){
     autoQuality.reset()
     return false
   }
-  if(autoQuality.sample(dt,frameWork,pace.limit,world.pending))applyQuality()
+  // Al avanzar por el Paseo se incorporan calles durante casi todo el
+  // trayecto. Medir también esos fotogramas si el coche está en movimiento.
+  const driving=sim.drive && !sim.transfer && Math.abs(sim.car.speed)>.05
+  if(autoQuality.sample(dt,frameWork,pace.limit,world.pending,driving))applyQuality()
   return autoQuality.reduced
 }
 
@@ -325,7 +380,11 @@ async function chooseCity(data) {
     if(name==='finishRayuela')syncRayuela(game)
     if(name==='finishPenalties')syncPenalties(game)
     if(name==='finishRun' && game.agility)syncBest(game,game.agility.course)
-    if(name==='door' && game===sim)keepGame()
+    if(name==='door' && game===sim){
+      keepGame()
+      diagnostics.save(game.drive?'subir':'bajar')
+    }
+    if(name==='inside' && game===sim)diagnostics.save(game.room?'entrada al interior':'salida a la calle')
     if(name==='street')addSetting(streetKey,game.visited)
     if(name==='tour'){
       prefs.tours=[...game.toursDone];save()
@@ -412,6 +471,12 @@ async function chooseCity(data) {
     plan.aerial=aerialImages
     plan.showAerial=atlas?.showAerial
   }
+  // El plano aproximado mantiene las fotos del callejero, pero su
+  // terreno no usa la ortofoto. Actuar solo tras preparar el nuevo plano.
+  if(world?.horizon.images){
+    if(city.survey && plan.aerial===world.horizon.images)next.horizon.images=plan.aerial
+    else renderer.setOrtho(null)
+  }
   world?.dispose()
   sim=game;world=next;atlas=plan
   if(!big)big=new BigMap(byId('atlas'),atlas,sim,{close:closeMap,hoy,album,openAlbum})
@@ -472,7 +537,8 @@ function show(name,place=null) {
   if(name==='dataPage' && name!==panel)previousPanel=panel
   document.activeElement?.blur()
   if(panel==='air')air.close()
-  if(from==='map' && (!name || name==='album' || name==='today'))atlas.tiles.clear()
+  if(from==='garage' && name!=='garage')garage.stage?.close(sim.car.garage)
+  if(from==='map' && name!=='map')big.release()
   const desdeTutorial=from==='today' && hoy.origen==='tutorial'
   if((from==='tutorial' && name!=='today' || desdeTutorial) && name!=='tutorial'){
     if(from==='tutorial' && !name && !tutorial.replay && !diaria.agenda.completa)hoy.aviso('bienvenida')
@@ -506,6 +572,7 @@ function show(name,place=null) {
     else tutorial.open(from==='pause')
   }
   if(name==='pause') {
+    if(byId('diagnostic').open)previewReport()
     byId('chronicleButton').hidden=!cronica.disponible
     byId('chronicleProgress').textContent=cronica.resumen
     byId('albumButton').hidden=!sim.city.encuentros?.length
@@ -842,11 +909,25 @@ function settings(){
     showHour()
     save();dirty=true
   }
-  byId('quality').value=prefs.quality
+  byId('quality').value=quality()
+  qualityNote()
   byId('quality').onchange=e=>{
+    const old=prefs.quality,temporary=temporaryStable
+    temporaryStable=false
     prefs.quality=e.target.value
-    autoQuality=new AdaptiveQuality(software?1:autoLevel(),software)
-    applyQuality();save()
+    autoQuality=newQuality()
+    if(applyQuality(old)){
+      save()
+      updateAtlas()
+    }else{
+      prefs.quality=old
+      if(!temporaryStable){
+        temporaryStable=temporary
+        autoQuality=newQuality()
+        e.target.value=quality()
+      }
+    }
+    qualityNote()
   }
   byId('pacing').value=prefs.pacing
   byId('pacing').onchange=e=>{
@@ -868,22 +949,40 @@ function settings(){
     swatches.append(btn)
   }
   showFinish(prefs.color)
-  window.addEventListener('resize',resize)
-  window.addEventListener('pagehide',keepGame)
+  window.addEventListener('resize',()=>{if(playable && !busy)applyQuality();else resize()})
+  byId('diagnostic').ontoggle=()=>{
+    if(byId('diagnostic').open)previewReport()
+    else byId('reportText').value=''
+  }
+  byId('copyReport').onclick=copyReport
+  byId('downloadReport').onclick=()=>downloadReport(byId('reportText').value)
   // A pad that runs out of battery mid-drive must not leave the car rolling.
   window.addEventListener('gamepaddisconnected',()=>{
     if(input.padMode && sim && !busy && !panel){show('pause');hud.device('keys');input.padMode=false}
   })
-  // Un proceso puede desaparecer sin pagehide. Durante la conducción
-  // hacer dos puntos de guardado adicionales entre los habituales.
-  let tick=0
+  // Un proceso puede desaparecer sin pagehide. Aprovechar el reloj de
+  // un segundo ya existente. El diagnóstico mantiene su cadencia anterior.
+  const checkpoint=new CheckpointClock(()=>keepGame())
   setInterval(()=>{
-    if(++tick%3===0 || sim?.drive && !panel && !document.hidden && Math.abs(sim.car.speed)>.5)keepGame()
-  },4000)
-  setInterval(revisarDia,1000)
+    revisarDia()
+    const active=!busy && !document.hidden && !leaving
+    const moving=active && !panel && sim?.drive && Math.abs(sim.car.speed)>.5
+    checkpoint.tick(moving,pace.limit)
+    if(!active)return
+    // getError puede esperar a que termine todo el dibujo pendiente.
+    // Consultar errores diferidos solo con la vista en pausa y ya preparada.
+    const resting=panel==='pause' && !takingPhoto && !dirty && !world?.pending && !replacing
+    const issue=resting && renderer?.checkUploads?.()
+    if(issue==='memoria')return fail(new MemoryError('Memoria gráfica insuficiente.'))
+    if(issue==='error' || checkpoint.seconds%(moving?4:12)===0)
+      diagnostics.save(issue==='error'?'error WebGL':undefined)
+  },1000)
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       keepGame()
+      // Si sigue viva la pestaña, la última vista estará lista al volver.
+      if(!busy && !broken && !recovery.paused && world && !renderer.gl?.isContextLost())
+        world.releaseInactive(sim.room)
       if(recovery.paused)pauseOnReturn=true
     }else{
       revisarDia()
@@ -895,6 +994,12 @@ function settings(){
   })
   window.addEventListener('blur',()=>{
     if(recovery.paused)pauseOnReturn=true
+    // Un panel del sistema puede quitar el foco antes de ocultar la web.
+    // Al volver a guardar sin cambios, keepGame evita otra escritura.
+    if(!busy && !panel && !document.hidden && !leaving){
+      keepGame()
+      diagnostics.save('pérdida de foco')
+    }
     if(!panel && sim && (sim.penalties || sim.roomState?.practica || Math.abs(sim.player.speed)>.5 || sim.voyage && !sim.voyage.finish ||
       sim.roomState?.piano && sim.roomState.mode==='listen' || sim.roomState?.conductor && sim.roomState.mode==='play'))show('pause')
   })
@@ -1200,9 +1305,14 @@ function savePenaltyPhoto(){
   const s=sim.penalties
   const w=canvas.width,h=canvas.height
   try{
-    canvas.width=software?1600:1920
-    canvas.height=canvas.width*9/16
-    renderer.resize(canvas.width,canvas.height)
+    const width=software?1600:1920
+    resizeCanvas(canvas,width,width*9/16)
+    try{renderer.resize(canvas.width,canvas.height)}
+    catch(error){
+      if(!(error instanceof TargetError))throw error
+      diagnostics.save('reserva de imagen fallida',null,error)
+      return hud.penalties.photoResult(null)
+    }
     draw(0,Infinity)
     const name='Almería-Penaltis-'+s.points+'-de-5.jpg'
     canvas.toBlob(blob=>{
@@ -1210,8 +1320,10 @@ function savePenaltyPhoto(){
       if(sim.penalties===s)hud.penalties.photoResult(blob)
     },'image/jpeg',.965)
   }finally{
-    canvas.width=w;canvas.height=h
-    renderer.resize(w,h)
+    if(!renderer.gl?.isContextLost()){
+      resizeCanvas(canvas,w,h)
+      applyQuality()
+    }
     dirty=true
   }
 }
@@ -1221,7 +1333,7 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   // Al guardar con K, terminar las fachadas igual que en una foto aérea.
   if(takingPhoto)budget=Infinity
   else if(renderer.cityBudget)budget=renderer.cityBudget(camera,budget)
-  const items=world.visible(camera,budget)
+  const items=world.visible(camera,budget,false,sim.room)
   // Hay cámara en primera persona también a pie, en bici y en patinete.
   // Solo la cabina del vehículo utiliza las imágenes de sus retrovisores.
   const cabin=!!(sim.drive && camera.inside)
@@ -1273,10 +1385,19 @@ function drawAir(dt,pad){
   air.shutter=false
   const factor=Math.max(1,Math.min(3840/Math.max(canvas.width,canvas.height),
     Math.sqrt((software?1440000:3686400)/(canvas.width*canvas.height))))
+  let enlarged=false
   if(factor>1.01){
-    canvas.width=Math.round(canvas.width*factor)
-    canvas.height=Math.round(canvas.height*factor)
-    renderer.resize(canvas.width,canvas.height)
+    resizeCanvas(canvas,Math.round(canvas.width*factor),Math.round(canvas.height*factor))
+    try{
+      renderer.resize(canvas.width,canvas.height)
+      enlarged=true
+    }catch(error){
+      if(!(error instanceof TargetError) || renderer.gl.isContextLost())throw error
+      diagnostics.save('reserva de imagen fallida',null,error)
+      // Conservar la foto y el encuadre usando la resolución de pantalla.
+      applyQuality()
+      if(broken || renderer.gl.isContextLost())return
+    }
   }
   const titulo=air.selected?.panorama?air.selected.description:air.selected?.name
   const name='Almería · '+(titulo||'Vista aérea').replace(/[/\\:*?"<>|]/g,'-')+' · '+formatTime(view.hour).replace(':','-')+'.jpg'
@@ -1284,10 +1405,11 @@ function drawAir(dt,pad){
     draw(dt,Infinity,view)
     canvas.toBlob(blob=>{
       if(blob)saveDownload(blob,name)
-      if(panel==='air')air.note(blob?'Foto guardada':'No se pudo guardar la foto')
+      if(panel==='air')air.note(!blob?'No se pudo guardar la foto':
+        !enlarged && factor>1.01?'Foto guardada al tamaño de pantalla':'Foto guardada')
     },'image/jpeg',.965)
   }finally{
-    if(factor>1.01)resize()
+    if(enlarged)applyQuality()
     dirty=true
   }
 }
@@ -1303,10 +1425,12 @@ function frame(now) {
       }
       // Use all elapsed time since the last simulation step, including
       // display refreshes skipped by the limiter.
-      const dt=lastTime?Math.max(.001,(now-lastTime)/1000):1/60
+      const interval=lastTime?Math.max(.001,(now-lastTime)/1000):0
+      const dt=interval||1/60
       // Solo cronometrar el trabajo mientras quede detalle por recuperar.
       // Redimensionar antes de dibujar evita presentar un lienzo vacío.
       const measure=!panel && adaptive(dt)
+      if(broken)return
       lastTime=now
       if(!panel) {
         const start=measure?performance.now():0
@@ -1318,6 +1442,7 @@ function frame(now) {
         sound.update(sim,keys)
         hud.update(elapsed)
         draw(elapsed,dt<.023?5:3)
+        if(interval)diagnostics.stats.frame(interval,renderer)
         frameWork=measure?(performance.now()-start)/1000:0
       } else if(panel==='air'){
         drawAir(Math.min(dt,.1),keys)
@@ -1342,15 +1467,27 @@ function loadingButton(text,use){
   return btn
 }
 function openSoftware(){
+  diagnostics.save('software solicitado')
   const url=new URL(location.href)
   if(playable)url.searchParams.delete('inicio')
+  // El motor por software mantiene los píxeles en memoria de la CPU.
+  // Usar el atlas pequeño en esta reapertura y conservar la preferencia.
+  url.searchParams.delete('webgl')
+  url.searchParams.set('estable','1')
   url.searchParams.set('cpu','1')
   location.href=url.href
 }
 function fail(err,message){
   console.error(err)
   if(broken)return
+  if(err instanceof MemoryError){
+    if(playable)try{keepGame()}catch{}
+    // Un error pendiente de WebGL no identifica la reserva que lo originó.
+    diagnostics.save(err instanceof MeshError?'reserva de malla fallida':'memoria WebGL insuficiente',null,err)
+    message??='No se ha podido reservar memoria para dibujar la ciudad. Puedes volver a intentarlo o abrir el juego por software.'
+  }
   const network=err instanceof DownloadError
+  diagnostics.save(network?'error de descarga':playable?'error en juego':'error de carga','error',err)
   busy=true
   sound.togglePause(true)
   loading(1,message||(network?'No se han podido descargar los datos del juego. Comprueba la conexión y vuelve a intentarlo.':
@@ -1358,10 +1495,14 @@ function fail(err,message){
     'No se ha podido iniciar el juego.'))
   broken=true
   byId('loadingNote').setAttribute('role','alert')
-  const retry=loadingButton('Reintentar',()=>location.reload())
+  const retry=loadingButton('Reintentar',()=>{
+    diagnostics.save('reintento solicitado')
+    location.reload()
+  })
   retry.className='primary'
   retry.focus({preventScroll:true})
-  if(!network && !software)loadingButton('Probar 3D por software',openSoftware)
+  if(!network && !software)loadingButton('Probar por software en Estable',openSoftware)
+  reportButton()
 }
 
 const retrying=()=>{if(!broken)write(byId('loadingNote'),'La conexión va lenta. Reintentando la descarga…')}
@@ -1371,26 +1512,80 @@ let playable=false
 // en el primer montaje y la copia portátil conserva su propio origen.
 const webp=new Map()
 let surfacesSource=null
-async function resources(gl){
-  const light=options.has('ligero') || !options.has('hd') && (prefs.quality==='0' ||
-    prefs.quality==='auto' && (!gl || autoQuality.level===0 || navigator.deviceMemory<=4))
-  const path=name=>(light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
+async function resources(gl,reuse=null){
+  const {light,normal,size}=surfacePlan(quality(),options,gl,autoQuality.level,navigator.deviceMemory)
+  // Conservar lo que ya se descargó. Si el primer atlas no llegó
+  // a reservarse entero, pedir las imágenes restantes del perfil actual.
+  const path=name=>{
+    const cached=reuse?.(name)
+    if(cached && webp.has(cached))return cached
+    return (light && globalThis.ALMERIA_LIGHT?.[name])||globalThis.ALMERIA_FILES?.[name]||'assets/'+name+'.webp'
+  }
   byId('album').style.setProperty('--album-image','url("'+new URL(path('gente'),document.baseURI).href+'")')
   for(const nombre of laminas)document.body.style.setProperty('--'+nombre,'url("'+new URL(path(nombre),document.baseURI).href+'")')
-  const size=light?512:1024
-  // En el tamaño ligero, la web y el servidor local ofrecen las capas ya
-  // comprimidas en ASTC. La copia portátil solo lleva las imágenes.
+  // En los tamaños ligeros, la web y el servidor local ofrecen las capas
+  // ya comprimidas en ASTC. La copia portátil solo lleva las imágenes.
   // `?rgba` permite comparar ambas.
   const packed=globalThis.ALMERIA_ASTC||(globalThis.ALMERIA_FILES?null:name=>'assets/astc/'+name+'.astc')
   const astc=light && gl && packed && !options.has('rgba') && gl.getExtension('WEBGL_compressed_texture_astc')?
     (typeof packed==='function'?packed:name=>packed[name]):null
-  const result=await loadSurfaces(path,size,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying,gl?webp:null,undefined,astc)
-  if(gl)surfacesSource={path,size,astc:result.atlasBytes?astc:null}
+  if(gl)surfacesSource={path,normal,astc}
+  const result=await loadSurfaces(path,size,(i,n)=>loading(13+18*i/n,'Preparando las texturas · '+i+' / '+n),gl,retrying,gl||reuse?webp:null,undefined,false,astc)
   loading(33,'Iluminando la ciudad…')
   return result
 }
 
-let pauseOnReturn=false,previousFocus,reducedAt=0
+// Si el contexto funciona y solo falla la reserva inicial del atlas,
+// probar una vez la versión pequeña con los mismos programas.
+async function initialSurfaces(gl,reuse){
+  try{return await resources(gl,reuse)}
+  catch(error){
+    if(!(error instanceof TargetError) || gl?.isContextLost() || quality()==='stable')throw error
+    diagnostics.save('reserva de imagen fallida',null,error)
+    chooseStable()
+    return resources(gl,reuse)
+  }
+}
+
+// Entrar y salir de Estable no requiere otra descarga ni abrir la página.
+// Al reducir, la única textura adicional es el atlas pequeño en preparación.
+let replacing=null
+const layerSize=()=>quality()==='stable'?256:surfacesSource.normal
+function updateAtlas(){
+  if(!software && !replacing && renderer.layerSize!==layerSize())
+    replacing=changeTextures().finally(()=>{replacing=null})
+}
+async function changeTextures(){
+  const size=layerSize()
+  if(renderer.layerSize===size)return
+  const {gl,generation}=renderer
+  const current=()=>renderer.generation===generation && !gl.isContextLost()
+  const select=byId('quality')
+  select.disabled=true
+  qualityNote('Ajustando el tamaño de las texturas…')
+  try{
+    const surfaces=await loadSurfaces(surfacesSource.path,size,undefined,gl,undefined,webp,current,true,size<=512?surfacesSource.astc:null)
+    if(!current())return
+    // Un giro puede haber activado Estable mientras se decodificaba el
+    // atlas normal. El pequeño sigue instalado. Descartar el sobrante.
+    if(size!==layerSize() || broken){
+      gl.deleteTexture(surfaces.atlas)
+      qualityNote()
+      return
+    }
+    renderer.replaceAtlas(surfaces)
+    dirty=true
+    qualityNote()
+  }catch(error){
+    if(current()){
+      console.warn(error)
+      diagnostics.save('fallo al cambiar el atlas',null,error)
+      qualityNote('Se ha cambiado la resolución. Las texturas se ajustarán al volver a abrir el juego.')
+    }
+  }finally{select.disabled=false}
+}
+
+let pauseOnReturn=false,previousFocus
 const recovery=new ContextRecovery({
   hidden:()=>document.hidden,
   pause(){
@@ -1418,6 +1613,7 @@ const recovery=new ContextRecovery({
   },
   notice(state,error){
     if(error)console.warn(error)
+    if(state==='failed')diagnostics.save('reconstrucción fallida','interrumpida',error)
     const note=byId('loadingNote')
     note.setAttribute('role','status')
     note.tabIndex=-1
@@ -1433,29 +1629,30 @@ const recovery=new ContextRecovery({
     if(state==='failed' || state==='repeated'){
       focus=loadingButton('Reintentar sin salir',()=>recovery.retry())
       focus.className='primary'
+      if(quality()!=='stable')loadingButton('Reintentar en Estable',()=>{chooseStable();recovery.retry()})
     }
-    if(state!=='building')loadingButton('Reabrir por software',openSoftware)
+    if(state!=='building')loadingButton('Reabrir por software en Estable',openSoftware)
+    if(state!=='building')reportButton()
     focus.focus({preventScroll:true})
   },
   async rebuild(current){
+    if(replacing)await replacing
+    if(!current())return
+    // Un segundo corte en Automático justifica usar el atlas más pequeño.
+    // Respetar perfiles manuales y no escribir la elección temporal en disco.
+    if(recovery.losses>1 && quality()==='auto')chooseStable()
     const {gl}=renderer
-    const {path,size,astc}=surfacesSource
+    const {path,astc}=surfacesSource,size=layerSize()
     const shaders=startShaders(gl)
     let surfaces
     try{
-      surfaces=await loadSurfaces(path,size,(i,n)=>loading(12+60*i/n,'Recuperando las texturas · '+i+' / '+n),gl,retrying,webp,current,astc)
+      surfaces=await loadSurfaces(path,size,(i,n)=>loading(12+60*i/n,'Recuperando las texturas · '+i+' / '+n),gl,retrying,webp,current,false,size<=512?astc:null)
     }catch(error){
       if(current() && !gl.isContextLost())discardShaders(gl,shaders)
       throw error
     }
     if(!current())return
     if(gl.isContextLost())throw new Error('Se ha vuelto a perder el contexto')
-    // En automático, un segundo corte es una señal directa de inestabilidad.
-    // Conservar la calidad elegida a mano y no modificar las preferencias.
-    if(recovery.losses>1 && reducedAt!==recovery.losses && prefs.quality==='auto' && autoQuality.step>-3){
-      reducedAt=recovery.losses
-      autoQuality.change(-1)
-    }
     renderer.initialize(surfaces,selectedQuality(),shaders)
     try{
       world.connect()
@@ -1472,10 +1669,18 @@ const recovery=new ContextRecovery({
           await pause()
         }
       }
-      if(current())renderer.checkMemory()
+      if(current())renderer.verifyScene(()=>{
+        // Sin avanzar la simulación ni leer mandos durante la pausa.
+        dirty=true
+        if(panel==='garage')garage.draw(0,true)
+        else if(panel==='air')drawAir(0,{right:0,forward:0,lookX:0,lookY:0})
+        else draw(0,5)
+      })
     }catch(error){
       if(current() && !gl.isContextLost()){
         world.clearViews()
+        world.horizon.images=null
+        for(const room of sim.city.rooms?.values()||[])room.release(renderer)
         renderer.release()
       }
       throw error
@@ -1491,6 +1696,8 @@ const recovery=new ContextRecovery({
     dirty=true
     dashboardTime=-1
     busy=false
+    qualityNote()
+    diagnostics.save('imagen recuperada',document.hidden?'oculta':'jugando')
     if(panel)byId(panel).inert=false
     byId('hud').inert=false
     byId('loading').hidden=true
@@ -1507,6 +1714,7 @@ const recovery=new ContextRecovery({
 function lostGraphics(e){
   e.preventDefault()
   if(broken)return
+  diagnostics.save('pérdida WebGL','interrumpida')
   if(!playable || busy && !recovery.paused){
     fail(new Error('Contexto WebGL perdido durante la carga'),
       'Se ha interrumpido la carga de la ciudad. Puedes reintentarlo o abrir el juego por software.')
@@ -1519,6 +1727,39 @@ function lostGraphics(e){
   }
 }
 
+// Si el sistema vuelve a abrir varias veces la misma pestaña sin una
+// señal de salida previa, no reservar de nuevo toda la ciudad a ciegas.
+function protectStart(){
+  protecting=true
+  diagnostics.save('inicio protegido')
+  byId('loadingNote').setAttribute('role','status')
+  loading(1,'La pestaña se ha vuelto a abrir varias veces sin aviso. Desconocemos la causa. Puedes iniciar con menos memoria sin cambiar tus ajustes guardados.')
+  return new Promise(resolve=>{
+    const begin=mode=>{
+      if(!protecting)return
+      protecting=false
+      if(mode==='stable' || mode==='cpu')chooseStable()
+      if(mode==='cpu')options.set('cpu','1')
+      for(const b of byId('loading').querySelectorAll('button'))b.remove()
+      input.clear()
+      input.waitPad=true
+      resolve()
+    }
+    const first=loadingButton('Iniciar en Estable',()=>begin('stable'))
+    first.className='primary'
+    loadingButton('Continuar con mis ajustes',()=>begin('normal'))
+    if(!options.has('cpu'))loadingButton('Iniciar por software en Estable',()=>begin('cpu'))
+    reportButton()
+    first.focus({preventScroll:true})
+    input.waitPad=true
+    const sample=()=>{
+      if(!protecting)return
+      if(!document.hidden)input.sample()
+      requestAnimationFrame(sample)
+    }
+    requestAnimationFrame(sample)
+  })
+}
 async function start(){
   // La página ya ha avisado de que falta uno de sus archivos.
   if(byId('reload'))return
@@ -1529,6 +1770,7 @@ async function start(){
     return fail(new Error('Falta DecompressionStream'),
       'Este navegador es demasiado antiguo para abrir el mapa. Actualízalo a Safari 16.4, Firefox 113, Chrome 80 o una versión posterior.')
   }
+  if(diagnostics.protect)await protectStart()
   loading(13,'Preparando el Mediterráneo…')
   const offline=options.has('offline')
   // El almacén del navegador puede no responder si otra pestaña lo ocupa.
@@ -1539,7 +1781,9 @@ async function start(){
   if(!options.has('cpu')){
     let gl
     try{
-      gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+      // La escena usa su propio búfer de profundidad. A la pantalla
+      // solo se envía el triángulo que presenta la imagen terminada.
+      gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,powerPreference:'high-performance'})
       // Running all shadow and reflection passes in software can take
       // seconds per frame under SwiftShader. Prefer our CPU rasterizer on
       // such systems, with an explicit WebGL option for comparison.
@@ -1548,7 +1792,7 @@ async function start(){
       if(gl && (!slowGPU || options.has('webgl'))) {
         const shaders=startShaders(gl)
         let surfaces
-        try{surfaces=await resources(gl)}
+        try{surfaces=await initialSurfaces(gl)}
         catch(error){
           if(!gl.isContextLost())discardShaders(gl,shaders)
           throw error
@@ -1557,21 +1801,29 @@ async function start(){
         resize()
         renderer.checkMemory()
         canvas.addEventListener('webglcontextlost',lostGraphics)
-        canvas.addEventListener('webglcontextrestored',()=>recovery.restored())
+        canvas.addEventListener('webglcontextrestored',()=>{
+          diagnostics.save('contexto devuelto')
+          recovery.restored()
+        })
       }
     }catch(error){
       if(error instanceof DownloadError)throw error
+      diagnostics.save('fallo al iniciar WebGL',null,error)
       renderer?.release()
       console.warn(error);renderer=null
     }
     if(gl && !renderer)gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
   if(!renderer) {
-    webp.clear();surfacesSource=null
-    software=true;autoQuality=new AdaptiveQuality(1,true)
+    // Si ya se descargaron las imágenes para WebGL, poder arrancar el
+    // motor alternativo aunque la conexión haya caído durante la carga.
+    const reuse=surfacesSource?.path
+    software=true
+    if(reuse && quality()==='auto')chooseStable()
+    else autoQuality=newQuality()
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
     const next=new SoftwareRenderer()
-    const surfaces=await resources(null)
+    const surfaces=await initialSurfaces(null,reuse).finally(()=>{webp.clear();surfacesSource=null})
     await pause()
     await prepare(next.prepare(canvas,surfaces,selectedQuality()))
     renderer=next
@@ -1654,11 +1906,13 @@ async function start(){
   await draw(.1,28,null,performance.now())
   // Si cambió el tamaño durante la primera imagen, completar el nuevo encuadre.
   if(dirty)draw(.1,28)
+  if(!software)renderer.checkMemory()
   loading(100,'Almería')
   await step()
   // La tarjeta gráfica se puede perder mientras se construye la ciudad.
   if(broken)return
   byId('loading').hidden=true;busy=false;playable=true
+  diagnostics.save('listo',document.hidden?'oculta':'jugando')
   requestAnimationFrame(frame)
   if(notFound)resumed='No se ha encontrado «'+(notFound.length>60?notFound.slice(0,59)+'…':notFound)+'»'+(resumed?' · '+resumed:'')
   else if(missing)resumed=missing+(resumed?' · '+resumed:'')
@@ -1682,4 +1936,43 @@ async function start(){
   if(!offline && !local && !data && navigator.onLine!==false)requestCity(true)
 }
 
+function previewReport(){
+  byId('reportText').value=diagnostics.report()
+  write(byId('reportMessage'),'')
+}
+async function copyReport(){
+  const field=byId('reportText'),message=byId('reportMessage')
+  try{
+    await navigator.clipboard.writeText(field.value)
+    write(message,'Informe copiado.')
+  }catch{
+    field.focus()
+    field.select()
+    write(message,'Usa la opción «Copiar» de tu navegador o descarga el informe.')
+  }
+}
+function downloadReport(text){
+  saveDownload(new Blob([text],{type:'application/json'}),'Almeria-diagnostico.json')
+}
+function reportButton(){
+  loadingButton('Descargar diagnóstico de esta pestaña',()=>downloadReport(diagnostics.report()))
+}
+
+const diagnostics=new Diagnostics(()=>({renderer,world,sim,panel,quality:quality(),selected:prefs.quality,pacing:prefs.pacing,webp}))
+let leaving=false
+const sessionState=()=>broken?'error':recovery.paused?'interrumpida':playable?'jugando':'cargando'
+window.addEventListener('pagehide',e=>{
+  leaving=true
+  keepGame()
+  diagnostics.save('salida',e.persisted?'en caché':'salida')
+})
+window.addEventListener('pageshow',e=>{
+  leaving=false
+  if(e.persisted)diagnostics.save('vuelta desde caché',sessionState())
+})
+document.addEventListener('visibilitychange',()=>{
+  if(!leaving)diagnostics.save(document.hidden?'oculto':'visible',document.hidden?'oculta':sessionState())
+})
+window.addEventListener('error',e=>diagnostics.save('error de script',null,e.error))
+window.addEventListener('unhandledrejection',e=>diagnostics.save('promesa rechazada',null,e.reason))
 start().catch(fail)

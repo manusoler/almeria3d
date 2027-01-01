@@ -1,4 +1,5 @@
 import { build, stop } from 'esbuild'
+import { createHash } from 'node:crypto'
 import { readFile,writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { textures } from '../src/mesh.js'
@@ -20,7 +21,6 @@ const [worker,builder,app]=await Promise.all([bundle('src/read-worker.js'),bundl
 const lector=medir?await bundle('tools/visor-fluidez.js'):null
 // El empaquetador ya no interviene en la conversión de texturas ni del plano.
 await stop()
-const js='globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\nglobalThis.ALMERIA_BUILDER='+JSON.stringify(builder)+';\n'+app
 
 async function resources(){
   const files={}
@@ -41,6 +41,18 @@ const data=await readFile(root+'assets/almeria.json.gz').catch(err=>{
 // Reutilizar las texturas en ambos formatos. Codificar en base64 solo
 // al final, cuando ya se ha comprimido la cartografía de la web.
 const images=await resources()
+// Misma versión en la web y la copia portátil. Identifica el contenido
+// de la compilación, sin fecha ni información del equipo o del jugador.
+const hash=createHash('sha256').update(template).update(worker).update(builder).update(app)
+if(data)hash.update(data)
+for(const files of [images.normal,images.light])
+  for(const name of Object.keys(files).sort())hash.update(name).update(files[name])
+for(const name of Object.keys(images.astc||{}).sort())hash.update(name).update(images.astc[name])
+const version=hash.digest('hex').slice(0,12)
+console.log('Versión del juego · '+version)
+const js='globalThis.ALMERIA_VERSION='+JSON.stringify(version)+';\n'+
+  'globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+
+  'globalThis.ALMERIA_BUILDER='+JSON.stringify(builder)+';\n'+app
 const entries=web?makeWeb(template,js,images,data):null
 const inline={}
 for(const [name,bytes] of Object.entries(images.normal)){
