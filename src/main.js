@@ -1347,12 +1347,15 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   // Hay cámara en primera persona también a pie, en bici y en patinete.
   // Solo la cabina del vehículo utiliza las imágenes de sus retrovisores.
   const cabin=!!(sim.drive && camera.inside)
+  const hora=preview || camera.uvas || camera.cabalgata?camera.hour:sim.hour
   if(cabin && (dirty || Math.abs(dashboardTime-sim.time)>(Math.abs(sim.car.speed)>.05?.084:.5))){
     renderer.setNavigation(atlas.dashboard(sim,software))
     dashboardTime=sim.time
   }
   // Las calles se reservan al cortejo. El tráfico y el jugador siguen
   // en su sitio al terminar la visita.
+  // El motor por software no dibuja sombras proyectadas.
+  people.sombra=renderer.shadowArea?.(camera,hora)
   if(camera.cabalgata){
     dibujarCarrozas(world,items,camera.cabalgata)
     publicoReyes(people,items,sim.city,camera)
@@ -1366,7 +1369,6 @@ function draw(dt,budget,preview=null,loadingSince=null) {
     trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
   }
   if(!preview)hud.encounter(cronica)
-  const hora=preview || camera.uvas || camera.cabalgata?camera.hour:sim.hour
   if(loadingSince!==null && software){
     dirty=false
     return prepare(renderer.firstFrame(items,camera,sim.car,sim.time,hora,cabin),loadingSince)
