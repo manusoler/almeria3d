@@ -55,7 +55,7 @@ test('El horizonte comparte alturas, descarta sectores al girar y termina el enc
   }
 })
 
-test('Cada azotea lejana comparte solo su propio centro y mantiene las coordenadas de cada triángulo',()=>{
+test('Cada azotea lejana comparte su centro y sus esquinas, y conserva el orden de los triángulos',()=>{
   const land={height:()=>-2,base:()=>3}
   const horizon=new Horizon({land,buildings:[]},{upload:m=>m.data()})
   const buildings=[10,20].map(x=>({cx:x+2,cz:2,seed:x,height:8,roofPaint:0xffeedd,
@@ -64,14 +64,22 @@ test('Cada azotea lejana comparte solo su propio centro y mantiene las coordenad
   for(const _ of horizon.build(sector)){}
   const {vertices,indices}=sector.mesh
   const floats=new Float32Array(vertices.buffer,vertices.byteOffset,vertices.length/4)
-  assert.equal(vertices.length/28,2*(4*6+1))
+  // Cuatro vértices por fachada, uno por esquina de la azotea y el centro.
+  assert.equal(vertices.length/28,2*(4*4+4+1))
   assert.equal(indices.length,2*4*9)
+  const at=k=>[floats[k*7],floats[k*7+2]]
   for(let i=0;i<8;i++){
     const [center,a,b]=indices.subarray(i*9+6,i*9+9)
     assert.equal(center,indices[i<4?6:42])
     assert.equal(floats[center*7],i<4?12:22)
-    assert.deepEqual([center,a,b].map(k=>[floats[k*7+5],floats[k*7+6]]),[[0,1],[1,1],[.5,0]])
-    assert.deepEqual([...vertices.subarray(center*28+16,center*28+19)],[255,238,221])
+    // La azotea no usa coordenadas de textura: cada lado va de la esquina
+    // anterior a la siguiente, encogidas como las fachadas.
+    const {points,cx,cz}=buildings[i>>2],k=i&3
+    const shrink=p=>[Math.fround(cx+(p[0]-cx)*.976),Math.fround(cz+(p[1]-cz)*.976)]
+    assert.deepEqual(at(a),shrink(points[(k+3)%4]))
+    assert.deepEqual(at(b),shrink(points[k]))
+    assert.equal(b,indices[((i>>2)*4+(k+1)%4)*9+7])
+    for(const v of [center,a,b])assert.deepEqual([...vertices.subarray(v*28+16,v*28+19)],[255,238,221])
   }
 })
 

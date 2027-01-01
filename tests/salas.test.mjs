@@ -220,3 +220,34 @@ test('El resto de perfiles conserva las entradas rápidas sin permitir que la re
   scene.dispose()
   assert.equal(live.size,0)
 })
+
+test('El horizonte simplifica la planta sin desviarla más de medio metro y comparte las esquinas de la azotea',async()=>{
+  const {outline}=await import('../src/horizon.js')
+  const square=[[0,0],[5,.1],[10,0],[10,10],[5,10.2],[0,10]]
+  assert.deepEqual(outline(square,.5),[[0,0],[10,0],[10,10],[0,10]])
+  assert.equal(outline(square,0),square)
+  assert.equal(outline(square.slice(0,4),.5).length,4)
+  // Una planta redonda no puede acabar convertida en un cuadrado.
+  const round=Array.from({length:64},(_,i)=>[20*Math.cos(i*Math.PI/32),20*Math.sin(i*Math.PI/32)])
+  const less=outline(round,.5)
+  assert.ok(less.length<round.length && less.length>=12,'quedan '+less.length)
+  for(const p of round){
+    let near=Infinity
+    for(let i=0;i<less.length;i++){
+      const a=less[i],b=less[(i+1)%less.length],dx=b[0]-a[0],dz=b[1]-a[1]
+      const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz)))
+      near=Math.min(near,Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dz))
+    }
+    assert.ok(near<=.5+1e-9)
+  }
+  // Un bloque de seis lados: cuatro vértices por fachada, uno por
+  // esquina de la azotea y el central.
+  const points=[[100,100],[120,100],[130,110],[120,125],[100,125],[92,112]]
+  const building={points,cx:110,cz:112,height:18,seed:5}
+  const uploads=[]
+  const h=new Horizon({buildings:[building],land:{height:()=>-5,type:()=>0,base:()=>2}},
+    {upload:m=>{uploads.push({n:m.n,count:m.count});return {}},free(){}})
+  const sector=h.sectors.find(s=>s.buildings.length)
+  for(const _ of h.build(sector));
+  assert.deepEqual(uploads,[{n:6*4+6+1,count:6*6+6*3}])
+})

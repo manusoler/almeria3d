@@ -11,6 +11,39 @@ const shade=[.7,.7,.98,.98]
 const ground=[0xabaa9f,0x8e8467,0x788963,0xe9ca96,0xc6beb1,0x297481,0x78885c,0xaa876d,0xafaba2,0x6a6865,0xa69b5a,0xab9d7d]
 const key=(x,z)=>Math.floor(x/SIZE)+Math.floor(z/SIZE)*32768
 
+// Quitar de un contorno cerrado las esquinas que sobran sin que ningún
+// punto original quede a más de la tolerancia del contorno resultante.
+// Empieza por la que menos lo desvía y nunca deja menos de cuatro.
+export function outline(points,tolerance){
+  const n=points.length
+  if(n<=4 || !(tolerance>0))return points
+  // Índices originales de las esquinas que se conservan.
+  const kept=points.map((_,i)=>i)
+  // Mayor distancia al segmento de los puntos originales que quedan
+  // entre dos esquinas conservadas.
+  const span=(from,to)=>{
+    const a=points[from],c=points[to],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz
+    let worst=0
+    for(let i=(from+1)%n;i!==to;i=(i+1)%n){
+      const p=points[i],x=p[0]-a[0],z=p[1]-a[1]
+      const t=l2>1e-12?Math.max(0,Math.min(1,(x*dx+z*dz)/l2)):0
+      worst=Math.max(worst,len2(x-t*dx,z-t*dz))
+    }
+    return worst
+  }
+  for(;;){
+    if(kept.length<=4)break
+    let best=-1,least=tolerance
+    for(let i=0;i<kept.length;i++){
+      const d=span(kept[(i+kept.length-1)%kept.length],kept[(i+1)%kept.length])
+      if(d<least){least=d;best=i}
+    }
+    if(best<0)break
+    kept.splice(best,1)
+  }
+  return kept.length===n?points:kept.map(i=>points[i])
+}
+
 // A simplified second set of meshes keeps the coastline, port, roofline and
 // hills visible beyond the streets streamed around the player.
 export class Horizon {
@@ -132,14 +165,19 @@ export class Horizon {
     for(const b of s.buildings) {
       if(b.height<3.6 || (this.simple && (b.height<7 || b.seed%3===0)))continue
       if(count++%24===0)yield
-      const p=b.points,base=b.datum?land.base(...b.datum):land.base(b.cx,b.cz),top=base+b.height-.3
+      // A esta distancia, medio metro de planta no se aprecia.
+      const p=outline(b.points,.5),base=b.datum?land.base(...b.datum):land.base(b.cx,b.cz),top=base+b.height-.3
       const tintIndex=Math.abs(b.seed)%walls.length,c=walls[tintIndex]
       const roof=b.roofPaint??roofs[tintIndex]
       const a=area(p)>0?1:-1
       const last=p.at(-1)
       let x=b.cx+(last[0]-b.cx)*.976,z=b.cz+(last[1]-b.cz)*.976,center
+      // La azotea no usa coordenadas de textura. Cada esquina se escribe
+      // una vez y la comparten los dos triángulos que la tocan.
+      let corner=-1,start=-1,edges=0
       uv[3]=b.height/13
-      for(const v of p){
+      for(let k=0;k<p.length;k++){
+        const v=p[k]
         const u=b.cx+(v[0]-b.cx)*.976,w=b.cz+(v[1]-b.cz)*.976
         const dx=u-x,dz=w-z,width=len2(dx,dz)
         if(width>.26){
@@ -148,13 +186,14 @@ export class Horizon {
           normal[0]=dz/width*a;normal[2]=-dx/width*a
           uv[2]=width/14
           m.quad(left,right,to,from,c,M.farWall,uv,normal,shade)
-          // Cada triángulo de la azotea tiene el mismo vértice central.
-          // Los extremos mantienen sus UV y el orden de dibujo original.
           center??=m.vertex([b.cx,top,b.cz],UP,roof,M.farLand,0,1)
-          const edge=m.vertex(from,UP,roof,M.farLand,1,1)
-          m.vertex(to,UP,roof,M.farLand,.5,0)
-          m.index(center,edge,edge+1)
-        }
+          // Tras un lado que no se dibuja, la esquina anterior ya no sirve.
+          const edge=corner<0?m.vertex(from,UP,roof,M.farLand,1,1):corner
+          if(!edges++ && !k)start=edge
+          // El último lado vuelve a la primera esquina, si se dibujó.
+          corner=k===p.length-1 && start>=0?start:m.vertex(to,UP,roof,M.farLand,.5,0)
+          m.index(center,edge,corner)
+        }else corner=-1
         x=u;z=w
       }
     }

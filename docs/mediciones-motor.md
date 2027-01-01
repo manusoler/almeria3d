@@ -4,6 +4,23 @@
 
 Los resultados describen los ensayos del equipo de desarrollo. Un iPhone puede disponer de un margen diferente incluso entre dos partidas en el mismo aparato. El sistema decide cuándo necesita recuperar memoria. La versión de iOS, el resto de aplicaciones, la temperatura y el grabador no se conocen en el incidente comunicado.
 
+## Horizonte con menos vértices
+
+Se compara `f554027` con el cambio de [horizon.js](../src/horizon.js). Los edificios lejanos comparten las esquinas de la azotea, que antes se repetían en cada triángulo, y pierden las esquinas de la planta que la desvían menos de medio metro respecto al contorno original. El material de la azotea no lee coordenadas de textura.
+
+| | `f554027` | Con el cambio |
+| --- | ---: | ---: |
+| Los 389 sectores del horizonte construidos, MiB | 52,40 | 41,19 |
+| Vértices | 2.039.120 | 1.576.993 |
+| Triángulos | 1.001.364 | 889.788 |
+| Tiempo total de construcción en Node, ms | 263 | 277 |
+| Pico de mallas en `npm run memoria -- --json`, MiB | 196,98 | 189,64 |
+| Mallas al volver, segunda vuelta, MiB | 166,85 | 159,28 |
+
+Sin tolerancia en la planta, 56 sectores de muestra producen exactamente los mismos triángulos que antes. Con medio metro se simplifican 15.492 de los 36.392 edificios y se quitan 39.585 de 278.574 esquinas. En Chromium con calidad Alta se compararon las capturas de San Cristóbal, el mirador del cerro, la Rosa de los vientos, el mirador de la Unión y el Mirador Rojo. Cambian el atuendo aleatorio del personaje, las aves y unas decenas de píxeles en los edificios más lejanos del mirador del cerro, lo mismo en magnitud que entre dos capturas del mismo código. El banco de pruebas de navegador pasa completo sobre el cambio.
+
+Antes se ensayó el simplificador de [meshoptimizer](https://github.com/zeux/meshoptimizer) 1.3 sobre las mallas estáticas del mismo recorrido, con los atributos ponderados para no mezclar materiales. En el horizonte no quitó nada, porque cada cara tiene sus vértices. Con 2 cm de error quitó el 1,5 % de los vértices de las teselas cercanas, el 0,2 % de las lejanas y el 3 % de edificios singulares e interiores. Con 10 cm, entre el 1,5 y el 15 %. Costó 24 ms por tesela cercana y entre 2 y 8 ms en el resto. No se ha incorporado.
+
 ## Vértice compacto, texturas ASTC y dibujo por lotes
 
 Se compara `e03de57` con la misma versión tras unir la rama `memoria-y-dibujo`. Una pasada por versión, por turnos y sin límite de CPU, en el mismo equipo. Por eso los FPS no se pueden comparar con los de las tablas siguientes. El detalle de cada cambio está en [estabilidad](estabilidad.md#vértice-compacto-texturas-astc-programa-opaco-lotes-y-edificios-en-otro-hilo).
