@@ -245,3 +245,8 @@ Medido sobre `950658e` en el mismo equipo, una ejecución de cada herramienta. L
 | `tools/prueba-planos.mjs --paneles --procesos`: objetos retenidos de la escena anterior | 0 | 0 |
 
 El montón y el ArrayBuffer de Node se tomaron con la sierra reconstruible ya aplicada, que no cambia las mallas. En una carga de escritorio la mayor tarea larga del arranque bajó de unos 760 ms a 316 ms, y con la red limitada a 10 Mbit/s la carga pasó de 21,0–21,4 s a 19,9 s. La memoria de la página en reposo no cambió de forma medible (398,5 y 400,5 MiB de PSS en tres cargas).
+
+### Cascada de sombras lejanas en Alto y Ultra
+
+Los perfiles Alto y Ultra reservan un segundo mapa de profundidad de 1024 × 1024 y 16 bits (2 MiB) con radio de 200 m y solo geometría estática. Se rehace al alejarse la cámara 8 m del centro anterior, al girar el sol 0,75° o al entrar una malla nueva en su radio; de noche, en interiores, en el garaje y en la vista aérea no actúa. Fluido, Equilibrado, Estable y el motor por software no reservan nada y su imagen no cambia (15 escenas comparadas). Conduciendo 25 s en Alto a 1280 × 720 en Chromium, dos pasadas de cada versión, el intervalo entre fotogramas fue de 16,7 ms en el p50, el p95 y el p99 con y sin la cascada; con ella hubo 7 fotogramas de más de 25 ms en una pasada (máximo 33,4) y ninguno en la otra, y unos 2.400 dibujos en el mapa lejano frente a unos 700.000 en total.
+
