@@ -6,7 +6,7 @@ import { textures } from '../src/mesh.js'
 import { laminas } from '../src/misiones.js'
 import { assemble } from '../src/pack.js'
 import { gamePage } from './creditos.mjs'
-import { makeImages, makeWeb, writeWeb } from './web.mjs'
+import { forWeb, makeImages, makeWeb, writeWeb } from './web.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const medir=process.argv.includes('--medir')
@@ -59,13 +59,21 @@ const js='globalThis.ALMERIA_VERSION='+JSON.stringify(version)+';\n'+
   'globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+
   'globalThis.ALMERIA_BUILDER='+JSON.stringify(builder)+';\n'+app
 if(/[\u0100-\uffff]/.test(js))throw Error('El script contiene caracteres fuera de Latin-1.')
-const entries=web?makeWeb(template,js,images,data):null
+// El plano va en las tres piezas de la web, unos dos megas más corto que
+// el fichero entero en base64. Se anota la longitud que tendría este
+// último porque forma parte de la clave con la que cada copia guarda qué
+// plano prefiere el jugador: así no la pierde quien actualiza.
+const pieces=data?forWeb(data):null
+const text=bytes=>bytes?bytes.toString('base64'):''
+const plano=pieces?{city:text(pieces.city),relief:text(pieces.relief),aerial:text(pieces.aerial),
+  length:4*Math.ceil(data.length/3)}:''
+const entries=web?makeWeb(template,js,images,pieces):null
 const inline={}
 for(const [name,bytes] of Object.entries(images.normal)){
   const mime=name==='avisos'?'application/octet-stream':'image/webp'
   inline[name]='data:'+mime+';base64,'+bytes.toString('base64')
 }
-const html=assemble(template,inline,js,data?.toString('base64'))
+const html=assemble(template,inline,js,plano)
 await writeFile(root+output,html)
 console.log(output+' · '+(Buffer.byteLength(html)/1048576).toFixed(1)+' MiB · '+(data?'Mapa incluido':'Descarga del mapa al abrir'))
 

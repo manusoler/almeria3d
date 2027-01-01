@@ -77,9 +77,11 @@ export async function makeImages(root,files){
   return {normal,light,astc}
 }
 
+// La copia portátil incrusta las mismas piezas: quien ya las tenga las
+// pasa en lugar del plano para no comprimirlas dos veces.
 export function makeWeb(template,code,{normal,light,astc},data){
   if(!data)throw Error('Falta el mapa para publicar la web.')
-  const {city,aerial,relief}=forWeb(data)
+  const {city,aerial,relief}=data.city?data:forWeb(data)
   return webFiles(template,code,normal,city,{light,astc,aerial,relief})
 }
 
