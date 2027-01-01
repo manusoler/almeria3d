@@ -300,7 +300,8 @@ export async function readWebData(city,relief){
   return readData(city,{web:true,grid})
 }
 let bundledLength=0
-export const embeddedLength=()=>bundledLength||globalThis.ALMERIA_PARTS?.[0]||globalThis.ALMERIA_MAP?.length||0
+// Un plano aún sin leer manda sobre la longitud recordada del anterior.
+export const embeddedLength=()=>globalThis.ALMERIA_PARTS?.[0]||globalThis.ALMERIA_MAP?.length||bundledLength||0
 export async function embedded(retrying){
   // La copia compilada trae las mismas tres piezas que la web, en base64:
   // ocupan unos dos megas menos que el plano entero. Delante va la longitud
