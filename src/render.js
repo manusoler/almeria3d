@@ -748,34 +748,62 @@ export class Renderer {
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     gl.generateMipmap(gl.TEXTURE_2D)
   }
+  // Con el atlas ligero o en Estable la ortofoto del terreno va a media
+  // resolución: solo se ve a lo lejos y con todos sus niveles pasa de
+  // 32 a 8 MiB. El callejero pinta siempre las fotos originales.
+  orthoSize(){
+    const light=this.layerSize<=512,g=this.gl
+    return [Math.min(light?1536:3072,g.getParameter(g.MAX_TEXTURE_SIZE)),light?1024:2048]
+  }
+  // Tras cambiar de atlas, la textura instalada puede ser de otro perfil.
+  get orthoStale(){return !!this.ortho && this.orthoWidth!==this.orthoSize()[0]}
   setOrtho(tiles){
     if(this.ortho)this.deleteTexture(this.ortho)
     this.ortho=null
     if(!tiles)return
     // Las cuatro fotos del IGN ocupan cuadrantes exactos. Reutilizar el
-    // mismo lienzo de 6 MiB hasta completar la imagen de 3072 × 2048.
+    // mismo lienzo de 6 MiB hasta completar la imagen de 3072 × 2048, o
+    // de 1536 × 1024 en los perfiles ligeros.
     const g=this.gl,target=g.TEXTURE_2D
-    const width=Math.min(3072,g.getParameter(g.MAX_TEXTURE_SIZE)),height=2048
-    const canvas=document.createElement('canvas'),texture=g.createTexture()
+    const [width,height]=this.orthoSize()
+    // A menos de la mitad de su tamaño, el navegador puede decodificar
+    // el JPEG ya reducido o reducir la foto completa según lo que tenga
+    // en caché, y la textura cambiaría al rehacerla tras un corte. En los
+    // perfiles ligeros cada foto se dibuja a la escala de siempre y se
+    // pasa a la mitad exacta de lienzo a lienzo.
+    const twice=this.layerSize<=512
+    const canvas=document.createElement('canvas'),half=twice?document.createElement('canvas'):null
+    const texture=g.createTexture()
     if(!texture)throw new Error('No se pudo reservar la ortofoto.')
     try{
-      const w=canvas.width=width/2,h=canvas.height=height/2
+      const w=width/2,h=height/2,scale=twice?2:1
+      canvas.width=w*scale;canvas.height=h*scale
       const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:false})
-      if(!ctx)throw new Error('No se pudo preparar la ortofoto.')
+      let small=null
+      if(half){
+        half.width=w;half.height=h
+        small=half.getContext('2d',{alpha:false,willReadFrequently:false})
+      }
+      if(!ctx || half && !small)throw new Error('No se pudo preparar la ortofoto.')
       g.bindTexture(target,texture)
       g.texStorage2D(target,1+Math.floor(Math.log2(width)),g.RGBA8,width,height)
       for(let i=0;i<4;i++){
-        ctx.drawImage(tiles[i],0,0,w,h)
-        g.texSubImage2D(target,0,i%2*w,(i>>1)*h,g.RGBA,g.UNSIGNED_BYTE,canvas)
+        ctx.drawImage(tiles[i],0,0,w*scale,h*scale)
+        if(small)small.drawImage(canvas,0,0,w,h)
+        g.texSubImage2D(target,0,i%2*w,(i>>1)*h,g.RGBA,g.UNSIGNED_BYTE,half||canvas)
       }
       this.filterImage(false)
       this.checkMemory()
       this.textureSizes.set(texture,textureBytes(width,height,true))
       this.ortho=texture
+      this.orthoWidth=width
     }catch(error){
       if(!g.isContextLost())g.deleteTexture(texture)
       throw error
-    }finally{canvas.width=canvas.height=1}
+    }finally{
+      canvas.width=canvas.height=1
+      if(half)half.width=half.height=1
+    }
   }
   texture(w,h,depth=false,compare=false) {
     const g=this.gl,t=g.createTexture(),target=g.TEXTURE_2D

@@ -241,6 +241,9 @@ export class Atlas {
     resizeCanvas(this.base.canvas,1,1)
     this.base=null
   }
+  // Las fotos se sueltan al cerrar el mapa. Mientras se decodifican de
+  // nuevo se pinta el callejero.
+  get ortho(){return !!(this.showAerial && this.aerial?.length)}
   // Mar, zonas, edificios y vías, en metros. `half` es medio lado visible.
   ground(g,x,z,range,half,scale,mini,ortho,detail){
     g.fillStyle=sea;g.fill(this.shore)
@@ -312,7 +315,7 @@ export class Atlas {
       if(!cached){g.fillStyle='#293440';g.fillRect(0,0,w,h)}
     }else{
       g.fillStyle='#242e36';g.fillRect(0,0,w,h)
-      const ortho=!!(this.showAerial && this.aerial),detail=scale>.38 && range<2500
+      const ortho=this.ortho,detail=scale>.38 && range<2500
       this.tiles.draw(g,w,h,center,scale,(ortho?'a':'')+(detail?'d':''))
     }
     g.save()
@@ -1004,7 +1007,7 @@ export class BigMap {
     let p=this.toWorld(u,v)
     const known=markerAt(this.hits,u,v)
     if(known) return this.select(known,!!known.activity)
-    const active=this.scale>=.16 && !(this.atlas.showAerial && this.atlas.aerial)
+    const active=this.scale>=.16 && !this.atlas.ortho
     const venue=active?venueAt(this.sim.city,...p):null
     if(venue!=null)return this.select(places[venue])
     const a=this.sim.city.net.nearest(...p,{radius:clamp(23/this.scale,8,85)})

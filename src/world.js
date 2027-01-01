@@ -1139,7 +1139,8 @@ export class World {
     if(!camera.aerial || range>=far*.78){
       // Si la ortofoto aún se está abriendo, evitar rehacer el fondo.
       // Nunca esperar por ella cuando ya está listo el barrio.
-      if(preload && this.pending && this.city.map.aerial && !this.horizon.images)return
+      // Los perfiles ligeros no la abren hasta que se pide el mapa.
+      if(preload && this.pending && this.city.map.aerial && !this.horizon.images && this.renderer.layerSize>512)return
       const budget=preload && !this.pending?ms-(performance.now()-start):ms*.15
       this.pending+=this.horizon.append(list,eye,dx/d,dz/d,cutoff,far,Math.max(.67,budget))
     }

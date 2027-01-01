@@ -247,6 +247,12 @@ function rememberMap(map){
 }
 let heights=null
 let aerialTiles=null,aerialImages=null,tilesRequest=null
+// `aerialImages` queda vacío mientras las fotos no hacen falta: se
+// decodifican desde `aerialTiles` al abrir el mapa o al pasar el mosaico
+// al terreno. Con el atlas ligero o en Estable la ortofoto no se abre al
+// arrancar. Espera a que el jugador abra el mapa o la vista aérea.
+let decoding=null,orthoOpened=false
+const orthoDue=()=>orthoOpened || renderer.layerSize>512
 let dashboardTime=-1
 let broken=false
 function loading(percent,message){
@@ -500,16 +506,10 @@ async function chooseCity(data,early) {
   cronica.vincular(sim,!visiting || cronica.activa)
   colocarSombrilla(world,diaria.sombrilla)
   hoy.aviso()
-  if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan))openWebView(plan,false)
+  if(!plan.aerial && !data.aerial && prefs.aerial && webView(plan) && orthoDue())openWebView(plan,false)
   if(!plan.aerial && data.aerial) {
-    decodeAerial(data.aerial).then(images=>{
-      if(atlas!==plan)return
-      aerialTiles=data.aerial;aerialImages=plan.aerial=images
-      plan.showAerial=!!prefs.aerial
-      aerialUI()
-    }).catch(()=>{
-      if(atlas===plan)mapNotice='La ortofoto guardada no se puede abrir. Puedes volver a descargarla.'
-    })
+    aerialTiles=data.aerial;aerialImages=plan.aerial=[]
+    plan.showAerial=!!prefs.aerial
   }
   aerialUI()
   dirty=true
@@ -564,6 +564,7 @@ function show(name,place=null) {
     cancelPenalty(sim.penalties)
   }
   panel=name
+  if(from==='map')dropAerial()
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
   sound.togglePause(!!panel)
@@ -622,7 +623,9 @@ function show(name,place=null) {
   }
   if(name==='air'){
     air.open(sim,place)
+    orthoOpened=true
     if(!atlas.aerial && webView(atlas))openWebView(atlas,false)
+    else aerialTerrain()
     dirty=true
   }
   if(name==='garage'){
@@ -643,6 +646,10 @@ function show(name,place=null) {
       byId('matches').querySelector('.openAlbum')?.focus({preventScroll:true})
       big.redrawSoon()
     }else big.open(place==='activities' || !!place?.activity,place?.activity)
+    // La preferencia guardada se atiende aquí si el arranque la aplazó.
+    orthoOpened=true
+    if(!atlas.aerial && prefs.aerial && webView(atlas))openWebView(atlas,false)
+    else aerialTerrain()
   }
   else if(name!=='dataPage')sim.taxiRank=null
   if(name==='dataPage')dataPanel()
@@ -1181,7 +1188,6 @@ async function openWebView(plan,toggle){
     if(toggle)toggleAerial()
     else aerialUI()
   }catch{
-    plan.loadingOrtho=null
     if(plan===atlas){
       const msg='No se ha podido abrir la vista aérea. Puedes volver a intentarlo.'
       if(panel==='dataPage'){mapNotice=msg;dataPanel()}
@@ -1189,18 +1195,52 @@ async function openWebView(plan,toggle){
       else hud.note(msg)
     }
   }finally{
+    // No retener las fotos decodificadas con la promesa ya resuelta.
+    plan.loadingOrtho=null
     byId('aerialToggle').disabled=false
     byId('getAerial').disabled=!!controller
   }
 }
-function aerialUI(){
-  if(!recovery.paused && atlas.city.survey && atlas.aerial && atlas.aerial!==world.horizon.images){
-    const plan=atlas,images=plan.aerial
+// Las fotos decodificadas solo hacen falta para pintar el mapa y para
+// pasar el mosaico al motor. Fuera de ahí bastan las cadenas, que ya
+// están en memoria: volver a abrirlas no necesita la red.
+function dropAerial(){
+  if(panel!=='map' && aerialImages?.length && !decoding && !world?.horizon.loading)aerialImages.length=0
+}
+function loadAerial(){
+  const images=aerialImages
+  decoding??=decodeAerial(aerialTiles).then(list=>{
+    if(aerialImages===images && !images.length)images.push(...list)
+  },()=>{
+    if(aerialImages!==images)return
+    aerialImages=null
+    if(atlas.aerial===images){
+      atlas.aerial=null
+      mapNotice='La ortofoto guardada no se puede abrir. Puedes volver a descargarla.'
+    }
+  }).finally(()=>{
+    decoding=null
+    aerialUI()
+    dropAerial()
+  })
+}
+function aerialTerrain(){
+  const plan=atlas,images=plan.aerial
+  if(!images)return
+  const terrain=!recovery.paused && plan.city.survey && images!==world.horizon.images && orthoDue()
+  if(!images.length){
+    if(images===aerialImages && (terrain || panel==='map' && plan.showAerial))loadAerial()
+  }else if(terrain){
     world.horizon.setMosaic(images,pause,()=>atlas===plan && plan.aerial===images)
-      .then(ready=>{if(ready)dirty=true})
+      // Con la ortofoto ya en el terreno, recuperarla tras un corte.
+      .then(ready=>{if(ready)dirty=orthoOpened=true})
       // El callejero conserva las fotos aunque falle la lectura del lienzo.
       .catch(error=>console.warn(error))
+      .finally(dropAerial)
   }
+}
+function aerialUI(){
+  aerialTerrain()
   const active=!!(atlas.aerial && atlas.showAerial)
   byId('aerialToggle').hidden=!atlas.aerial && !webView(atlas)
   byId('aerialToggle').setAttribute('aria-pressed',String(active))
@@ -1210,6 +1250,7 @@ function aerialUI(){
 }
 function toggleAerial() {
   if(!atlas.aerial)return
+  orthoOpened=true
   prefs.aerial=atlas.showAerial=!atlas.showAerial
   save();aerialUI()
   if(panel==='dataPage')show('map')
@@ -1608,6 +1649,12 @@ async function changeTextures(){
       return
     }
     renderer.replaceAtlas(surfaces)
+    // La ortofoto del terreno sigue al tamaño del atlas. Al entrar o salir
+    // de Estable desde el atlas normal se rehace a partir de las fotos.
+    if(renderer.orthoStale){
+      world.horizon.images=null
+      aerialTerrain()
+    }
     dirty=true
     qualityNote()
   }catch(error){

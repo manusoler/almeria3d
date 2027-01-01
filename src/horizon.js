@@ -88,6 +88,9 @@ export class Horizon {
     // Usar las mismas teselas que el callejero. WebGL las recibe por
     // separado. El renderizador por software necesita los píxeles unidos.
     let canvas=null
+    // Las fotos se sueltan fuera del mapa. Sin decodificar no se toca la
+    // textura instalada. Quien llama las recupera y vuelve a intentarlo.
+    if(images && images.length<4)throw new Error('La ortofoto no está decodificada.')
     try{
       let image=images
       if(images && this.simple){
