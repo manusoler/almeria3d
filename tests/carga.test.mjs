@@ -8,6 +8,7 @@ import { Terrain, SURFACE } from '../src/terrain.js'
 import { Network } from '../src/network.js'
 import { base64Bytes, bytesFromBase64 } from '../src/pack.js'
 import { layerWriter, opaqueWebP } from '../src/render.js'
+import { adelantar } from '../src/adelanto.js'
 
 test('La copia portátil recupera cada byte, también al cruzar el límite de un bloque',()=>{
   const data=Uint8Array.from({length:49153},(_,i)=>i&255)
@@ -349,4 +350,140 @@ test('Las vías peatonales no gobiernan el cruce y una rotonda impide el semáfo
   const end=first()
   assert.equal(end.axis.road,roads[1])
   assert.ok(!end.junction && !end.roundabout && !end.signal)
+})
+
+// Arranque simulado con el mismo orden que `start` en `src/main.js`: la
+// ciudad avanza durante la espera de las texturas y se termina en su sitio.
+function arranque({capas,ciudad=6,falla=0,trozo=20}={}){
+  const log=[],bar=[]
+  let clock=0,parada=false
+  const loading=(percent,message)=>{bar.push(percent);log.push('barra '+percent+(message?' '+message:''))}
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
+  function* stages(){
+    for(let i=0;i<ciudad;i++){
+      if(i===falla-1)throw new Error('plano roto')
+      clock+=trozo
+      log.push('ciudad '+i)
+      yield i%2?[54+i,'Etapa '+i]:undefined
+    }
+  }
+  const early=adelantar(Promise.resolve().then(stages),{fondo:tick,pause:tick,parada:()=>parada,now:()=>clock})
+  async function start(){
+    loading(13)
+    let surfaces
+    try{surfaces=await capas(loading,log)}
+    finally{early.esperar()}
+    log.push('renderer '+surfaces)
+    await tick();await tick();await tick()
+    loading(40)
+    log.push('coche')
+    await tick();await tick()
+    loading(45)
+    log.push('peatones')
+    await tick()
+    loading(51)
+    await early.unir(loading)
+    log.push('mundo')
+    loading(62)
+  }
+  return {log,bar,early,start,stop(){parada=true;early.soltar()}}
+}
+const lentas=pasos=>async(loading,log)=>{
+  for(let i=1;i<=pasos;i++){
+    await new Promise(resolve=>setTimeout(resolve,0))
+    loading(13+18*i/pasos)
+  }
+  log.push('texturas')
+  loading(33)
+  return 'atlas'
+}
+const creciente=bar=>bar.every((p,i)=>!i || p>=bar[i-1])
+
+test('La ciudad avanza mientras bajan las texturas, en su orden y sin mover la barra',async()=>{
+  const {log,bar,start}=arranque({capas:lentas(3)})
+  await start()
+  const etapas=log.filter(l=>l.startsWith('ciudad'))
+  assert.deepEqual(etapas,[0,1,2,3,4,5].map(i=>'ciudad '+i))
+  // Parte del montaje ocurre antes de que llegue el atlas y el resto,
+  // tras los peatones: mientras se prepara el dibujo no avanza.
+  const at=name=>log.indexOf(name)
+  assert.ok(at('ciudad 0')<at('texturas'))
+  const entre=log.slice(at('texturas'),at('peatones')).filter(l=>l.startsWith('ciudad'))
+  assert.deepEqual(entre,[])
+  assert.ok(at('ciudad 5')>at('peatones') && at('ciudad 5')<at('mundo'))
+  // Las etapas adelantadas no se dibujan: la barra sigue la descarga.
+  assert.ok(creciente(bar),bar.join(' '))
+  assert.ok(bar.slice(0,bar.indexOf(51)).every(p=>p<54))
+  assert.equal(bar.at(-1),62)
+})
+
+test('Con una descarga larga la ciudad llega terminada y la barra recoge su último aviso',async()=>{
+  const {log,bar,start}=arranque({capas:lentas(12)})
+  await start()
+  assert.ok(log.indexOf('ciudad 5')<log.indexOf('texturas'))
+  assert.ok(creciente(bar),bar.join(' '))
+  assert.deepEqual(bar.slice(bar.indexOf(51)),[51,59,62])
+})
+
+test('Si las texturas llegan antes que el plano, la ciudad se monta entera en su sitio',async()=>{
+  const {log,bar,start}=arranque({capas:async(loading,log)=>{log.push('texturas');return 'atlas'}})
+  await start()
+  assert.ok(log.indexOf('ciudad 0')>log.indexOf('peatones'))
+  assert.equal(log.filter(l=>l.startsWith('ciudad')).length,6)
+  assert.deepEqual(bar.slice(bar.indexOf(51)),[51,55,57,59,62])
+})
+
+test('Un fallo de las texturas se muestra tal cual y detiene la ciudad sin rechazos pendientes',async()=>{
+  const sueltos=[]
+  const unhandled=error=>sueltos.push(error)
+  process.on('unhandledRejection',unhandled)
+  try{
+    const error=new Error('sin red')
+    const run=arranque({ciudad:40,capas:async()=>{
+      await new Promise(resolve=>setTimeout(resolve,2))
+      throw error
+    }})
+    await assert.rejects(run.start(),e=>e===error)
+    // `fail` suelta el adelanto. No se monta ninguna etapa más.
+    run.stop()
+    const hechas=run.log.length
+    await new Promise(resolve=>setTimeout(resolve,10))
+    assert.equal(run.log.length,hechas)
+    assert.ok(!run.log.includes('mundo'))
+    await assert.rejects(run.early.unir(()=>{}),/Carga interrumpida/)
+    assert.deepEqual(sueltos,[])
+  }finally{process.off('unhandledRejection',unhandled)}
+})
+
+test('Un fallo del plano espera a las texturas y llega a quien se une a la ciudad',async()=>{
+  const sueltos=[]
+  const unhandled=error=>sueltos.push(error)
+  process.on('unhandledRejection',unhandled)
+  try{
+    const run=arranque({falla:3,capas:lentas(8)})
+    await assert.rejects(run.start(),/plano roto/)
+    // El dibujo, el coche y los peatones se preparan igual: el fallo
+    // aparece donde se montaba la ciudad, para poder abrir otro plano.
+    assert.ok(run.log.includes('texturas') && run.log.includes('peatones'))
+    assert.ok(!run.log.includes('mundo'))
+    assert.ok(creciente(run.bar))
+    await new Promise(resolve=>setTimeout(resolve,5))
+    assert.deepEqual(sueltos,[])
+  }finally{process.off('unhandledRejection',unhandled)}
+})
+
+test('Si fallan el plano y las texturas se muestra el de las texturas y ninguno queda suelto',async()=>{
+  const sueltos=[]
+  const unhandled=error=>sueltos.push(error)
+  process.on('unhandledRejection',unhandled)
+  try{
+    const run=arranque({falla:1,capas:async()=>{
+      await new Promise(resolve=>setTimeout(resolve,3))
+      throw new Error('sin red')
+    }})
+    await assert.rejects(run.start(),/sin red/)
+    run.stop()
+    await new Promise(resolve=>setTimeout(resolve,5))
+    assert.deepEqual(sueltos,[])
+  }finally{process.off('unhandledRejection',unhandled)}
 })

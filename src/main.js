@@ -1,4 +1,5 @@
-import { pause } from './ceder.js'
+import { pause, turno } from './ceder.js'
+import { adelantar } from './adelanto.js'
 import { addressEntry } from './map-fronts.js'
 import { activityEntry,beginActivity,starterPlans } from './actividades.js'
 import { Tutorial } from './tutorial.js'
@@ -353,15 +354,20 @@ async function prepare(stages,start=performance.now()){
 // para no conservar el ámbito de la primera llamada a chooseCity.
 const closeMap=()=>{changed=true;show('')}
 const openAlbum=()=>show('album')
-async function chooseCity(data) {
+function withHeights(data){
   if(data.heights)heights=data.heights
-  if(heights && !data.heights)data={...data,heights}
-  const city=new City(),next=new World()
+  return heights && !data.heights?{...data,heights}:data
+}
+// En el arranque, `early` trae la ciudad que empezó a montarse durante la
+// descarga de las texturas. El resto de llamadas la preparan aquí.
+async function chooseCity(data,early) {
+  data=withHeights(data)
+  const city=early?.city||new City(),next=new World()
   // El entoldado temporal del centro se retira al terminar el verano.
   const mes=new Date().getMonth()
   next.entoldado=options.has('toldos')?options.get('toldos')!=='0':mes>=5 && mes<=8
   world?.clearViews()
-  await prepare(city.prepare(data))
+  await (early?early.ready():prepare(city.prepare(data)))
   try{await prepare(next.prepare(city,renderer))}
   catch(err){
     next.dispose()
@@ -1508,6 +1514,7 @@ function fail(err,message){
   const network=err instanceof DownloadError
   diagnostics.save(network?'error de descarga':playable?'error en juego':'error de carga','error',err)
   busy=true
+  adelanto?.soltar()
   sound.togglePause(true)
   loading(1,message||(network?'No se han podido descargar los datos del juego. Comprueba la conexión y vuelve a intentarlo.':
     playable?'El juego se ha detenido por un error. Tu última posición guardada se recuperará al volver a cargarlo.':
@@ -1531,6 +1538,8 @@ let playable=false
 // en el primer montaje y la copia portátil conserva su propio origen.
 const webp=new Map()
 let surfacesSource=null
+// Montaje de la primera ciudad adelantado a la llegada de las texturas.
+let adelanto=null
 async function resources(gl,reuse=null){
   const {light,normal,size}=surfacePlan(quality(),options,gl,autoQuality.level,navigator.deviceMemory)
   // Conservar lo que ya se descargó. Si el primer atlas no llegó
@@ -1797,6 +1806,33 @@ async function start(){
   const soon=task=>Promise.race([task,new Promise(resolve=>setTimeout(()=>resolve(null),1800))])
   const relief=soon(savedTerrain())
   const bundled=embedded(retrying).catch(err=>{console.warn(err);return {loadError:err}})
+  // Elegir el plano no depende del dibujo. Resolverlo ya permite montar la
+  // ciudad mientras bajan las texturas. Sus fallos se atienden más abajo, en
+  // el punto donde se esperaba antes, tras los de las texturas.
+  const plano=(async()=>{
+    heights=await relief
+    // Keep the map a player explicitly chose for this copy. A second HTML
+    // exported with a different map must still start with its own data.
+    originalMap=await bundled
+    if(originalMap?.loadError){
+      if(globalThis.ALMERIA_MAP_URL)throw originalMap.loadError
+      originalMap=null
+    }
+    if(originalMap)activeKey=[prefKey,location.pathname,originalMap.date,originalMap.roads.length,
+      originalMap.buildings.length,originalMap.stops?.length,globalThis.ALMERIA_MAP?.length||0].join('.')
+    const preference=options.has('real')?'real':readSetting(activeKey,'')
+    const local=options.has('local') || preference==='local' || preference==='local-custom'
+    const custom=preference==='custom' || preference==='local-custom'
+    // Abrir y validar el mapa guardado cuesta lo suyo: sólo si se va a usar.
+    const stored=custom || !originalMap?await soon(savedCity()):null
+    const data=custom && stored || originalMap || stored
+    return {data,local,custom,mapa:withHeights(!local && data?data:fallbackMap()),city:new City()}
+  })()
+  plano.catch(()=>{})
+  // Solo avanza durante la espera de las capas. Al llegar se detiene para
+  // no juntar su trabajo ni sus reservas con las del dibujo, el coche y
+  // los peatones, y se termina en su sitio de siempre.
+  adelanto=adelantar(plano.then(p=>p.city.prepare(p.mapa)),{fondo:turno,pause,parada:()=>broken})
   canvas=byId('scene')
   if(!options.has('cpu')){
     let gl
@@ -1817,6 +1853,7 @@ async function start(){
           if(!gl.isContextLost())discardShaders(gl,shaders)
           throw error
         }
+        finally{adelanto.esperar()}
         renderer=new Renderer(gl,surfaces,selectedQuality(),shaders)
         resize()
         renderer.checkMemory()
@@ -1843,7 +1880,8 @@ async function start(){
     else autoQuality=newQuality()
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
     const next=new SoftwareRenderer()
-    const surfaces=await initialSurfaces(null,reuse).finally(()=>{webp.clear();surfacesSource=null})
+    adelanto.seguir()
+    const surfaces=await initialSurfaces(null,reuse).finally(()=>{webp.clear();surfacesSource=null;adelanto.esperar()})
     await pause()
     await prepare(next.prepare(canvas,surfaces,selectedQuality()))
     renderer=next
@@ -1861,27 +1899,14 @@ async function start(){
   await prepare(people.build())
   trafficView=new TrafficView(renderer,people)
   await pause()
-  heights=await relief
-  // Keep the map a player explicitly chose for this copy. A second HTML
-  // exported with a different map must still start with its own data.
-  originalMap=await bundled
-  if(originalMap?.loadError){
-    if(globalThis.ALMERIA_MAP_URL)throw originalMap.loadError
-    originalMap=null
-  }
-  if(originalMap)activeKey=[prefKey,location.pathname,originalMap.date,originalMap.roads.length,
-    originalMap.buildings.length,originalMap.stops?.length,globalThis.ALMERIA_MAP?.length||0].join('.')
-  const preference=options.has('real')?'real':readSetting(activeKey,'')
-  const local=options.has('local') || preference==='local' || preference==='local-custom'
-  const custom=preference==='custom' || preference==='local-custom'
-  // Abrir y validar el mapa guardado cuesta lo suyo: sólo si se va a usar.
-  const stored=custom || !originalMap?await soon(savedCity()):null
-  const data=custom && stored || originalMap || stored
+  const {data,local,custom,mapa,city}=await plano
   if(local)pending=data
   loading(51,'Trazando las calles…')
   await step()
-  try {await chooseCity(!local && data?data:fallbackMap())}
+  const early=adelanto
+  try {await chooseCity(mapa,{city,ready:()=>early.unir(loading)})}
   catch(err){
+    adelanto=null
     if(!data || local)throw err
     console.warn(err)
     // Un mapa propio de otra versión puede no montarse. Volver al incluido.
@@ -1895,6 +1920,7 @@ async function start(){
     if(own)resumed='El mapa guardado no es compatible con esta versión. '+
       (sim.city.map===originalMap?'Se ha abierto el incluido.':'Se ha abierto el plano aproximado.')
   }
+  adelanto=null
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style
     if(!sim.car.work)sim.fitCar()

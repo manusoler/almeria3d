@@ -19,6 +19,9 @@ const message=()=>new Promise(resolve=>{
   port.postMessage(0)
 })
 // En Node un puerto abierto impediría terminar el proceso.
-export const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():
-  globalThis.document && globalThis.MessageChannel?message():
+const queued=()=>globalThis.document && globalThis.MessageChannel?message():
   new Promise(resolve=>setTimeout(resolve,0))
+export const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():queued()
+// `scheduler.yield` reanuda antes que las tareas ya encoladas. Un trabajo de
+// fondo que deba dejar pasar las respuestas de la red espera su turno.
+export const turno=queued
