@@ -36,6 +36,11 @@ export function parkingStands(world,trolleys){
     }
     const m=new LandmarkMesh(),letter=String.fromCharCode(65+index)
     const center=index===3
+    // La cámara amplia mira por debajo del alero. Altura libre bajo las
+    // correas en el canalón y pendiente de las dos aguas hasta el borde.
+    const [cx,cz]=xy((x1-x0)*.5,0)
+    city.canopies.push({x:cx,z:cz,c:Math.cos(slope),s:Math.sin(slope),w:(x1-x0)*.5,d:5.04,
+      h:(center?3.442:3.231)-.373-.16,rise:.373/5.023})
     const mid=[(x0+x1)*.5,z0+(x1-x0)*.025]
     const strip=(u1,v1,u2,v2,c,h=-.032,mat=M.stripe)=>{
       m.quad(p(u1,v2,h),p(u2,v2,h),p(u2,v1,h),p(u1,v1,h),c,mat,[0,0,(u2-u1)*.456,(v2-v1)*.456],[0,1,0])

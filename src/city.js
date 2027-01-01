@@ -261,6 +261,8 @@ export class City {
     this.pitches=[]
     this.steps=new Grid(18)
     this.ceilings=new Grid(24)
+    // Cubiertas ligeras sobre la calzada que la cámara amplia debe salvar.
+    this.canopies=[]
     this.vendors=[]
     this.parking=new Map()
     if(this.survey)azanaKerbs(this)
