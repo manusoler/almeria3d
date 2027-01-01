@@ -53,6 +53,10 @@ export class Sound {
   }
   start(){
     const ctx=this.ctx=new window.AudioContext()
+    // Último objetivo enviado a cada parámetro. Tras una suspensión o una
+    // interrupción del sistema se olvidan para volver a programarlos todos.
+    this.sent=new Map()
+    ctx.onstatechange=()=>this.sent.clear()
     const master=this.master=ctx.createGain(), compressor=ctx.createDynamicsCompressor()
     // El primer gesto puede ser ya una nota, antes del siguiente dibujo.
     master.gain.value=this.enabled && !this.paused?.58:0
@@ -100,6 +104,7 @@ export class Sound {
   }
   volume() {
     if(this.master)this.master.gain.setTargetAtTime(this.enabled&&!this.paused?.58:0,this.ctx.currentTime,.052)
+    this.sent?.clear()
     this.run()
   }
   // Los osciladores siguen calculándose aunque no se oigan. Tras el fundido,
@@ -451,7 +456,20 @@ export class Sound {
     }
     this.ball=ball
     const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.rider?.speed??c.speed)
-    const set=(slot,value,k=.05)=>slot.setTargetAtTime(value,t,k)
+    // Repetir el mismo objetivo no cambia la curva del parámetro, pero
+    // llena su línea de tiempo en el hilo de audio. Se vuelve a enviar
+    // si varía más de un 0,1 %, si cambia el ritmo o si entra o sale de cero.
+    const {sent}=this
+    const set=(slot,value,k=.05)=>{
+      const last=sent.get(slot)
+      if(!last)sent.set(slot,{value,k})
+      else{
+        if(last.k===k && (value===0)===(last.value===0) &&
+           Math.abs(value-last.value)<=Math.abs(last.value)*.001)return
+        last.value=value;last.k=k
+      }
+      slot.setTargetAtTime(value,t,k)
+    }
     const water=fountainSound(sim)
     if(water){
       if(!this.water){
