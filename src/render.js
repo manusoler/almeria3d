@@ -1,4 +1,4 @@
-import { DownloadError, download } from './red.js'
+import { DownloadError, download, lanes } from './red.js'
 import { bytesFromBase64 } from './pack.js'
 import { clamp, cross, diff, dot, identity, look, mix, mul, ortho, perspective, smooth, unit } from './math.js'
 import { frustum, groupBounds, cutGroups, cutLast, drawRanges } from './frustum.js'
@@ -366,7 +366,9 @@ async function loadCompressed(gl,files,size,progress,bytesOf,sky,current,atlasOn
       progress(++done,textures.length)
     }
   }
-  const pending=Array.from({length:6},fill)
+  // Aquí no se descodifica nada: cada turno retiene solo su fichero, de
+  // unos 155 KiB, así que puede haber tantos como descargas simultáneas.
+  const pending=Array.from({length:Math.max(6,lanes)},fill)
   let error=null
   try{await Promise.all(pending)}
   catch(cause){
@@ -467,6 +469,8 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       progress(++done,textures.length)
     }
   }
+  // Estos turnos limitan las imágenes descodificadas a la vez, no la red:
+  // no crecen con el protocolo.
   const pending=[needSky?sky||load('cielo'):null,...Array.from({length:size<1024?4:7},fill)]
   try{
     const [sky]=await Promise.all(pending)
