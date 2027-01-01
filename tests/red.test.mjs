@@ -64,3 +64,33 @@ test('Las descargas esperan turno sin gastar su plazo ni bloquearse tras un fall
     assert.ok(all.every(r=>r.reason instanceof DownloadError))
   })
 })
+test('Con HTTP/2 o HTTP/3 se piden más archivos a la vez',async ()=>{
+  const {lanesFor}=await import('../src/red.js')
+  assert.deepEqual(['h2','h3','h3-29','http/1.1','',undefined].map(lanesFor),[12,12,12,5,5,5])
+  // El módulo lee el protocolo de la página al cargarse.
+  const entries=performance.getEntriesByType
+  performance.getEntriesByType=kind=>kind==='navigation'?[{nextHopProtocol:'h2'}]:[]
+  let red
+  try{red=await import('../src/red.js?h2')}
+  finally{performance.getEntriesByType=entries}
+  assert.equal(red.lanes,12)
+  let open=0,most=0
+  await served(async res=>{
+    most=Math.max(most,++open)
+    await new Promise(r=>setTimeout(r,100))
+    open--
+    res.end('x')
+  },async url=>{
+    await Promise.all(Array.from({length:30},()=>red.download(url,{tries:1,quiet:190})))
+    assert.equal(most,12)
+  })
+})
+test('Una respuesta que aún no ha empezado no caduca mientras llegan las demás',()=>served(async (res,n)=>{
+  // La segunda espera callada a que la primera termine de llegar.
+  if(n===1)for(let i=0;i<8;i++){res.write('a');await new Promise(r=>setTimeout(r,40))}
+  else await new Promise(r=>setTimeout(r,280))
+  res.end('b')
+},async url=>{
+  const all=await Promise.all([download(url,{tries:1,quiet:150}),download(url,{tries:1,quiet:150})])
+  assert.deepEqual(all.map(text).sort(),['aaaaaaaab','b'])
+}))

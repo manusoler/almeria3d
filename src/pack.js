@@ -75,6 +75,9 @@ async function webGame(b64){
     const mime=name==='avisos'?'application/octet-stream':'image/webp'
     files[name]='data:'+mime+';base64,'+base64Bytes(new Uint8Array(bytes))
   }
+  // La web pide la plantilla al guardar la primera copia y la conserva
+  // para las siguientes. Las versiones anteriores la traían en los datos.
+  globalThis.ALMERIA_TEMPLATE??=await (await get(globalThis.ALMERIA_TEMPLATE_URL)).text()
   return assemble(globalThis.ALMERIA_TEMPLATE,files,code,b64)
 }
 

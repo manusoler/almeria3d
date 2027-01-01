@@ -64,6 +64,9 @@ export function webFiles(template,js,files,city,{light={},astc={},aerial=null,re
   const ortho=aerial?asset('vista','bin',aerial):null
   const map=asset('ciudad','bin',city)
   const grid=relief?asset('relieve','bin',relief):null
+  // La plantilla solo hace falta al guardar una copia del juego: va aparte
+  // para que cada visita no la descargue ni la evalúe.
+  const page=asset('plantilla','bin',template)
   const manifest=asset('datos','js',[
     'globalThis.ALMERIA_FILES='+JSON.stringify(resources)+';',
     'globalThis.ALMERIA_LIGHT='+JSON.stringify(small)+';',
@@ -71,7 +74,7 @@ export function webFiles(template,js,files,city,{light={},astc={},aerial=null,re
     'globalThis.ALMERIA_AERIAL_URL='+JSON.stringify(ortho)+';',
     'globalThis.ALMERIA_RELIEF_URL='+JSON.stringify(grid)+';',
     'globalThis.ALMERIA_MAP_URL='+JSON.stringify(map)+';',
-    'globalThis.ALMERIA_TEMPLATE='+JSON.stringify(template)+';'
+    'globalThis.ALMERIA_TEMPLATE_URL='+JSON.stringify(page)+';'
   ].join('\n'))
   const code=asset('juego','js',js)
   const preload=[map,grid].filter(Boolean).map(path=>
