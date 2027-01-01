@@ -553,6 +553,14 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 @media(min-height:365px) and (max-height:500px) and (min-width:635px){
   #introSky {display:block;grid-column:1;margin-bottom:10px}
 }
+/* Móvil apaisado: la tercera página debe caber entera, sin un botón partido. */
+@media(max-height:420px) and (min-width:540px){
+  /* El texto de al lado ya dice dónde está «Qué hacer». */
+  #introBody #introAll {display:none}
+  #introBody {padding-block:8px}
+  #introBody #introExample {grid-row:1/4}
+  #introBody #introTravel {grid-row:4;align-self:end}
+}
 @media(max-height:355px) and (min-width:540px){
   #tutorial {padding-block:5px}
   .introCard footer,.introCard header {padding-block:1px}
@@ -4402,7 +4410,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-355fc886a7286b.js"></script>
-<script id="game-code" src="recursos/juego-d9eb79e01bb283.js"></script>
+  <script src="recursos/datos-9e9b33fbda99ac.js"></script>
+<script id="game-code" src="recursos/juego-6b5649ce84ed6b.js"></script>
 </body>
 </html>
