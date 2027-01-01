@@ -1028,7 +1028,7 @@ export class World {
   visible(camera,ms=6,preload=false,activeRoom=camera.room) {
     if(camera.room){
       this.pending=0
-      this.asked.list=null
+      if(this.asked)this.asked.list=null
       const room=camera.room
       const entering=this.renderer.hall!==room || !room.handle
       this.renderer.hall=room
@@ -1096,7 +1096,7 @@ export class World {
       }
       this.trimLandmarks(eye,true)
     }
-    const requests=tileRequests(this.asked,this.cache,eye[0],eye[2],dx,dz,range,cutoff,far,near,!!camera.aerial,camera.aerial?camera.altitude:0,photo,preload)
+    const requests=tileRequests(this.asked||=newRequests(),this.cache,eye[0],eye[2],dx,dz,range,cutoff,far,near,!!camera.aerial,camera.aerial?camera.altitude:0,photo,preload)
     let steps=0,closePending=false
     this.pending=0
     const {job}=this
