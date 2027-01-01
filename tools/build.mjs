@@ -77,7 +77,8 @@ if(medir){
 }
 
 if(entries){
-  await writeWeb(root,entries)
+  // Para copiar dist/ a mano a un servidor con gzip_static o brotli_static.
+  await writeWeb(root,entries,process.argv.includes('--copias'))
   if(servidor){
     const {serverPackage}=await import('./servidor.mjs')
     await serverPackage(root,entries,html)

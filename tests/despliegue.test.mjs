@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtemp, mkdir, writeFile, rm, readdir, readFile, symlink, rename } from 'node:fs/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 import { webFiles } from '../tools/servidor.mjs'
 import { writeWeb } from '../tools/web.mjs'
 import { begin,finish,publish } from '../tools/publicar.mjs'
@@ -35,7 +36,8 @@ test('Publicación en Git, pull incremental en un subdirectorio, fallo y vuelta 
   async function version(n){
     await writeFile(join(src,'app.js'),'// versión '+n)
     git('add','.');git('commit','--quiet','-m','Versión '+n)
-    const files=webFiles('<body><!--game-scripts--></body>','const n='+n,
+    // Solo el primer script es lo bastante largo para merecer una copia .gz.
+    const files=webFiles('<body><!--game-scripts--></body>','const n='+n+(n===1?';'+'//'.repeat(400):''),
       {cielo:Buffer.from('cielo')},Buffer.from('ciudad'))
     await writeWeb(src,files)
     const sha=publish(src)
@@ -69,7 +71,18 @@ test('Publicación en Git, pull incremental en un subdirectorio, fallo y vuelta 
   delete env.ALMERIA_REPO
   assert.equal(await read(),first.index)
   assert.deepEqual((await readdir(site)).sort(),['index.html','recursos'])
+  // El servidor crea la copia para gzip_static, sin fecha y con el mismo
+  // contenido. Los recursos ya comprimidos y el índice se quedan sin ella.
+  const copias=(await readdir(assets)).filter(name=>/\.(?:gz|br)$/.test(name))
+  assert.ok(copias.every(name=>/^(?:juego|datos)-[a-f0-9]{14}\.js\.(?:gz|br)$/.test(name)))
+  const gz=copias.filter(name=>name.startsWith('juego-') && name.endsWith('.gz'))
+  assert.equal(gz.length,1)
+  const copia=await readFile(join(assets,gz[0]))
+  assert.equal(copia.readUInt32LE(4),0)
+  assert.deepEqual(gunzipSync(copia),await readFile(join(assets,gz[0].slice(0,-3))))
   assert.match(run(),/ 0 archivos/)
+  assert.deepEqual((await readdir(assets)).filter(name=>/\.(?:gz|br)$/.test(name)),copias)
+  assert.deepEqual(await readFile(join(assets,gz[0])),copia)
   const before=await readdir(assets)
   const second=await version(2)
   assert.match(run(),/ 2 archivos/)
@@ -106,10 +119,15 @@ test('Publicación en Git, pull incremental en un subdirectorio, fallo y vuelta 
   const extra=join(assets,'ajeno-1234567890abcd.js')
   await writeFile(extra,'Fichero externo')
   assert.ok((await readFile(js(first),'utf8')).includes('n=1'))
+  // Una copia ajena con otro contenido no se toca al retirar el recurso.
+  await writeFile(extra+'.gz','Copia externa')
+  assert.ok((await readdir(assets)).includes(gz[0]))
   await age()
   assert.match(run(),/Recursos antiguos retirados · 1/)
   await assert.rejects(readFile(js(first)),{code:'ENOENT'})
+  await assert.rejects(readFile(js(first)+'.gz'),{code:'ENOENT'})
   assert.equal(await readFile(extra,'utf8'),'Fichero externo')
+  assert.equal(await readFile(extra+'.gz','utf8'),'Copia externa')
   assert.equal(await readFile(js(second),'utf8'),'const n=2')
   assert.equal(await readFile(js(third),'utf8'),'const n=3')
   run(['--anterior'])

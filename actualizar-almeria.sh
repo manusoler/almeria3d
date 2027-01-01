@@ -141,6 +141,33 @@ put() {
   temp=
   copied=$((copied+1))
 }
+# Copias para gzip_static y brotli_static. Se crean aquí y no viajan en la
+# rama web: el script cambia en cada versión y Git no puede reducir sus
+# copias. Solo recursos con huella que sean texto o capas ASTC. El índice
+# cambia sin cambiar de nombre y avisos-*.bin se pide por tramos.
+copies=0
+pack() {
+  local path=$1 ext=$2 size
+  shift 2
+  if [[ -e "$path$ext" || -L "$path$ext" ]] || ! command -v "$1" >/dev/null; then return 0; fi
+  if ! temp=$(mktemp "${path%/*}/.almeria.XXXXXXXX"); then temp=; return 0; fi
+  # Como en la compilación, se descarta la copia que no ahorra un 3 %.
+  if "$@" < "$path" > "$temp" && size=$(wc -c < "$temp") &&
+     (( size*100 <= $(wc -c < "$path")*97 )) && chmod 644 -- "$temp" && mv -fT -- "$temp" "$path$ext"; then
+    copies=$((copies+1))
+  else
+    rm -f -- "$temp"
+  fi
+  temp=
+}
+# Una copia solo se retira si al descomprimirla da el recurso retirado.
+unpack() {
+  local path=$1 sum=$2 found
+  shift 2
+  if [[ ! -f "$path" || -L "$path" ]] || ! command -v "$1" >/dev/null; then return 0; fi
+  found=$("$@" < "$path" 2>/dev/null | sha256sum) || return 0
+  if [[ "${found%% *}" == "$sum" ]]; then rm -- "$path"; fi
+}
 for name in "${!files[@]}"; do
   if [[ "$name" != index.html ]]; then put "$name"; fi
 done
@@ -172,6 +199,8 @@ for name in "${!owned[@]}"; do
     if [[ -f "$path" && ! -L "$path" && "$(checksum "$path")" == "$digest" ]]; then
       rm -- "$path"
       removed=$((removed+1))
+      unpack "$path.gz" "$digest" gzip -dc
+      unpack "$path.br" "$digest" brotli -dc
     fi
     continue
   fi
@@ -179,3 +208,11 @@ for name in "${!owned[@]}"; do
 done
 mv -fT -- "$stage/creados" "$state/creados"
 if ((removed)); then log "Recursos antiguos retirados · $removed"; fi
+# Al final: un fallo al comprimir no deja a medias la versión ni su registro.
+for name in "${!files[@]}"; do
+  if [[ "$name" =~ ^recursos/([a-z0-9_-]+\.js|astc-[a-z0-9_-]+\.bin)$ ]]; then
+    pack "$dest/$name" .gz gzip -9n
+    pack "$dest/$name" .br brotli -q 11 -c
+  fi
+done
+if ((copies)); then log "Copias comprimidas creadas · $copies"; fi
