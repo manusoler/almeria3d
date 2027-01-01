@@ -15,8 +15,13 @@ const web=servidor || process.argv.includes('--web')
 if(medir && web)
   throw Error('El medidor solo se incluye en la copia de diagnóstico local.')
 const output=medir?'Almeria-fluidez.html':'Almeria.html'
-const bundle=async entry=>(await build({absWorkingDir:root,entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
-  charset:'utf8',write:false,minify:true,legalComments:'inline'})).outputFiles[0].text
+// Un solo carácter fuera de Latin-1 obliga al navegador a guardar todo el
+// fuente con dos bytes por carácter. Los pocos que hay se escriben como
+// secuencias de escape, válidas en cadenas, plantillas, expresiones
+// regulares y comentarios.
+const latin1=text=>text.replace(/[\u0100-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+const bundle=async entry=>latin1((await build({absWorkingDir:root,entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
+  charset:'utf8',write:false,minify:true,legalComments:'inline'})).outputFiles[0].text)
 const [worker,builder,app]=await Promise.all([bundle('src/read-worker.js'),bundle('src/landmark-worker.js'),bundle(medir?'tools/medir-partida.js':'src/main.js')])
 const lector=medir?await bundle('tools/visor-fluidez.js'):null
 // El empaquetador ya no interviene en la conversión de texturas ni del plano.
@@ -53,6 +58,7 @@ console.log('Versión del juego · '+version)
 const js='globalThis.ALMERIA_VERSION='+JSON.stringify(version)+';\n'+
   'globalThis.ALMERIA_READER='+JSON.stringify(worker)+';\n'+
   'globalThis.ALMERIA_BUILDER='+JSON.stringify(builder)+';\n'+app
+if(/[\u0100-\uffff]/.test(js))throw Error('El script contiene caracteres fuera de Latin-1.')
 const entries=web?makeWeb(template,js,images,data):null
 const inline={}
 for(const [name,bytes] of Object.entries(images.normal)){
