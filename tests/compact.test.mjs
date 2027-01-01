@@ -7,7 +7,8 @@ import { shadowBatch } from '../src/shaders.js'
 import { groupSize } from '../src/frustum.js'
 import { packVertices } from '../src/vertice.js'
 import { Mesh, uploadCached } from '../src/mesh.js'
-import { Renderer, MeshError, TargetError, loadSurfaces, textureBytes } from '../src/render.js'
+import { Renderer, MeshError, TargetError, drawOrder, loadSurfaces, textureBytes } from '../src/render.js'
+import { interleave, nearEdge } from '../src/occlusion.js'
 
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
 test('Las copias de recuperación conservan todos los bits, incluidas las colas y las vistas parciales',()=>{
@@ -217,6 +218,67 @@ test('Un plano enviado a otro hilo construye la misma malla y los fallos devuelv
   assert.equal(workers[0].closed,true)
   assert.equal(taller.request(obj,()=>{}),false)
   assert.equal(new Obrador().request(obj,()=>{}),false)
+})
+
+test('La pasada principal dibuja primero el coche propio y los vehículos cercanos, y deja el relieve para el final',()=>{
+  const eye=[100,1.6,50]
+  const tile={n:'tesela'},sea={n:'mar',backdrop:true},shade={n:'toldo',blend:true}
+  const cabin={n:'cabina',ownCar:true},wheel={n:'rueda',ownCar:true,hidden:true},glass={n:'luna',ownCar:true,blend:true}
+  const bus={n:'bus',vehicle:{x:110,z:60}},far={n:'lejano',vehicle:{x:100,z:71}},walker={n:'peatón',model:[]}
+  const items=[tile,shade,sea,cabin,wheel,glass,walker,far,bus]
+  const reparto=()=>{
+    const first=[],rest=[],transparent=[]
+    drawOrder(items,eye,first,rest,transparent)
+    return [first,rest,transparent].map(l=>l.map(o=>o.n))
+  }
+  assert.deepEqual(reparto(),[['cabina','rueda','bus'],['tesela','peatón','lejano','mar'],['toldo','luna']])
+  // La misma lista y la misma cámara dan siempre el mismo reparto.
+  assert.deepEqual(reparto(),reparto())
+  // Cada grupo se dibuja entero, con sus lotes, antes que el siguiente.
+  const order=[]
+  const r=Object.assign(Object.create(Renderer.prototype),{draw(list,program,planes,shadow,pass){order.push(list.map(o=>o.n).join()+':'+pass)}})
+  const first=[],rest=[],transparent=[]
+  drawOrder(items,eye,first,rest,transparent)
+  for(const pass of [1,2]){
+    if(first.length)r.draw(first,null,null,false,pass)
+    r.draw(rest,null,null,false,pass)
+  }
+  assert.deepEqual(order,['cabina,rueda,bus:1','tesela,peatón,lejano,mar:1','cabina,rueda,bus:2','tesela,peatón,lejano,mar:2'])
+})
+
+test('Cada edificio singular se adelanta hasta las teselas que empiezan detrás de él, sin cruzarse con lo que pisa',()=>{
+  const eye=[0,0]
+  const tile=(n,x)=>({n,edge:nearEdge([x,0,0,48,5,48],...eye)})
+  const car=n=>({n})
+  const single=(n,x,w,extra)=>({obj:{x,z:0,radius:w},dist:x,item:{n,box:[x,4,0,w,4,w],...extra}})
+  const names=l=>l.map(o=>o.n).join(' ')
+  // Teselas con borde cercano a 0, 48, 144 y 240 m, y un coche aparcado.
+  const street=()=>[tile('t0',0),tile('t1',96),car('c1'),tile('t2',192),car('c2'),tile('t3',288)]
+  assert.deepEqual(street().map(t=>t.edge).filter(e=>e!==undefined),[0,48,144,240])
+  // La catedral llega hasta unos 133 m y pisa t1: sale tras ella y su
+  // coche, antes de t2. La torre lejana sigue al final.
+  let list=street()
+  const cathedral=single('catedral',100,30),tower=single('torre',300,20)
+  interleave(list,[tower,cathedral],...eye)
+  assert.equal(names(list),'t0 t1 c1 catedral t2 c2 t3 torre')
+  // Una tesela desordenada que la pisa la retiene detrás.
+  list=[tile('t0',0),tile('t2',192),tile('t1',96),tile('t3',288)]
+  interleave(list,[single('catedral',100,30)],...eye)
+  assert.equal(names(list),'t0 t2 t1 catedral t3')
+  // Dos singulares que se solapan conservan su orden aunque el segundo
+  // quede más cerca. Uno oculto o translúcido no retiene a nadie.
+  list=street()
+  interleave(list,[single('muralla',150,100),single('puerta',60,20)],...eye)
+  assert.equal(names(list),'t0 t1 c1 t2 c2 t3 muralla puerta')
+  list=street()
+  interleave(list,[single('muralla',150,100,{hidden:true}),single('vidriera',150,100,{blend:true}),single('puerta',60,20)],...eye)
+  assert.equal(names(list),'t0 t1 c1 puerta t2 c2 t3 muralla vidriera')
+  // Sin caja todavía se usa el radio. Un plano sin malla no se dibuja.
+  list=street()
+  const loose=single('quiosco',20,5),pending={obj:{x:10,z:0,radius:5},dist:10}
+  loose.item.box=null
+  interleave(list,[pending,loose,single('fuente',70,5)],...eye)
+  assert.equal(names(list),'t0 quiosco t1 c1 fuente t2 c2 t3')
 })
 
 test('Las copias de una pieza pequeña salen en un lote y las demás se dibujan sueltas',()=>{

@@ -12,6 +12,59 @@ export function extents(m){
   return [(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,(x1-x0)/2,(y1-y0)/2,(z1-z0)/2]
 }
 
+// Distancia en planta desde la cámara al punto más cercano de una caja.
+export const nearEdge=(box,x,z)=>len2(Math.max(0,Math.abs(box[0]-x)-box[3]),Math.max(0,Math.abs(box[2]-z)-box[5]))
+
+const overlap=(a,b)=>{
+  const p=a.item.box,q=b.item.box
+  if(p && q)return Math.abs(p[0]-q[0])<=p[3]+q[3] && Math.abs(p[2]-q[2])<=p[5]+q[5]
+  return len2(a.obj.x-b.obj.x,a.obj.z-b.obj.z)<=a.obj.radius+b.obj.radius
+}
+
+// La lista solo contiene las teselas, de cerca a lejos, y los edificios
+// singulares llegan detrás de todas. Adelantar cada singular opaco hasta la primera tesela que
+// empieza más allá de su punto más lejano: así tapa las calles de detrás
+// antes de que se sombreen. Las teselas que lo pisan y los singulares que
+// se solapan con él conservan su orden, del que dependen las caras
+// coplanarias. El resultado solo depende de la cámara y de las cajas.
+export function interleave(list,entries,x,z){
+  const mark=list.length
+  let early=0
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i],{item}=e
+    if(!item)continue
+    e.at=mark
+    if(item.blend || item.hidden)continue
+    const box=item.box
+    const far=box?len2(Math.abs(box[0]-x)+box[3],Math.abs(box[2]-z)+box[5]):e.dist+e.obj.radius
+    let at=mark
+    for(let k=mark-1;k>=0;k--){
+      const edge=list[k].edge
+      // Los coches aparcados y la sombra acompañan a su tesela.
+      if(edge===undefined)continue
+      if(edge<=far)break
+      at=k
+    }
+    for(let j=0;j<i;j++){
+      const o=entries[j]
+      if(o.item && o.at>at && !o.item.blend && !o.item.hidden && overlap(o,e))at=o.at
+    }
+    e.at=at
+    if(at<mark)early++
+  }
+  // Abrir hueco y colocar desde el final, sin listas intermedias.
+  for(let n=early;n--;)list.push(null)
+  let from=mark-1,to=mark+early-1
+  for(let n=early;n--;){
+    let pick=null
+    for(const e of entries)if(e.item && e.at>=0 && e.at<mark && (!pick || e.at>=pick.at))pick=e
+    while(from>=pick.at)list[to--]=list[from--]
+    list[to--]=pick.item
+    pick.at=-1
+  }
+  for(const e of entries)if(e.item && e.at===mark)list.push(e.item)
+}
+
 const count=1024,mask=count-1,radToCell=count/(2*Math.PI)
 
 // At eye level each closed building spans a continuous horizontal angle.

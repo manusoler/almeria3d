@@ -468,6 +468,25 @@ export function textureBytes(w,h,mips=false){
 // Tamaño máximo de una pieza que se agrupa y ejemplares mínimos para que
 // compense activar los atributos del lote.
 const BATCH_INDICES=9000,BATCH_MIN=4
+
+// La pasada principal no tiene prepasada de profundidad: lo que se dibuja
+// antes ahorra el sombreado de lo que tapa. Primero salen el coche propio
+// y su cabina, que cubren buena parte de la imagen, y los vehículos que
+// pasan junto a la cámara. El relieve y el mar esperan al final. El resto
+// conserva el orden de la lista, también dentro de cada grupo: el reparto
+// depende solo de la cámara y de las marcas de cada pieza.
+const CLOSE=20
+export function drawOrder(items,eye,first,rest,transparent){
+  let back=0
+  for(const it of items){
+    if(it.blend){transparent.push(it);continue}
+    if(it.backdrop){back++;continue}
+    const v=it.vehicle
+    if(it.ownCar || v && (v.x-eye[0])**2+(v.z-eye[2])**2<CLOSE*CLOSE)first.push(it)
+    else rest.push(it)
+  }
+  if(back)for(const it of items)if(it.backdrop && !it.blend)rest.push(it)
+}
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
 // Falló una reserva de imagen. El contexto y las mallas pueden seguir
 // siendo válidos y admitir un destino más pequeño.
@@ -1280,22 +1299,25 @@ export class Renderer {
       scene.vec4('uHall',hall.x,hall.z,hall.w,hall.d)
       scene.vec4('uInterior',hall.cos,hall.sin,hall.y,hall.h)
     }else scene.vec4('uHall',0,0,0,0)
-    const transparent=items.filter(it=>it.blend)
+    const transparent=[],first=[],opaque=[]
+    drawOrder(items,eye,first,opaque,transparent)
     const glow=this.lights.prepare(scene,items,camera,car,light.night,right,up,time)
     if(glow)transparent.push(glow)
-    const opaque=items.filter(it=>!it.blend)
     const planes=frustum(matrix,eye)
     // Primero lo que nunca descarta un fragmento. Lo recortado llega con
-    // la profundidad de las fachadas y los suelos ya escrita.
+    // la profundidad de las fachadas y los suelos ya escrita. En cada
+    // programa, lo cercano sale con sus lotes antes que la ciudad.
     scene.apply(this.solid)
+    if(first.length)this.draw(first,this.solid,planes,false,1)
     this.draw(opaque,this.solid,planes,false,1)
     scene.apply(this.scene)
+    if(first.length)this.draw(first,this.scene,planes,false,2)
     this.draw(opaque,this.scene,planes,false,2)
     if(camera.room?.polished){
       const reflect=new Float32Array(this.id)
       reflect[5]=-1
       reflect[13]=2*camera.room.y
-      this.draw(opaque.filter(o=>!o.hidden).map(o=>({...o,model:o.model?mul(reflect,o.model):reflect})),this.scene,planes)
+      this.draw(first.concat(opaque).filter(o=>!o.hidden).map(o=>({...o,model:o.model?mul(reflect,o.model):reflect})),this.scene,planes)
     }
     g.bindVertexArray(this.empty)
     this.sky.use()
