@@ -11,7 +11,7 @@ import { mirrorViews } from './mirrors.js'
 import { glyphs } from './lettering.js'
 import { StreetLights } from './lights.js'
 import { lampReach } from './faros.js'
-import { meshVertex, depthVertex, shadowBatch, depthFragment, sceneFragment, solidFragment, castFragment, skyFragment, fullscreen, finishFragment, captureFragment } from './shaders.js'
+import { meshVertex, depthVertex, shadowBatch, depthFragment, sceneFragment, solidFragment, castFragment, skyFragment, fullscreen, finishVertex, finishFragment, captureFragment } from './shaders.js'
 
 // Each face of the reflection texture is one viewport in a 3 × 2 atlas.
 const faces=[
@@ -123,7 +123,7 @@ export function startShaders(gl) {
     pending.depth=submit(gl,depthVertex,depthFragment)
     pending.cast=submit(gl,depthVertex,castFragment)
     pending.sky=submit(gl,fullscreen,skyFragment)
-    pending.finish=submit(gl,fullscreen,finishFragment)
+    pending.finish=submit(gl,finishVertex,finishFragment)
     pending.capture=submit(gl,meshVertex,captureFragment)
     gl.flush()
     return pending

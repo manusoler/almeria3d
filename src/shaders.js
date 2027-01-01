@@ -1397,9 +1397,24 @@ void main(){
   frag=vec4(sky(ray,true),1.);
 }`
 
+// El destello del sol depende de un único punto de la profundidad. Leerlo
+// en los tres vértices del triángulo de pantalla, y no en cada píxel.
+export const finishVertex = `#version 300 es
+uniform highp sampler2D uDepth;
+uniform vec4 uSunScreen;
+out vec2 texcoord;
+flat out float sunVisible;
+void main() {
+  vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+  texcoord=p;
+  bool shown=uSunScreen.w>0. && uSunScreen.z>.0 && uSunScreen.x>0. && uSunScreen.x<1. && uSunScreen.y>0. && uSunScreen.y<1.;
+  sunVisible=shown?step(.999992,textureLod(uDepth,uSunScreen.xy,0.).r):0.;
+  gl_Position=vec4(p*2.-1.,1.,1.);
+}`
 export const finishFragment = `#version 300 es
 precision highp float;
 in vec2 texcoord;
+flat in float sunVisible;
 uniform sampler2D uScene;
 uniform highp sampler2D uDepth;
 uniform vec2 uPixel;
@@ -1426,15 +1441,27 @@ vec3 filterEdges(vec3 col,vec2 uv,float z) {
   vec3 edgeCol=.5*(textureLod(uScene,uv-d*1.45,0.).rgb+textureLod(uScene,uv+d*1.45,0.).rgb);
   return mix(col,mix(mid,edgeCol,.36),edge);
 }
+// Ocho direcciones en espiral: giro de 2,39996 rad y radio .2+.8*sqrt(i/8).
+// En xy las de las columnas pares y en zw las de las impares, giradas un
+// cuarto de vuelta y medio paso más lejos. Escritas como constantes para
+// no calcular senos, cosenos y raíces en cada píxel.
+const vec4 AO_TAPS[8]=vec4[8](
+  vec4(0.200000,0.000000,0.000001,0.400000),
+  vec4(-0.356032,0.326157,-0.369097,-0.402904),
+  vec4(0.052452,-0.597703,0.644736,0.056578),
+  vec4(0.419766,0.547499,-0.578649,0.443650),
+  vec4(-0.753982,-0.133359,0.139334,-0.787773),
+  vec4(0.702382,-0.446814,0.463383,0.728427),
+  vec4(-0.231763,0.862215,-0.889535,-0.239106),
+  vec4(-0.437112,-0.841585,0.864894,-0.449219));
 float ao(vec2 uv, float d) {
   float sum=0.;
   float span=clamp(128./d,2.,18.);
   // Con pocas direcciones fijas el sombreado repite el contorno de rótulos y
   // personas. Dos columnas contiguas toman muestras distintas.
-  float turn=mod(floor(gl_FragCoord.x),2.)*.5;
+  bool odd=mod(floor(gl_FragCoord.x),2.)>.5;
   for(int i=0;i<8;i++){
-    float a=2.39996*float(i)+turn*3.14159;
-    vec2 o=vec2(cos(a),sin(a))*uPixel*span*(.2+.8*sqrt((float(i)+turn)*.125));
+    vec2 o=(odd?AO_TAPS[i].zw:AO_TAPS[i].xy)*uPixel*span;
     float l=d-linearDepth(textureLod(uDepth,uv+o,0.).r);
     float r=d-linearDepth(textureLod(uDepth,uv-o,0.).r);
     float k=max(.035,.004*d);
@@ -1459,8 +1486,8 @@ void main(){
     color=filterEdges(color,uv,z);
     if(uQuality>1.5) color*=contact(uv,linearDepth(z));
   }
-  if(uSunScreen.w>0. && uSunScreen.z>.0 && uSunScreen.x>0. && uSunScreen.x<1. && uSunScreen.y>0. && uSunScreen.y<1.) {
-    float vis=step(.999992,texture(uDepth,uSunScreen.xy).r);
+  if(sunVisible>0.) {
+    float vis=sunVisible;
     vec2 rel=uv-uSunScreen.xy;
     rel.x*=uPixel.y/uPixel.x;
     float glow=exp(-length(rel)*6.5)*.32;
