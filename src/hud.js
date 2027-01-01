@@ -21,6 +21,7 @@ import { PercussionPanel } from './percusion.js'
 import { ScalePanel } from './pedidos.js'
 import { mostrarPesca } from './marcador-pesca.js'
 import { mostrarUvas } from './marcador-uvas.js'
+import { MarcadorReyes } from './marcador-reyes.js'
 import { MarcadorDamas } from './marcador-damas.js'
 import { aros } from './cometa.js'
 import { Helm } from './timon.js'
@@ -186,6 +187,7 @@ export class Hud {
     this.dogs=new DogPanel(byId('dogPanel'))
     this.scale=new ScalePanel(byId('balanza'))
     this.damas=new MarcadorDamas(byId('damas'),act)
+    this.reyes=new MarcadorReyes(act)
     this.helm=new Helm(byId('helm'))
     addEventListener('resize',()=>this.fitStreet())
     byId('tips').addEventListener('click',e=>{
@@ -335,12 +337,14 @@ export class Hud {
     this.update(0,true)
   }
   update(dt,force=false) {
-    if(this.hidden&&!force && !this.sim.uvas && !this.sim.pesca &&
+    if(this.hidden&&!force && !this.sim.uvas && !this.sim.pesca && !this.sim.cabalgata &&
+      !document.body.classList.contains('cabalgata') &&
       !document.body.classList.contains('pesca') && !document.body.classList.contains('uvas'))return
     const sim=this.sim, car=sim.car, rider=sim.rider, walking=!sim.drive&&!rider
     mostrarUvas(sim.uvas,this.pad,this.touch?.matches)
     mostrarPesca(sim.pesca,this.pad,this.touch?.matches)
-    if(sim.uvas || sim.pesca)return
+    if(sim.cabalgata || this.reyes.visible)this.reyes.update(sim)
+    if(sim.uvas || sim.pesca || sim.cabalgata)return
     this.instrument.update(sim)
     this.percussion.update(sim)
     this.baton.update(sim.roomState,this.pad,this.touch?.matches)

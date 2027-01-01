@@ -6,6 +6,10 @@
 
 Unir Séneca con la Virgen del Mar en el **Centro (H04 y H05)** y la plaza con el Museo de la Guitarra en **Catedral (H03)**. Continuar por los callejones de Encuentro y el barranco de la Hoya en **La Almedina (H02)**.
 
+### Petición del 1 de enero de 2027
+
+- [x] **C04, C08 y C06 · Cabalgata de Reyes.** El 5 de enero abre [Puerta de Purchena](http://127.0.0.1:4173/?real&offline&plan=Cabalgata) y elige una de las once paradas hasta el Anfiteatro. Se puede bajar a pie en Orberá, Oliveros y Altamira y volver al inicio. Prioridad antes de la siguiente edición, verificar el paso por Belén y la llegada al Anfiteatro con el nuevo programa. Las calles laterales mantienen los pendientes de sus zonas.
+
 ### Peticiones del 31 de diciembre
 
 - [x] **C06 · Policlínica de la Rambla.** [Cartel de Obesidad Almería](http://127.0.0.1:4173/?real&offline&barrio=Altamira&vista=Obesidad) en la cristalera norte del 50 y [paseo desde La Salle](http://127.0.0.1:4173/?real&offline&plan=PaseoPoliclinica).

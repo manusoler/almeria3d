@@ -185,6 +185,14 @@ Desde Reyes Católicos, gira por Minero hacia Javier Sanz. En la esquina con Gar
 
 Junto a la Compañía de María hay una [parada de taxis en Orberá](https://almeria3d.es/?real&offline&barrio=Centro&vista=TaxiOrbera). También puedes ir a la de [General Tamayo](https://almeria3d.es/?real&offline&barrio=Centro&vista=TaxiTamayo), cerca del Paseo. Acércate al primer coche y pulsa **F** para elegir destino o **Y** para conducir.
 
+### Cabalgata de Reyes
+
+Solo el **5 de enero**, durante todo el día en hora de Almería, abre [la Cabalgata](https://almeria3d.es/?real&offline&plan=Cabalgata) o busca **Cabalgata** en **Qué hacer**. La recreación sigue el itinerario de 2027 desde Puerta de Purchena hasta el Anfiteatro de la Rambla. Las 19:00 corresponden a la salida del desfile en la ciudad. Puedes jugar a cualquier hora del día 5. El plano aproximado tiene sus propios enlaces.
+
+- **Recorrido** (M) para elegir una de las once calles o paradas. Desplaza la lista si hace falta. Usa ← y → para saltar de tramo y ↑ para cambiar de carroza. Con mando usa la cruceta y el botón del mapa.
+- **V** (Y) cambia entre la vista de la carroza, el conjunto desde arriba y el paso por la calle. **F** o **Espacio** (A) pone el desfile en pausa o lo reanuda. **↓** cambia la velocidad y **R** (X) vuelve al inicio.
+- **Bajar aquí** (G o pulsar la palanca derecha) continúa a pie junto a la calle elegida. **Salir** (Retroceso o B) vuelve a Purchena sin mover el vehículo. El enlace directo conserva tu partida.
+
 ### La Catedral y Santo Domingo
 
 **Las doce uvas.** El 31 de diciembre, a cualquier hora de Almería, entra en [Qué hacer → Tomar las uvas](https://almeria3d.es/?real&offline&plan=Uvas) o ve andando a la plaza y mira el reloj de la torre. Pulsa **F**, **A** en el mando o el botón de pantalla. El segundero se acerca a medianoche. Espera a que pasen los cuatro avisos dobles. Cuando suene la primera campanada grave, pulsa una vez por uva. También sirve **Espacio**. Con el sonido apagado puedes seguir el botón dorado y el número que se ilumina.

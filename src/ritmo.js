@@ -32,6 +32,7 @@ export class FramePacer {
 }
 
 export function inMotion(sim,keys){
+  if(sim.cabalgata)return !sim.cabalgata.pausa && !sim.cabalgata.mapa && sim.cabalgata.d<sim.cabalgata.ruta.total
   const seat=sim.player.bench?.seat
   const hop=sim.rayuela?.phase
   return !!(keys.forward || keys.right || keys.turn || keys.lookX || keys.lookY ||

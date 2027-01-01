@@ -31,6 +31,7 @@ function active(sim,item){
     if(room.playAt && p.insideAt===room.playAt)return sim.roomState.playing
     return true
   }
+  if(action==='cabalgata')return sim.cabalgata
   if(action==='scope')return sim.camera.scope
   if(p.trainStop)return action==='tren'?sim.passenger?.train:sim.boarding?.train
   if(key==='Damas')return sim.damas
@@ -82,7 +83,7 @@ export function checkActivities(check,city,plan){
     const list=activities(s),here=at(s.player)
     assert.equal(new Set(list.map(a=>a.activity)).size,list.length)
     assert.ok(list.length>=(city.survey?140:90))
-    assert.deepEqual(list.filter(a=>a.activity!=='Uvas').slice(0,5).map(a=>a.activity),['noria','Penaltis','Piano','Ensayo','Churros'])
+    assert.deepEqual(list.filter(a=>!['Uvas','Cabalgata'].includes(a.activity)).slice(0,5).map(a=>a.activity),['noria','Penaltis','Piano','Ensayo','Churros'])
     // Las nuevas llegadas de una sala y las vistas que declaran una
     // acción deben aparecer sin mantener una segunda lista en la prueba.
     for(const [id,room] of city.rooms){

@@ -1,5 +1,15 @@
 # Almería · A tu aire
 
+## Cabalgata de Reyes · 1 de enero de 2027
+
+El [desfile desde Puerta de Purchena](http://127.0.0.1:4173/?real&offline&plan=Cabalgata) solo se abre el **5 de enero**, de medianoche a medianoche en Almería. El cortejo virtual reúne seis carrozas. La guía permite saltar entre once tramos del itinerario de 2027 y continuar a pie. El plano incluido cubre unos 2,41 km. El aproximado adapta los enlaces a sus propias calles.
+
+Se han comprobado el acceso por GPS y por enlace, los giros y la bajada a pie en los dos planos. El reloj de la partida no modifica la fecha del especial. Antes de la próxima edición, contrastar el itinerario con el programa actualizado y revisar el enlace en la Rambla. [Controles](GUIA.md#cabalgata-de-reyes) · [Fuentes e interpretación](docs/referencias.md#cabalgata-de-reyes-de-2027).
+
+Para comprobar la entrega, usa `node tools/prueba-cabalgata.mjs --entrega` después de `npm run web` o sustituye `--entrega` por `--publica` tras instalarla en almeria3d.es. La prueba abre el enlace del anuncio con las fechas del 4, el 5 y el 6 en un Chromium temporal. Con `--recuperar` se comprueban los controles y la recuperación de WebGL sin conexión. Usa `--cpu` y `--local` para probar las alternativas.
+
+El cortejo usa una sola carroza en detalle y versiones ligeras de las demás. Desde arriba las seis son ligeras. Al alternarlas en el plano incluido se midieron hasta 469.068 bytes de mallas propias en WebGL 2 y 534.140 por software. El ensayo comprueba que al salir se liberen todas. Fuera de la visita, la ruta de dos vueltas de `npm run memoria -- --json` mantuvo los 189,64 MiB de pico de mallas y los 159,28 de regreso de la referencia local `cfbfe40`.
+
 ## Del último disco al reloj de la Catedral · 31 de diciembre de 2026
 
 [De Palo Santo al reloj](http://127.0.0.1:4173/?real&offline&plan=PaseoReloj) · 59 m. Desde la puerta de la discoteca avanza unos metros hacia Conde Xiquena. Pulsa **GPS al reloj de la Catedral**. Cruza hacia el hotel y, antes de llegar a las mesas, pasa al lado de las palmeras. Al final se ve [la esfera de la torre](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=EsferaCatedral).

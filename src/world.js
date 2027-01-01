@@ -792,6 +792,7 @@ export class World {
   // Mientras se abre otro plano podemos soltar lo que la cámara vuelve
   // a construir. Conservar la ciudad y los interiores por si falla la carga.
   clearViews(){
+    if(this.carrozas)this.carrozas.dispose()
     if(this.city?.roomPool)this.city.roomPool.data=null
     for (const k of this.cache.keys()) this.evict(k)
     for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)

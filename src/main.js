@@ -17,6 +17,8 @@ import { conduct } from './batuta.js'
 import { playGuitar } from './cuerdas.js'
 import { weigh } from './balanza.js'
 import { accionPesca } from './pesca.js'
+import { accionReyes } from './cabalgata.js'
+import { dibujarCarrozas, publicoReyes } from './carrozas.js'
 import { accionUvas } from './uvas.js'
 import { accionDamas } from './damas.js'
 import { soltarCometa } from './cometa.js'
@@ -202,7 +204,7 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
     pace.wake()
     sim.room.juego.apuntar(sim.roomState.practica,x,y,w,h)
   },
-  playing:()=>!panel && (sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
+  playing:()=>!panel && (sim?.cabalgata?'cabalgata':sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>recovery.paused || protecting?byId('loading'):!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
@@ -433,7 +435,11 @@ async function chooseCity(data) {
   else if(options.has('plan')){
     const item=activityEntry(game,options.get('plan'))
     if(item)beginActivity(game,item,options.has('coche'))
-    else missing=options.get('plan').toLowerCase()==='uvas'?'Las uvas se toman el 31 de diciembre, en hora de Almería':'Plan no disponible en este mapa'
+    else {
+      const nombre=options.get('plan').toLowerCase()
+      missing=nombre==='uvas'?'Las uvas se toman el 31 de diciembre, en hora de Almería':
+        nombre==='cabalgata'?'La Cabalgata solo se puede visitar el 5 de enero, en hora de Almería':'Plan no disponible en este mapa'
+    }
   }
   else if(options.has('buscar')){
     const query=options.get('buscar')
@@ -731,6 +737,7 @@ function action(name,direct=false){
   }
   if(!panel && sim.penalties?.phase==='finished' && name==='view' && input.padMode)name='photo'
   if(!panel && sim.pesca && accionPesca(sim,name)){hud.update(0,true);return}
+  if(!panel && sim.cabalgata && accionReyes(sim,name)){hud.update(0,true);return}
   if(!panel && sim.uvas && accionUvas(sim,name)){hud.update(0,true);return}
   if(!panel && sim.damas && accionDamas(sim,name)){hud.update(0);return}
   if(!panel && (weigh(sim.weighing,name)||conduct(sim,name)||playPiano(sim,name)||playGuitar(sim,name)||playBars(sim,name))){hud.update(0);return}
@@ -1341,18 +1348,27 @@ function draw(dt,budget,preview=null,loadingSince=null) {
     renderer.setNavigation(atlas.dashboard(sim,software))
     dashboardTime=sim.time
   }
-  if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
-  if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
-  const context=preview?air.context():null
-  if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
-  if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
-  trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
+  // Las calles se reservan al cortejo. El tráfico y el jugador siguen
+  // en su sitio al terminar la visita.
+  if(camera.cabalgata){
+    dibujarCarrozas(world,items,camera.cabalgata)
+    publicoReyes(people,items,sim.city,camera)
+  }else{
+    if(world.carrozas)world.carrozas.dispose()
+    if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
+    if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
+    const context=preview?air.context():null
+    if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
+    if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
+    trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
+  }
   if(!preview)hud.encounter(cronica)
+  const hora=preview || camera.uvas || camera.cabalgata?camera.hour:sim.hour
   if(loadingSince!==null && software){
     dirty=false
-    return prepare(renderer.firstFrame(items,camera,sim.car,sim.time,sim.hour,cabin),loadingSince)
+    return prepare(renderer.firstFrame(items,camera,sim.car,sim.time,hora,cabin),loadingSince)
   }
-  renderer.render(items,camera,sim.car,sim.time,preview || camera.uvas?camera.hour:sim.hour,cabin)
+  renderer.render(items,camera,sim.car,sim.time,hora,cabin)
   dirty=false
   if(takingPhoto){
     takingPhoto=false

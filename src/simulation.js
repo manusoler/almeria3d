@@ -1,5 +1,6 @@
 import { empezarPesca, pasoPesca, puestoCercano, pulsarPesca } from './pesca.js'
 import { vistaPesca } from './cana.js'
+import { accionReyes, avanzarReyes, diaDeReyes, empezarReyes, terminarSiCaduca, vistaReyes } from './cabalgata.js'
 import { avanzarUvas, comerUva, miraReloj, tomarUvas, vistaUvas } from './uvas.js'
 import { repetir } from './deporte-sala.js'
 import { penaltyStep, startPenalties } from './penaltis.js'
@@ -326,6 +327,7 @@ export class Simulation {
     const puesto=puestoCercano(this)
     if(puesto && canApproach(this))return puesto
   }
+  get cabalgata(){return this.camera.cabalgata}
   get uvas(){return this.camera.uvas}
   get juntoReloj(){return !this.uvas && miraReloj(this) && canApproach(this)}
   get nearbyValve(){
@@ -420,6 +422,7 @@ export class Simulation {
     const {start,goal,seat,action}=plan
     if(start.person)return this.nearbyEncounter===start?plan:undefined
     if(distance(at(this.walker),plan.p)>1.65)return
+    if(action==='cabalgata')return diaDeReyes()?plan:undefined
     if(goal || start.trial || start.indoor && this.doorway?.id===start.roomId ||
        seat && this.nearbyBench?.seat===seat || action==='bike' && this.bikePickup ||
        action==='tren' && this.boarding?.train ||
@@ -433,6 +436,7 @@ export class Simulation {
   startPlanHere(plan){
     const {start,goal,seat,action}=plan
     this.target(null)
+    if(action==='cabalgata')return empezarReyes(this,plan)
     if(goal){
       // Llegar con el GPS a la cancela debe dar el mismo paseo sobre
       // el tablero que empezar la visita desde «Qué hacer».
@@ -1077,6 +1081,7 @@ export class Simulation {
     if(this.pesca)return pulsarPesca(this)
     const puesto=this.juntoPesca
     if(puesto)return empezarPesca(this,puesto)
+    if(this.cabalgata)return accionReyes(this,'enter')
     if(this.uvas)return comerUva(this)
     if(this.juntoReloj)return tomarUvas(this)
     const plan=this.nearbyPlan
@@ -1214,7 +1219,7 @@ export class Simulation {
     return false
   }
   jump() {
-    if(this.uvas || this.pesca)return
+    if(this.uvas || this.pesca || this.cabalgata)return
     if(this.roomState?.practica)return this.room.juego.pulsar(this.roomState.practica,this)
     if(this.penalties)return
     if(this.rayuela)return hop(this,1)
@@ -1229,7 +1234,7 @@ export class Simulation {
     if(!this.drive)takeOff(this.walker,this.walker.onDeck?null:this.walkFloor)
   }
   look(dx,dy){
-    if(this.uvas || this.pesca)return
+    if(this.uvas || this.pesca || this.cabalgata)return
     if(this.roomState?.practica)return
     if(this.skate || this.rayuela || this.penalties)return
     if(this.voyage)return sailLook(this.voyage,dx,dy)
@@ -1245,7 +1250,7 @@ export class Simulation {
     this.camera.manual=2.3
   }
   changeCamera(){
-    if(this.uvas || this.pesca)return
+    if(this.uvas || this.pesca || this.cabalgata)return
     if(this.cometa){
       this.cometa.camara=(this.cometa.camara+1)%3
       return
@@ -1570,6 +1575,7 @@ export class Simulation {
       !this.room && this.hour>9 && this.hour<19 && !this.city.hallAt(p.x,p.z))
   }
   update(dt,keys=noInput) {
+    if(this.cabalgata && !terminarSiCaduca(this))return avanzarReyes(this.cabalgata,dt)
     if(this.uvas)return avanzarUvas(this,dt)
     if(this.passenger && keys.brake){
       const step={...keys,brake:false}
@@ -1747,6 +1753,7 @@ export class Simulation {
     return this.neighbours.view(view,aspect)
   }
   currentView(dt,aspect,height) {
+    if(this.cabalgata)return vistaReyes(this,aspect)
     if(this.pesca)return vistaPesca(this.pesca,this.hour,aspect)
     if(this.uvas)return vistaUvas(this.city.nochevieja.reloj,this.uvas,aspect,height)
     if(this.skate)return skateView(this,aspect)

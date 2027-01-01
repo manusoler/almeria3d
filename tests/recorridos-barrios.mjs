@@ -87,6 +87,7 @@ import { checkPiscinaClub } from './paseo-piscina-club.mjs'
 import { checkClub } from './paseo-dique.mjs'
 import { checkPesca } from './pesca.mjs'
 import { checkUvas } from './uvas.mjs'
+import { checkCabalgata } from './cabalgata.mjs'
 import { checkSanidad } from './paseo-sanidad.mjs'
 import { checkResidencial } from './paseo-residencial.mjs'
 import { checkOrbera } from './paseo-orbera.mjs'
@@ -344,6 +345,7 @@ export function checkDistricts(check,city,world,plan){
   checkClub(check,city,world,plan)
   checkPiscinaClub(check,city,plan)
   checkUvas(check,city,world,plan)
+  checkCabalgata(check,city,plan)
   checkAzcona(check,city,plan)
   checkCazard(check,city,plan)
   checkTrajano(check,city,plan)

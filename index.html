@@ -198,6 +198,48 @@
           </button>
         </div>
       </div>
+      <section id="cabalgata" aria-label="Cabalgata de Reyes" hidden>
+        <div id="rotuloReyes">
+          <div class="emblemaReyes" aria-hidden="true">✦</div>
+          <div><small>Cabalgata de Reyes · 2027</small><strong id="calleReyes" role="status"></strong></div>
+        </div>
+        <div id="visitaReyes">
+          <button data-action="salirReyes" title="Volver a Puerta de Purchena"><span data-icon="back"></span>Salir<span class="keyCap">⌫</span><span class="padCap">B</span></button>
+          <button data-action="bajarReyes" title="Continuar a pie en esta calle"><span data-icon="walk"></span>Bajar aquí<span class="keyCap">G</span><span class="padCap">RS</span></button>
+        </div>
+        <div id="avisoReyes" role="status" hidden>Prueba a bajar unos metros más adelante.</div>
+        <div id="mandoReyes">
+          <div id="avanceReyes">
+            <button data-action="map" aria-controls="planoReyes" aria-expanded="false"><span data-icon="map"></span>Recorrido<span class="keyCap">M</span><span class="padCap">⧉</span></button>
+            <div class="viaReyes"><i></i></div>
+            <span id="tramoReyes"></span>
+          </div>
+          <div id="botonesReyes">
+            <button data-action="anteriorReyes" aria-label="Tramo anterior" title="Tramo anterior (←)"><span data-icon="left"></span></button>
+            <button data-action="enter" id="pararReyes"><span>Pausa</span><span class="keyCap">F</span><span class="padCap">A</span></button>
+            <button data-action="siguienteReyes" aria-label="Siguiente tramo" title="Siguiente tramo (→)"><span data-icon="right"></span></button>
+            <button data-action="rey" title="Cambiar de carroza (↑)"><span id="nombreRey"></span><span class="keyCap">↑</span></button>
+            <button data-action="view" title="Cambiar de vista (V)"><span data-icon="camera"></span><span id="vistaReyes"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
+            <button data-action="ritmoReyes" title="Velocidad del desfile (↓)"><span id="ritmoReyes"></span><span class="keyCap">↓</span></button>
+          </div>
+        </div>
+        <div id="planoReyes" role="group" aria-label="Elige un tramo" hidden>
+          <div class="guiaReyes">
+            <header><div><small>5 de enero · Todo el día</small><strong>Elige tu sitio</strong></div>
+              <button data-action="map"><span data-icon="back"></span>Volver</button>
+            </header>
+            <svg id="mapaReyes" viewBox="-98 -500 924 1180" aria-label="Itinerario de las carrozas desde Puerta de Purchena hasta el Anfiteatro" role="img">
+              <path class="fondoReyes"></path>
+              <path class="ejeReyes"></path>
+              <path class="pasoReyes" pathLength="1"></path>
+              <g id="marcasReyes"></g>
+              <circle id="aquiReyes" r="21"></circle>
+            </svg>
+            <div id="tramosReyes"></div>
+            <footer id="notaReyes"></footer>
+          </div>
+        </div>
+      </section>
       <div id="nochevieja" role="group" aria-label="Las doce uvas en la Catedral" hidden>
         <canvas id="polvora" aria-hidden="true" hidden></canvas>
         <button id="dejarUvas" data-action="salirUvas" aria-label="Volver a la plaza"><span data-icon="back"></span>Salir</button>

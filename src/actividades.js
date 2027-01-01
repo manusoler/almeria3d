@@ -1,3 +1,4 @@
+import { diaDeReyes } from './cabalgata.js'
 import { nochevieja } from './uvas.js'
 import { places } from './almeria.js'
 import { galleryEntry,otherViews } from './arrivals.js'
@@ -19,7 +20,7 @@ export const categories={
   ride:'Bici, patinete y kart',travel:'Coche y transporte'
 }
 
-const highlights=['Uvas','noria','Penaltis','Piano','Ensayo','Churros','TrenTuristico','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
+const highlights=['Uvas','Cabalgata','noria','Penaltis','Piano','Ensayo','Churros','TrenTuristico','Escalada','CrossFit','Americano','Cantante','Batuta','bici','Monopatin','Tocar','El Zapillo-Travesia',
   'Agility-Canela','Maqueta','Metalofono','Palco','patinete','Rayuela','PaseoAlmeria']
 const featured=key=>highlights.includes(key)?highlights.indexOf(key):highlights.length
 const link=(id,vista)=>galleryEntry(new URLSearchParams({lugar:id,vista}))
@@ -354,6 +355,11 @@ function travesia(add,place){
 
 export function activities(sim,here=[sim.player.x,sim.player.z]){
   const {city}=sim,list=[],add=registrar(sim,list)
+  if(diaDeReyes() && (city.survey || city.map.source==='local')){
+    add('Cabalgata','culture','Cabalgata de Reyes','Puerta de Purchena · 5 de enero','star',
+      'Sigue a Melchor, Gaspar y Baltasar hasta el Anfiteatro. Abre el recorrido para cambiar de calle.',
+      places[2],{action:'cabalgata',aliases:'Reyes Magos desfile carrozas Orberá Altamira Rambla'})
+  }
   if(city.nochevieja && nochevieja())add('Uvas','games','Tomar las uvas','Plaza de la Catedral','bell',
     'Mira el reloj de la torre. Deja pasar los cuatro avisos dobles y pulsa una vez por cada campanada.',
     city.nochevieja,{aliases:'Nochevieja 31 de diciembre año nuevo doce uvas cuartos'})
@@ -426,6 +432,7 @@ export function parkForActivity(item){
 }
 
 export function beginActivity(sim,item,drive=false){
+  if(item.activity==='Cabalgata' && !diaDeReyes())return false
   if(item.activity==='Uvas' && !nochevieja())return false
   const byCar=drive && parkForActivity(item)
   if(!sim.visit(item.start,byCar))return false
@@ -442,7 +449,7 @@ export function beginActivity(sim,item,drive=false){
   }
   // La vista de barrio lleva al costado del kart en la cochera.
   // Al iniciar el plan sí se sale en el coche sobre la línea de cuadros.
-  if(item.start.kart)return sim.startPlanHere(item)
+  if(item.start.kart || item.action==='cabalgata')return sim.startPlanHere(item)
   if(item.action==='tren' || item.activity==='Damas' || item.activity==='Cometa' || item.activity==='Titeres' ||
      item.activity==='CromosPlaza')return sim.interact()
   if(item.action==='bike')return takeBike(sim)
