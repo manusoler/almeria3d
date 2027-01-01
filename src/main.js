@@ -1,4 +1,5 @@
 import { pause, turno } from './ceder.js'
+import { abrirMatrices, cerrarMatrices } from './math.js'
 import { adelantar } from './adelanto.js'
 import { addressEntry } from './map-fronts.js'
 import { activityEntry,beginActivity,starterPlans } from './actividades.js'
@@ -1405,17 +1406,25 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   // en su sitio al terminar la visita.
   // El motor por software no dibuja sombras proyectadas.
   people.sombra=renderer.shadowArea?.(camera,hora)
-  if(camera.cabalgata){
-    dibujarCarrozas(world,items,camera.cabalgata)
-    publicoReyes(people,items,sim.city,camera)
-  }else{
-    if(world.carrozas)world.carrozas.dispose()
-    if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
-    if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
-    const context=preview?air.context():null
-    if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
-    if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
-    trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
+  // Las matrices de las piezas móviles salen de la reserva del fotograma.
+  // El cursor vuelve a cero solo aquí: la lista anterior ya se dibujó
+  // entera y la de ahora sirve a todas las cámaras de este dibujo.
+  abrirMatrices()
+  try{
+    if(camera.cabalgata){
+      dibujarCarrozas(world,items,camera.cabalgata)
+      publicoReyes(people,items,sim.city,camera)
+    }else{
+      if(world.carrozas)world.carrozas.dispose()
+      if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
+      if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
+      const context=preview?air.context():null
+      if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
+      if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
+      trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
+    }
+  }finally{
+    cerrarMatrices()
   }
   if(!preview)hud.encounter(cronica)
   if(loadingSince!==null && software){

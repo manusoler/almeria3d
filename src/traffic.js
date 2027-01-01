@@ -18,7 +18,7 @@ import { ModeloTren } from './modelo-tren.js'
 import { athletes } from './cronometro.js'
 import { runningPosition } from './sports-plan.js'
 import { isPaseo } from './paseo.js'
-import { angle, clamp, curvePose, damp, distance, len2, mix, nearest, offset, pose, random, turn } from './math.js'
+import { angle, clamp, curvePose, damp, distance, len2, mix, nearest, offset, poseF, random, turn } from './math.js'
 import { M, Mesh } from './mesh.js'
 import { simpleVehicle, vehiclePaints } from './props.js'
 import { signalPhase, signalColor } from './network.js'
@@ -1066,6 +1066,9 @@ function approaching(player,a){
   return dx*vx+dz*vz>(Math.sin(a.yaw)*dx-Math.cos(a.yaw)*dz)*a.speed
 }
 
+// Tinte de los coches lejanos, con y sin luz de freno. Al compartirlo,
+// los del mismo modelo pueden salir además en un solo lote.
+const rodando=[1,1,1,0],frenando=[1,1,1,1]
 export class TrafficView {
   constructor(renderer,people){
     this.people=people
@@ -1106,7 +1109,7 @@ export class TrafficView {
     for (const a of traffic.cars) {
       const dist=len2(player.x-a.x,player.z-a.z)
       if (dist>185 || (!camera.inside && nx*(a.x-player.x)+nz*(a.z-player.z)<-20)) continue
-      const model=pose(a.x,a.y,a.z,a.yaw,a.pitch,a.roll)
+      const model=poseF(a.x,a.y,a.z,a.yaw,a.pitch,a.roll)
       if(a.bus){
         // A chase camera can end up directly above the next bus in the
         // queue. Keep that roof out of the foreground, including when
@@ -1130,7 +1133,7 @@ export class TrafficView {
         if(!camera.aerial && !a.hire && dist<detail+this.fleet.gap && !this.fleet.models[style] && approaching(player,a))
           this.fleet.approach(style,vehiclePaints[a.style],dist-detail)
         const mesh=this.bodies[a.style]
-        items.push({mesh,model,vehicle:a,cast:dist<115,tint:[1,1,1,a.braking?1:0]})
+        items.push({mesh,model,vehicle:a,cast:dist<115,tint:a.braking?frenando:rodando})
       }
       items.push({mesh:this.blob,model,blend:true})
     }

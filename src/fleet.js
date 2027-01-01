@@ -1,7 +1,7 @@
 import { wingMirror } from './mirrors.js'
 import { M, Mesh, STRIDE } from './mesh.js'
 import { handle,lineDoor } from './doors.js'
-import { clamp, mix, pose, TAU, mul, seedAt } from './math.js'
+import { clamp, mix, pose, poseF, TAU, mul, mulF, mulLocal, seedAt } from './math.js'
 import { curvedLine, interp, patch, rounded, sample } from './surface.js'
 import { alloy, carbon, indicator, plate, roadWheel, rollingWheels, rubber, vehicleTint } from './auto-parts.js'
 import { lightBox, taxiDoor, cabInterior, tripCounter } from './taxi.js'
@@ -446,7 +446,9 @@ class Fleet {
     const style=v.modelId??(parked?v.variant:v.style)
     const model=this.load(style,color,!!v.hire),b=model.spec
     const flags=parked?{parked:true,cast:true,box:v.box}:{vehicle:v,cast:true}
-    const base=parked?transform:mul(transform,pose(0,0,0,0,v.dive||0,v.lean||0))
+    // Las listas de coches aparcados pueden durar más de un fotograma:
+    // solo los que circulan usan la reserva.
+    const base=parked?transform:mulF(transform,poseF(0,0,0,0,v.dive||0,v.lean||0))
     // Los que se han detenido en doble fila dejan los cuatro
     // intermitentes puestos, aunque se desactive la circulación.
     const apagado=parked && !v.hazards
@@ -461,8 +463,8 @@ class Fleet {
       const mesh=this.numbers.get(code)
       for(const s of [-1,1]){
         const gap=s<0?(b.classic?.123:b.van?.108:.083):b.van?.076:.061
-        const local=pose(0,plateHeight(b,s<0),s*(b.n+gap),s>0?0:Math.PI)
-        items.push({...flags,mesh,model:mul(base,local),cast:false})
+        const y=plateHeight(b,s<0),z=s*(b.n+gap),giro=s>0?0:Math.PI
+        items.push({...flags,mesh,model:parked?mul(base,pose(0,y,z,giro)):mulLocal(base,poseF(0,y,z,giro)),cast:false})
       }
     }
     if(v.hire)items.push({mesh:tripCounter(this.r,v,this.trip),model:base})
