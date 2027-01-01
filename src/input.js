@@ -293,6 +293,8 @@ export class Input {
     let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
     let pad
     if(!this.blurred)try {pad=firstPad(navigator.getGamepads?.())}catch{}
+    // El bucle de los paneles solo necesita ir a ritmo de pantalla con mando.
+    this.withPad=!!pad
     // El navegador sigue leyendo el mando de una ventana en segundo
     // plano. Al volver, esperar a que el jugador suelte los controles.
     if(this.waitPad && !this.blurred){

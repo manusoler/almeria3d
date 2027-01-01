@@ -568,6 +568,7 @@ function show(name,place=null) {
     cancelPenalty(sim.penalties)
   }
   panel=name
+  wakeFrame()
   if(from==='map')dropAerial()
   document.body.classList.toggle('panelOpen',!!panel)
   input.clear()
@@ -1500,6 +1501,23 @@ function drawAir(dt,pad){
   }
 }
 
+// Con un panel abierto y nada que dibujar, el bucle solo servía para leer
+// el mando 60 veces por segundo. Sin mando basta un ritmo lento: el teclado
+// y la pantalla llegan por eventos, y `show` despierta el bucle al cerrar.
+const PANEL_REST=120
+let resting=0
+function nextFrame(){
+  const still=panel && panel!=='air' && panel!=='garage' && !takingPhoto && !dirty && !world?.pending &&
+    !busy && !recovery.paused && !input.withPad && !document.hidden
+  if(!still){requestAnimationFrame(frame);return}
+  resting=setTimeout(()=>{resting=0;requestAnimationFrame(frame)},PANEL_REST)
+}
+function wakeFrame(){
+  if(!resting)return
+  clearTimeout(resting)
+  resting=0
+  requestAnimationFrame(frame)
+}
 function frame(now) {
   try {
     if(recovery.paused && !document.hidden)input.sample()
@@ -1538,7 +1556,7 @@ function frame(now) {
         dirty=false
       } else if (takingPhoto || ((panel==='pause' || panel==='tutorial' || panel==='album' || panel==='today') && (dirty || world.pending))) draw(.016,10)
     }
-    requestAnimationFrame(frame)
+    nextFrame()
   }catch(err){
     // El controlador puede notificar el corte después de la llamada que
     // falló. Mantener el único bucle de dibujo hasta recibir el evento.
