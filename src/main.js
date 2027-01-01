@@ -59,7 +59,7 @@ import { focusNav } from './pad-menu.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
-import { settingsKey, prefKey, readSetting, saveSetting, readingError, mergeSettings, addSetting, savedCity, storeCity, downloadCity, embedded, webAerial, saveDownload } from './data.js'
+import { settingsKey, prefKey, readSetting, saveSetting, readingError, mergeSettings, addSetting, savedCity, storeCity, downloadCity, embedded, embeddedLength, webAerial, saveDownload } from './data.js'
 import { parseCity } from './parse.js'
 import { savedTerrain,storeTerrain } from './data.js'
 import { DownloadError } from './red.js'
@@ -1890,7 +1890,7 @@ async function start(){
       originalMap=null
     }
     if(originalMap)activeKey=[prefKey,location.pathname,originalMap.date,originalMap.roads.length,
-      originalMap.buildings.length,originalMap.stops?.length,globalThis.ALMERIA_MAP?.length||0].join('.')
+      originalMap.buildings.length,originalMap.stops?.length,embeddedLength()].join('.')
     const preference=options.has('real')?'real':readSetting(activeKey,'')
     const local=options.has('local') || preference==='local' || preference==='local-custom'
     const custom=preference==='custom' || preference==='local-custom'
