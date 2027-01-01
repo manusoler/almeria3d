@@ -284,6 +284,8 @@ function qualityNote(note=''){
     note='Estable reduce la resolución y la memoria de texturas.'
     if(temporaryStable && prefs.quality!=='stable')note+=' Solo durante esta sesión.'
   }
+  // Sin WebGL la imagen es más pequeña y sin sombras en cualquier perfil.
+  if(software && !options.has('cpu'))note=('Este navegador dibuja sin aceleración gráfica: imagen reducida y sin sombras. Actívala en sus ajustes para ver la calidad completa. '+note).trim()
   if(software && renderer && (renderer.layerSize===256)!==(quality()==='stable'))
     note+=' El tamaño de las texturas por software cambiará al volver a abrir el juego.'
   field.hidden=!note
