@@ -19,6 +19,7 @@ const faces=[
   [[0,0,1],[-1,0,0]],[[0,0,-1],[1,0,0]],
   [[0,1,0],[1,0,0]],[[0,-1,0],[1,0,0]]
 ]
+const every=faces.map((_,i)=>i)
 // A 90° cube face only sees a box if it reaches at least as far forward
 // as the nearest point of that box on each perpendicular axis.
 export function inReflection(box,eye,dir){
@@ -28,6 +29,30 @@ export function inReflection(box,eye,dir){
   if(depth<.24)return false
   for(let i=0;i<3;i++)if(i!==axis && Math.abs(box[i]-eye[i])-box[i+3]>depth)return false
   return true
+}
+// Caras del reflejo de la pintura que toca rehacer en este fotograma. El
+// cubo sigue los ejes del mundo y se centra en el coche: girar no envejece
+// ninguna cara, solo cambia cuáles se ven más. Cada una caduca por su cuenta
+// con la distancia o el tiempo de siempre y se rehacen dos por fotograma,
+// primero la de delante, después los costados y el cielo, y al final la de
+// atrás y el suelo. Una cara atrasada pasa delante, y si lo está mucho abre
+// un turno más para que la costura con sus vecinas no crezca. Sin captura
+// previa, tras un salto o en el garaje se rehacen las seis a la vez.
+export function probeTurn(old,quality,car,time,hour,studio){
+  if(!old || Math.abs(old.hour-hour)>.075 || time<old.time)return every
+  const step=quality===1?1.09:.38,fx=Math.sin(car.yaw||0),fz=-Math.cos(car.yaw||0)
+  const due=[]
+  let worst=0
+  for(const i of every){
+    const f=old.faces?.[i]||old,dir=faces[i][0]
+    const age=Math.max(Math.hypot(f.x-car.x,f.z-car.z)/step,(time-f.time)/.35)
+    if(!(age<=1)){
+      worst=Math.max(worst,age)
+      due.push({i,score:age>3?1e3+age:age*(i<4?1+.5*(dir[0]*fx+dir[2]*fz):i===4?1:.4)})
+    }
+  }
+  if(worst>16 || studio && due.length)return every
+  return due.sort((a,b)=>b.score-a.score).slice(0,worst>8?4:worst>5?3:2).map(o=>o.i)
 }
 function viewAxes(forward,right,up) {
   const [x,y,z]=[right,up,forward.map(a=>-a)]
@@ -698,7 +723,7 @@ export class Renderer {
     for(const name of targets)this[name]=null
     this.programs=this.empty=this.instanceBuffer=this.lights=this.shadow=this.atlas=this.skyTexture=this.decal=null
     this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
-    this.backup=this.lastProbe=this.keptShadow=null
+    this.backup=this.lastProbe=this.mirrorKept=this.keptShadow=null
     this.textureSizes.clear()
     this.generation++
     this.meshCount=this.meshBytes=this.indexBytes=0
@@ -794,7 +819,7 @@ export class Renderer {
       this.probe=this.colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
       this.reverseBuffer=this.colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
       this.rear=this.colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
-      this.lastProbe=null
+      this.lastProbe=this.mirrorKept=null
     }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   }
   checkBuffer() {
@@ -1185,16 +1210,31 @@ export class Renderer {
     const probe=near && this.neighborhood && this.quality>0 && (!inside || this.quality>=2)
     this.probeSize=probe?this.faceSize:0
     if(!mirrors && !probe)return
-    const old=this.lastProbe
-    const refresh=probe && (!old || Math.abs(old.hour-hour)>.075 || time<old.time ||
-      Math.hypot(old.x-car.x,old.z-car.z)>(this.quality===1?1.09:.38) || time-old.time>.35)
-    // Se puede avanzar una calle sin volver a dibujar las seis caras del
+    let due=probe?probeTurn(this.lastProbe,this.quality,car,time,hour,camera.studio):[]
+    // Se puede avanzar una calle sin volver a dibujar las caras del
     // reflejo. Actualizar también al terminar, incluso con el coche parado.
     const pending=probe && this.neighborhoodPending && !camera.studio
-    if(!refresh && !mirrors && !pending)return
+    if(!due.length && !mirrors && !pending)return
     const nearby=camera.studio||this.neighborhood?.(car.x,car.z)||[]
-    const capture=refresh || pending && !this.neighborhoodPending
-    if(!capture && !mirrors)return
+    if(pending && !this.neighborhoodPending){
+      // El barrio nuevo entra por turnos: caducan todas las caras a la vez.
+      const old=this.lastProbe
+      if(old){
+        old.faces??=faces.map(()=>({x:old.x,z:old.z,time:old.time}))
+        for(const f of old.faces)f.time=Math.min(f.time,time-.351)
+      }
+      due=probeTurn(this.lastProbe,this.quality,car,time,hour)
+    }
+    // Con poco margen, o con un cristal de pocos píxeles, los espejos se
+    // rehacen en fotogramas alternos. Nunca al entrar en la cabina, al meter
+    // la marcha atrás ni en el garaje: el anterior tiene que ser de este coche
+    // y del fotograma inmediato.
+    const kept=this.mirrorKept
+    const rest=mirrors && !camera.studio && kept && kept.frame===this.frame-1 && kept.car===car &&
+      kept.backup===!!this.backup && time>=kept.time && time-kept.time<.1 &&
+      (this.quality<2 || this.reduced || .2*this.height/Math.tan(camera.fov*.5)<150)
+    const glass=mirrors && !rest
+    if(!due.length && !glass)return
     const objects=nearby.concat(items.filter(o=>{
       if (!o.model || o.blend || o.hidden || o.ownCar || o.parked)return false
       const dx=o.model[12]-car.x,dz=o.model[14]-car.z
@@ -1207,23 +1247,33 @@ export class Renderer {
     this.environment(shader,time,light)
     shader.int('uTexture',0)
     shader.int('uDecal',2)
-    if(capture){
-      this.lastProbe={x:car.x,z:car.z,hour,time}
-      const size=this.faceSize
+    if(due.length){
+      const size=this.faceSize,whole=due===every,old=this.lastProbe
+      const stamps=whole || !old?[]:old.faces||faces.map(()=>({x:old.x,z:old.z,time:old.time}))
+      this.lastProbe={x:car.x,z:car.z,hour,time,faces:stamps}
       g.bindFramebuffer(g.FRAMEBUFFER,this.probeTarget)
-      g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+      // Las demás celdas conservan su captura: borrar solo la que se rehace.
+      if(whole)g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+      else g.enable(g.SCISSOR_TEST)
       const eye=[car.x,car.y+1.23,car.z]
       shader.vec3('uEye',eye)
       const projection=perspective(Math.PI/2,1,.25,211)
-      for(let i=0;i<faces.length;i++){
+      for(const i of due){
         const [dir,right]=faces[i],up=cross(right,dir)
         const matrix=mul(projection,viewAxes(dir,right,up))
         g.viewport((i%3)*size,Math.floor(i/3)*size,size,size)
+        if(!whole){
+          g.scissor((i%3)*size,Math.floor(i/3)*size,size,size)
+          g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+        }
         shader.mat('uMatrix',matrix)
         this.draw(objects.filter(o=>inReflection(o.box,eye,dir)),shader,frustum(matrix,eye))
+        stamps[i]={x:car.x,z:car.z,time}
       }
+      if(!whole)g.disable(g.SCISSOR_TEST)
     }
-    if(mirrors){
+    if(glass){
+      this.mirrorKept={frame:this.frame,car,backup:!!this.backup,time}
       g.bindFramebuffer(g.FRAMEBUFFER,this.mirrorTarget)
       g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
       const views=mirrorViews(car,camera,this.width/this.height)
@@ -1304,7 +1354,9 @@ export class Renderer {
     this.bindTexture(3,null)
     this.bindTexture(4,null)
     this.bindTexture(5,null)
+    this.frame=(this.frame||0)+1
     if(!camera.room)this.captureSurroundings(items,camera,car,time,hour,light,cabin)
+    this.reflectionCalls=this.drawCalls
     g.enable(g.DEPTH_TEST)
     g.depthFunc(g.LEQUAL)
     if(!reuse){

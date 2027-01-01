@@ -1343,6 +1343,8 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   // Al guardar con K, terminar las fachadas igual que en una foto aérea.
   if(takingPhoto)budget=Infinity
   else if(renderer.cityBudget)budget=renderer.cityBudget(camera,budget)
+  // Una foto sale con las seis caras del reflejo y los espejos del instante.
+  if(budget===Infinity)renderer.lastProbe=renderer.mirrorKept=null
   const items=world.visible(camera,budget,false,sim.room)
   // Hay cámara en primera persona también a pie, en bici y en patinete.
   // Solo la cabina del vehículo utiliza las imágenes de sus retrovisores.
@@ -1451,6 +1453,7 @@ function frame(now) {
       // Solo cronometrar el trabajo mientras quede detalle por recuperar.
       // Redimensionar antes de dibujar evita presentar un lienzo vacío.
       const measure=!panel && adaptive(dt)
+      renderer.reduced=measure
       if(broken)return
       lastTime=now
       if(!panel) {
