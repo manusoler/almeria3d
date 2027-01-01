@@ -397,6 +397,9 @@ export class Traffic {
       const group=walk?this.peds:this.cars
       const limit=walk?8+this.quality*6:7+this.quality*5
       const tries=first?limit*7:21
+      // Los intentos descartados por caer en el encuadre se repiten para
+      // que la calle se llene al mismo ritmo por donde no se mira.
+      let repite=walk || first?0:21
       for(let i=0;i<tries && group.length<limit;i++){
         const serviceRun=!walk && busRoads.length && (busCount===0 || this.quality>=1 && busCount<2 && i%6===5)
         const candidates=serviceRun?(i<9 && preferred.length && !busCount?preferred:busRoads):
@@ -432,6 +435,12 @@ export class Traffic {
           if(samples.some(d=>this.city.collision(...offset([u,v],0,d,agent.yaw),1.194)))continue
         }
         agent.x=u;agent.z=v
+        // Un turismo no se materializa delante de la cámara. Al llegar de
+        // un salto toda la escena es nueva y los autobuses siguen su línea.
+        if(!walk && !first && !agent.bus && this.aLaVista(agent,player)){
+          if(repite-->0)i--
+          continue
+        }
         if(!canSpawn(this,agent,walk?'walker':'car',player,car))continue
         if(agent.bus)busCount++
         agent.y=(walk?this.city.stepAt(u,v):null)??this.city.land.base(u,v)+(walk?pathLevel(this.city.net,u,v)??-.094:.015)
@@ -736,11 +745,12 @@ export class Traffic {
     }
     a.speed+=clamp(target-a.speed,-dt*9,dt*3.47)
     a.stuck=a.speed<.24?a.stuck+dt:0
-    if (a.stuck>13 && near>26) return false
+    // Un turismo atascado a la vista aguarda a que dejen de mirarlo.
+    if (a.stuck>13 && near>26 && !(!walk && a.stuck<28 && this.retiene(a,player,0))) return false
     a.dist+=a.speed*dt
     for(let i=0;a.dist>=a.e.len && i<10;i++){
       const choice=a.choice||nextLink(a,walk,this.rng)
-      if(!choice) return false
+      if(!choice) return !walk && this.retiene(a,player,dt)
       a.choice=null
       if(a.corner)a.corner.next=true
       a.dist-=a.e.len
@@ -827,7 +837,7 @@ export class Traffic {
       } else {
         if(back){a.speed=0;a.braking=true;return true}
         const adjusted=alongCurb(this.city,a,x,z)
-        if(!adjusted)return false
+        if(!adjusted)return this.retiene(a,player,dt)
         x=adjusted[0];z=adjusted[1]
       }
     }
@@ -987,6 +997,41 @@ export class Traffic {
     const u=Math.sin(view.yaw),v=-Math.cos(view.yaw)
     const x=a.x-player.x+u*view.length,z=a.z-player.z+v*view.length
     return x*u+z*v>.25*len2(x,z)-(a.bus?6:2.2)
+  }
+  // Si la cámara distingue al coche: dentro del encuadre, a menos de
+  // `lejos` metros y sin una manzana que lo tape entero. Sin cámara, como
+  // en las pruebas que no la definen, nada está a la vista.
+  aLaVista(a,player,lejos=150){
+    const view=this.sight?.()
+    if(!view || !this.inSight(a,player))return false
+    const cx=player.x-Math.sin(view.yaw)*view.length,cz=player.z+Math.cos(view.yaw)*view.length
+    if(len2(a.x-cx,a.z-cz)>=lejos)return false
+    // La cámara real se acerca al jugador cuando tiene una pared detrás.
+    // Solo está tapado el coche cuyo morro y cuya zaga quedan tras un
+    // edificio tanto desde la cámara como desde el jugador.
+    const tapa=(x,z,u,v)=>{
+      const n=Math.ceil(len2(u-x,v-z)/3)
+      for(let i=1;i<n;i++)if(this.city.buildingAt(mix(x,u,i/n),mix(z,v,i/n),0,1.4))return true
+      return false
+    }
+    const dx=Math.sin(a.yaw)*2.3,dz=-Math.cos(a.yaw)*2.3
+    for(const k of [1,-1]){
+      const u=a.x+dx*k,v=a.z+dz*k
+      if(!tapa(cx,cz,u,v) || view.length && !tapa(player.x,player.z,u,v))return true
+    }
+    return false
+  }
+  // Un turismo que debe retirarse a la vista espera detenido a salir del
+  // encuadre o a que el jugador se aleje. El tope de doce segundos en toda
+  // su vida evita que se acumulen. Autobuses y taxis conservan su servicio.
+  retiene(a,player,dt){
+    if(a.bus || a.hire || a.espera>=12 || !this.aLaVista(a,player))return false
+    a.espera=(a.espera||0)+dt
+    if(dt){
+      a.dist=Math.max(0,a.dist-a.speed*dt)
+      a.speed=0;a.braking=true
+    }
+    return true
   }
   // Quien abre la fila de un vehículo parado. No hay atasco si la abre el
   // jugador: esperar detrás de su coche o cederle el paso a pie es correcto.
