@@ -3092,6 +3092,16 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
   .guiaReyes {grid-template-columns:.84fr 1.16fr;grid-template-rows:auto minmax(0,1fr) auto}
   .guiaReyes header,.guiaReyes footer {grid-column:span 2}
 }
+
+/* En táctil el desenfoque de fondo de los botones y rótulos del juego se
+   recalculaba en cada fotograma sobre un lienzo que cambia sin parar. Los
+   fondos ya son casi opacos: se suben un poco y se deja el desenfoque para
+   los paneles, que se abren con el dibujo detenido. */
+@media (pointer:coarse) {
+  .utilities button,.utilities time,#tips,#navigation,#toast,#available,#touch button,#footStatus,.glass:not(.panel,.overlay *) {backdrop-filter:none}
+  .utilities button,.utilities time {background:#0c151edb}
+  #touch button {background:#15232cc4}
+}
 </style>
 </head>
 <body>

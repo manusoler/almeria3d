@@ -4,4 +4,4 @@ globalThis.ALMERIA_ASTC={"asfalto":"recursos/astc-asfalto-2f522d74fe74d7.bin","b
 globalThis.ALMERIA_AERIAL_URL="recursos/vista-64cd7cde233498.bin";
 globalThis.ALMERIA_RELIEF_URL="recursos/relieve-63481671296a70.bin";
 globalThis.ALMERIA_MAP_URL="recursos/ciudad-d7751c69659c46.bin";
-globalThis.ALMERIA_TEMPLATE_URL="recursos/plantilla-b2abae36b44b71.bin";
+globalThis.ALMERIA_TEMPLATE_URL="recursos/plantilla-2e59f6ed4e4085.bin";
