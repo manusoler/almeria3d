@@ -3610,7 +3610,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
         <div class="stick" id="joystick"><div></div><span id="exerciseHint" hidden>↑ Acelerar</span></div>
         <div class="actions">
           <button data-icon="scooter" id="scooterTouch" data-action="scooter" aria-label="Usar el patinete"></button>
-          <button data-icon="bell" id="bellTouch" data-action="horn" aria-label="Timbre o claxon" hidden></button>
+          <button data-icon="bell" id="bellTouch" data-action="horn" data-press data-hold="KeyB" aria-label="Timbre o claxon" hidden></button>
           <button data-icon="camera" data-action="view" aria-label="Cambiar cámara"></button>
           <button data-icon="walk" data-action="enter" id="enterTouch" aria-label="Subir o bajar"></button>
           <button data-hold="Space" id="brakeTouch">Freno</button>
@@ -4124,6 +4124,11 @@ Relieve de Mapzen Terrain Tiles, con datos de USGS y NOAA.
 Malla facial adaptada de MediaPipe. Copyright The MediaPipe Authors.
 Se han modificado las coordenadas, la escala y las coordenadas de textura.
 Licencia Apache 2.0.
+Motor del coupé a partir de grabaciones CC0 de editboy23 y EwanPenman11
+en Freesound. https://freesound.org/s/496171/ https://freesound.org/s/659544/
+Claxon de los coches adaptado de «90s Mazda Horn.wav», de lonemonk, en Freesound.
+Se ha recortado y se repite un tramo. CC BY 4.0. https://freesound.org/s/54187/
+https://creativecommons.org/licenses/by/4.0/
 Locuciones sintetizadas con Piper y la voz es_ES-davefx-medium.
 
                                  Apache License
