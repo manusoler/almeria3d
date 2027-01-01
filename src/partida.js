@@ -11,25 +11,34 @@ import { heading } from './math.js'
 
 export const gameKey='almeria.partida.v1'
 
-// Una llamada por segundo. En movimiento guardar también al parar.
-// Una pausa aislada puede coincidir con una escritura rápida. Espaciar
-// los intentos ante fallos o si dos escrituras seguidas tardan cada
-// una más de un fotograma.
+// Una llamada por segundo. Conduciendo basta con guardar cada cinco
+// segundos o cada sesenta metros, lo que llegue antes, y al parar: un
+// cierre sin aviso deja como mucho ese tramo sin registrar. `mark`
+// cambia con los saltos (un viaje, otro plano) y obliga a guardar en esa
+// misma llamada, también a pie. El resto sigue a doce segundos. Ante un
+// fallo o dos escrituras seguidas de más de un fotograma solo cuenta
+// el tiempo. Un guardado rechazado conserva la marca para reintentarlo.
+export const checkpointSeconds=5,checkpointMetres=60
 export class CheckpointClock {
   constructor(save){
     this.save=save
-    this.seconds=this.next=0
-    this.moving=this.slow=false
+    this.seconds=this.next=this.metres=0
+    this.moving=this.slow=this.wait=false
+    this.mark=undefined
   }
-  tick(moving,limit){
+  tick(moving,limit,metres=0,mark){
     const t=++this.seconds
-    if(moving?t>=this.next:this.moving || t%12===0){
+    const far=moving && !this.wait && Math.abs(metres-this.metres)>=checkpointMetres
+    if(mark!==this.mark || (moving?t>=this.next || far:this.moving || t%12===0)){
       const start=performance.now()
       const ok=this.save()
       const budget=1000/Math.min(60,limit||60)
       const slow=performance.now()-start>budget
-      this.next=t+(ok===false || slow && this.slow?4:1)
+      this.next=t+checkpointSeconds
+      this.wait=ok===false || slow && this.slow
       this.slow=slow
+      this.metres=metres
+      if(ok!==false)this.mark=mark
     }
     this.moving=moving
   }
@@ -94,7 +103,17 @@ export function syncBest(game,course,env=globalThis){
 // Each cartography keeps its own game, so a visit to the approximate plan
 // leaves the one on the real map alone.
 export const gameKeyFor=map=>gameKey+'.'+String(map.source||'mapa').replace(/[^a-z0-9_-]/gi,'')
-export { readGame, writeGame } from './guardado.js'
+import { readGame, writeGame } from './guardado.js'
+export { readGame, writeGame }
+
+// Escribe la partida solo si lo serializado ha cambiado. Devuelve el
+// texto que queda guardado, el anterior si no había nada nuevo, o null
+// si el almacén rechaza la escritura.
+export function storeGame(sim,last,env=globalThis){
+  const state=snapshot(sim),text=state && JSON.stringify(state)
+  if(!text || text===last)return last
+  return writeGame(gameKeyFor(sim.city.map),text,env)?text:null
+}
 
 const mapId=map=>[map.source,map.date||'',map.roads?.length||0].join('|')
 const spot=({x,z,yaw})=>({x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.round(yaw*1000)/1000})
