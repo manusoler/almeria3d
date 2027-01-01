@@ -694,3 +694,18 @@ test('Al cambiar de perfil el cielo y los rótulos se sustituyen sin fugas y con
   assert.equal(r.textureSizes.size,3)
   assert.equal(r.textureSizes.get(r.decal),textureBytes(1024,1024,true))
 })
+
+test('El borrador de subida se devuelve tras cinco segundos sin subidas y una subida reinicia la cuenta',()=>{
+  const r=Object.create(Renderer.prototype)
+  const d=r.room(100000)
+  assert.equal(r.draft,d)
+  for(let i=0;i<300;i++)r.restDraft()
+  assert.equal(r.draft,d)
+  assert.equal(r.room(50000),d)
+  for(let i=0;i<300;i++)r.restDraft()
+  assert.equal(r.draft,d)
+  r.restDraft()
+  assert.equal(r.draft,null)
+  r.restDraft()
+  assert.ok(r.room(10).bytes.length>=10)
+})

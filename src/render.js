@@ -882,9 +882,13 @@ export class Renderer {
       d={buffer,bytes:new Uint8Array(buffer),shorts:new Uint16Array(buffer),words:new Uint32Array(buffer)}
       if(keep)this.draft=d
     }
+    this.draftIdle=0
     return d
   }
   dropDraft(){this.draft=null}
+  // Con la calle ya montada nadie lo usa: tras unos cinco segundos sin
+  // subidas se devuelve, y la siguiente tanda lo reserva de nuevo.
+  restDraft(){if(this.draft && ++this.draftIdle>300)this.draft=null}
   transfer(gpu,vertices,indices,dynamic,count=indices.length){
     const g=this.gl
     if(gpu.generation!==this.generation)this.allocate(gpu)
@@ -1278,6 +1282,7 @@ export class Renderer {
     return sameArea(kept,center,50)?ms*1.4:ms
   }
   render(items,camera,car,time,hour,cabin) {
+    this.restDraft()
     const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
     this.drawCalls=this.triangles=this.shadowCalls=0
     const {eye,target,fov}=camera
