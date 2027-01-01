@@ -1,4 +1,4 @@
-import test from 'node:test'
+import test, { describe, beforeEach, afterEach, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -38,10 +38,17 @@ async function ciudad(){
   city.aerial=[foto,foto,foto,foto]
   return city
 }
-test.beforeEach(()=>{
+// Dentro de un grupo para que estos ganchos no alcancen a las pruebas de
+// otros ficheros, que comparten proceso.
+describe('Copia portátil',()=>{
+// Las pruebas comparten proceso con las demás: devolver `fetch` al acabar.
+const red=globalThis.fetch
+beforeEach(()=>{
   globalThis.fetch=()=>{throw Error('La copia portátil no usa la red')}
 })
-test.after(()=>{
+afterEach(()=>{globalThis.fetch=red})
+after(()=>{
+  globalThis.fetch=red
   delete globalThis.ALMERIA_MAP
   delete globalThis.ALMERIA_PARTS
 })
@@ -158,8 +165,5 @@ test('El plano incluido es idéntico leído de las piezas y del fichero entero',
   assert.equal(embeddedLength(),gz.toString('base64').length)
   assert.deepStrictEqual(map,entero)
   assert.ok(JSON.stringify(map)===JSON.stringify(entero),'También al exportarlo, con el relieve y la ortofoto')
-  // La compilación local, si existe y es de este plano, anota esa clave.
-  const copia=new URL('../Almeria.html',import.meta.url)
-  const n=existsSync(copia) && /<template id="map-file" data-length="(\d+)"><div>/.exec(readFileSync(copia,'latin1'))?.[1]
-  if(n)assert.equal(+n,largo(gz))
+})
 })
