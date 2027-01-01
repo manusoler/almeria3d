@@ -228,3 +228,20 @@ En [el plano de agua](../src/ground.js) la malla de WebGL 2 conserva 48 × 35 ce
 - **Geometría** cuenta el contenido de mallas e índices. El simulador de Node incluye los modelos preparados pendientes de envío. En el navegador se cuentan los búferes en uso. Los índices son parte de cada total.
 - **Texturas y destinos** cuentan el tamaño lógico de las imágenes y sus niveles. El recuento incluye las texturas de profundidad, las sombras, los espejos y los reflejos. El lienzo del navegador y las copias del compositor se gestionan aparte.
 - **Procesos** usa en Linux la memoria residente proporcional (PSS) de los procesos observables de una instancia de Chromium. Una lectura parcial no se suma en las tablas. El máximo del grupo de Linux puede incluir también el servidor, el grabador y cachés. No equivale a la memoria de una pestaña de Safari. No sumar estas cinco categorías.
+
+## Tras las mejoras de la auditoría del 1 de enero
+
+Medido sobre `950658e` en el mismo equipo, una ejecución de cada herramienta. Las cifras anteriores de cada tabla se conservan como historia.
+
+| Medida | Antes | `950658e` |
+| --- | ---: | ---: |
+| `npm run memoria`: pico de mallas, MiB | 189,64 | 189,64 |
+| `npm run memoria`: mallas al volver, MiB | 159,28 | 159,28 |
+| `npm run memoria`: montón al regreso, MiB | 299,33 | 290,71 |
+| `npm run memoria`: ArrayBuffer al regreso, MiB | 106,31 | 101,94 |
+| `tools/prueba-recorridos.mjs --vueltas=2`: pico de mallas WebGL, MiB | 195,64 | 190,09 |
+| `tools/prueba-recorridos.mjs --vueltas=2`: mallas al volver, MiB | 176,53 | 172,81 |
+| `tools/prueba-recorridos.mjs --vueltas=2`: texturas al volver, MiB | 30,26 | 22,26 |
+| `tools/prueba-planos.mjs --paneles --procesos`: objetos retenidos de la escena anterior | 0 | 0 |
+
+El montón y el ArrayBuffer de Node se tomaron con la sierra reconstruible ya aplicada, que no cambia las mallas. En una carga de escritorio la mayor tarea larga del arranque bajó de unos 760 ms a 316 ms, y con la red limitada a 10 Mbit/s la carga pasó de 21,0–21,4 s a 19,9 s. La memoria de la página en reposo no cambió de forma medible (398,5 y 400,5 MiB de PSS en tres cargas).
