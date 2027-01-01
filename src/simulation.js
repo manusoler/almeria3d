@@ -79,6 +79,7 @@ import { bodyFrame, fitChassis } from './chassis.js'
 import { carCollision,driveCar } from './driving.js'
 import { movement,person,probe,slideContact,freeStep } from './contactos.js'
 import { roofAngle } from './camara-trafico.js'
+import { canopyPitch } from './camara-cubierta.js'
 import { SURFACE } from './terrain.js'
 import { avanzarGolpes } from './golpes.js'
 import { Huellas } from './huellas.js'
@@ -1948,6 +1949,14 @@ export class Simulation {
         range=Math.max(.19,range*ratio)
         pitch=c.roof
       }
+    }
+    // La vista amplia sube por encima de una marquesina y solo enseña su
+    // cubierta. Bajar la mirada hasta pasar bajo el alero, con suavidad
+    // al entrar y al salir, y sin retraso al cambiar de cámara.
+    if(wide && !this.room && !p.onDeck && !bus){
+      const drop=pitch-canopyPitch(this.city,ax,ay,az,forward,range,pitch,c.cover>.01)
+      c.cover=damp(c.cover??drop,drop,drop>c.cover?6.6:3.3,dt)
+      if(c.cover>.001)pitch-=c.cover
     }
     let maxLength=range
     for(let t=drive?1.44:.34;t<range+.3;t+=.27) {
