@@ -212,10 +212,20 @@ export function makeDecals() {
 
 function allocateAtlas(gl,size,count){
   const atlas=gl.createTexture()
-  if(!atlas)throw new Error('No hay memoria gráfica para las texturas.')
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
-  gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
-  return atlas
+  if(!atlas){
+    gl.getError()
+    throw new TargetError('No se pudo crear el atlas.')
+  }
+  try{
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas)
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.log2(size),gl.RGBA8,size,size,count)
+    // Comprobar una vez antes de descargar o decodificar las capas.
+    if(gl.getError()!==gl.NO_ERROR)throw new TargetError('No se pudo reservar el atlas.')
+    return atlas
+  }catch(error){
+    if(!gl.isContextLost())gl.deleteTexture(atlas)
+    throw error
+  }
 }
 function putLayer(gl,i,size,data){
   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,data)
@@ -298,7 +308,13 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
   const g=canvas.getContext('2d',{willReadFrequently:true})
   // Hardware mode uploads as each image finishes decoding, so a second
   // complete RGBA atlas never needs to live in JavaScript memory.
-  const atlas=gl?allocateAtlas(gl,size,textures.length):null
+  let atlas=null
+  try{
+    if(gl)atlas=allocateAtlas(gl,size,textures.length)
+  }catch(error){
+    canvas.width=canvas.height=1
+    throw error
+  }
   const layers=gl?null:new Array(textures.length)
   const write=layerWriter(gl,g,size)
   let next=0,done=0,failed=false
@@ -349,6 +365,12 @@ export function textureBytes(w,h,mips=false){
 }
 
 const targets=['shadows','buffer','probeTarget','mirrorTarget','backupTarget']
+// Falló una reserva de imagen. El contexto y las mallas pueden seguir
+// siendo válidos y admitir un destino más pequeño.
+export class TargetError extends Error {}
+export class MemoryError extends Error {}
+export class MeshError extends MemoryError {}
+
 export class Renderer {
   constructor(gl,surfaces,quality,shaders=null) {
     this.gl=gl
@@ -375,6 +397,7 @@ export class Renderer {
       this.programs=shaders||startShaders(gl)
       for(const [name,program] of Object.entries(this.programs))this[name]=compile(gl,program)
       this.empty=gl.createVertexArray()
+      if(!this.empty)throw new TargetError('No se pudo preparar la presentación de la imagen.')
       this.drawCalls=0
       this.triangles=0
       gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
@@ -383,7 +406,10 @@ export class Renderer {
       this.skyTexture=this.imageTexture(surfaces.sky,true)
       this.decal=this.imageTexture(surfaces.decal,false)
       if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
-      for(const name of targets)this[name]=gl.createFramebuffer()
+      for(const name of targets){
+        this[name]=gl.createFramebuffer()
+        if(!this[name])throw new TargetError('No se pudo reservar el destino de imagen.')
+      }
       this.width=this.height=0
       this.setQuality(quality)
       this.lights=new StreetLights(this)
@@ -393,7 +419,18 @@ export class Renderer {
       throw error
     }
   }
+  // bufferData puede fallar aunque createBuffer haya devuelto un objeto.
+  // Evitar la sincronización de getError en cada malla o fotograma.
+  checkUploads(){
+    const gl=this.gl
+    if(!this.uploaded || gl.isContextLost())return
+    this.uploaded=false
+    const code=gl.getError()
+    if(code===gl.OUT_OF_MEMORY)return 'memoria'
+    if(code!==gl.NO_ERROR && code!==gl.CONTEXT_LOST_WEBGL)return 'error'
+  }
   checkMemory(){
+    this.uploaded=false
     const gl=this.gl
     if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)throw new Error('No se pudieron reservar los recursos gráficos.')
   }
@@ -477,6 +514,7 @@ export class Renderer {
   }
   imageTexture(image,wrap){
     const gl=this.gl,texture=gl.createTexture()
+    if(!texture)throw new TargetError('No se pudo reservar la textura.')
     this.textureSizes.set(texture,textureBytes(image.width,image.height,true))
     gl.bindTexture(gl.TEXTURE_2D,texture)
     if(image.bytes)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,image.width,image.height,0,gl.RGBA,gl.UNSIGNED_BYTE,image.bytes)
@@ -492,6 +530,10 @@ export class Renderer {
   }
   texture(w,h,depth=false,compare=false) {
     const g=this.gl,t=g.createTexture(),target=g.TEXTURE_2D
+    if(!t){
+      g.getError()
+      throw new TargetError('No se pudo reservar la imagen.')
+    }
     this.textureSizes.set(t,textureBytes(w,h))
     g.bindTexture(target,t)
     g.texStorage2D(target,1,depth?g.DEPTH_COMPONENT24:g.RGBA8,w,h)
@@ -510,48 +552,65 @@ export class Renderer {
     const n=this.profile.shadow
     // Borrar cada textura con su destino enlazado la separa del búfer
     // antes de reservar la siguiente. Lo mismo al girar la pantalla.
-    gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
-    if (this.shadow) this.deleteTexture(this.shadow)
-    this.shadow=this.texture(n,n,true,true)
-    this.keptShadow=null
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
-    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
-    this.checkBuffer()
-    this.faceSize=[48,112,176,256][index]
-    this.mirrorWidth=[240,336,448,608][index]
-    this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
-    const colorTarget=(fb,w,h,old)=>{
-      gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
-      if(old){this.deleteTexture(old.rgb);this.deleteTexture(old.depth)}
-      const rgb=this.texture(w,h),depth=this.texture(w,h,true)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,rgb,0)
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0)
+    try{
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
+      if(this.shadow)this.deleteTexture(this.shadow)
+      this.shadow=null
+      this.shadow=this.texture(n,n,true,true)
+      this.keptShadow=null
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shadow,0)
+      gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
       this.checkBuffer()
-      return {rgb,depth}
-    }
-    this.probe=colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
-    this.reverseBuffer=colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
-    this.rear=colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
-    this.lastProbe=null
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+      this.faceSize=[48,112,176,256][index]
+      this.mirrorWidth=[240,336,448,608][index]
+      this.mirrorHeight=Math.round(this.mirrorWidth/4.46)
+      this.probe=this.colorTarget(this.probeTarget,this.faceSize*3,this.faceSize*2,this.probe)
+      this.reverseBuffer=this.colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
+      this.rear=this.colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
+      this.lastProbe=null
+    }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   }
   checkBuffer() {
     const gl=this.gl
     const status=gl.checkFramebufferStatus(gl.FRAMEBUFFER)
-    if (status!==gl.FRAMEBUFFER_COMPLETE) throw new Error('Búfer de imagen incompleto. Código '+status)
+    if(status!==gl.FRAMEBUFFER_COMPLETE){
+      // Si falló texStorage2D, recoger su error antes de reintentar.
+      gl.getError()
+      throw new TargetError('Búfer de imagen incompleto. Código '+status)
+    }
+  }
+  colorTarget(fb,w,h,old){
+    const g=this.gl
+    g.bindFramebuffer(g.FRAMEBUFFER,fb)
+    if(old?.rgb){
+      this.deleteTexture(old.rgb);this.deleteTexture(old.depth)
+      old.rgb=old.depth=null
+    }
+    let rgb,depth
+    try{
+      rgb=this.texture(w,h)
+      depth=this.texture(w,h,true)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,rgb,0)
+      g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,depth,0)
+      this.checkBuffer()
+      return {rgb,depth}
+    }catch(error){
+      if(rgb)this.deleteTexture(rgb)
+      if(depth)this.deleteTexture(depth)
+      throw error
+    }
   }
   resize(w,h) {
-    if (this.width===w && this.height===h) return
-    this.width=w;this.height=h
-    const g=this.gl
-    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
-    if (this.rgb) {this.deleteTexture(this.rgb);this.deleteTexture(this.zbuffer)}
-    this.rgb=this.texture(w,h)
-    this.zbuffer=this.texture(w,h,true)
-    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,this.rgb,0)
-    g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,this.zbuffer,0)
-    this.checkBuffer()
-    g.bindFramebuffer(g.FRAMEBUFFER,null)
+    if(this.width===w && this.height===h)return
+    const old={rgb:this.rgb,depth:this.zbuffer}
+    // Si la foto o el giro falla, permitir incluso volver al tamaño previo.
+    this.width=this.height=0
+    this.rgb=this.zbuffer=null
+    try{
+      const {rgb,depth}=this.colorTarget(this.buffer,w,h,old)
+      this.rgb=rgb;this.zbuffer=depth
+      this.width=w;this.height=h
+    }finally{this.gl.bindFramebuffer(this.gl.FRAMEBUFFER,null)}
   }
   // Una calle, un interior o un edificio con plano se reconstruyen desde
   // World. Para el resto guardar los datos compactos con su propia malla,
@@ -569,9 +628,12 @@ export class Renderer {
     gpu.ib=g.createBuffer()
     if(!gpu.vao || !gpu.vb || !gpu.ib){
       if(!g.isContextLost()){
-        g.deleteBuffer(gpu.vb);g.deleteBuffer(gpu.ib);g.deleteVertexArray(gpu.vao)
+        if(gpu.vb)g.deleteBuffer(gpu.vb)
+        if(gpu.ib)g.deleteBuffer(gpu.ib)
+        if(gpu.vao)g.deleteVertexArray(gpu.vao)
       }
-      throw new Error('No se ha podido reservar memoria para la malla.')
+      gpu.vb=gpu.ib=gpu.vao=null
+      throw new MeshError('No se ha podido reservar memoria para la malla.')
     }
     gpu.generation=this.generation
     this.preparing?.push(gpu)
@@ -596,6 +658,7 @@ export class Renderer {
     const target=dynamic?g.DYNAMIC_DRAW:g.STATIC_DRAW
     g.bufferData(g.ARRAY_BUFFER,vertices,target)
     g.bufferData(g.ELEMENT_ARRAY_BUFFER,indices,target)
+    this.uploaded=true
     gpu.indexType=indices.BYTES_PER_ELEMENT===2?g.UNSIGNED_SHORT:g.UNSIGNED_INT
     gpu.count=indices.length
     gpu.indexBytes=indices.byteLength

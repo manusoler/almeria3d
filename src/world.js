@@ -716,6 +716,18 @@ export class World {
     this.bytes-=block.bytes
     this.cache.delete(k)
   }
+  // Al quedar en segundo plano conservar la última vista, sus reflejos
+  // y la sala del jugador. Devolver solo lo que se puede reconstruir.
+  releaseInactive(active){
+    for(const [k,block] of this.cache)if(block.used!==this.frame)this.evict(k)
+    for(const obj of this.landmarks){
+      if(!obj.plan || !obj.mesh || obj.last===this.frame || this.local?.objects.includes(obj))continue
+      this.resident-=obj.mesh.bytes||0
+      this.renderer.free(obj.mesh)
+      obj.mesh=null
+    }
+    for(const room of this.city.rooms?.values()||[])if(room!==active && room.handle)room.release(this.renderer)
+  }
   // Mientras se abre otro plano podemos soltar lo que la cámara vuelve
   // a construir. Conservar la ciudad y los interiores por si falla la carga.
   clearViews(){

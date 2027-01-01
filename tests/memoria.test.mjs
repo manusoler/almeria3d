@@ -311,3 +311,27 @@ test('Al alejarse se libera la malla, se conservan las dimensiones y se puede vo
   assert.equal(uploads,3)
   assert.deepEqual(obj.box,first)
 })
+
+test('Ocultar la página conserva la calle visible, la sala ocupada y los reflejos en uso',()=>{
+  const freed=[],renderer={free(m){if(m)freed.push(m)}}
+  const street={bytes:29},old={bytes:8},shade={bytes:5}
+  const visible={last:2,plan:{},mesh:{bytes:7}},mirror={last:1,plan:{},mesh:{bytes:5}}
+  const distant={last:1,plan:{},mesh:{bytes:9}},fixed={last:1,mesh:{bytes:11}}
+  const active={handle:[],release(){assert.fail('Interior activo')}}
+  const other={handle:[],release(r){assert.equal(r,renderer);freed.push(this);this.handle=null}}
+  const scene=Object.assign(new World(),{
+    city:{rooms:new Map([[1,active],[2,other]])},renderer,frame:2,bytes:42,resident:21,local:{objects:[mirror]},
+    cache:new Map([[0,{used:2,mesh:street,bytes:29}],[1,{used:1,mesh:old,shade,bytes:13}]]),
+    landmarks:[visible,mirror,distant,fixed]
+  })
+  const discard=distant.mesh
+  scene.releaseInactive(active)
+  scene.releaseInactive(active)
+  assert.deepEqual(freed,[old,shade,discard,other])
+  assert.equal(scene.bytes,29)
+  assert.equal(scene.cache.size,1)
+  assert.equal(scene.cache.get(0).mesh,street)
+  assert.equal(scene.resident,12)
+  assert.equal(distant.mesh,null)
+  assert.ok(distant.plan && fixed.mesh && mirror.mesh && visible.mesh)
+})

@@ -364,6 +364,51 @@ Con `bccd27e`, 16 paradas por vuelta, diez cambios de coche y 370 entradas a sal
 
 Las paradas sumaron 15.906 intervalos medidos, 17 por encima de 100 ms. Al preparar las vistas se contaron otros 148 intervalos por encima de 100 ms. El coste de la llegada incluye construir la zona. La muestra de FPS de la vista comienza después de ese trabajo.
 
+## Cuando falla una reserva sin perder el contexto
+
+Un fallo al preparar una textura o un búfer puede ocurrir con la página y el contexto aún activos. Esta señal identifica una operación del juego. No demuestra que el sistema haya agotado la memoria física ni que haya terminado un proceso.
+
+- **En el arranque** se comprueba la reserva del atlas antes de solicitar las capas. Si falla con el contexto disponible y se había elegido una textura grande, se hace un solo intento en Estable. El motor alternativo puede aprovechar los WebP ya descargados. Pide las imágenes restantes con el tamaño del perfil de rescate y después suelta la caché comprimida. Si faltaba descargar alguna imagen, sigue haciendo falta que esté disponible.
+- **Al girar o cambiar de calidad** se devuelven las reservas parciales. Se intenta una vez preparar la imagen en Estable. El ajuste anterior se conserva para la próxima visita. Si se estaba preparando otro atlas, se comprueba que aún sea el solicitado antes de instalarlo.
+- **Al tomar una foto aérea** se conserva el encuadre y se usa el tamaño de pantalla si falla la ampliación. El aviso indica si la foto se guardó al tamaño de pantalla.
+- **Si no cabe la geometría**, se intenta guardar la partida habitual y se ofrece volver a intentarlo o abrir por software. El juego distingue esta interrupción de una pérdida del contexto. Elegir uno de los botones es lo que inicia una nueva navegación.
+
+Si WebGL devuelve `OUT_OF_MEMORY` más tarde, el motor consulta ese aviso con el juego en pausa, una vez preparada la vista, si se han subido mallas. El error puede proceder de una operación anterior. Por eso se registra separado del fallo al crear una malla. Una comprobación diferida requiere que el proceso siga vivo y que se llegue a abrir Pausa.
+
+Descartamos hacer esa consulta periódicamente durante la marcha. En un ensayo de salida de la plaza en Chromium, siete lecturas de `getError` durante el recorrido ocuparon en conjunto 464 ms. Dos duraron más de 185 ms. La llamada puede esperar al dibujo pendiente y añadir tirones. En la versión que consulta al abrir Pausa se repitió la salida con captura y sin ella. El medidor registró cero consultas de ese tipo durante la marcha en ambas pasadas. Al inyectar el aviso con el garaje abierto siguió pendiente durante los 13 segundos de la prueba. Al cerrar el garaje y abrir Pausa se detectó, se guardó la partida y se mostró la opción por software.
+
+### Medir una denegación de recursos
+
+Se inyectan fallos solo en un perfil de pruebas. Los navegadores de ensayo conservan el contexto. Al cargar el plano aproximado en Chromium, con el atlas ligero, se simuló un destino incompleto justo después de preparar las texturas. Con `0a3c118` el motor alternativo volvía a solicitar los 38 WebP (capas y cielo) y dedicaba 63,60 MiB a texturas. En el ensayo corregido reutilizó los 38, sin repetir peticiones, y en Estable dedicó 26,60 MiB. Es una ruta de rescate y reduce la resolución.
+
+En una segunda prueba se pidió el atlas de alta resolución y se rechazó su creación, o la asignación de su almacenamiento. En ambos casos siguió funcionando WebGL con 37 capas pequeñas y el cielo. Las 38 respuestas WebP sumaron 2.200.014 bytes. Si se rechazaban los dos intentos, el juego abría por software con la misma descarga. Si se interrumpía la carga con parte de las imágenes grandes ya descargadas, se aprovecharon las disponibles y se solicitaron 30 pequeñas. Sumaron 3.257.740 bytes. Son cifras del ensayo local con la compilación web.
+
+En WebKitGTK 2.54.5 se repitieron los rechazos de un destino de imagen en una ventana de 844 × 390 con el plano aproximado. Durante el arranque se abrió por software con 26,60 MiB de texturas. Al cambiar de calidad se conservó WebGL 2 con 32,00 MiB de texturas. En ambas pruebas el perfil fue Estable, la preferencia siguió en Automático y hubo 38 descargas sin repeticiones.
+
+La prueba de cambio de perfil fuerza un giro mientras todavía se está decodificando un atlas mayor. En el primer prototipo se instalaban texturas de 512 px cuando la recuperación ya había elegido 256 px. El ensayo espera a que acaben ambas operaciones y compara las texturas vivas con las que tiene registradas el motor.
+
+### Al pasar a otra aplicación
+
+La pausa conserva las calles y edificios de la última vista, sus reflejos y el interior que se está visitando. Libera mallas de salas vacías y de tramos que ya no están a la vista. Esto requiere que llegue el evento de [cambio de visibilidad](https://developer.mozilla.org/en-US/docs/Web/API/Document/visibilitychange_event). Perder el foco mientras la página sigue visible solo anticipa el guardado.
+
+Prueba en Chromium con cartografía incluida, sin red después del arranque. Se pasa a una segunda pestaña durante 1,3 s y se regresa. Se comprueba que el tiempo de simulación, vehículo, cámara y sala sigan en pausa. Después se reanuda el juego. La medida de mallas incluye vértices e índices que controla cada motor. Devolver una malla permite al navegador reutilizar la memoria. Su proceso puede conservar las páginas reservadas.
+
+
+Con `0a3c118` los 124,17 MiB de mallas de San Pedro se conservaban al ocultar la página en WebGL 2. En la última de las 37 salas se conservaban 205,86 MiB. Estas son las lecturas con la liberación al ocultar activada, en el mismo orden de visita.
+
+| Motor y parada | Antes de ocultar (MiB) | En pausa (MiB) | Al volver (MiB) | Mallas devueltas (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| WebGL 2 · San Pedro | 124,22 | 98,84 | 98,84 | 25,38 |
+| WebGL 2 · Regreso a Purchena | 127,55 | 96,97 | 96,97 | 30,58 |
+| WebGL 2 · Última de 37 salas | 175,39 | 103,55 | 103,55 | 71,84 |
+| WebGL 2 · De vuelta al coche | 103,55 | 103,00 | 103,00 | 0,55 |
+| Software · San Pedro | 124,54 | 89,18 | 89,18 | 35,36 |
+| Software · Regreso a Purchena | 115,53 | 80,71 | 80,71 | 34,82 |
+| Software · Última de 37 salas | 155,15 | 83,30 | 83,30 | 71,84 |
+| Software · De vuelta al coche | 83,30 | 74,63 | 74,63 | 8,67 |
+
+La diferencia en la última sala depende de lo devuelto en las paradas anteriores. No se deben sumar las filas para estimar la memoria simultánea. El proceso de Chromium siguió usando buena parte de su memoria al pausar. Se verificó la liberación de recursos del juego. Para estimar el efecto en un teléfono hay que repetir en él.
+
 ## Repetir las pruebas
 
 Ejecutar por turnos. Las pruebas ordinarias usan Node. Las de navegador abren un perfil temporal y usan la web compilada en `dist/`. Puppeteer es opcional, solo para el equipo de desarrollo. Para los cortes se necesita un navegador con WebGL 2 y la extensión de prueba.
@@ -392,10 +437,17 @@ NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-arranque.mjs --i
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-sombras.mjs --recuperar
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-garaje.mjs
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/medir-mar.mjs
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-reservas.mjs --local
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-segundo-plano.mjs --procesos
+NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-segundo-plano.mjs --cpu --procesos
 NODE_PATH="$PWD/.cache/navegador/node_modules" node tools/prueba-webgl.mjs --fallo --rescate --portatil
 ```
 
 Para usar otro ejecutable, fijar `CHROMIUM` con su ruta. Las pruebas de WebGL y la interfaz aceptan `--local` para cambiar al plano aproximado. La primera desconecta la red tras el arranque y comprueba tres recuperaciones, la intervención manual en la tercera y una única navegación. Con `--portatil` abre `Almeria.html` ya sin red. La segunda verifica la copia y la descarga en memoria, los cambios de calidad y el inicio protegido.
+
+En `prueba-reservas` se deniega una operación de WebGL sin agotar la memoria del equipo. Sin filtros se prueban quince situaciones. Para seleccionar una, por ejemplo, usar `--giro` al cambiar la orientación, `--atlas` durante una sustitución o `--datos` al subir geometría. La prueba comprueba que las acciones de rescate no provocan una recarga automática.
+
+En `prueba-segundo-plano` se alternan dos pestañas reales de Chromium. Añadir `--estable` para repetir con el perfil conservador. La opción `--referencia` permite medir una copia sin liberación al ocultar, manteniendo las comprobaciones del estado del jugador.
 
 En `prueba-controles` se acelera en el coche con eventos táctiles, teclado y un mando virtual de disposición estándar. Se suelta el control y se vuelve a acelerar. En WebGL, durante la primera pulsación de cada control se pierde el contexto sin conexión y se mantienen las pulsaciones durante la recuperación. Se comprueba que la simulación se detiene y que la reanudación espera otra pulsación para acelerar. Se puede omitir `--local` para repetir con la ciudad incluida. Queda por probar el hardware físico.
 

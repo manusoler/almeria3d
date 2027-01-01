@@ -7,7 +7,7 @@ const limit=4096
 const events=['inicio','listo','pérdida de foco','oculto','visible','salida','vuelta desde caché','reintento solicitado',
   'software solicitado','pérdida WebGL','contexto devuelto','imagen recuperada','reconstrucción fallida',
   'error de carga','error de descarga','error en juego','error de script','promesa rechazada','fallo de guardado',
-  'fallo al iniciar WebGL','fallo al cambiar el atlas',
+  'fallo al iniciar WebGL','fallo al cambiar el atlas','reserva de imagen fallida','reserva de malla fallida','memoria WebGL insuficiente','error WebGL',
   'subir','bajar','entrada al interior','salida a la calle','inicio protegido','calidad reducida']
 const states=['cargando','jugando','oculta','interrumpida','salida','en caché','error']
 const errors=['Error','RangeError','TypeError','ReferenceError','SyntaxError','QuotaExceededError','NotAllowedError',

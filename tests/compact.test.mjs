@@ -6,7 +6,7 @@ import { identity, pose } from '../src/math.js'
 import { shadowBatch } from '../src/shaders.js'
 import { groupSize } from '../src/frustum.js'
 import { Mesh, uploadCached } from '../src/mesh.js'
-import { Renderer, textureBytes } from '../src/render.js'
+import { Renderer, MeshError, TargetError, loadSurfaces, textureBytes } from '../src/render.js'
 
 const bytes=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
 test('Las copias de recuperación conservan todos los bits, incluidas las colas y las vistas parciales',()=>{
@@ -276,4 +276,136 @@ test('Si la primera vista se queda sin memoria, se devuelven sus búferes y se p
   r.free(moving)
   assert.equal(r.meshBytes+r.savedBytes+r.indexBytes+r.groupBytes+r.meshCount,0)
   assert.equal(buffers.size,0)
+})
+
+test('Si falla la imagen de un giro, limpiar las dos texturas y poder recuperar el tamaño anterior',()=>{
+  let linked,fail=false,remaining=Infinity
+  const created=new Set()
+  const gl={
+    FRAMEBUFFER_COMPLETE:1,getError:()=>0,checkFramebufferStatus:()=>fail?0:1,
+    bindFramebuffer:(_,t)=>{linked=t},framebufferTexture2D(){},
+    createTexture(){
+      if(--remaining===0)return null
+      const t={}
+      created.add(t)
+      return t
+    },
+    deleteTexture(t){assert.ok(linked);assert.ok(created.delete(t))},
+    bindTexture(){},texStorage2D(){},texParameteri(){},drawBuffers(){},readBuffer(){}
+  }
+  const r=Object.assign(Object.create(Renderer.prototype),{
+    gl,textureSizes:new Map(),shadows:{},buffer:{},probeTarget:{},mirrorTarget:{},backupTarget:{}
+  })
+  r.setQuality(0)
+  r.resize(1356,627)
+  for(const n of [1,2,Infinity]){
+    fail=n===Infinity
+    remaining=n
+    assert.throws(()=>r.resize(627,1356),TargetError)
+    assert.equal(linked,null)
+    assert.equal(r.resources().screen,0)
+    assert.equal(created.size,7)
+    assert.equal(r.textureSizes.size,7)
+    fail=false;remaining=Infinity
+    r.resize(1356,627)
+    assert.equal(r.resources().screen,1356*627*8)
+    assert.equal(created.size,9)
+  }
+  for(const n of [1,2,3,4,5,6,7]){
+    remaining=n
+    assert.throws(()=>r.setQuality(2),TargetError)
+    assert.equal(linked,null)
+    remaining=Infinity
+    r.setQuality(0)
+    assert.equal(created.size,9)
+    assert.equal(r.textureSizes.size,9)
+    for(const t of created)assert.ok(r.textureSizes.has(t))
+  }
+})
+
+test('Si falta un búfer al dibujar, se devuelve el otro y se conserva la copia para el reintento',()=>{
+  const {renderer:r}=engine()
+  const mesh=new Mesh()
+  mesh.box(0,0,0,2,2,2,0xfedcba)
+  const obj=r.upload(mesh),raw=obj.saved
+  const gl=r.gl,create=gl.createBuffer,freed=[]
+  let count=0
+  gl.isContextLost=()=>false
+  gl.createBuffer=()=>++count===2?null:create()
+  gl.deleteBuffer=b=>freed.push(b)
+  gl.deleteVertexArray=v=>freed.push(v)
+  assert.throws(()=>r.restoreMesh(obj),MeshError)
+  assert.equal(freed.length,2)
+  assert.ok(freed.every(Boolean))
+  assert.equal(r.meshBytes,0)
+  assert.equal(r.meshCount,0)
+  assert.equal(obj.saved,raw)
+  assert.equal(obj.ib,null)
+  assert.equal(obj.vb,null)
+  assert.equal(obj.vao,null)
+  r.restoreMesh(obj)
+  assert.equal(r.meshCount,1)
+  assert.ok(r.meshBytes>0)
+})
+
+test('Una consulta por conjunto de envíos descubre falta de memoria tras crear los búferes',()=>{
+  const {renderer:r}=engine()
+  let reads=0,code=0
+  Object.assign(r.gl,{isContextLost:()=>false,NO_ERROR:0,OUT_OF_MEMORY:0x0505,CONTEXT_LOST_WEBGL:0x9242,
+    getError(){reads++;return code}})
+  const m=new Mesh()
+  m.box(0,0,0,2,2,2,[1,1,1])
+  const a=r.upload(m,true)
+  for(let i=0;i<50;i++)r.update(a,m)
+  assert.equal(reads,0)
+  code=r.gl.OUT_OF_MEMORY
+  assert.equal(r.checkUploads(),'memoria')
+  assert.equal(r.checkUploads(),undefined)
+  assert.equal(reads,1)
+  r.update(a,m)
+  code=0x0502
+  assert.equal(r.checkUploads(),'error')
+  r.update(a,m)
+  r.gl.isContextLost=()=>true
+  assert.equal(r.checkUploads(),undefined)
+  assert.equal(reads,2)
+})
+
+test('Si no cabe el atlas, aún no hay descargas y se sueltan la textura y el lienzo',async t=>{
+  const before=Object.getOwnPropertyDescriptor(globalThis,'document')
+  t.after(()=>{
+    if(before)Object.defineProperty(globalThis,'document',before)
+    else delete globalThis.document
+  })
+  let canvas
+  globalThis.document={createElement(type){
+    assert.equal(type,'canvas')
+    return canvas={getContext:()=>({})}
+  }}
+  for(const failure of ['objeto','almacenamiento']){
+    let urls=0,deleted=0,allocated=0,reads=0
+    const handle={}
+    const gl={NO_ERROR:0,
+      createTexture:()=>failure==='objeto'?null:handle,
+      bindTexture(_type,value){assert.equal(value,handle)},
+      texStorage3D(){allocated++},
+      isContextLost:()=>false,
+      getError(){reads++;return 0x0505},
+      deleteTexture(value){assert.equal(value,handle);deleted++}}
+    await assert.rejects(loadSurfaces(()=>{urls++},1024,undefined,gl),TargetError)
+    assert.equal(urls,0)
+    assert.equal(reads,1)
+    assert.equal(allocated,failure==='objeto'?0:1)
+    assert.equal(deleted,allocated)
+    assert.equal(canvas.width*canvas.height,1)
+  }
+})
+
+test('El cielo y los rótulos no cuentan como texturas si WebGL rechaza su reserva',()=>{
+  const gl={createTexture:()=>null}
+  const r=Object.assign(Object.create(Renderer.prototype),{gl,textureSizes:new Map()})
+  for(const wrap of [true,false]){
+    assert.throws(()=>r.imageTexture({width:512,height:512},wrap),TargetError)
+    assert.equal(r.textureSizes.size,0)
+  }
 })
