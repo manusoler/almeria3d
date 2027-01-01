@@ -392,18 +392,28 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
   const decals=()=>needDecal?makeDecals(gl?decalSize(size):1024):null
   const fit=image=>gl?fitSky(image,size):image
   // Para volver a subir el atlas sin conexión basta el fichero comprimido.
-  // En la copia portátil ya está incluido en el HTML.
-  async function bytesOf(url,reload=false){
-    if(url.startsWith(embeddedImage))return bytesFromBase64(url.slice(embeddedImage.length))
-    if(!reload && cache?.has(url))return cache.get(url)
-    const bytes=new Uint8Array(await download(url,{reload,retrying}))
-    cache?.set(url,bytes)
-    return bytes
+  // En la copia portátil ya está incluido en el HTML. La caché HTTP no
+  // sirve: sin red no puede revalidar y el navegador la vacía cuando quiere.
+  // Se guarda como Blob, que el navegador mantiene fuera del montón de la
+  // página y puede llevar a disco. Los bytes solo viven mientras se suben.
+  async function fileOf(url,reload=false){
+    const kept=!reload && cache?.get(url)
+    if(kept)return {blob:kept}
+    const embedded=url.startsWith(embeddedImage)
+    const bytes=embedded?bytesFromBase64(url.slice(embeddedImage.length)):new Uint8Array(await download(url,{reload,retrying}))
+    const blob=new Blob([bytes])
+    if(!embedded)cache?.set(url,blob)
+    return {blob,bytes}
   }
-  const source=(name,reload=false)=>bytesOf(asset(name),reload)
+  async function bytesOf(url){
+    const {blob,bytes}=await fileOf(url)
+    return bytes||new Uint8Array(await blob.arrayBuffer())
+  }
   async function decoded(name){
-    const bytes=await source(name)
-    return {image:await createImageBitmap(new Blob([bytes])),opaque:opaqueWebP(bytes)}
+    const {blob,bytes}=await fileOf(asset(name))
+    // Para saber si lleva transparencias basta la cabecera.
+    const head=bytes||new Uint8Array(await blob.slice(0,16).arrayBuffer())
+    return {image:await createImageBitmap(blob),opaque:opaqueWebP(head)}
   }
   async function load(name,reload=false) {
     const img=new Image()
@@ -412,7 +422,9 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
       await img.decode()
       return img
     }
-    const url=URL.createObjectURL(new Blob([await source(name,reload)],{type:'image/webp'}))
+    const {blob}=await fileOf(asset(name),reload)
+    // Comparte los datos del Blob guardado. Solo añade el tipo.
+    const url=URL.createObjectURL(blob.slice(0,blob.size,'image/webp'))
     try{
       img.src=url
       await img.decode()

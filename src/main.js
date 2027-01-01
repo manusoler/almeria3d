@@ -1529,6 +1529,9 @@ let playable=false
 // El contexto es propiedad del navegador. La simulación, el mapa y los
 // controles sobreviven al corte. Las imágenes de la web solo se descargan
 // en el primer montaje y la copia portátil conserva su propio origen.
+// `webp` guarda un Blob por fichero descargado, WebP o ASTC, del perfil
+// con el que se arrancó: hasta 17,9 MiB en 1024 y 5,6 con las capas ASTC.
+// Estable sale de esos mismos ficheros, así que no hay otro juego que soltar.
 const webp=new Map()
 let surfacesSource=null
 async function resources(gl,reuse=null){
