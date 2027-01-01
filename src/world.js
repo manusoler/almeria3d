@@ -228,6 +228,7 @@ export class World {
     this.tiles=new Map()
     this.cache=new Map()
     this.reflectionTiles=new Map()
+    this.roomIdle=0
     this.frame=0
     this.pending=0
     this.bytes=0
@@ -932,6 +933,12 @@ export class World {
   // atlas de Estable usar solo lo que dejen libre calles y edificios.
   // Al ocultar la página se devuelven las inactivas en todos los perfiles.
   trimRooms(active,x,z){
+    // El borrador de montaje de la mayor sala visitada llega a 9 MiB. Ya en
+    // la calle, soltarlo a los diez segundos: reservarlo de nuevo cuesta
+    // menos que conservarlo durante el resto del paseo.
+    const pool=this.city.roomPool
+    if(active)this.roomIdle=0
+    else if(pool?.data && (this.roomIdle=(this.roomIdle||0)+1)>600)pool.data=null
     const rooms=this.city.preparedRooms
     if(!rooms?.size)return
     const light=this.renderer.layerSize===256

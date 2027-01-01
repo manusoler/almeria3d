@@ -181,6 +181,25 @@ test('El borrador de una sala vuelve a estar disponible al terminar su copia y s
   scene.dispose()
 })
 
+test('El borrador de una sala se suelta tras diez segundos en la calle y se conserva dentro',()=>{
+  const {scene,city,room}=rooms()
+  const a=room(3).ensure()
+  const data=a.mesh.bytes.buffer
+  a.upload(scene.renderer)
+  assert.equal(city.roomPool.data,data)
+  for(let i=0;i<700;i++)scene.trimRooms(a,0,0)
+  assert.equal(city.roomPool.data,data)
+  for(let i=0;i<600;i++)scene.trimRooms(null,0,0)
+  assert.equal(city.roomPool.data,data)
+  // Volver a entrar reinicia la cuenta.
+  scene.trimRooms(a,0,0)
+  for(let i=0;i<600;i++)scene.trimRooms(null,0,0)
+  assert.equal(city.roomPool.data,data)
+  scene.trimRooms(null,0,0)
+  assert.equal(city.roomPool.data,null)
+  scene.dispose()
+})
+
 test('Un bloque de índices impares deja sitio para los vértices siguientes y puede crecer',()=>{
   const total=Mesh.storage(3,3)+Mesh.storage(1,3)
   const draft={data:new ArrayBuffer(total),offset:0}
