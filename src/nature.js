@@ -69,13 +69,24 @@ export function scrub(city,x0,z0,size,lod,m){
 
 export function cypress(m,h,r,detail){
   m.post(0,-.21,0,h*.64,h*.017,0x624732,M.bark,6,h*.009)
-  // Overlapping leaf sprays, narrower towards the tip, with a solid core.
+  // Overlapping leaf sprays, narrower towards the tip, around a leafy core.
   const n=detail?6:4,theta=r()*TAU
   for(let i=0;i<n;i++){
     const t=i/(n-1),w=(.124-.091*t*t)*h
     const y=h*(.28+.61*t),dy=h*(.208-.084*t)
-    const c=tint(0x314429,.83+r()*.24+t*.16)
-    m.ellipsoid(.044*Math.sin(i),y,.055*Math.cos(i),w*.63,dy*.83,w*.65,c,M.cloth,5,3)
+    const c=tint(0x7d9a83,.83+r()*.24+t*.16)
+    // El núcleo tapa el cielo entre los paños. Con un tejido liso se veía
+    // de cerca como un tablón de aristas rectas: toma un recorte opaco de
+    // la copa de la textura, más oscuro y estrecho que las ramas, y así se
+    // recorta, se ilumina y se funde ante la cámara igual que ellas.
+    const primero=m.n,u=.2+.06*(i%3),v=.17+.05*(i%2)
+    m.ellipsoid(.044*Math.sin(i),y,.055*Math.cos(i),w*.54,dy*.83,w*.56,c,M.tree,5,3)
+    m.edit(primero,(datos,desde,hasta)=>{
+      for(let j=desde*7;j<hasta*7;j+=7){
+        datos[j+5]=u+datos[j+5]*.46
+        datos[j+6]=v+datos[j+6]*.33
+      }
+    })
     const k=detail?4:2
     for(let j=0;j<k;j++){
       const a=theta+j*Math.PI/k+i*1.41,x=Math.cos(a)*w,z=Math.sin(a)*w

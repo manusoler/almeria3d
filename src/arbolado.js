@@ -1,10 +1,11 @@
 import { M, UP } from './mesh.js'
-import { pick, seedAt, TAU } from './math.js'
+import { pick, seedAt, TAU, unit } from './math.js'
 
 // Las alineaciones de una misma calle suelen compartir porte y color.
 // La semilla de cada pie varía la horquilla y la orientación de las ramas.
 const verdes=[0xe9f3c9,0xdfebbd,0xb7d2ab,0xcbd9bb,0xdeddb5,0xe5edb3]
-const flores=[0xc9a6eb,0xb294d6,0xc4afe2,0xa27ccc]
+// Base y punta de cada panícula de jacaranda.
+const flores=[[0x7b5ebf,0xa98ee0],[0x7056b2,0x9b80d6],[0x8367c5,0xb39be5],[0x694fa8,0x9278cc]]
 const sombreado=[.61,.68,1,.96]
 const follaje=[.004,.005,.996,.735]
 
@@ -26,11 +27,29 @@ function grupo(m,x,y,z,a,w,h,vuelco,c){
     [x+u+tx,y+h,z+v+tz],[x-u+tx,y+h,z-v+tz],c,M.tree,follaje,UP,sombreado)
 }
 
-function flor(m,x,y,z,w,c){
-  const a=[x-w,y,z],b=[x,y-w*.28,z+w],d=[x+w,y,z],e=[x,y+w*.89,z-w*.36]
-  m.tri(a,b,e,c,M.plaster,UP)
-  m.tri(b,d,e,c,M.plaster,UP)
-  m.tri(a,e,d,c,M.plaster,UP)
+// Racimo de jacaranda: dos o tres panículas pequeñas que salen del mismo
+// brote en direcciones distintas, con la base más oscura que la punta. Cada una
+// comparte sus cuatro vértices entre las tres caras. Las normales siguen
+// el contorno, de modo que el racimo se sombrea según su lado de la copa
+// y pierde luz al anochecer, en lugar de mirar todo él hacia el cielo.
+function racimo(m,x,y,z,u,v,w,giro,tono,n){
+  for(let k=0;k<n;k++){
+    const a=giro+k*2.27,c=Math.cos(a),s=Math.sin(a)
+    const eje=unit([u-v*c*.9,.28+s*.86,v+u*c*.9])
+    const lado=unit([eje[2],0,-eje[0]])
+    const otro=[eje[1]*lado[2],eje[2]*lado[0]-eje[0]*lado[2],-eje[1]*lado[0]]
+    const r0=w*(1-.17*k),l=r0*2.55
+    const cx=x-v*c*w*.8,cy=y+s*w*.55,cz=z+u*c*w*.8
+    const [base,punta]=flores[(tono+k)%flores.length]
+    const i=m.n
+    for(let j=0;j<3;j++){
+      const t=a+j*TAU/3,p=Math.cos(t),q=Math.sin(t)
+      const d=[lado[0]*p+otro[0]*q,lado[1]*p+otro[1]*q,lado[2]*p+otro[2]*q]
+      m.vertex([cx+d[0]*r0,cy+d[1]*r0,cz+d[2]*r0],d,base,M.plaster,j/3,1)
+    }
+    m.vertex([cx+eje[0]*l,cy+eje[1]*l,cz+eje[2]*l],eje,punta,M.plaster,.5,0)
+    m.index(i,i+1,i+3);m.index(i+1,i+2,i+3);m.index(i+2,i,i+3)
+  }
 }
 
 // Copa pequeña de los alcorques de Reyes Católicos. Las ramas se
@@ -248,8 +267,7 @@ export function arbol(m,obj,r,detail){
       const o=(r()-.5)*radio*.92,s=.72+.13*r()
       const p=radio*u*s-v*o,q=radio*v*s+u*o
       const yy=pie+(.23+.35*r())*(h-y)
-      flor(m,p,yy,q,.114+.143*r(),pick(r,flores))
-      flor(m,p+.11,yy-.117,q-.068,.13,pick(r,flores))
+      racimo(m,p,yy,q,u,v,.085+.05*r(),TAU*r(),Math.floor(r()*flores.length),2+j%2)
     }
   }
 }

@@ -227,3 +227,61 @@ test('Palmitos · cada abanico comparte un arranque y conserva el color de lejos
   const cerca=abanicos(true)
   for(const punto of abanicos(false))assert.ok(cerca.has(punto))
 })
+
+test('Cipreses · el núcleo lleva hoja recortada y no añade vértices a ninguna distancia',()=>{
+  const city={land:{height:()=>0},net:{surface:()=>false}}
+  for(const [detalle,vertices,indices] of [[false,154,468],[true,266,744]]){
+    const m=new Mesh()
+    drawProp(m,new Mesh(),city,{type:'cypress',height:8,yaw:0,seed:seedAt(3,4),x:3,z:4},detalle)
+    assert.equal(m.n,vertices)
+    assert.equal(m.count,indices)
+    let nucleo=0
+    for(let i=0;i<m.n;i++){
+      const mat=m.bytes[i*STRIDE+15],u=m.floats[i*7+5],v=m.floats[i*7+6]
+      assert.ok(mat===M.tree || mat===M.bark,'Queda una pieza lisa en la copa')
+      // Los paños usan la copa entera. El núcleo solo su interior opaco,
+      // lejos del tronco y del borde transparente de la textura.
+      if(mat!==M.tree || u===0 || u===1)continue
+      nucleo++
+      assert.ok(u>.199 && u<.781 && v>.169 && v<.551)
+    }
+    assert.ok(nucleo>=(detalle?6:4)*16)
+  }
+})
+
+test('Jacarandas · los racimos son pequeños, de dos tonos y miran hacia lados distintos',()=>{
+  const obj={x:34,z:104,height:8,copa:'jacaranda',seed:seedAt(34,104)}
+  const lejos=new Mesh(),m=new Mesh()
+  arbol(lejos,obj,random(obj.seed),false)
+  arbol(m,obj,random(obj.seed),true)
+  for(let i=0;i<lejos.n;i++)assert.notEqual(lejos.bytes[i*STRIDE+15],M.plaster)
+  const flores=[],usos=new Uint8Array(m.n)
+  for(const i of m.data().indices)usos[i]++
+  for(let i=0;i<m.n;i++)if(m.bytes[i*STRIDE+15]===M.plaster)flores.push(i)
+  // Antes eran 504 vértices en triángulos sueltos de hasta medio metro.
+  assert.equal(flores.length,4*17*4)
+  assert.ok(m.n<=360 && m.count<=810)
+  const tonos=new Set(),normales=new Set()
+  let arriba=0
+  for(let k=0;k<flores.length;k+=4){
+    const [a,b,c,punta]=flores.slice(k,k+4)
+    assert.deepEqual([usos[a],usos[b],usos[c],usos[punta]],[2,2,2,3])
+    const color=i=>m.bytes.slice(i*STRIDE+16,i*STRIDE+19).join()
+    assert.equal(color(a),color(b))
+    assert.notEqual(color(a),color(punta))
+    tonos.add(color(a)).add(color(punta))
+    const p=i=>m.floats.subarray(i*7,i*7+3)
+    for(const i of [a,b,c]){
+      assert.ok(Math.hypot(...p(i).map((v,j)=>v-p(punta)[j]))<.4)
+      // La base es más oscura que la punta.
+      assert.ok(m.bytes[i*STRIDE+17]<m.bytes[punta*STRIDE+17])
+    }
+    for(const i of [a,b,c,punta]){
+      normales.add(m.bytes.slice(i*STRIDE+12,i*STRIDE+15).join())
+      if(m.bytes[i*STRIDE+13]<<24>>24>120)arriba++
+    }
+  }
+  assert.equal(tonos.size,8)
+  assert.ok(normales.size>flores.length*.8)
+  assert.ok(arriba<flores.length*.1)
+})
