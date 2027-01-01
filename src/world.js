@@ -135,7 +135,7 @@ import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
 import { Grid, along, clamp, len2, offset, outOfView, pose } from './math.js'
 import { Obrador, REMOTE_MIN } from './obrador.js'
-import { extents, Occlusion } from './occlusion.js'
+import { extents, interleave, nearEdge, Occlusion } from './occlusion.js'
 import { Mesh, uploadCached } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
 import { landscape, roadSections, terrainRows } from './ground.js'
@@ -233,7 +233,7 @@ export class World {
     this.pending=0
     this.bytes=0
     const background=yield* landscape(city.land,!!renderer.gl)
-    this.background=background.map(m=>({mesh:renderer.upload(m)}))
+    this.background=background.map(m=>({mesh:renderer.upload(m),backdrop:true}))
     this.landmarks=[]
     this.resident=0
     this.hands=[]
@@ -1085,7 +1085,7 @@ export class World {
       block.used=this.frame
       if(preload)continue
       if (block.mesh) {
-        list.push({mesh:block.mesh,box:block.box,far:camera.aerial?Math.max(far,camera.radius+365):undefined,cast:camera.aerial?len2(target[0]-(x+.5)*SIZE,target[2]-(z+.5)*SIZE)<233:dist<166,hidden:behind})
+        list.push({mesh:block.mesh,box:block.box,edge:nearEdge(block.box,eye[0],eye[2]),far:camera.aerial?Math.max(far,camera.radius+365):undefined,cast:camera.aerial?len2(target[0]-(x+.5)*SIZE,target[2]-(z+.5)*SIZE)<233:dist<166,hidden:behind})
         if(!behind && dist<160) {
           const tile=this.tiles.get(key(x,z))
           if(tile)this.occlusion.blockers(tile.blocks)
@@ -1125,12 +1125,15 @@ export class World {
       if(photo || !preload && dist<=obj.radius+24)this.loadLandmark(obj)
       else if((i && late()) || !this.loadLandmark(obj,late))this.pending++
     }
-    for(const {obj,reach,cast,behind} of singular){
+    for(const entry of singular){
+      const {obj,reach,cast,behind}=entry
       if(obj.plan && !obj.mesh)continue
       obj.last=this.frame
       if(preload)continue
-      list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
+      entry.item={mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind}
     }
+    // Cada singular sale entre las teselas según su distancia.
+    if(!preload)interleave(list,singular,eye[0],eye[2])
     this.trimLandmarks(eye)
     this.trimRooms(activeRoom,eye[0],eye[2])
     if(!camera.aerial || range>=far*.78){
