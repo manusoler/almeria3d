@@ -127,21 +127,46 @@ async function unzip(bytes,binary=false,limit=165){
       offset+=part.length
     }
   }).pipeThrough(new DecompressionStream('gzip'))
-  const reader=stream.getReader(), chunks=[]
-  let total=0
+  return collect(stream.getReader(),binary,limit,sizeHint(view,limit))
+}
+// Un gzip termina con el tamaño original módulo 2^32 de su último miembro.
+// Solo es una pista: un fichero importado puede tener varios miembros o
+// mentir. Deflate no pasa de 1032:1, así que un tamaño mayor no es creíble
+// y no merece una reserva.
+function sizeHint(view,limit){
+  const n=view.length
+  if(n<18)return 0
+  const size=(view[n-4]|view[n-3]<<8|view[n-2]<<16|view[n-1]<<24)>>>0
+  return size<=limit*1048576 && size<=n*1032?size:0
+}
+// Junta lo descomprimido sin tener a la vez todos los tramos y su copia
+// unida, que era el doble del plano. Los bytes se escriben según llegan en
+// un único búfer del tamaño anunciado. El texto se decodifica tramo a
+// tramo, y `stream` guarda los caracteres partidos entre dos de ellos.
+export async function collect(reader,binary=false,limit=165,hint=0){
+  const decoder=binary?null:new TextDecoder()
+  let data=binary && hint?new Uint8Array(hint):null
+  let total=0,text='',chunks=null
   while(true){
     const {value,done}=await reader.read().catch(cause=>{
       throw new Error('El archivo comprimido está dañado o incompleto.',{cause})
     })
     if(done)break
+    const pos=total
     total+=value.byteLength
     if(total>limit*1048576){await reader.cancel();throw new Error('El archivo descomprimido es demasiado grande.')}
-    chunks.push(value)
+    if(decoder)text+=decoder.decode(value,{stream:true})
+    else if(data && !chunks && total<=data.length)data.set(value,pos)
+    else {
+      // Sin pista, o con más datos de los anunciados: guardar los tramos
+      // y unirlos al final, como se hacía antes. Lo ya escrito va delante.
+      chunks??=data?[data.subarray(0,pos)]:[]
+      chunks.push(value)
+    }
   }
-  if(!binary)return new Blob(chunks).text()
-  // El lector por tramos y la malla de alturas usan los bytes directamente.
-  // Evitar la copia del plano entero en un Blob intermedio.
-  const data=new Uint8Array(total)
+  if(decoder)return text+decoder.decode()
+  if(!chunks)return data?.length===total?data:data?data.slice(0,total):new Uint8Array(0)
+  data=new Uint8Array(total)
   let pos=0
   for(const chunk of chunks){
     data.set(chunk,pos)
@@ -271,6 +296,8 @@ export async function readWebData(city,relief){
   const grid=relief?await unzip(relief,true,12):null
   return readData(city,{web:true,grid})
 }
+let bundledLength=0
+export const embeddedLength=()=>bundledLength||globalThis.ALMERIA_MAP?.length||0
 export async function embedded(retrying){
   if(!globalThis.ALMERIA_MAP){
     if(globalThis.ALMERIA_MAP_URL){
@@ -293,7 +320,14 @@ export async function embedded(retrying){
     const response=await fetch('assets/almeria.json.gz')
     return response.ok?readData(await response.arrayBuffer(),{bundled:true}):null
   }
-  return readData(bytesFromBase64(globalThis.ALMERIA_MAP),{bundled:true})
+  // La copia portátil trae el plano en base64, más de nueve millones de
+  // caracteres que ya no hacen falta: al exportar se codifica de nuevo el
+  // plano activo y «Reintentar» recarga la página. Queda su longitud, que
+  // forma parte de la clave de las preferencias de esta copia.
+  const bytes=bytesFromBase64(globalThis.ALMERIA_MAP)
+  bundledLength=globalThis.ALMERIA_MAP.length
+  delete globalThis.ALMERIA_MAP
+  return readData(bytes,{bundled:true})
 }
 export function saveDownload(blob,filename) {
   const a=document.createElement('a')

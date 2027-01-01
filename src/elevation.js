@@ -58,8 +58,34 @@ function localGrid(mdt){
   let bytes
   try {bytes=atob(mdt.deltas)}catch{return null}
   const grid=readGrid(bytes,false)
-  if(grid)grids.set(mdt,grid)
+  if(grid){
+    grids.set(mdt,grid)
+    release(mdt,grid,bytes)
+  }
   return grid
+}
+// Una vez leída, la cadena del relieve incluido ocupa unos cinco millones
+// de caracteres que solo se vuelven a pedir al guardar o exportar. Se
+// cambia por el mismo captador que usa la web, pero solo si la rejilla la
+// reproduce carácter a carácter: los bytes deben ser los canónicos y el
+// base64 no puede llevar espacios ni bits sueltos en su último grupo.
+function release(mdt,grid,raw){
+  const own=Object.getOwnPropertyDescriptor(mdt,'deltas')
+  const bytes=gridBytes(grid,false),text=mdt.deltas,n=bytes.length
+  if(!own?.configurable || !own.writable || !Object.isExtensible(mdt) ||
+    n!==raw.length || text.length!==4*Math.ceil(n/3))return
+  for(let i=0;i<n;i++)if(bytes[i]!==raw.charCodeAt(i))return
+  const tail=n-((n-1)%3+1)
+  if(text.slice(-4)!==btoa(raw.slice(tail)))return
+  lazyDeltas(mdt,grid)
+}
+// Recreate the portable encoding only on an explicit export or save.
+// Quien asigne otro valor, como el empaquetado de la web, recupera una
+// propiedad corriente.
+function lazyDeltas(mdt,grid){
+  const plain=value=>Object.defineProperty(mdt,'deltas',{value,writable:true,enumerable:true,configurable:true})
+  Object.defineProperty(mdt,'deltas',{enumerable:true,configurable:true,
+    get(){return base64Bytes(gridBytes(grid,false))},set:plain})
 }
 export function webGrid(mdt){
   const grid=localGrid(mdt)
@@ -71,9 +97,7 @@ export function useWebGrid(mdt,bytes){
     bytes.length<=3*GW*GH && readGrid(bytes,true)
   if(!grid)throw Error('Relieve del paquete web incompleto.')
   grids.set(mdt,grid)
-  // Recreate the portable encoding only on an explicit export or save.
-  Object.defineProperty(mdt,'deltas',{enumerable:true,configurable:true,
-    get(){return base64Bytes(gridBytes(grid,false))}})
+  lazyDeltas(mdt,grid)
 }
 export function validHeights(heights) {
   return heights && Array.isArray(heights.values) && heights.values.length===W*H &&
