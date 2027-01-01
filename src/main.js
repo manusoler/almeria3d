@@ -1,3 +1,4 @@
+import { pause } from './ceder.js'
 import { addressEntry } from './map-fronts.js'
 import { activityEntry,beginActivity,starterPlans } from './actividades.js'
 import { Tutorial } from './tutorial.js'
@@ -339,7 +340,6 @@ function adaptive(dt){
 
 // Share the deterministic construction sequence with the CLI and tests.
 // Yield at natural boundaries so painting and input can run during load.
-const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
 async function prepare(stages,start=performance.now()){
   for(const progress of stages){
     if(broken)throw new Error('Carga interrumpida')

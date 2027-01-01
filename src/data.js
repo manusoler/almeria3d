@@ -1,3 +1,4 @@
+import { pause } from './ceder.js'
 import { seedAt } from './math.js'
 import { tradeNames } from './locales.js'
 import { readBlocks } from './leer-plano.js'
@@ -221,7 +222,6 @@ export async function readData(bytes,options={}) {
   if(!valid)throw new Error('El archivo no contiene un plano compatible de Almería ciudad.')
   return map
 }
-const pause=()=>globalThis.scheduler?.yield?globalThis.scheduler.yield():new Promise(resolve=>setTimeout(resolve,0))
 const validGeometry=map=>geometryChecks(map).every(check=>check())
 // Ordered checks. Each one assumes that the earlier ones passed.
 function geometryChecks(map) {
