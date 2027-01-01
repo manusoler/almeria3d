@@ -776,6 +776,7 @@ export class World {
   releaseInactive(active){
     if(this.city.roomPool)this.city.roomPool.data=null
     for(const [k,block] of this.cache)if(block.used!==this.frame)this.evict(k)
+    this.dropReflection(30)
     // Tampoco conservar lo que llegó del otro hilo y aún no se ha subido.
     for(const obj of this.arrived||[])obj.built=null
     this.arrived=[]
@@ -863,6 +864,19 @@ export class World {
     }
     if(!mesh.count)return {i,j,mesh:null}
     return {i,j,box:extents(mesh),mesh:uploadCached(this.renderer,mesh)}
+  }
+  // Al bajar del coche y alejarse nadie vuelve a pedir el barrio del
+  // reflejo. Sus teselas no cuentan en el presupuesto de calles: tras unos
+  // segundos sin uso se devuelven, y se rehacen al volver a subir.
+  dropReflection(idle=600){
+    if(!this.reflectionTiles?.size && !this.local)return false
+    if(this.local && this.frame-this.local.frame<idle)return false
+    for(const obj of this.reflectionTiles?.values()||[])this.renderer.free(obj.mesh)
+    this.reflectionTiles?.clear()
+    this.reflecting=null
+    this.local=null
+    this.renderer.neighborhoodPending=false
+    return true
   }
   // El retrovisor y la pintura comparten el barrio que rodea al coche.
   // Conservar lo que ya está listo y preparar primero la calle más próxima.
@@ -998,6 +1012,7 @@ export class World {
     const column=Math.floor(eye[0]/SIZE),row=Math.floor(eye[2]/SIZE)
     if(!preload)this.occlusion.start(eye)
     this.frame++
+    if(this.reflectionTiles.size && this.frame%64===0)this.dropReflection()
     // Tras un viaje, descartar antes de la primera subida las calles que
     // ya no caben en la nueva vista. Conservar el solape y la histéresis.
     if(moved>90 && this.cache.size){

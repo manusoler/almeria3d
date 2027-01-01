@@ -83,6 +83,31 @@ test('Cada azotea lejana comparte su centro y sus esquinas, y conserva el orden 
   }
 })
 
+test('El barrio del reflejo se devuelve tras un rato sin pedirlo y se rehace al volver',()=>{
+  const scene=Object.assign(new World(),{city,renderer:{...renderer},tiles:world.tiles,
+    landmarks:[],cache:new Map(),reflectionTiles:new Map(),pending:0,bytes:0,frame:1,
+    solid:new Mesh(),shade:new Mesh()})
+  const before=live.size
+  const full=scene.reflected(48,48,Infinity)
+  assert.ok(full.length && scene.reflectionTiles.size && live.size>before)
+  scene.frame+=599
+  assert.equal(scene.dropReflection(),false)
+  assert.equal(scene.reflected(48,48,Infinity).length,full.length)
+  scene.frame+=600
+  assert.equal(scene.dropReflection(),true)
+  assert.equal(scene.reflectionTiles.size,0)
+  assert.equal(scene.local,null)
+  assert.equal(live.size,before)
+  assert.equal(scene.dropReflection(),false)
+  assert.equal(scene.reflected(48,48,Infinity).length,full.length)
+  // Al ocultar la página basta medio segundo sin uso.
+  scene.frame+=29
+  assert.equal(scene.dropReflection(30),false)
+  scene.frame++
+  assert.equal(scene.dropReflection(30),true)
+  assert.equal(live.size,before)
+})
+
 test('El retrovisor conserva la calle, comparte los búferes de urgencia y termina sin mover el coche',()=>{
   const scene=()=>Object.assign(new World(),{city,renderer:{...renderer},tiles:world.tiles,
     landmarks:[],cache:new Map(),reflectionTiles:new Map(),pending:0,bytes:0,frame:1,

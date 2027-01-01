@@ -333,7 +333,7 @@ test('Ocultar la página conserva la calle visible, la sala ocupada y los reflej
   const active={handle:[],release(){assert.fail('Interior activo')}}
   const other={handle:[],release(r){assert.equal(r,renderer);freed.push(this);this.handle=null}}
   const scene=Object.assign(new World(),{
-    city:{rooms:new Map([[1,active],[2,other]])},renderer,frame:2,bytes:42,resident:21,local:{objects:[mirror]},
+    city:{rooms:new Map([[1,active],[2,other]])},renderer,frame:2,bytes:42,resident:21,local:{objects:[mirror],frame:2},
     cache:new Map([[0,{used:2,mesh:street,bytes:29}],[1,{used:1,mesh:old,shade,bytes:13}]]),
     landmarks:[visible,mirror,distant,fixed]
   })
