@@ -83,6 +83,7 @@ import { canopyPitch } from './camara-cubierta.js'
 import { SURFACE } from './terrain.js'
 import { avanzarGolpes } from './golpes.js'
 import { Huellas } from './huellas.js'
+import { Humo } from './humo.js'
 
 export const cameraNames=['Seguimiento','Panorámica','Primera persona']
 export const asDistance=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' km':Math.round(n)+' m'
@@ -281,6 +282,7 @@ export class Simulation {
     this.lastNotice=-2
     this.impact=0
     this.huellas=new Huellas()
+    this.humo=new Humo()
     this.exitRequested=false
     this.camera={yaw:0,pitch:.195,length:6.7,manual:0}
     if(traffic)traffic.sight=()=>({yaw:this.camera.yaw+(this.lookBack?Math.PI:0),length:this.view===2?0:this.camera.length})
@@ -1196,7 +1198,7 @@ export class Simulation {
     const preferred=target && Math.sin(this.camera.yaw-c.yaw)>0?1:-1
     c.speed=c.slide=c.steer=0
     if(c.chassis){
-      c.chassis.side=c.chassis.yawRate=c.chassis.derrape=0
+      c.chassis.side=c.chassis.yawRate=c.chassis.derrape=c.chassis.patinaje=0
       c.chassis.deriva=c.chassis.mano=false
     }
     this.exitRequested=false
@@ -1601,6 +1603,7 @@ export class Simulation {
     }
     const input={...noInput,...keys}
     this.time+=dt
+    this.humo?.avanzar(dt,this)
     if(this.camera.recuerdo59)paso59(this,input)
     if(this.camera.torculo)pasoTaller(this,input)
     if(this.camera.canicas)pasoCanicas(this,input)
@@ -1705,7 +1708,7 @@ export class Simulation {
       const speed=Math.abs(this.car.speed)
       const rate=this.view===2?24:clamp(speed*.93,3,11)
       // En pleno derrape, mirar en parte hacia donde se desliza el coche.
-      const slip=this.view!==2 && this.car.chassis?.deriva && speed>1?clamp(angle(this.car.travel-this.car.yaw),-1.2,1.2)*.55:0
+      const slip=this.view!==2 && this.car.chassis?.deriva && speed>1?clamp(angle(this.car.travel-this.car.yaw),-1.2,1.2)*.72:0
       this.camera.yaw=turn(this.camera.yaw,this.car.yaw+slip,rate,dt)
       const target=this.car.bus?(this.view===2?.272:.227):.203
       this.camera.pitch=damp(this.camera.pitch,target,2.32,dt)

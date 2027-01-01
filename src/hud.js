@@ -425,7 +425,9 @@ export class Hud {
       panel.classList.toggle('finished',finish)
       byId('runLine').firstElementChild.style.transform='scaleX('+progress/meters+')'
     }
-    const speed=Math.abs(sim.player.speed)
+    // Derrapando, el marcador cuenta también la velocidad de lado.
+    const deriva=sim.drive && sim.car.chassis?.deriva
+    const speed=deriva?Math.hypot(sim.car.speed,sim.car.chassis.side):Math.abs(sim.player.speed)
     this.elapsed=speed>.185?this.elapsed+dt:0
     this.miniWait-=dt;this.slow-=dt;this.dialWait-=dt
     if (!sim.skate && !sim.agility && !sim.cometa && !sim.penalties && (this.miniWait<=0 || force)) {

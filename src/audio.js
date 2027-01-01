@@ -8,6 +8,9 @@ import { Announcements } from './announcements.js'
 import { BowSound } from './arcos.js'
 import { PianoSound } from './martillos.js'
 import { GuitarSound } from './pulsacion.js'
+import { Claxon, ClaxonesTrafico } from './claxon.js'
+import { MotorGrabado } from './motor.js'
+import { programar } from './parametros.js'
 import { chimes } from './repique.js'
 
 // La altura del surtidor central sigue la misma onda en ambos motores.
@@ -63,6 +66,9 @@ export class Sound {
     master.connect(compressor).connect(ctx.destination)
     this.guitar=new GuitarSound(ctx,master)
     this.piano=new PianoSound(ctx,master)
+    this.motor=new MotorGrabado(ctx,master,this.sent)
+    this.claxon=new Claxon(ctx,master)
+    this.ajenos=new ClaxonesTrafico(ctx,master)
     compressor.threshold.value=-16;compressor.ratio.value=5
     const noise=this.noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
     const data=noise.getChannelData(0),r=random(3819)
@@ -78,11 +84,26 @@ export class Sound {
       osc.connect(gain).connect(this.engine);osc.start()
       return {osc,multiple}
     })
+    // Corte de inyección. Al llegar al límite de vueltas el motor pierde y
+    // recupera fuerza unas quince veces por segundo.
+    this.corte=ctx.createOscillator()
+    this.corte.type='triangle';this.corte.frequency.value=15
+    this.golpeteo=ctx.createGain();this.golpeteo.gain.value=0
+    this.vaiven=ctx.createGain();this.vaiven.gain.value=0
+    this.corte.connect(this.golpeteo).connect(this.engine.gain)
+    this.corte.connect(this.vaiven)
+    for(const {osc} of this.notes)this.vaiven.connect(osc.detune)
+    this.corte.start()
     this.electric=ctx.createGain();this.electric.gain.value=0
     this.rotor=ctx.createOscillator()
     this.rotor.type='sine'
     this.rotor.connect(this.electric).connect(master);this.rotor.start()
-    this.wind=this.bed(360,'lowpass')
+    // Un ruido grave y estrecho gorgotea. Con el coupé, el viento pierde el
+    // retumbe y se abre por arriba.
+    this.graves=ctx.createBiquadFilter()
+    this.graves.type='highpass';this.graves.frequency.value=20;this.graves.Q.value=.5
+    this.graves.connect(master)
+    this.wind=this.bed(360,'lowpass',this.graves)
     this.road=this.bed(1120,'bandpass')
     this.skid=this.bed(1750,'bandpass')
     this.surf=this.bed(630,'lowpass')
@@ -99,7 +120,7 @@ export class Sound {
   mute(value) {
     this.enabled=!value
     if(this.enabled)this.unlock()
-    else {this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
+    else {this.claxon?.soltar();this.ajenos?.soltar();this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
     this.volume()
   }
   volume() {
@@ -120,7 +141,7 @@ export class Sound {
   }
   togglePause(pause){
     this.paused=pause
-    if(pause){this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
+    if(pause){this.claxon?.soltar();this.ajenos?.soltar();this.voice.stop(true);this.guitar?.silence();this.piano?.silence();this.quartet?.silence()}
     this.volume()
   }
   hit(freq,level,duration,noise=false,type='sine',drop=1,delay=0){
@@ -357,6 +378,8 @@ export class Sound {
         }
         break
       case 'horn':
+        // En los coches es una grabación y suena hasta que se suelta.
+        if(this.coche && this.enabled && !this.paused && this.claxon.pulsar(this.motor.buffers.claxon))break
         this.hit(361,.21,.65,false,'sawtooth',.99);this.hit(455,.157,.63,false,'triangle'); break
       case 'door':
         this.hit(785,.51,.21,true);this.hit(168,.53,.27,false,'sine',.26,.034);break
@@ -456,20 +479,33 @@ export class Sound {
     }
     this.ball=ball
     const c=sim.car,t=this.ctx.currentTime,v=Math.abs(sim.rider?.speed??c.speed)
-    // Repetir el mismo objetivo no cambia la curva del parámetro, pero
-    // llena su línea de tiempo en el hilo de audio. Se vuelve a enviar
-    // si varía más de un 0,1 %, si cambia el ritmo o si entra o sale de cero.
-    const {sent}=this
-    const set=(slot,value,k=.05)=>{
-      const last=sent.get(slot)
-      if(!last)sent.set(slot,{value,k})
-      else{
-        if(last.k===k && (value===0)===(last.value===0) &&
-           Math.abs(value-last.value)<=Math.abs(last.value)*.001)return
-        last.value=value;last.k=k
-      }
-      slot.setTargetAtTime(value,t,k)
-    }
+    const set=(slot,value,k=.05)=>programar(this.sent,slot,value,t,k)
+    // Derrapando con gas las ruedas patinan y el motor se queda arriba.
+    const patina=sim.drive && !c.bus && !sim.room && c.chassis?.patinaje||0
+    const limite=patina*smooth(.84,.96,c.rev)
+    set(this.golpeteo.gain,limite*.085)
+    set(this.vaiven.gain,limite*46)
+    // El motor del coupé sale de una grabación. Los demás coches, los
+    // autobuses y los taxis usan el sintético, que también cubre mientras
+    // llega el banco.
+    const gas=c.speed<-.04?-input.forward:input.forward
+    const coupe=!c.bus && !c.work && !personal(c)
+    // Sólo se levanta el pie al subir de marcha.
+    if(c.gear!==this.marcha){this.sube=c.gear>this.marcha;this.marcha=c.gear}
+    const libre=!sim.skate && !sim.voyage && !sim.passenger && !sim.room,cerca=coupe && libre
+    this.motor.update(cerca?{
+      rev:c.rev,gas:input.brake?0:Math.max(0,gas),patina,limite,cambio:this.sube && c.chassis?.shift>0,
+      dentro:sim.view===2,lejos:sim.drive?null:sim.toCar
+    }:null)
+    const grabado=coupe && this.motor.listo,limpio=grabado && cerca && sim.drive
+    // El claxon va en el mismo banco y lo comparten todos los coches,
+    // también los del tráfico.
+    this.coche=libre && sim.drive && !c.bus
+    if(this.coche || sim.traffic?.enabled)this.motor.cargarClaxon()
+    this.claxon.update(this.coche && input.horn,sim.view===2)
+    this.ajenos.update(sim.room || sim.passenger || sim.voyage?[]:sim.traffic?.pitidos?.activos||[],this.motor.buffers.claxon,sim)
+    set(this.wind.filter.frequency,limpio?900:360,.3)
+    set(this.graves.frequency,limpio?260:20,.3)
     const water=fountainSound(sim)
     if(water){
       if(!this.water){
@@ -528,12 +564,12 @@ export class Sound {
     }
     const driver=sim.drive
     const throttle=driver?Math.abs(input.forward):0
-    const rpm=38+152*c.rev+Math.sin(sim.time*18)*.47
+    const rpm=38+152*c.rev+31*limite+Math.sin(sim.time*18)*.47
     set(this.master.gain,.58)
     for(const {osc,multiple} of this.notes)set(osc.frequency,rpm*multiple*(personal(c)?.pitch||1))
-    set(this.engine.gain,driver?.105+.16*throttle+.094*c.rev:.069/(1+sim.toCar*.35))
-    set(this.motorFilter.frequency,143+rpm*2+throttle*263)
-    set(this.wind.gain,.038+(sim.rider?.149*v/6.95:.25*v/45))
+    set(this.engine.gain,grabado?0:driver?.105+.16*throttle+.094*c.rev+.045*patina:.069/(1+sim.toCar*.35))
+    set(this.motorFilter.frequency,143+rpm*2+throttle*263+patina*480)
+    set(this.wind.gain,limpio?.02+.08*(v/45)**1.5:.038+(sim.rider?.149*v/6.95:.25*v/45))
     const wash=sim.city?.tunnel
     set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.rider?.081*v/6.95:.003)
     set(this.skid.gain,driver?smooth(1.43,5.22,c.slide+(input.brake?v*.22:0))*.27:0)

@@ -1,3 +1,5 @@
+// Los bancos de sonido viajan con las texturas, pero no son imágenes.
+export const bancos=['avisos','motor']
 // Guardar el plano en fragmentos de texto permite que el navegador ceda
 // entre ellos. Las copias anteriores lo guardaban en una cadena de JS.
 // La copia compilada lo trae en las tres piezas de la web, cada una en su
@@ -88,7 +90,7 @@ async function webGame(b64){
   const code=await (await get(document.getElementById('game-code').src)).text()
   for(const [name,path] of Object.entries(globalThis.ALMERIA_FILES)){
     const bytes=await (await get(path)).arrayBuffer()
-    const mime=name==='avisos'?'application/octet-stream':'image/webp'
+    const mime=bancos.includes(name)?'application/octet-stream':'image/webp'
     files[name]='data:'+mime+';base64,'+base64Bytes(new Uint8Array(bytes))
   }
   // La web pide la plantilla al guardar la primera copia y la conserva

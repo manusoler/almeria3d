@@ -290,7 +290,7 @@ export class Input {
   }
   sample(){
     const down=k=>this.keys.has(k), drive=this.drive()
-    let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false
+    let x=0,y=0,rx=0,ry=0,brake=false,sprint=false,back=false,horn=false
     let pad
     if(!this.blurred)try {pad=firstPad(navigator.getGamepads?.())}catch{}
     // El bucle de los paneles solo necesita ir a ritmo de pantalla con mando.
@@ -336,7 +336,7 @@ export class Input {
       x=dead(pad.axes[0]||0)
       y=drive?(pad.buttons[7]?.value||0)-(pad.buttons[6]?.value||0):-dead(pad.axes[1]||0)
       rx=dead(pad.axes[2]||0);ry=dead(pad.axes[3]||0)
-      brake=press(1);sprint=press(4);back=press(5)
+      brake=press(1);sprint=press(4);back=press(5);horn=press(13)
       const modo=this.playing?.(),shooting=modo==='penaltis',cruceta=shooting || modo==='cometa' || modo==='futbolin' || modo==='billar'
       if(cruceta){
         x+=axis(press(15),press(14))
@@ -370,7 +370,7 @@ export class Input {
       forward:clamp(y+axis(down('KeyW')||down('ArrowUp')||down('SprintBike'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
       turn:drive?0:arrows, lookX:rx, lookY:ry,
       brake:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
-      back:back||down('KeyQ')
+      back:back||down('KeyQ'), horn:horn||down('KeyB')
     }
   }
 }

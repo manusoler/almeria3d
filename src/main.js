@@ -423,6 +423,8 @@ async function chooseCity(data,early) {
   if(city.rayuelas?.length)syncRayuela(game)
   if(city.penaltySpots)syncPenalties(game)
   for(const course of city.courses||[])syncBest(game,course)
+  // El dibujo por software prescinde del humo: duplicaba el tiempo por imagen.
+  if(software)game.humo=null
   game.parkTones=prefs.parkTones
   game.skipBudget=11
   game.hour=sim?.hour??prefs.hour
@@ -1426,7 +1428,10 @@ function draw(dt,budget,preview=null,loadingSince=null) {
       publicoReyes(people,items,sim.city,camera)
     }else{
       if(world.carrozas)world.carrozas.dispose()
-      if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
+      if(sim.exterior && !preview){
+        huellas.draw(items,sim.huellas)
+        if(sim.humo?.n)items.push({humo:sim.humo,blend:true})
+      }
       if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
       const context=preview?air.context():null
       if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)

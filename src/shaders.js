@@ -1471,6 +1471,8 @@ uniform highp sampler2D uDepth;
 uniform vec2 uPixel;
 uniform vec4 uSunScreen;
 uniform float uQuality, uNight, uNear;
+uniform sampler2D uHumo;
+uniform int uHayHumo;
 out vec4 frag;
 float gray(vec3 c){return dot(c,vec3(.299,.587,.114));}
 // Plano cercano real de la cámara. El lejano está siempre a 14 km.
@@ -1529,6 +1531,25 @@ float contact(vec2 uv,float d){
   float mean=clamp(raw-dFdx(raw)*(mod(floor(gl_FragCoord.x),2.)-.5),0.,1.);
   return mix(mean,raw,smoothstep(.02,.08,abs(dFdx(d))/d));
 }
+// El humo se calcula a media resolución. Dar más peso a los puntos que están
+// a la misma distancia que este píxel conserva nítido el borde del coche.
+vec3 conHumo(vec3 color){
+  float d=linearDepth(texelFetch(uDepth,ivec2(gl_FragCoord.xy),0).r);
+  ivec2 fin=textureSize(uHumo,0)-1;
+  vec2 g=gl_FragCoord.xy*.5-.5,f=fract(g);
+  vec4 sum=vec4(0.);
+  float total=0.;
+  for(int i=0;i<4;i++){
+    ivec2 k=ivec2(i&1,i>>1),c=clamp(ivec2(floor(g))+k,ivec2(0),fin);
+    vec2 b=mix(1.-f,f,vec2(k));
+    float l=linearDepth(texelFetch(uDepth,c*2,0).r);
+    float w=(b.x*b.y+.004)/(.02+abs(l-d)/min(l,d));
+    sum+=w*texelFetch(uHumo,c,0);
+    total+=w;
+  }
+  sum/=total;
+  return color*(1.-sum.a)+sum.rgb;
+}
 void main(){
   vec2 uv=texcoord;
   vec3 color=texture(uScene,uv).rgb;
@@ -1537,6 +1558,7 @@ void main(){
     color=filterEdges(color,uv,z);
     if(uQuality>1.5) color*=contact(uv,linearDepth(z));
   }
+  if(uHayHumo>0)color=conHumo(color);
   if(sunVisible>0.) {
     float vis=sunVisible;
     vec2 rel=uv-uSunScreen.xy;
@@ -1553,4 +1575,117 @@ void main(){
   color*=1.-.108*dot(p,p);
   color+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.005;
   frag=vec4(color,1.);
+}`
+
+// Cada bocanada es un elipsoide de humo. El rectángulo cubre justo su
+// silueta en perspectiva, o toda la pantalla si la cámara está dentro.
+export const smokeVertex=`#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in vec4 centro;
+layout(location=1) in vec4 forma;
+layout(location=2) in vec4 luz;
+layout(location=3) in vec3 grano;
+uniform mat4 uMatrix;
+uniform vec3 uEye,uFrente,uDerecha,uArriba;
+uniform int uSuave;
+out vec3 vRayo;
+flat out vec4 vCentro,vForma,vLuz;
+flat out vec3 vGrano;
+void main(){
+  vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+  vec3 c=centro.xyz-uEye;
+  vCentro=vec4(c,centro.w);vForma=forma;vLuz=luz;vGrano=grano;
+  float a=forma.z,r=centro.w,d=length(c);
+  if(d<a*1.12){
+    vRayo=uFrente+uDerecha*q.x+uArriba*q.y;
+    gl_Position=vec4(q,0.,1.);
+    return;
+  }
+  vec3 hacia=c/d,lado=normalize(cross(hacia,uArriba)),alto=cross(lado,hacia);
+  vec3 eje=vec3(forma.x,0.,forma.y);
+  vec2 e=vec2(dot(eje,lado),dot(eje,alto));
+  vec2 medio=d/sqrt(d*d-a*a)*sqrt(vec2(r*r)+(a*a-r*r)*e*e);
+  vRayo=c+lado*q.x*medio.x+alto*q.y*medio.y;
+  gl_Position=uMatrix*vec4(vRayo,1.);
+  // La profundidad se compara en el fragmento, a lo largo del rayo.
+  if(uSuave>0)gl_Position.z=0.;
+}`
+
+// Recorrer el rayo entre la entrada y la salida del elipsoide, acumulando lo
+// que cada tramo absorbe y la luz que le llega a través del propio humo.
+export const smokeFragment=`#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler3D;
+precision highp sampler2DShadow;
+in vec3 vRayo;
+flat in vec4 vCentro,vForma,vLuz;
+flat in vec3 vGrano;
+uniform sampler3D uRuido;
+uniform highp sampler2D uDepth;
+uniform sampler2DShadow uShadow;
+uniform mat4 uLight;
+uniform vec3 uEye,uFrente,uSun,uAmbient,uDirect,uHaze;
+uniform vec4 uTime;
+uniform float uNear;
+uniform int uSuave,uPasos;
+out vec4 frag;
+void main(){
+  vec3 d=normalize(vRayo);
+  float r=vCentro.w,a=vForma.z;
+  // Estirar el espacio hasta convertir el elipsoide en una esfera unidad.
+  vec3 eje=vec3(vForma.x,0.,vForma.y);
+  float k=r/a-1.;
+  vec3 O=(-vCentro.xyz-eje*dot(vCentro.xyz,eje)*k)/r;
+  vec3 D=(d+eje*dot(d,eje)*k)/r;
+  vec3 S=(uSun+eje*dot(uSun,eje)*k)/r;
+  float A=dot(D,D),B=dot(O,D),h=B*B-A*(dot(O,O)-1.);
+  if(h<=0.)discard;
+  h=sqrt(h);
+  float t0=max((-B-h)/A,.05),t1=(-B+h)/A;
+  if(uSuave>0){
+    float z=texelFetch(uDepth,ivec2(gl_FragCoord.xy)*2,0).r;
+    t1=min(t1,uNear/(1.+uNear/14000.-z)/dot(d,uFrente));
+  }
+  if(t1<=t0)discard;
+  float medio=.5*(t0+t1),sombra=1.;
+  if(uSuave>0){
+    vec3 p=(uLight*vec4(uEye+d*medio,1.)).xyz*.5+.5;
+    float borde=smoothstep(.395,.49,max(abs(p.x-.5),abs(p.y-.5)));
+    if(borde<1. && p.z>0. && p.z<1.)sombra=mix(texture(uShadow,p),1.,borde);
+  }
+  float contra=max(0.,dot(d,uSun));
+  // Con el sol de frente el borde de la nube se enciende.
+  float fase=.74+.62*contra*contra*contra*contra;
+  float paso=(t1-t0)/float(uPasos),lod=clamp(log2(medio/r*.11),0.,4.);
+  float queda=1.,SS=dot(S,S);
+  vec3 suma=vec3(0.);
+  for(int i=0;i<6;i++){
+    if(i>=uPasos)break;
+    float t=t0+(float(i)+.5)*paso;
+    vec3 p=O+D*t;
+    // El grano crece con la bocanada, como los remolinos que la forman.
+    vec3 w=(d*t-vCentro.xyz)/r*.27+vGrano.x*vec3(7.13,3.71,5.37);
+    float giro=vGrano.y*.045;
+    float n=.64*textureLod(uRuido,w-vec3(0.,giro,0.),lod).r+
+      .36*textureLod(uRuido,w*2.63+vec3(giro,-giro*1.7,.31),lod+1.).r;
+    float den=smoothstep(0.,.3,1.-dot(p,p)-(1.-n)*vGrano.z);
+    if(den<=0.)continue;
+    // Junto a la cámara se abre para no tapar la calle ni el coche.
+    den*=vForma.w*smoothstep(.4,3.4,t);
+    float b=dot(p,S),salida=(-b+sqrt(max(0.,b*b-SS*(dot(p,p)-1.))))/SS;
+    float grosor=vLuz.w+salida*vForma.w*(.35+.75*n);
+    // La luz que rebota dentro llega más lejos que la directa.
+    float sol=(.66*exp(-grosor)+.34*exp(-.22*grosor))*sombra*fase;
+    float cielo=(.68+.32*p.y)*(.72+.28*exp(-.4*grosor));
+    vec3 c=vec3(.89,.9,.92)*sqrt(uAmbient*cielo+uDirect*sol+vLuz.rgb);
+    float corta=1.-exp(-den*paso);
+    suma+=queda*corta*c;
+    queda*=1.-corta;
+  }
+  float alpha=1.-queda;
+  if(alpha<.002)discard;
+  float niebla=1.-exp(-medio*(.00034+.00045*uTime.y));
+  frag=vec4(mix(suma,uHaze*alpha,niebla),alpha);
 }`
