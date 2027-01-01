@@ -8,7 +8,8 @@ import { arms } from '../src/saludos.js'
 import { buildLook } from '../src/ropa.js'
 import { bone,joint } from '../src/transfer.js'
 import { flexible } from '../src/limbs.js'
-import { People } from '../src/people.js'
+import { alcanceDetalle, People } from '../src/people.js'
+import { Renderer } from '../src/render.js'
 import { pendienteCaida } from '../src/golpes.js'
 import { sculpt } from '../src/rostros.js'
 import { M,STRIDE } from '../src/mesh.js'
@@ -1256,6 +1257,76 @@ test('El vecino del Zapillo mira la esfera y la toca dos veces sin atravesarla',
     assert.ok(toque>=0 && toque<.004)
   }
   for(const t of [.535,1.05,1.57])assert.ok(separacion(t)>.026)
+})
+
+test('Los vecinos lejanos usan el modelo ligero y solo lanzan sombra dentro del mapa',()=>{
+  // Altura en píxeles de una figura de 1,75 m con la vista a pie.
+  const px=(alto,d)=>alto*1.75/(2*d*Math.tan(1.025/2))
+  assert.ok(Math.abs(px(720,alcanceDetalle(720,1.025))-24)<1e-9)
+  assert.ok(px(720,93)<13 && px(627,93)<11)
+  assert.ok(alcanceDetalle(720,1.025)>46 && alcanceDetalle(720,1.025)<47)
+  assert.ok(alcanceDetalle(627,1.025)>40 && alcanceDetalle(627,1.025)<41)
+
+  const renderer={upload:m=>m,update(){},gl:{},quality:0,width:1280,height:720}
+  const people=new People(renderer,true)
+  for(const _ of people.build())if(people.rigs[11])break
+  const rig=people.rigs[11]
+  const vecino=d=>({...actor(),x:0,y:0,z:-d,style:11,speech:0,gesture:0,glance:0,nod:0})
+  const cast=[20,60,90,120].map(vecino)
+  const sim={time:2,hour:8,city:{},car:{},neighbours:{cast},walker:{...actor(),x:0,y:0,z:-4},groundY:()=>0}
+  const camera={hour:8,eye:[0,1.7,0],target:[0,1.2,-4],fov:1.025,yaw:0}
+  const escena=(calidad=0)=>{
+    renderer.quality=calidad
+    people.sombra=Renderer.prototype.shadowArea.call(renderer,camera,sim.hour)
+    const items=[]
+    people.drawPlayer(items,sim,camera)
+    const cuenta=a=>{
+      const cerca=o=>!o.blend && Math.hypot(o.model[12]-a.x,o.model[14]-a.z)<2
+      return {piezas:items.filter(cerca).length,lanzan:items.filter(o=>cerca(o) && o.cast).length,
+        detalle:items.some(o=>cerca(o) && o.mesh===rig.chest)}
+    }
+    return [...cast.map(cuenta),cuenta(sim.walker)]
+  }
+  const [a,b,c,d,jugador]=escena()
+  // El de 120 m queda fuera del alcance de dibujo de los vecinos.
+  assert.deepEqual([a,b,c,d].map(v=>v.piezas>0),[true,true,true,false])
+  assert.deepEqual([a,b,c].map(v=>v.detalle),[true,false,false])
+  assert.ok(jugador.piezas>=10 && jugador.lanzan===jugador.piezas)
+  // En Fluido el mapa mide 50 m de medio lado y se centra 21,5 m por
+  // delante del objetivo. Con el sol de las ocho, casi de través, el de
+  // 90 m queda fuera del prisma y no puede dejar sombra en él.
+  assert.equal(a.lanzan,a.piezas)
+  assert.equal(b.lanzan,b.piezas)
+  assert.equal(c.lanzan,0)
+  // El modelo ligero separa muslo y pierna en piezas rígidas en lugar
+  // de una pernera flexible que se recalcula: dos piezas más por figura.
+  assert.equal(a.piezas,12)
+  assert.ok(b.piezas===14 && c.piezas===14)
+  // El mapa de 68 m de medio lado sí alcanza los 90 m.
+  assert.equal(escena(2)[2].lanzan,c.piezas)
+  // Sin datos del mapa de sombras, como en el motor por software, lanzan todas.
+  people.sombra=null
+  const items=[]
+  people.draw(items,cast[2],11,2)
+  assert.ok(items.filter(o=>!o.blend).every(o=>o.cast))
+
+  // El cambio de modelo tiene histéresis: vuelve al detalle un 10 % más cerca.
+  const r=alcanceDetalle(720,1.025),paseante=vecino(r-1)
+  sim.neighbours.cast=[paseante]
+  const detallado=()=>{
+    const items=[]
+    people.drawPlayer(items,sim,camera)
+    return items.some(o=>o.mesh===rig.chest && Math.abs(o.model[14]-paseante.z)<2)
+  }
+  assert.ok(detallado())
+  paseante.z=-(r+1)
+  assert.ok(!detallado())
+  paseante.z=-(r-1)
+  assert.ok(!detallado())
+  paseante.z=-(.9*r-1)
+  assert.ok(detallado())
+  paseante.z=-(r-1)
+  assert.ok(detallado())
 })
 
 test('El saludo y la respuesta a pie orientan la palma sin invertirla entre fotogramas',()=>{

@@ -43,6 +43,9 @@ export const presets=[
 ]
 
 const shadowFocus=(camera,forward,radius)=>camera.target.map((v,i)=>v+forward[i]*(camera.aerial || i===1?0:radius*.43))
+// Medio lado del mapa de sombras según la cámara y la calidad.
+const shadowRadius=(camera,quality)=>camera.aerial?Math.min(149,Math.max(46,camera.radius*.61)):
+  camera.studio?10:camera.room?Math.min(42,camera.room.d*1.1):quality>1?68:50
 const sameArea=(kept,center,radius)=>kept.radius===radius &&
   Math.hypot(center[0]-kept.center[0],center[1]-kept.center[1],center[2]-kept.center[2])<2
 
@@ -1184,6 +1187,16 @@ export class Renderer {
     const center=shadowFocus(camera,unit(diff(camera.target,camera.eye)),50)
     return sameArea(kept,center,50)?ms*1.4:ms
   }
+  // Prisma que recoge el mapa de sombras en el próximo dibujo, con los
+  // dos ejes de su cuadrado como en `look`. Quien prepara figuras lo usa
+  // para no marcar como lanzadoras las que quedan fuera: cada pieza
+  // marcada recorre las dos pasadas de sombra.
+  shadowArea(camera,hour){
+    const radius=shadowRadius(camera,this.quality),dir=lighting(hour,camera.room).sun
+    const center=shadowFocus(camera,unit(diff(camera.target,camera.eye)),radius)
+    const right=unit(cross([0,1,0],dir))
+    return {center,right,up:cross(dir,right),radius}
+  }
   render(items,camera,car,time,hour,cabin) {
     const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
     this.drawCalls=this.triangles=this.shadowCalls=0
@@ -1197,7 +1210,7 @@ export class Renderer {
     const matrix=mul(perspective(fov,w/h,near,14000),viewAxes(forward,right,up))
     const tan=Math.tan(fov*.5)
     const dir=light.sun, size=this.profile.shadow
-    const radius=camera.aerial?Math.min(149,Math.max(46,camera.radius*.61)):camera.studio?10:camera.room?Math.min(42,camera.room.d*1.1):this.quality>1?68:50
+    const radius=shadowRadius(camera,this.quality)
     const center=shadowFocus(camera,forward,radius)
     // «Fluido» renders the shadow map on alternate frames. The previous
     // map and its matrix stay valid while the view has barely moved.

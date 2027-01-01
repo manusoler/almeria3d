@@ -124,6 +124,12 @@ function buildRig(index,renderer,colors) {
   return {chest,head,...limbs,foot,grips,hands,shoulder,look}
 }
 
+// Distancia a la que una figura de 1,75 m baja de 24 píxeles de alto.
+// Por debajo, las perneras y mangas flexibles, los dedos y el párpado
+// ya no se distinguen del modelo ligero: en 720p son unos 47 m con la
+// vista a pie y en un móvil de 844 × 390 en Fluido, unos 41 m.
+export const alcanceDetalle=(alto,fov)=>alto*1.75/(48*Math.tan(fov*.5))
+
 export class People {
   // With `staged`, the caller runs build() and may yield between figures.
   constructor(renderer,staged=false,appearance=0){
@@ -132,6 +138,7 @@ export class People {
     this.cycles=new CycleView(this)
     this.renderer=renderer
     this.far=[]
+    this.ligeros=new WeakSet()
     this.rigs=[]
     this.outfits=[players[appearance]||players[0],...pedestrians]
     if(!staged)for(const _ of this.build()){}
@@ -157,6 +164,31 @@ export class People {
     const range=this.renderer.gl?18+4*this.renderer.quality:12+3*this.renderer.quality
     if((p.x-this.eye[0])**2+(p.y-this.eye[1])**2+(p.z-this.eye[2])**2<range**2)return this.rigs[style]
     return this.far[style]??=lightRig(this.rigs[style],this.renderer)
+  }
+  // Los vecinos conservan el modelo detallado mientras se aprecia. Al
+  // alejarse lo cambian una vez y no lo recuperan hasta acercarse un
+  // 10 % más, para que no alterne quien pasea junto al umbral.
+  vecinoLejano(a,d2,camera){
+    if(a.style<10 || a.sport || a.kick || a.atleta)return null
+    const r=Math.max(alcanceDetalle(this.renderer.height,camera.fov),this.renderer.gl?18+4*this.renderer.quality:12+3*this.renderer.quality)
+    const lejos=d2>(this.ligeros.has(a)?.9*r:r)**2
+    if(!lejos){
+      this.ligeros.delete(a)
+      return null
+    }
+    this.ligeros.add(a)
+    return this.far[a.style]??=lightRig(this.rigs[a.style],this.renderer)
+  }
+  // La sombra se proyecta en paralelo: solo llega al mapa quien está
+  // dentro de su prisma, mida lo que mida la sombra sobre el suelo. Los
+  // 5 m de margen cubren el cuerpo tendido, lo que lleve en las manos y
+  // el ajuste del mapa al texel. Así el recorte de la pasada de sombras
+  // ya habría descartado todo lo que aquí se omite y nada aparece de golpe.
+  lanza(p){
+    const s=this.sombra
+    if(!s)return true
+    const x=p.x-s.center[0],y=p.y-s.center[1],z=p.z-s.center[2],r=s.radius+5
+    return !(Math.abs(x*s.right[0]+y*s.right[1]+z*s.right[2])>=r || Math.abs(x*s.up[0]+y*s.up[1]+z*s.up[2])>=r)
   }
   drawSports(items,sports,camera,time){
     this.eye=camera.eye
@@ -211,7 +243,7 @@ export class People {
     if(!sim.room && sim.city.bodaBurlo)dibujarBoda(items,this,sim.city,camera,sim.time)
     if(!sim.room)for(const a of sim.neighbours?.cast||[]){
       const d=(a.x-camera.eye[0])**2+(a.z-camera.eye[2])**2
-      if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null)
+      if(d<93**2)this.draw(items,a,a.style,sim.time,false,false,d<18**2?ground:null,false,this.vecinoLejano(a,d,camera))
     }
     if(sim.car.work?.kind==='taxi' && !sim.room)taxiClient(this,items,sim)
     if(sim.car.bus && !sim.room){
@@ -285,8 +317,9 @@ export class People {
         torso[13]+=apoyo
       }
     }
-    const draw=(mesh,model)=>items.push({mesh,model,cast:true,hidden})
-    const arm=showArms?(mesh,model)=>items.push({mesh,model,cast:true}):draw
+    const cast=this.lanza(p)
+    const draw=(mesh,model)=>items.push({mesh,model,cast,hidden})
+    const arm=showArms?(mesh,model)=>items.push({mesh,model,cast}):draw
     draw(rig.chest,torso)
     if(p.pizza)arm(this.cajaPizza??=cajaParaLlevar(this.renderer),mulLocal(torso,pose(0,.239,-.628)))
     if(rest?.book)drawBook(this,draw,torso,rest)
