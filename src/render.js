@@ -1243,7 +1243,10 @@ export class Renderer {
     this.bindTexture(5,this.rear.rgb)
     this.bindTexture(7,this.ortho||this.decal)
     this.bindTexture(6,this.backup?this.reverseBuffer.rgb:this.dash||this.decal)
-    g.clear(g.DEPTH_BUFFER_BIT)
+    // Borrar también el color aunque el cielo vaya a cubrir lo que quede
+    // libre. Sin borrado, una GPU por teselas tiene que recuperar de la
+    // memoria el fotograma anterior antes de dibujar en cada tesela.
+    g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
     const scene=shared()
     this.environment(scene,time,light,camera.zoom)
     scene.int('uTexture',0)
