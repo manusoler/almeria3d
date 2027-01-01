@@ -76,14 +76,29 @@ const sameArea=(kept,center,radius)=>kept.radius===radius &&
 
 // Al caminar, un punto fijo debe caer en la misma fracción de texel de la
 // sombra. Ajustar los dos ejes de la luz, independientemente del rumbo del sol.
-export function shadowProjection(center,dir,radius,size){
-  const from=center.map((v,i)=>v+dir[i]*185)
-  const matrix=mul(ortho(radius,radius,10,384),look(from,center))
+export function shadowProjection(center,dir,radius,size,back=185,near=10,far=384){
+  const from=center.map((v,i)=>v+dir[i]*back)
+  const matrix=mul(ortho(radius,radius,near,far),look(from,center))
   const half=size/2
   matrix[12]=Math.round(matrix[12]*half)/half
   matrix[13]=Math.round(matrix[13]*half)/half
   return matrix
 }
+
+// Segunda cascada de sombras, solo en Alto y Ultra. Un mapa de 1024 píxeles
+// de lado cubre 200 m alrededor de la cámara, a 39 cm por téxel, y solo
+// recoge teselas y edificios singulares: se conserva hasta que la cámara
+// se aleja 8 m de su centro, el sol gira tres cuartos de grado o aparece
+// dentro una malla que no estaba. Con el sol a ras de suelo, lo que cae en
+// el cuadrado queda entre 137 y 703 m del origen de la luz: de 20 a 820 m
+// caben con holgura y cada paso de los 16 bits mide 12 mm.
+const FAR_SIZE=1024,FAR_RADIUS=200,FAR_STEP=8,FAR_TURN=Math.cos(.75*Math.PI/180)
+// Fotogramas de descanso entre dos redibujos pedidos por mallas nuevas. Al
+// llegar a un barrio las teselas terminan de una en una.
+const FAR_REST=30
+// Una caja alcanza la cascada si asoma al cuadrado con el margen de una
+// sombra larga. Sin medidas se da por buena.
+const farReach=(box,c)=>!box || Math.abs(box[0]-c[0])-box[3]<FAR_RADIUS+48 && Math.abs(box[2]-c[2])-box[5]<FAR_RADIUS+48
 
 export function lighting(hour,room=null) {
   const hourAngle=(hour-7)*Math.PI/13
@@ -711,8 +726,8 @@ export class Renderer {
     const size=t=>this.textureSizes.get(t)||0
     const pair=target=>size(target?.rgb)+size(target?.depth)
     return {count:this.textureSizes.size,bytes,targets:targets.filter(name=>this[name]).length,
-      screen:size(this.rgb)+size(this.zbuffer),atlas:size(this.atlas),shadow:size(this.shadow),
-      depth:size(this.zbuffer)+size(this.shadow)+size(this.rear?.depth)+size(this.reverseBuffer?.depth)+size(this.probe?.depth),
+      screen:size(this.rgb)+size(this.zbuffer),atlas:size(this.atlas),shadow:size(this.shadow)+size(this.farShadow),
+      depth:size(this.zbuffer)+size(this.shadow)+size(this.farShadow)+size(this.rear?.depth)+size(this.reverseBuffer?.depth)+size(this.probe?.depth),
       mirrors:pair(this.rear)+pair(this.reverseBuffer),probe:pair(this.probe),ortho:size(this.ortho),
       programs:Object.keys(this.programs||{}).length}
   }
@@ -732,12 +747,15 @@ export class Renderer {
       if(this.instanceBuffer)gl.deleteBuffer(this.instanceBuffer)
       for(const texture of this.textureSizes.keys())gl.deleteTexture(texture)
       for(const name of targets)if(this[name])gl.deleteFramebuffer(this[name])
+      if(this.farTarget)gl.deleteFramebuffer(this.farTarget)
     }
     for(const name of Object.keys(this.programs||{}))this[name]=null
     for(const name of targets)this[name]=null
     this.programs=this.empty=this.instanceBuffer=this.lights=this.shadow=this.atlas=this.skyTexture=this.decal=null
     this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
     this.backup=this.lastProbe=this.mirrorKept=this.keptShadow=this.draft=null
+    // La textura lejana se ha borrado con las demás de textureSizes.
+    this.farShadow=this.farTarget=this.farKept=null
     this.textureSizes.clear()
     this.generation++
     this.meshCount=this.meshBytes=this.indexBytes=0
@@ -847,6 +865,8 @@ export class Renderer {
     // Borrar cada textura con su destino enlazado la separa del búfer
     // antes de reservar la siguiente. Lo mismo al girar la pantalla.
     try{
+      // Soltar la cascada lejana antes de reservar nada del perfil nuevo.
+      this.setFar(false)
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.shadows)
       if(this.shadow)this.deleteTexture(this.shadow)
       this.shadow=null
@@ -862,7 +882,84 @@ export class Renderer {
       this.reverseBuffer=this.colorTarget(this.backupTarget,this.mirrorWidth,this.mirrorWidth/2,this.reverseBuffer)
       this.rear=this.colorTarget(this.mirrorTarget,this.mirrorWidth,2*this.mirrorHeight,this.rear)
       this.lastProbe=this.mirrorKept=null
+      // La última: si no cabe, el perfil queda completo sin ella.
+      this.setFar(index>1)
     }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  }
+  // Destino y textura de la cascada lejana. Fluido, Equilibrado y Estable
+  // no reservan ninguno de los dos. Si falla la reserva se devuelve lo
+  // alcanzado y el perfil sigue con una sola cascada, como antes: el
+  // sombreado lee `uFarMap` a cero y no cambia ni un píxel.
+  setFar(on){
+    const gl=this.gl
+    if(this.farShadow){
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.farTarget)
+      this.deleteTexture(this.farShadow)
+    }
+    this.farShadow=this.farKept=null
+    let texture=null
+    try{
+      if(on){
+        this.farTarget??=gl.createFramebuffer()
+        if(!this.farTarget)throw new TargetError('No se pudo reservar el destino de las sombras lejanas.')
+        gl.bindFramebuffer(gl.FRAMEBUFFER,this.farTarget)
+        texture=this.texture(FAR_SIZE,FAR_SIZE,true,true)
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,texture,0)
+        gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+        this.checkBuffer()
+        this.farShadow=texture
+        return
+      }
+    }catch(error){
+      if(!(error instanceof TargetError))throw error
+      if(texture)this.deleteTexture(texture)
+    }
+    if(this.farTarget)gl.deleteFramebuffer(this.farTarget)
+    this.farTarget=null
+  }
+  // La cascada lejana caduca al alejarse de su centro, al girar el sol o
+  // al entrar en su cuadrado una tesela o un edificio que no se dibujó en
+  // ella: recién construido, con otro detalle o que estaba a la espalda.
+  // Las mallas nuevas esperan un descanso para no rehacerla en cadena.
+  farDue(items,target,dir){
+    const kept=this.farKept
+    if(!kept)return true
+    const c=kept.center
+    if(Math.hypot(target[0]-c[0],target[2]-c[2])>FAR_STEP || dot(dir,kept.dir)<FAR_TURN)return true
+    if(this.frame-kept.frame<FAR_REST)return false
+    for(const o of items)if(o.still && o.mesh?.count && o.mesh.farStamp!==kept.stamp && farReach(o.box,c))return true
+    return false
+  }
+  // Rehacer la cascada lejana con lo que no se mueve. Cada malla dibujada
+  // lleva la marca de esta pasada: `farDue` reconoce así las que falten.
+  // Se recorta con el prisma de la luz, sin tener en cuenta la cámara.
+  farPass(items,target,dir,time,light){
+    const g=this.gl,stamp=this.farStamp=(this.farStamp||0)+1
+    const matrix=shadowProjection(target,dir,FAR_RADIUS,FAR_SIZE,420,20,820)
+    const still=[]
+    for(const o of items)if(o.still && o.mesh?.count){
+      o.mesh.farStamp=stamp
+      still.push({mesh:o.mesh,cast:true})
+    }
+    g.bindFramebuffer(g.FRAMEBUFFER,this.farTarget)
+    g.viewport(0,0,FAR_SIZE,FAR_SIZE)
+    g.clear(g.DEPTH_BUFFER_BIT)
+    g.enable(g.POLYGON_OFFSET_FILL)
+    // Más margen que la cercana: el téxel es seis veces mayor y se lee con
+    // una sola muestra.
+    g.polygonOffset(2,3)
+    const cone=frustum(matrix),start=this.drawCalls
+    for(const [program,pass] of [[this.cast,1],[this.depth,2]]){
+      program.use()
+      program.mat('uMatrix',matrix)
+      program.vec4('uTime',time,light.warm,light.night,0)
+      program.int('uTexture',0)
+      this.draw(still,program,cone,true,pass)
+    }
+    g.disable(g.POLYGON_OFFSET_FILL)
+    this.farCalls=this.drawCalls-start
+    this.farDraws=(this.farDraws||0)+1
+    this.farKept={matrix,center:[target[0],target[1],target[2]],dir,stamp,frame:this.frame,waited:0}
   }
   checkBuffer() {
     const gl=this.gl
@@ -1016,6 +1113,8 @@ export class Renderer {
     const count=indices.length
     this.forget(gpu)
     gpu.origin=null
+    // Con otra geometría ya no es la que se dibujó en la cascada lejana.
+    gpu.farStamp=0
     if(dynamic){
       gpu.source=mesh
       gpu.cut=cutGroups(mesh,true)
@@ -1410,7 +1509,7 @@ export class Renderer {
   render(items,camera,car,time,hour,cabin) {
     this.restDraft()
     const g=this.gl, w=this.width,h=this.height, light=lighting(hour,camera.room)
-    this.drawCalls=this.triangles=this.shadowCalls=0
+    this.drawCalls=this.triangles=this.shadowCalls=this.farCalls=0
     const {eye,target,fov}=camera
     const forward=unit(diff(target,eye)), right=unit(cross(forward,[0,1,0])), up=unit(cross(right,forward))
     // At 400 m a fixed 11 cm near plane loses the depth difference
@@ -1438,11 +1537,24 @@ export class Renderer {
     this.bindTexture(3,null)
     this.bindTexture(4,null)
     this.bindTexture(5,null)
+    this.bindTexture(8,null)
     this.frame=(this.frame||0)+1
     if(!camera.room)this.captureSurroundings(items,camera,car,time,hour,light,cabin)
     this.reflectionCalls=this.drawCalls
     g.enable(g.DEPTH_TEST)
     g.depthFunc(g.LEQUAL)
+    // La cascada lejana solo existe en la calle y con sol: en los interiores,
+    // el garaje y la vista aérea se dibuja como siempre. De noche se apaga
+    // poco a poco y no se rehace.
+    const fade=this.farShadow && !camera.aerial && !camera.studio && !camera.room?1-smooth(.8,1,light.night):0
+    if(fade>0 && this.farDue(items,target,dir)){
+      // Si este fotograma ya ha rehecho reflejos o espejos y hay un mapa
+      // anterior, esperar al siguiente. En la cabina los espejos salen en
+      // casi todos: no aplazarla más de dos veces.
+      const old=this.farKept
+      if(!old || !this.reflectionCalls || ++old.waited>2)this.farPass(items,target,dir,time,light)
+    }
+    const distant=fade>0?this.farKept:null
     if(!reuse){
       g.bindFramebuffer(g.FRAMEBUFFER,this.shadows)
       g.viewport(0,0,size,size)
@@ -1465,6 +1577,10 @@ export class Renderer {
     g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
     g.viewport(0,0,w,h)
     this.bindTexture(3,this.shadow)
+    // La unidad 8 es de la cascada lejana. Sin ella recibe el mapa cercano:
+    // un muestreador de sombras no puede quedarse en la unidad 0, que es
+    // del atlas, ni con una textura de otra clase.
+    this.bindTexture(8,distant?this.farShadow:this.shadow)
     this.bindTexture(4,this.probe.rgb)
     this.bindTexture(5,this.rear.rgb)
     this.bindTexture(7,this.ortho||this.decal)
@@ -1478,6 +1594,9 @@ export class Renderer {
     scene.int('uTexture',0)
     scene.int('uDecal',2)
     scene.int('uShadow',3)
+    scene.int('uFarShadow',8)
+    scene.vec2('uFarMap',distant?FAR_SIZE:0,distant?fade:0)
+    if(distant)scene.mat('uFarLight',distant.matrix)
     scene.int('uProbe',4)
     scene.int('uMirror',5)
     scene.int('uDashboard',6)

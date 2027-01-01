@@ -1620,6 +1620,7 @@ test('Al girar y cambiar de calidad se separan las texturas antes de reservar la
     FRAMEBUFFER_COMPLETE:1,bindFramebuffer(_,target){current=target},
     texStorage2D(){},texParameteri(){},bindTexture(){},drawBuffers(){},readBuffer(){},
     checkFramebufferStatus:()=>1,createTexture:()=>({}),
+    createFramebuffer:()=>({}),deleteFramebuffer(target){if(current===target)current=null},
     framebufferTexture2D(_target,_attachment,_kind,texture){
       assert.ok(current)
       attached.set(texture,current)
@@ -1636,7 +1637,9 @@ test('Al girar y cambiar de calidad se separan las texturas antes de reservar la
     if(q!==r.quality)r.setQuality(q)
     r.resize(w,h)
     assert.equal(current,null)
-    assert.equal(attached.size,9)
+    // Alto y Ultra añaden el mapa de la cascada de sombras lejanas.
+    assert.equal(attached.size,q>1?10:9)
+    assert.equal(!!r.farShadow,q>1)
     assert.equal(r.textureSizes.size,attached.size)
     for(const texture of r.textureSizes.keys())assert.ok(attached.has(texture))
   }

@@ -185,7 +185,8 @@ export class Occlusion {
     for(const obj of list){
       if(!obj.hidden && obj.box && this.hidden(obj.box)){
         // A wall that cannot be seen can still cast a shadow in the street.
-        if(!obj.cast)continue
+        // Tampoco se pierde lo que dibuja la cascada de sombras lejanas.
+        if(!obj.cast && !obj.still)continue
         obj.hidden=true
       }
       list[write++]=obj

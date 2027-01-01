@@ -191,17 +191,36 @@ uniform vec3 uRiderAxis;
 uniform int uLampCount, uTrafficCount;
 uniform vec4 uLamp[16], uTraffic[5];
 uniform float uShadowSize, uFar;
+// Cascada lejana de Alto y Ultra: lado del mapa, cero si no la hay, y peso
+// de su sombra, que se apaga al anochecer.
+uniform highp sampler2DShadow uFarShadow;
+uniform mat4 uFarLight;
+uniform vec2 uFarMap;
 uniform vec4 uEffects;
 // Posición de los faros y los pilotos del coche: morro, separación y zaga.
 uniform vec3 uLamps;
 uniform vec4 uHall,uInterior;
 uniform int uRoom;
 uniform vec4 uNearTiles;
+// Una sola muestra con comparación del mapa lejano, de 39 cm por téxel:
+// el punto se separa de la cara entre 30 y 80 cm y la profundidad, entre
+// 32 y 80 cm de los 800 m del mapa. Solo se llama con uFarMap.x a partir
+// de uno.
+float farVisibility(vec3 n,float lambert) {
+  vec3 q=(uFarLight*vec4(vPos+n*(.3+.5*(1.-lambert)),1.)).xyz*.5+.5;
+  float rim=smoothstep(.43,.49,max(abs(q.x-.5),abs(q.y-.5)));
+  if(rim>=1. || q.z<=0. || q.z>=1.) return 1.;
+  q.z-=.0004+.0006*(1.-lambert);
+  return 1.-uFarMap.y*(1.-rim)*(1.-texture(uFarShadow,q));
+}
 float sunVisibility(vec3 n,float lambert) {
   if(uShadowSize<1. || lambert<.005) return 1.;
   vec3 p=(uLight*vec4(vPos+n*(.025+.055*(1.-lambert)),1.)).xyz*.5+.5;
   float edge=smoothstep(.395,.49,max(abs(p.x-.5),abs(p.y-.5)));
-  if(edge>=1. || p.z<=0. || p.z>=1.) return 1.;
+  if(edge>=1. || p.z<=0. || p.z>=1.){
+    if(uFarMap.x<1.) return 1.;
+    return farVisibility(n,lambert);
+  }
   float offset=.79/uShadowSize;
   float s=0.;
   p.z-=.00018+.00016*(1.-lambert);
@@ -209,7 +228,9 @@ float sunVisibility(vec3 n,float lambert) {
   s+=texture(uShadow,p+vec3( offset,-offset,0.));
   s+=texture(uShadow,p+vec3(-offset, offset,0.));
   s+=texture(uShadow,p+vec3( offset, offset,0.));
-  return mix(s*.25,1.,edge);
+  // Sin cascada lejana, o dentro de la cercana, la cuenta de siempre.
+  if(uFarMap.x<1. || edge<=0.) return mix(s*.25,1.,edge);
+  return mix(s*.25,farVisibility(n,lambert),edge);
 }
 vec3 environment(vec3 d) {
   vec2 delta=vPos.xz-uCar.xy;

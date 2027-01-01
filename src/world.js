@@ -1124,6 +1124,11 @@ export class World {
     const requests=tileRequests(this.asked||=newRequests(),this.cache,eye[0],eye[2],dx,dz,range,cutoff,far,near,!!camera.aerial,camera.aerial?camera.altitude:0,photo,preload)
     let steps=0,closePending=false
     this.pending=0
+    // Con la cascada de sombras lejanas de Alto y Ultra, las teselas y los
+    // edificios de alrededor se marcan como inmóviles: la pasada lejana los
+    // dibuja aunque queden tapados o fuera del alcance de la sombra cercana.
+    // En los demás perfiles y por software la lista no cambia.
+    const distant=!camera.aerial && !!this.renderer.farShadow
     const {job}=this
     // Una captura pide todo el detalle en una sola pasada. La tesela
     // empezada no debe bloquear a las que ahora se necesitan antes.
@@ -1147,7 +1152,7 @@ export class World {
       block.used=this.frame
       if(preload)continue
       if (block.mesh) {
-        list.push({mesh:block.mesh,box:block.box,edge:nearEdge(block.box,eye[0],eye[2]),far:camera.aerial?Math.max(far,camera.radius+365):undefined,cast:camera.aerial?len2(target[0]-(x+.5)*SIZE,target[2]-(z+.5)*SIZE)<233:dist<166,hidden:behind})
+        list.push({mesh:block.mesh,box:block.box,edge:nearEdge(block.box,eye[0],eye[2]),far:camera.aerial?Math.max(far,camera.radius+365):undefined,cast:camera.aerial?len2(target[0]-(x+.5)*SIZE,target[2]-(z+.5)*SIZE)<233:dist<166,hidden:behind,still:distant && dist<330})
         if(!behind && dist<160) {
           const tile=this.tiles.get(key(x,z))
           if(tile)this.occlusion.blockers(tile.blocks)
@@ -1195,7 +1200,7 @@ export class World {
       if(obj.plan && !obj.mesh)continue
       obj.last=this.frame
       if(preload)continue
-      entry.item={mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind}
+      entry.item={mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind,still:distant && !obj.blend && entry.dist<obj.radius+270}
     }
     // Cada singular sale entre las teselas según su distancia.
     if(!preload)interleave(list,singular,eye[0],eye[2])
