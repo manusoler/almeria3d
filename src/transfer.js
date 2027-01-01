@@ -97,9 +97,10 @@ function across(y,axis){
   const z=cross(y,axis)
   return length(z)>.00001?z:cross(y,Math.abs(y[2])<.9?[0,0,1]:[0,1,0])
 }
-export function bone(a,b,right){
+// `hacer` permite pedir la matriz a la reserva del fotograma (`basisF`).
+export function bone(a,b,right,hacer=basis){
   const y=normalize(diff(a,b)),z=normalize(across(right,y)),x=cross(y,z)
-  return basis(x,y,z,a)
+  return hacer(x,y,z,a)
 }
 function keys(t,frames){
   for(let i=1;i<frames.length;i++){

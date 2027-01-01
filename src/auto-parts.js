@@ -1,5 +1,5 @@
 import { M, Mesh } from './mesh.js'
-import { mix, TAU, pose, mul } from './math.js'
+import { mix, TAU, pose, poseF, mul, mulLocal } from './math.js'
 import { wheelAngle } from './chassis.js'
 import { patch } from './surface.js'
 import { letters } from './lettering.js'
@@ -144,7 +144,9 @@ export function rollingWheels(items,v,base,mesh,axles,width,radius,flags){
     const steer=i<2&&!trailer?wheelAngle(v.steer||0,axles[1]-axles[0],x):0
     const roll=(!trailer && v.wheels?v.wheels[i]:v.odometer||0)/radius
     const dy=v.chassis?.offsets[i]||0
-    const local=pose(x,radius+dy,z,(s<0?Math.PI:0)+steer,-roll*s)
-    items.push({...flags,mesh,model:mul(base,local)})
+    const giro=(s<0?Math.PI:0)+steer
+    // Los aparcados conservan matrices propias: su lista no es del fotograma.
+    const model=flags.parked?mul(base,pose(x,radius+dy,z,giro,-roll*s)):mulLocal(base,poseF(x,radius+dy,z,giro,-roll*s))
+    items.push({...flags,mesh,model})
   }
 }

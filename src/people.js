@@ -7,7 +7,7 @@ import { dibujarKart, mallasKart } from './kart-malla.js'
 import { ScooterView } from './scooter-mesh.js'
 import { bone, drawTransfer, joint } from './transfer.js'
 import { M, Mesh, tint } from './mesh.js'
-import { mul, mulLocal, point, pose, smooth, TAU } from './math.js'
+import { basisF, mulF, mulLocal, point, poseF, serieMatrices, smooth, TAU } from './math.js'
 import { placeHips, posture } from './marcha.js'
 import { apoyarCaida, apoyarManos, caidaPose, caidaPostura, separarPose } from './golpes.js'
 import { hopFrame } from './rayuela.js'
@@ -138,6 +138,8 @@ export class People {
     this.cycles=new CycleView(this)
     this.renderer=renderer
     this.far=[]
+    this.piezas=[]
+    this.usadas=this.serie=0
     this.ligeros=new WeakSet()
     this.rigs=[]
     this.outfits=[players[appearance]||players[0],...pedestrians]
@@ -198,8 +200,8 @@ export class People {
     for(const {x,y,z,yaw,spin,radius,floor} of sports.balls){
       if((x-camera.eye[0])**2+(z-camera.eye[2])**2>100**2)continue
       const {mesh,shadow}=this.basketball??=basketball(this.renderer)
-      items.push({mesh,model:scaled(pose(x,y,z,yaw,spin),radius),cast:true})
-      items.push({mesh:shadow,model:pose(x,floor+.021,z),blend:true})
+      items.push({mesh,model:scaled(poseF(x,y,z,yaw,spin),radius),cast:true})
+      items.push({mesh:shadow,model:poseF(x,floor+.021,z),blend:true})
     }
   }
   keeperRig(){
@@ -278,13 +280,31 @@ export class People {
         deporte && deportista(this,0,deporte))
     }
   }
+  // Objeto de una pieza. Mientras se monta la lista del fotograma sale de
+  // una lista propia que se reutiliza en el siguiente, con los mismos
+  // campos siempre. Las mallas que nombra son de esta clase. Fuera de ese
+  // tramo (pruebas, garaje) se crea el literal de siempre.
+  pieza(mesh,model,cast,hidden,blend){
+    const serie=serieMatrices()
+    if(!serie)return blend?{mesh,model,blend}:hidden===undefined?{mesh,model,cast}:{mesh,model,cast,hidden}
+    if(this.serie!==serie){
+      // Soltar las que sobraron del fotograma anterior. Las demás se
+      // sobrescriben al avanzar y no retienen nada más de un dibujo.
+      this.piezas.length=Math.min(this.piezas.length,this.usadas)
+      this.serie=serie
+      this.usadas=0
+    }
+    const o=this.piezas[this.usadas++]??={mesh:null,model:null,cast:false,hidden:false,blend:false}
+    o.mesh=mesh;o.model=model;o.cast=cast;o.hidden=hidden;o.blend=blend
+    return o
+  }
   drawScooter(items,p,s,style,time,inside=false,hidden=false){
     this.scooters.draw(items,this.rigAt(p,style),this.shadow,p,s,style,time,inside,hidden)
   }
   draw(items,p,style=0,time=0,hidden=false,seated=false,ground=null,showArms=false,uniform=null) {
     const rig=uniform||this.rigAt(p,style)
     const fallen=p.golpe?.rumbo!=null
-    let root=scaled(fallen?caidaPose(p):pose(p.x,p.y,p.z,p.yaw),p.size)
+    let root=scaled(fallen?caidaPose(p):poseF(p.x,p.y,p.z,p.yaw),p.size)
     if(!p.pushing && style>0 && style<10){
       const height=1+([1,.997,.952,1.043,1.019,.921,.96,.976,1.036,.946][style]-1)*(1-Number(seated))
       // Tras una caída el eje del cuerpo ya no es vertical.
@@ -303,9 +323,9 @@ export class People {
     }
     if(p.pizza)body.hands=manosPizza
     if(fallen)apoyarCaida(root,body,p,rig.look.detail?null:suelaPeaton)
-    const chest=pose(body.sway,body.height,body.along,
+    const chest=poseF(body.sway,body.height,body.along,
       body.twist+twist,body.pitch+lean,body.roll+tilt*.186)
-    let torso=mul(root,chest)
+    let torso=mulF(root,chest)
     if(fallen){
       apoyarManos(torso,body,p)
       if(p.golpe.plano){
@@ -318,18 +338,18 @@ export class People {
       }
     }
     const cast=this.lanza(p)
-    const draw=(mesh,model)=>items.push({mesh,model,cast,hidden})
-    const arm=showArms?(mesh,model)=>items.push({mesh,model,cast}):draw
+    const draw=(mesh,model)=>items.push(this.pieza(mesh,model,cast,hidden))
+    const arm=showArms?(mesh,model)=>items.push(this.pieza(mesh,model,cast)):draw
     draw(rig.chest,torso)
-    if(p.pizza)arm(this.cajaPizza??=cajaParaLlevar(this.renderer),mulLocal(torso,pose(0,.239,-.628)))
+    if(p.pizza)arm(this.cajaPizza??=cajaParaLlevar(this.renderer),mulLocal(torso,poseF(0,.239,-.628)))
     if(rest?.book)drawBook(this,draw,torso,rest)
-    if(rest?.cup)arm(this.drink(rest),mul(root,rest.cup))
-    if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mul(root,rest.churro))
-    if(rest?.tomate)arm(this.tomate??=panTomate(this.renderer),mul(root,rest.tomate))
-    if(rest?.tostada)arm(this.tostada??=mediaAtun(this.renderer),mul(root,rest.tostada))
-    if(rest?.cherigan)arm(this.cherigan??=cherigan(this.renderer),mul(root,rest.cherigan))
-    if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mul(root,model))
-    const head=mulLocal(torso,pose(0,.613,-.026,(p.glance||0)+body.look,
+    if(rest?.cup)arm(this.drink(rest),mulF(root,rest.cup))
+    if(rest?.churro)arm(this.churro??=churroMesh(this.renderer),mulF(root,rest.churro))
+    if(rest?.tomate)arm(this.tomate??=panTomate(this.renderer),mulF(root,rest.tomate))
+    if(rest?.tostada)arm(this.tostada??=mediaAtun(this.renderer),mulF(root,rest.tostada))
+    if(rest?.cherigan)arm(this.cherigan??=cherigan(this.renderer),mulF(root,rest.cherigan))
+    if(rest?.sticks)for(const model of rest.sticks)arm(this.mallet??=malletMesh(this.renderer),mulF(root,model))
+    const head=mulLocal(torso,poseF(0,.613,-.026,(p.glance||0)+body.look,
       -.748*body.pitch+(p.nod||0)+dip-.087*body.land,tilt-.328*body.roll))
     scaled(head,p.headScale)
     if(rig.head.cap)draw(rig.head.cap,head)
@@ -354,7 +374,7 @@ export class People {
       // rotación de los tobillos al levantarse es relativa al cuerpo.
       const incline=fallen?0:(body.feet[0].incline+body.feet[1].incline)*.5
       const roll=fallen?0:(body.feet[0].roll+body.feet[1].roll)*.5
-      let model=scaled(pose(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw+giroPaso,incline,roll),p.size)
+      let model=scaled(poseF(p.x,y,p.z,fallen?p.golpe.rumbo:p.yaw+giroPaso,incline,roll),p.size)
       if(fallen){
         const largo=1+.64*Math.sin(p.golpe.ang)
         for(let i=8;i<11;i++)model[i]*=largo
@@ -362,22 +382,22 @@ export class People {
         if(p.golpe.plano)model=mulLocal(p.golpe.plano,model)
       }
       const alta=jump>.27 || elevated && p.bench.t>1.17 || fallen && p.golpe.alto>.18
-      items.push({mesh:alta?this.high:this.shadow,model,blend:true})
+      items.push(this.pieza(alta?this.high:this.shadow,model,undefined,undefined,true))
     }
     for(const s of [-1,1]) {
       const f=body.feet[s>0?1:0]
       const pole=[Math.sin(f.yaw)+s*.094,0,-Math.cos(f.yaw)]
       const [knee,foot]=joint(f.hip,[f.x,f.y,f.z],pole,.451,.445)
-      drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,eje)),mulLocal(root,bone(knee,foot,eje)))
-      draw(rig.foot,mulLocal(root,pose(...foot,f.yaw,f.pitch,f.roll)))
+      drawLeg(draw,rig,s,mulLocal(root,bone(f.hip,knee,eje,basisF)),mulLocal(root,bone(knee,foot,eje,basisF)))
+      draw(rig.foot,mulLocal(root,poseF(foot[0],foot[1],foot[2],f.yaw,f.pitch,f.roll)))
       if(!hidden && !seated && !fallen && (ground || rig.look.detail)){
         // Al saltar, la distancia al apoyo ya incluye la altura del vuelo.
         const weight=Math.round(4-26*(f.clearance+(p.airY==null?p.jump||0:0)))
         if(weight>0){
-          const centre=pose(f.x,f.floor+f.shadowLift,f.z,f.yaw,f.incline,f.roll)
+          const centre=poseF(f.x,f.floor+f.shadowLift,f.z,f.yaw,f.incline,f.roll)
           const offset=.144*Math.sin(f.pitch-f.incline)
-          const model=mulLocal(root,mulLocal(centre,pose(0,0,offset)))
-          items.push({mesh:this.contacts[weight-1],model,blend:true})
+          const model=mulLocal(root,mulLocal(centre,poseF(0,0,offset)))
+          items.push(this.pieza(this.contacts[weight-1],model,undefined,undefined,true))
         }
       }
       if(p.pushing){
@@ -385,8 +405,8 @@ export class People {
         const wrist=point(root,[.212*s,1.027,-.391])
         const [elbow,hand]=joint(shoulder,wrist,[s*.68,-1,.504],.29,.261)
         const right=[root[0],root[1],root[2]]
-        drawArm(draw,rig,s,bone(shoulder,elbow,right),bone(elbow,hand,right))
-        draw(rig.grips[s>0?1:0],mulLocal(root,pose(.212*s,1.007,-.44)))
+        drawArm(draw,rig,s,bone(shoulder,elbow,right,basisF),bone(elbow,hand,right,basisF))
+        draw(rig.grips[s>0?1:0],mulLocal(root,poseF(.212*s,1.007,-.44)))
         continue
       }
       arms(arm,rig,torso,s,p,time,body,chest)

@@ -1,4 +1,4 @@
-import { basis, clamp, mix, mulLocal, point, pose, smooth, unit, unit3, diff, cross } from './math.js'
+import { basisF, clamp, mix, mulLocal, point, pose, poseF, smooth, unit, unit3, diff, cross } from './math.js'
 import { joint, bone } from './transfer.js'
 import { drawArm } from './limbs.js'
 
@@ -125,10 +125,10 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
   const move=body.hands?.[k] || (sit?null:goal||gesture(p,s))
   // Con la mano ya en su destino no hace falta montar el brazo de partida.
   const final=move?.weight===1
-  const normal=final?null:pose(...shoulder,-s*(.115+.006*run),pitch,s*lift)
+  const normal=final?null:poseF(shoulder[0],shoulder[1],shoulder[2],-s*(.115+.006*run),pitch,s*lift)
   // Separar la mano al pasar junto al muslo y recogerla al subir.
   const inward=(.043+.06*swing+.166*Math.min(0,lag))*run
-  const fore=final?null:mulLocal(normal,pose(0,-.29,0,-s*inward,bend))
+  const fore=final?null:mulLocal(normal,poseF(0,-.29,0,-s*inward,bend))
   let upper=normal,lower=fore,shape=run>.73?'fist':'loose'
   let wrist
   if(move && (!body.caida || move.weight)){
@@ -151,8 +151,8 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
     const target=final?dest.slice():[mix(handle[0],dest[0],t),mix(handle[1],dest[1],t),mix(handle[2],dest[2],t)]
     const pole=body.caida?apoyarBrazo(body.limite,normal,fore,shoulder,target,move.pole,t):move.pole
     const [elbow,hand]=joint(shoulder,target,pole,.29,.261)
-    upper=bone(shoulder,elbow,[1,0,0])
-    lower=bone(elbow,hand,[1,0,0])
+    upper=bone(shoulder,elbow,[1,0,0],basisF)
+    lower=bone(elbow,hand,[1,0,0],basisF)
     const dir=unit3(hand[0]-elbow[0],hand[1]-elbow[1],hand[2]-elbow[2])
     // Al saludar, los dedos pasan de apuntar abajo a apuntar arriba.
     // Describir un arco hacia delante y girar la palma después de alzar
@@ -164,15 +164,15 @@ export function arms(draw,rig,torso,s,p,time,body,chest){
     const y=unit3(-dir[0],-dir[1],-dir[2],dir)
     across??=[1-.89*spin,0,s*spin]
     const z=unit(cross(across,y)),x=cross(y,z)
-    wrist=basis(x,y,z,hand)
+    wrist=basisF(x,y,z,hand)
     if(t>.423)shape=move.shape
-  }else wrist=mulLocal(fore,pose(0,-.261,0,s*(.14-.209*run),-.095+.069*idle-.072*avance-.074*lag,-s*.043))
+  }else wrist=mulLocal(fore,poseF(0,-.261,0,s*(.14-.209*run),-.095+.069*idle-.072*avance-.074*lag,-s*.043))
   // Para situar el reloj todavía hace falta el antebrazo local.
   let watch
   if(detail && s<0 && rig.hands.wrist){
     const wristOffset=rig.look.long?-.251:-.248
     const dial=move?.watch?mix(.57,Math.PI,move.weight):.57
-    watch=mulLocal(torso,mulLocal(lower,pose(0,wristOffset,0,dial)))
+    watch=mulLocal(torso,mulLocal(lower,poseF(0,wristOffset,0,dial)))
   }
   drawArm(draw,rig,s,mulLocal(torso,upper),mulLocal(torso,lower))
   draw(rig.hands[shape][k],mulLocal(torso,wrist))

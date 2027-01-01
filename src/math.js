@@ -251,6 +251,65 @@ export function basis(x,y,z,p) {
   m[12]=p[0];m[13]=p[1];m[14]=p[2];m[15]=1
   return m
 }
+// Matrices de un solo fotograma. Cada figura articulada pide unas veinte
+// y con la calle llena eran cientos de reservas de 16 números por dibujo.
+// Las vistas se crean una vez sobre bloques grandes y un cursor las
+// reparte. Solo se entregan entre `abrirMatrices` y `cerrarMatrices`,
+// mientras se monta la lista de piezas, y valen hasta la apertura
+// siguiente: todas las cámaras de ese dibujo (sombras, reflejos, espejos)
+// leen la misma lista ya terminada. Fuera de ese tramo, o con la reserva
+// agotada, cada función devuelve una matriz propia como `pose` y `mul`.
+// Quien guarde una matriz más allá del fotograma debe seguir usando estas.
+const TANDA=512,TOPE=8192
+const vistas=[]
+let cursor=0,abierta=false,falta=0,serie=0
+function ampliar(n){
+  const bloque=new Float32Array(16*n)
+  for(let i=0;i<n;i++)vistas.push(bloque.subarray(16*i,16*i+16))
+}
+export function abrirMatrices(){
+  // Crecer solo al empezar: los bloques ya repartidos no se mueven.
+  const pedir=vistas.length?falta:TANDA
+  if(pedir && vistas.length<TOPE)ampliar(Math.min(TOPE-vistas.length,Math.ceil(pedir/TANDA)*TANDA))
+  cursor=falta=0
+  abierta=true
+  serie++
+}
+export function cerrarMatrices(){abierta=false}
+// Número del tramo abierto, o cero fuera de él. Quien reutilice otros
+// objetos con la misma vida sabe así cuándo empieza un fotograma nuevo.
+export const serieMatrices=()=>abierta?serie:0
+// Para las pruebas y el diagnóstico: vistas repartidas, capacidad, las
+// que hubo que reservar aparte y si el tramo sigue abierto.
+export const reservaMatrices=()=>({usadas:cursor,total:vistas.length,falta,abierta})
+function vista(){
+  if(!abierta)return new Float32Array(16)
+  if(cursor<vistas.length)return vistas[cursor++]
+  falta++
+  return new Float32Array(16)
+}
+export function mulF(a,b) {
+  return product(a,b,vista())
+}
+// Mismas operaciones y orden que `pose`. La vista puede traer la matriz
+// de otro fotograma: escribir también los ceros.
+export function poseF(x,y,z,yaw=0,pitch=0,roll=0) {
+  const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.cos(pitch),q=Math.sin(pitch),r=Math.cos(roll),t=Math.sin(roll)
+  const m=vista()
+  m[0]=c*r-s*q*t;m[1]=p*t;m[2]=s*r+c*q*t;m[3]=0
+  m[4]=-c*t-s*q*r;m[5]=p*r;m[6]=-s*t+c*q*r;m[7]=0
+  m[8]=-s*p;m[9]=-q;m[10]=c*p;m[11]=0
+  m[12]=x;m[13]=y;m[14]=z;m[15]=1
+  return m
+}
+export function basisF(x,y,z,p) {
+  const m=vista()
+  m[0]=x[0];m[1]=x[1];m[2]=x[2];m[3]=0
+  m[4]=y[0];m[5]=y[1];m[6]=y[2];m[7]=0
+  m[8]=z[0];m[9]=z[1];m[10]=z[2];m[11]=0
+  m[12]=p[0];m[13]=p[1];m[14]=p[2];m[15]=1
+  return m
+}
 export function point(m,v) {
   const x=v[0], y=v[1], z=v[2]
   return [x*m[0]+y*m[4]+z*m[8]+m[12],x*m[1]+y*m[5]+z*m[9]+m[13],x*m[2]+y*m[6]+z*m[10]+m[14]]
