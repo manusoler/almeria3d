@@ -4,7 +4,7 @@ import { readFile,writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { textures } from '../src/mesh.js'
 import { laminas } from '../src/misiones.js'
-import { assemble } from '../src/pack.js'
+import { assemble,bancos } from '../src/pack.js'
 import { gamePage } from './creditos.mjs'
 import { forWeb, makeImages, makeWeb, writeWeb } from './web.mjs'
 
@@ -31,7 +31,7 @@ async function resources(){
   const files={}
   for(const name of textures.concat('cielo',laminas))
     files[name]=await readFile(root+'assets/'+name+'.webp')
-  files.avisos=await readFile(root+'assets/avisos.bin')
+  for(const name of bancos)files[name]=await readFile(root+'assets/'+name+'.bin')
   return makeImages(root,files)
 }
 
@@ -70,7 +70,7 @@ const plano=pieces?{city:text(pieces.city),relief:text(pieces.relief),aerial:tex
 const entries=web?makeWeb(template,js,images,pieces):null
 const inline={}
 for(const [name,bytes] of Object.entries(images.normal)){
-  const mime=name==='avisos'?'application/octet-stream':'image/webp'
+  const mime=bancos.includes(name)?'application/octet-stream':'image/webp'
   inline[name]='data:'+mime+';base64,'+bytes.toString('base64')
 }
 const html=assemble(template,inline,js,plano)

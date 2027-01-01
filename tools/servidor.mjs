@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, writeFile, rename } from 'node:fs/promises'
 import { deflateRawSync, crc32 } from 'node:zlib'
+import { bancos } from '../src/pack.js'
 
 // A deterministic, single-volume ZIP. File names are owned by the build,
 // never supplied by a map, a saved game or the contents of the project root.
@@ -54,7 +55,7 @@ export function webFiles(template,js,files,city,{light={},astc={},aerial=null,re
   const resources={}
   for(const [name,uri] of Object.entries(files)){
     const bytes=Buffer.isBuffer(uri)?uri:Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
-    resources[name]=asset(name,name==='avisos'?'bin':'webp',bytes)
+    resources[name]=asset(name,bancos.includes(name)?'bin':'webp',bytes)
   }
   const small={}
   for(const [name,bytes] of Object.entries(light))small[name]=asset('movil-'+name,'webp',bytes)

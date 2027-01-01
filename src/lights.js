@@ -112,6 +112,7 @@ export class StreetLights {
       taillights(player,true)
     }
     const n=lamps.count,k=traffic.count
+    this.cerca=lamps.values.slice(0,n)
     scene.int('uLampCount',n);scene.int('uTrafficCount',k)
     for(let i=0;i<n;i++){
       const light=lamps.values[i]

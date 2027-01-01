@@ -4,6 +4,7 @@ import { gzipSync, gunzipSync, brotliCompressSync, constants } from 'node:zlib'
 import { join } from 'node:path'
 import { webGrid } from '../src/elevation.js'
 import { laminas } from '../src/misiones.js'
+import { bancos } from '../src/pack.js'
 import { webFiles } from './servidor.mjs'
 
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -44,7 +45,7 @@ export async function makeImages(root,files){
   const light={},normal={...files}
   const names=Object.keys(files)
   // Preserve manifest order even if the image encoders finish out of order.
-  for(const name of names)if(!['avisos','cielo',...laminas].includes(name))light[name]=null
+  for(const name of names)if(![...bancos,'cielo',...laminas].includes(name))light[name]=null
   let next=0
   async function encode(){
     while(next<names.length){

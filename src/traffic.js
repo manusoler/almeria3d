@@ -16,6 +16,7 @@ import { Riders } from './riders.js'
 import { fleet } from './fleet.js'
 import { ModeloTren } from './modelo-tren.js'
 import { athletes } from './cronometro.js'
+import { Pitidos } from './pitidos.js'
 import { runningPosition } from './sports-plan.js'
 import { isPaseo } from './paseo.js'
 import { angle, clamp, curvePose, damp, distance, len2, mix, nearest, offset, poseF, random, turn } from './math.js'
@@ -308,6 +309,7 @@ export class Traffic {
     this.cooldown=0
     // Quien está deslizando o en el suelo tras un golpe.
     this.golpes=[]
+    this.pitidos=new Pitidos()
   }
   reset(player,car=player.bus!=null?player:null,rider=null) {
     this.cabin=null
@@ -316,6 +318,7 @@ export class Traffic {
     // Los vecinos siguen en la calle al cambiar el ajuste de tráfico.
     for(const a of this.neighbours?.cast||[])if(a.golpe)this.golpes.push(a)
     this.riders.reset()
+    this.pitidos.reset()
     this.strollers.reset(player,car,this,rider)
     this.rng=random(91)
     this.serial=0
@@ -973,6 +976,7 @@ export class Traffic {
     this.peds=this.peds.filter(a=>this.updateAgent(a,dt,player,car,time,true,scooter))
     this.riders.step(dt,player,car,scooter)
     this.strollers.step(dt,player,car,scooter,this)
+    this.pitidos.step(dt,this,player,car,time,scooter)
     this.jamCheck=(this.jamCheck||0)-dt
     if(this.jamCheck<=0)this.jamCheck=this.easeJam(player,car,scooter)?3.2:.5
   }
