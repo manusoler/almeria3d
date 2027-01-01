@@ -74,7 +74,7 @@ test('La medida recoge el pico, distingue los índices dinámicos y detecta libe
   m.floor(0,0,0,2,2,0xffffff)
   const small=renderer.upload(m),dynamic=renderer.upload(m,true)
   assert.equal(small.bytes,4*28+6*2)
-  assert.equal(dynamic.bytes,4*28+6*4)
+  assert.equal(dynamic.bytes,4*28+6*2)
   assert.equal(renderer.bytes,small.bytes+dynamic.bytes)
   renderer.free(small)
   assert.throws(()=>renderer.free(small),/liberado/)
@@ -82,6 +82,19 @@ test('La medida recoge el pico, distingue los índices dinámicos y detecta libe
   renderer.free(dynamic)
   assert.equal(renderer.bytes,0)
   assert.equal(renderer.peak,small.bytes+dynamic.bytes)
+
+  // Una reserva grande ya usa índices de cuatro bytes. Si se envía
+  // como dinámica los conserva incluso si por ahora solo hay un suelo.
+  const large=new Mesh(65536,6)
+  large.floor(0,0,0,2,2,0xffffff)
+  const fixed=renderer.upload(large),changing=renderer.upload(large,true)
+  assert.equal(fixed.bytes,4*28+6*2)
+  assert.equal(changing.bytes,4*28+6*4)
+  assert.equal(renderer.bytes,fixed.bytes+changing.bytes)
+  renderer.free(fixed)
+  renderer.free(changing)
+  assert.equal(renderer.bytes,0)
+  assert.equal(renderer.peak,fixed.bytes+changing.bytes)
 })
 
 function example(mesh){

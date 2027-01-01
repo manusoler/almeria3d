@@ -30,11 +30,14 @@ const route=location.search.includes('&prueba-paseo')
 const hide=location.search.includes('&ocultar')
 const capture=location.search.includes('&captura')
 const interruptions=cpu || location.search.includes('&continuo')?0:2
-let returning=false,hiddenAt,returned=false
+let returning=false,hiddenAt,returned=false,hiddenMeshes
 document.addEventListener('visibilitychange',()=>{
   if(!returning)return
-  if(document.hidden)hiddenAt={time:paseo.time,z:paseo.z}
-  else if(hiddenAt)returned=true
+  if(document.hidden)hiddenAt={time:paseo.time,z:paseo.z,meshes:paseo.meshMiB}
+  else if(hiddenAt){
+    returned=true
+    hiddenMeshes=[hiddenAt.meshes,paseo.meshMiB]
+  }
 })
 let stage=0,stopped=null
 function follow(){
@@ -78,6 +81,7 @@ function drive(){
   if(returning){
     if(paseo.menu!=='pause' || paseo.time!==hiddenAt.time || paseo.z!==hiddenAt.z)
       return fail('El juego avanzó al ocultar la ventana')
+    if(hiddenMeshes[1]>hiddenMeshes[0])return fail('Creció la geometría con la ventana oculta')
     returning=false
     document.querySelector('#pause .primary[data-action=resume]').click()
     return false
@@ -146,11 +150,32 @@ window.addEventListener('load',()=>{
       if(d.pérdidas!==cut || d.recuperaciones!==cut || !d.mallasMiB || !d.texturasMiB ||
         interruptions && (d.gráficos!=='stable' || d.capasPx!==256))return fail('Diagnóstico inesperado')
       send({fin:true,motor:d.motor,versión:d.versión,recuperaciones:cut,mallasMiB:d.mallasMiB,texturasMiB:d.texturasMiB,
-        aPieMetros:trip?.walked,enCocheMetros:trip?.meters,regreso:returned,captura:capture,
+        aPieMetros:trip?.walked,enCocheMetros:trip?.meters,regreso:returned,mallasAlOcultarYVolverMiB:hiddenMeshes,captura:capture,
         modo:d.gráficos,bytesVídeoDescartados:bytes,...trip?.performanceStats})
     },{once:true})
     detail.open=true
   },200)
+})
+"""
+
+
+MOSAIC = r"""
+const send=data=>window.webkit.messageHandlers.prueba.postMessage(JSON.stringify(data))
+const fail=motivo=>send({error:motivo})
+window.addEventListener('error',e=>fail(e.message||'Error de script'))
+window.addEventListener('unhandledrejection',e=>fail(String(e.reason)))
+localStorage.setItem('almeria.ajustes.v2',JSON.stringify({traffic:true,pacing:'eco',quality:'0',
+  tutorial:true,hour:17,cycle:false,sound:false,aerial:false}))
+send({inicio:true})
+window.addEventListener('load',()=>{
+  const ready=setInterval(async()=>{
+    if(!document.getElementById('loading')?.hidden || !window.mosaico?.quiet)return
+    clearInterval(ready)
+    await mosaico.open()
+    const result=await comprobarMosaico()
+    if(result.motor!==(location.search.includes('&cpu')?'software':'WebGL 2'))return fail('Motor equivocado')
+    send({fin:true,...result})
+  },150)
 })
 """
 
@@ -232,12 +257,19 @@ if __name__ == '__main__':
     parser.add_argument('--captura', action='store_true', help='Codificar y descartar vídeo del lienzo WebGL')
     parser.add_argument('--continuo', action='store_true', help='Conducir sin forzar pérdidas de contexto')
     parser.add_argument('--estable', action='store_true', help='Empezar con el perfil Estable')
+    parser.add_argument('--ortofoto', action='store_true', help='Comparar los niveles y cambiar de plano')
     flags = parser.parse_args()
     if (flags.captura or flags.continuo) and (flags.cpu or not flags.paseo):
         parser.error('La captura y la conducción continua requieren --paseo con WebGL.')
     if flags.ocultar and not flags.paseo:
         parser.error('Añade --paseo para ocultar la ventana durante el trayecto.')
     dist = Path(__file__).resolve().parents[1] / 'dist'
+    if flags.ortofoto:
+        if flags.local or flags.paseo or flags.estable:
+            parser.error('La prueba de ortofoto usa el plano incluido y el perfil Fluido.')
+        SCRIPT = MOSAIC
+        args = ['node', 'tools/prueba-ortofoto.mjs', '--sonda']
+        Local.probe = subprocess.check_output(args, cwd=dist.parent)
     if flags.paseo:
         if flags.local:
             parser.error('El recorrido a pie y en coche requiere el plano incluido.')
@@ -250,7 +282,7 @@ if __name__ == '__main__':
         try:
             plan = 'local' if flags.local else 'real'
             mode = 'cpu' if flags.cpu else 'webgl'
-            if flags.cpu or flags.estable:
+            if (flags.cpu and not flags.ortofoto) or flags.estable:
                 mode += '&estable'
             start = 'prueba-paseo' if flags.paseo else 'lugar=2&coche'
             address = f'http://127.0.0.1:{server.server_port}/?offline&ligero&{start}&{plan}&{mode}'

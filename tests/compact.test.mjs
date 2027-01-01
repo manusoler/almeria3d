@@ -33,6 +33,21 @@ test('Las copias de recuperación conservan todos los bits, incluidas las colas 
   }
 })
 
+test('Comprimir varias mallas en el mismo turno conserva los bloques y el tamaño de cada reserva',async()=>{
+  const large=Uint32Array.from({length:500000},(_,i)=>i&31)
+  const small=Uint32Array.from({length:32},(_,i)=>Math.imul(i,25764349))
+  const a=compact(large,true)
+  const b=compact(small)
+  const c=compact(large)
+  assert.ok(b.byteLength<=small.byteLength)
+  assert.notEqual(a.bytes?.buffer,c.bytes?.buffer)
+  await Promise.resolve()
+  compact(small,true)
+  assert.deepEqual(expand(a),large)
+  assert.deepEqual(expand(b),small)
+  assert.deepEqual(expand(c),large)
+})
+
 test('Un bloque de índices mantiene la secuencia completa al pasar de 65535 y al retroceder',()=>{
   for(const Type of [Uint16Array,Uint32Array]){
     const data=Type.from({length:65539},(_,i)=>i%6===5?i-5:i)

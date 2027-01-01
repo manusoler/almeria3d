@@ -181,6 +181,23 @@ export class StreetGrades {
       }
     }
   }
+  // Los extremos compartidos hacen falta hasta terminar de nivelar.
+  // Al dibujar y mover las ruedas basta con las cotas en doble precisión.
+  // Se llama una vez por plano, después de finishing.
+  *compact(){
+    if(this.heights)return
+    let total=0
+    for(const line of this.lines)total+=line.profile.length
+    const heights=this.heights=new Float64Array(total)
+    let next=0,count=0
+    for(const line of this.lines){
+      line.first=next
+      line.samples=line.profile.length
+      for(const point of line.profile)heights[next++]=point.h
+      line.profile=null
+      if(++count%1024===0)yield
+    }
+  }
   height(x,z,h){
     const lines=this.grid.cell(x,z)
     let w=0,sum=0,blend=0
@@ -193,8 +210,12 @@ export class StreetGrades {
       const {profile,step}=line
       const factor=smooth(extent,paved,Math.sqrt(d2))
       const weight=factor/((13+d2)*(13+d2))
-      const k=Math.min(profile.length-2,Math.floor(t/step))
-      sum+=mix(profile[k].h,profile[k+1].h,t/step-k)*weight
+      const sample=t/step,k=Math.min((profile?profile.length:line.samples)-2,Math.floor(sample))
+      if(profile)sum+=mix(profile[k].h,profile[k+1].h,sample-k)*weight
+      else{
+        const i=line.first+k
+        sum+=mix(this.heights[i],this.heights[i+1],sample-k)*weight
+      }
       w+=weight
       blend=Math.max(blend,factor)
     }

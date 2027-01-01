@@ -74,7 +74,7 @@ export function medirMallas(quality=0,recuperacion=false){
     gl:true,supportProbe:true,quality,profile:presets[quality],width:1357,height:627,
     upload(m,dynamic=false,transient=false){
       const {vertices,indices}=m.data()
-      const packed=!dynamic && m.n<=65535?new Uint16Array(indices):indices
+      const packed=!dynamic && m.n<=65535 && indices.BYTES_PER_ELEMENT!==2?new Uint16Array(indices):indices
       const bytes=vertices.byteLength+packed.byteLength
       const mesh={count:m.count,bytes,groups:dynamic?null:groupBounds(m)}
       if(recuperacion && !dynamic && !transient){

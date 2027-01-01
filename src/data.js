@@ -1,3 +1,4 @@
+import { seedAt } from './math.js'
 import { tradeNames } from './locales.js'
 import { readBlocks } from './leer-plano.js'
 import { readXML } from './osm-xml.js'
@@ -113,7 +114,18 @@ export async function downloadCity({signal,fetcher=fetch,progress,parser,urbanTi
 }
 
 async function unzip(bytes,binary=false,limit=165){
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const view=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)
+  let offset=0
+  // DecompressionStream acepta vistas. No retener otra copia comprimida
+  // de todo el fichero en un Blob mientras se leen los tramos.
+  const stream=new ReadableStream({
+    pull(controller){
+      if(offset>=view.length)return controller.close()
+      const part=view.subarray(offset,offset+65536)
+      controller.enqueue(part)
+      offset+=part.length
+    }
+  }).pipeThrough(new DecompressionStream('gzip'))
   const reader=stream.getReader(), chunks=[]
   let total=0
   while(true){
@@ -146,29 +158,46 @@ async function readDocument(view,bundled){
   const text=typeof raw==='string'?raw:new TextDecoder().decode(raw)
   return text.trimStart()[0]==='<'?readXML(text):JSON.parse(text)
 }
-// Only the self-hosted build uses flat centimetre deltas. Restore the
-// very same coordinates before the normal geometry and bounds checks.
-async function expandWeb(data,grid){
-  if(data.web===2)useWebGrid(data.heights?.mdt,grid)
-  else if(data.web!==1)return
+// Las parcelas contiguas comparten esquinas. Solo al leer el plano
+// incluido, reutilizar la pareja exacta sin redondear ni mezclar calles.
+// La tabla es temporal. Si dos puntos ocupan la misma casilla se pierde
+// una oportunidad de reutilizar, nunca la coordenada original.
+function corner(cache,x,z,original){
+  const k=seedAt(x,z)&(cache.length-1)
+  const p=cache[k]
+  if(p && Object.is(p[0],x) && Object.is(p[1],z))return p
+  return cache[k]=original||[x,z]
+}
+async function coordinates(data,web,grid){
+  const packed=web && (data?.web===1 || data?.web===2)
+  if(packed && data.web===2)useWebGrid(data.heights?.mdt,grid)
+  if(!Array.isArray(data?.buildings))return
+  const corners=new Array(32768)
   let since=performance.now()
-  for(const rows of [data.roads,data.buildings,data.areas]){
+  for(const rows of packed?[data.roads,data.buildings,data.areas]:[data.buildings]){
+    const share=rows===data.buildings
     for(const row of rows){
       if(performance.now()-since>12){await pause();since=performance.now()}
-      const xy=row.points
-      if(typeof xy?.[0]!=='number')continue
+      const xy=row?.points
+      if(!packed || typeof xy?.[0]!=='number'){
+        if(share && Array.isArray(xy))for(let i=0;i<xy.length;i++){
+          const p=xy[i]
+          if(Array.isArray(p) && p.length===2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))xy[i]=corner(corners,p[0],p[1],p)
+        }
+        continue
+      }
       if(xy.length%2 || xy.length>=80000)throw Error('Geometría web incompleta.')
       const pts=new Array(xy.length/2)
       let x=0,z=0
       for(let j=0;j<xy.length;j+=2){
         x+=xy[j];z+=xy[j+1]
         if(!Number.isSafeInteger(x)||!Number.isSafeInteger(z))throw Error('Coordenadas web incorrectas.')
-        pts[j/2]=[x*.01,z*.01]
+        pts[j/2]=share?corner(corners,x*.01,z*.01):[x*.01,z*.01]
       }
       row.points=pts
     }
   }
-  delete data.web
+  if(packed)delete data.web
 }
 export async function readData(bytes,options={}) {
   const view=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)
@@ -176,9 +205,9 @@ export async function readData(bytes,options={}) {
   if(view[0]===0 && view[1]===0)map=await readPBF(view,options)
   else {
     const data=await readDocument(view,options.web || options.bundled)
-    if(options.web){
+    if(options.web || options.bundled){
       await pause()
-      await expandWeb(data,options.grid)
+      await coordinates(data,options.web,options.grid)
     }
     map=data?.elements?readOSM(data):data
   }

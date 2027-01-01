@@ -12,6 +12,11 @@ const interrupt=flags.has('--interrumpir'),plaza=flags.has('--desde-plaza')
 const desktop=flags.has('--escritorio')
 const recover=flags.has('--recuperar'),profiling=flags.has('--asignaciones')
 const rescue=flags.has('--rescate')
+const cycles=Number([...flags].find(f=>f.startsWith('--pasadas='))?.split('=')[1]??1)
+const cabin=flags.has('--cabina'),natural=flags.has('--natural') || cycles>1
+assert.ok(Number.isSafeInteger(cycles) && cycles>0,'Indica un número entero de pasadas mayor que cero')
+assert.ok(!(natural || cabin) || plaza && !recover && !interrupt && !rescue && !profiling,
+  'Usa las pasadas continuas con --desde-plaza, sin interrupciones ni perfil de asignaciones')
 assert.ok(!rescue || !interrupt && !capture && !cpu && !recover && !profiling,
   'Prueba la reapertura por software por separado')
 assert.ok(!cpu || !recover,'La prueba de recuperación requiere WebGL')
@@ -48,7 +53,7 @@ function sampleGroup(){
 // a mano una vez que ha empezado a conducir.
 function route(){
   const frames=[]
-  let road,origin,walking=false,driving=false,reverse=false,turn=false
+  let watching=false,road,origin,walking=false,driving=false,reverse=false,turn=false
   const sample=input.sample.bind(input)
   input.sample=()=>{
     const keys=sample()
@@ -87,6 +92,8 @@ function route(){
     get arrived(){return sim.car.z>=105},
     get z(){return sim.car.z},
     get time(){return sim.time},
+    get view(){return sim.view},
+    get meshMiB(){return Math.round(renderer.meshBytes*100/1048576)/100},
     get recoveries(){return diagnostics.info.recuperaciones},
     get menu(){return panel},
     stage(){
@@ -102,6 +109,8 @@ function route(){
     },
     visit(){sim.visit(places[2],false)},
     prepare(fromPlaza){
+      frames.length=0
+      turn=reverse=walking=driving=false
       road=sim.city.net.names.get('Paseo de Almería').edges.filter(e=>e.paseo).sort((a,b)=>a.a[1]-b.a[1])
       if(fromPlaza){
         this.walked=sim.distanceWalked
@@ -118,6 +127,9 @@ function route(){
         sim.traffic.reset(sim.player,sim.car)
         sim.interact()
       }
+      // Una sola medición por dibujo, también si se repite el recorrido.
+      if(watching)return
+      watching=true
       const render=renderer.render.bind(renderer)
       renderer.render=(...args)=>{
         render(...args)
@@ -134,6 +146,7 @@ function route(){
       this.stop=()=>new Promise(resolve=>{
         record.onstop=()=>{
           for(const track of stream.getTracks())track.stop()
+          this.stop=null
           resolve(bytes)
         }
         if(record.state!=='recording')throw Error('La captura se interrumpió antes de la llegada')
@@ -328,77 +341,98 @@ else await navegador(async({origin,page,errors,navigations})=>{
   assert.equal(await page.$eval(cpu?'#planB':'#scene',canvas=>canvas.hidden),false)
   await page.setOfflineMode(true)
   await settle()
-  await page.evaluate(()=>paseo.visit())
-  await settle()
-  await page.evaluate(fromPlaza=>paseo.prepare(fromPlaza),plaza)
-  await settle()
-  await cdp.send('HeapProfiler.collectGarbage')
-  const before=await memory()
-  if(capture)await page.evaluate(()=>paseo.record())
-  const stopGroup=sampleGroup()
-  await wait(1000)
-  if(plaza){
-    await page.evaluate(()=>paseo.walk())
-    await until(()=>paseo.beside,45000)
-  }
-  await page.keyboard.press('f')
-  await wait(250)
-  if(await page.evaluate(()=>paseo.menu==='choices'))await page.keyboard.press('f')
-  await until(()=>paseo.ready,15000)
-  await wait(500)
-  if(profiling){
-    await cdp.send('HeapProfiler.enable')
-    await cdp.send('HeapProfiler.startSampling',{samplingInterval:65536,
-      includeObjectsCollectedByMinorGC:true,includeObjectsCollectedByMajorGC:true})
-  }
-  await page.evaluate(measure=>paseo.start(measure),flags.has('--guardado'))
-  if(interrupt || rescue)return reopen({page,cdp,errors,navigations})
-  if(recover)for(const [i,z] of [-145,-40].entries()){
-    await page.waitForFunction(z=>paseo.z>z,{timeout:45000},z)
-    assert.ok((await page.evaluate(lose)).paused)
-    const frozen=await page.evaluate(()=>[paseo.time,paseo.stage()])
-    await wait(800)
-    assert.deepEqual(await page.evaluate(()=>[paseo.time,paseo.stage()]),frozen)
-    await page.evaluate(()=>restore())
-    await page.waitForFunction(n=>paseo.recoveries===n && paseo.ready,{timeout:35000},i+1)
-    assert.equal(await page.evaluate(()=>document.querySelector('#scene').getContext('webgl2').getError()),0)
-  }
-  await until(()=>paseo.arrived,80000)
-  const m=await page.evaluate(()=>paseo.finish())
-  const group=stopGroup?.()
-  if(profiling){
-    const {profile}=await cdp.send('HeapProfiler.stopSampling')
-    assert.ok(profile.samples.length)
-    console.log(JSON.stringify(profileAllocations(profile,script,m.performanceStats.intervalos+1),null,2))
+  for(let cycle=1;cycle<=cycles;cycle++){
+    // Entre pasadas solo se vuelve a situar al jugador en la plaza.
+    // Se mantienen el documento, la sesión, el contexto y sus cachés.
+    if(cycle>1 && cabin){
+      await page.keyboard.press('v')
+      await until(()=>paseo.view===0,5000)
+    }
+    await page.evaluate(()=>paseo.visit())
+    await settle()
+    await page.evaluate(fromPlaza=>paseo.prepare(fromPlaza),plaza)
+    await settle()
+    if(!natural)await cdp.send('HeapProfiler.collectGarbage')
+    const before=await memory()
+    if(capture)await page.evaluate(()=>paseo.record())
+    const stopGroup=sampleGroup()
+    await wait(1000)
+    if(plaza){
+      await page.evaluate(()=>paseo.walk())
+      await until(()=>paseo.beside,45000)
+    }
+    await page.keyboard.press('f')
+    await wait(250)
+    if(await page.evaluate(()=>paseo.menu==='choices'))await page.keyboard.press('f')
+    await until(()=>paseo.ready,15000)
+    await wait(500)
+    if(cabin){
+      // Usar los mismos eventos que el teclado, sin modificar la cámara.
+      for(let i=0;i<2 && await page.evaluate(()=>paseo.view!==2);i++){
+        const view=await page.evaluate(()=>paseo.view)
+        await page.keyboard.press('v')
+        await page.waitForFunction(v=>paseo.view===(v+1)%3,{timeout:5000},view)
+      }
+      await settle()
+    }
+    if(profiling){
+      await cdp.send('HeapProfiler.enable')
+      await cdp.send('HeapProfiler.startSampling',{samplingInterval:65536,
+        includeObjectsCollectedByMinorGC:true,includeObjectsCollectedByMajorGC:true})
+    }
+    await page.evaluate(measure=>paseo.start(measure),flags.has('--guardado'))
+    if(interrupt || rescue)return reopen({page,cdp,errors,navigations})
+    if(recover)for(const [i,z] of [-145,-40].entries()){
+      await page.waitForFunction(z=>paseo.z>z,{timeout:45000},z)
+      assert.ok((await page.evaluate(lose)).paused)
+      const frozen=await page.evaluate(()=>[paseo.time,paseo.stage()])
+      await wait(800)
+      assert.deepEqual(await page.evaluate(()=>[paseo.time,paseo.stage()]),frozen)
+      await page.evaluate(()=>restore())
+      await page.waitForFunction(n=>paseo.recoveries===n && paseo.ready,{timeout:35000},i+1)
+      assert.equal(await page.evaluate(()=>document.querySelector('#scene').getContext('webgl2').getError()),0)
+    }
+    await until(()=>paseo.arrived,80000)
+    const m=await page.evaluate(()=>paseo.finish())
+    const group=stopGroup?.()
+    if(profiling){
+      const {profile}=await cdp.send('HeapProfiler.stopSampling')
+      assert.ok(profile.samples.length)
+      console.log(JSON.stringify(profileAllocations(profile,script,m.performanceStats.intervalos+1),null,2))
+      assert.equal(navigations.length,1)
+      assert.deepEqual(errors,[])
+      assert.equal(m.losses,0)
+      assert.ok(m.active && m.meters>250)
+      return
+    }
+    const during=await memory()
+    const bytes=capture?await page.evaluate(()=>paseo.stop()):0
+    if(!natural)await cdp.send('HeapProfiler.collectGarbage')
+    const after=natural?undefined:await memory()
     assert.equal(navigations.length,1)
     assert.deepEqual(errors,[])
-    assert.equal(m.losses,0)
-    assert.ok(m.active && m.meters>250)
-    return
+    assert.equal(m.losses,recover?2:0)
+    assert.equal(m.recoveries,m.losses)
+    assert.ok(m.active)
+    if(plaza)assert.ok(m.walked>20 && m.meters>=290 && m.meters<330)
+    else assert.ok(m.meters>=255 && m.meters<280)
+    if(capture)assert.ok(bytes>0)
+    let guardado
+    if(m.checks){
+      const times=m.checks.durations.sort((a,b)=>a-b)
+      assert.ok(times.length>0)
+      guardado={escrituras:times.length,totalMs:round(times.reduce((a,b)=>a+b,0)),
+        p95Ms:round(times[Math.ceil(times.length*.95)-1]),máximoMs:round(times.at(-1)),
+        metrosSinGuardar:round(m.checks.largest)}
+    }
+    if(cabin)assert.equal(await page.evaluate(()=>paseo.view),2)
+    if(!cpu)assert.equal(await page.evaluate(()=>document.getElementById('scene').getContext('webgl2').getError()),0)
+    const result={escritorio:desktop,ligero:flags.has('--ligero'),cabina:cabin,natural,motor:cpu?'software':'WebGL 2',modo:stable?'Estable':'Automático',captura:capture,bytesVídeoDescartados:bytes,guardado,
+      aPieMetros:round(m.walked),recorridoMetros:round(m.meters),...m.performanceStats,mallas:m.meshCount,
+      mallasMiB:mib(m.meshBytes),picoMallasMiB:mib(m.peakBytes),copiasMiB:mib(m.savedBytes),
+      texturas:m.resources.count,texturasMiB:mib(m.resources.bytes),pérdidas:m.losses,recuperaciones:m.recoveries,
+      memoria:{antes:before,llegada:during,trasRecoger:after},grupoLinux:group}
+    if(cycles>1)result.pasada=cycle
+    console.log(JSON.stringify(result,null,cycles>1?0:2))
   }
-  const during=await memory()
-  const bytes=capture?await page.evaluate(()=>paseo.stop()):0
-  await cdp.send('HeapProfiler.collectGarbage')
-  const after=await memory()
-  assert.equal(navigations.length,1)
-  assert.deepEqual(errors,[])
-  assert.equal(m.losses,recover?2:0)
-  assert.equal(m.recoveries,m.losses)
-  assert.ok(m.active)
-  if(plaza)assert.ok(m.walked>20 && m.meters>=290 && m.meters<330)
-  else assert.ok(m.meters>=255 && m.meters<280)
-  if(capture)assert.ok(bytes>0)
-  let guardado
-  if(m.checks){
-    const times=m.checks.durations.sort((a,b)=>a-b)
-    assert.ok(times.length>0)
-    guardado={escrituras:times.length,totalMs:round(times.reduce((a,b)=>a+b,0)),
-      p95Ms:round(times[Math.ceil(times.length*.95)-1]),máximoMs:round(times.at(-1)),
-      metrosSinGuardar:round(m.checks.largest)}
-  }
-  console.log(JSON.stringify({escritorio:desktop,motor:cpu?'software':'WebGL 2',modo:stable?'Estable':'Automático',captura:capture,bytesVídeoDescartados:bytes,guardado,
-    aPieMetros:round(m.walked),recorridoMetros:round(m.meters),...m.performanceStats,mallas:m.meshCount,
-    mallasMiB:mib(m.meshBytes),picoMallasMiB:mib(m.peakBytes),copiasMiB:mib(m.savedBytes),
-    texturas:m.resources.count,texturasMiB:mib(m.resources.bytes),pérdidas:m.losses,recuperaciones:m.recoveries,
-    memoria:{antes:before,llegada:during,trasRecoger:after},grupoLinux:group},null,2))
 },{script,desktop})

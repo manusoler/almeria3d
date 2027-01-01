@@ -283,8 +283,9 @@ export class SoftwareRenderer {
     })
     this.maps[M.farWall]=this.maps[M.levante]
     yield
-    this.maps[M.decal]=mips(pixels(surfaces.decal),1024)
-    if(surfaces.decal.getContext)surfaces.decal.width=surfaces.decal.height=1
+    const {decal}=surfaces
+    try{this.maps[M.decal]=mips(pixels(decal),decal.width??1024)}
+    finally{if(decal.getContext)decal.width=decal.height=1}
     this.maps[M.signLED]=this.maps[M.backlit]=this.maps[M.decal]
     this.vertex=new Float64Array(0)
     this.serial=0
@@ -351,7 +352,7 @@ export class SoftwareRenderer {
       this.groupBytes-=gpu.bounds.byteLength
     }
     const {vertices,indices}=mesh.data()
-    gpu.idx=mesh.n<=65536?new Uint16Array(indices):indices.slice()
+    gpu.idx=mesh.n<=65536 && indices.BYTES_PER_ELEMENT!==2?new Uint16Array(indices):indices.slice()
     this.indexBytes+=gpu.idx.byteLength
     gpu.faceNormals=mesh.faceNormals||null
     gpu.bytes=vertices.byteLength+gpu.idx.byteLength+(gpu.faceNormals?.byteLength||0)
@@ -394,7 +395,8 @@ export class SoftwareRenderer {
     const mirrors=size(this.mirror?.buf)+size(this.mirror?.depth)+size(this.backupView?.buf)+size(this.backupView?.z)
     const depth=size(this.z)+size(this.mirror?.depth)+size(this.backupView?.z)
     const screen=size(this.buf)+size(this.z)+size(this.covered)+mirrors
-    return {count:maps.size+1,bytes,screen,depth,mirrors,projection:this.vertex.byteLength+this.flags.byteLength+this.used.byteLength}
+    const ortho=this.maps[M.ortho]?.reduce((sum,layer)=>sum+layer.byteLength,0)||0
+    return {count:maps.size+1,bytes,screen,depth,mirrors,ortho,projection:this.vertex.byteLength+this.flags.byteLength+this.used.byteLength}
   }
   // Para una prenda o cara que conserva sus índices, guardar una sola
   // referencia a cada vértice por lote. El primer número indica cuántas

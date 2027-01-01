@@ -49,7 +49,7 @@ function mitre(n){
 // shared junction or modify the source data kept for export.
 export function* separateTracks(net,controls,cornerClearance){
   const pinned=n=>controls?.has?.(n.p) || n.edges.some(e=>!e.road.foot || e.road.name)
-  const updates=new Map(),tracks=[],bends=[]
+  const updates=new Map(),tracks=[],bends=[],sample={}
   for(const node of net.nodes){
     if(node.id%2048===2047)yield
     if(!node.edges.some(e=>e.road.hw==='cycleway'))continue
@@ -67,7 +67,7 @@ export function* separateTracks(net,controls,cornerClearance){
     const direction=trackDirection(node,cycle)
     for(const e of net.grid.cell(x,z)){
       if(e.road.foot || e.road.parking || e.road.private || e.road.roundabout)continue
-      const {x:u,z:v,d}=nearest(x,z,e.a,e.b)
+      const {x:u,z:v,d}=nearest(x,z,e.a,e.b,sample)
       if(d<1.6 || d<e.road.width*.24 || d>e.road.width*.5+1.6)continue
       const side=((x-u)*-e.dz+(z-v)*e.dx)<0?-1:1
       for(const path of cycle){

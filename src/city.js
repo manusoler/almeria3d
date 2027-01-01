@@ -35,7 +35,7 @@ import { volumeSteps, roofRise } from './volumes.js'
 import { isChanca } from './chanca.js'
 import { cultivate } from './vega.js'
 import { StreetGrades } from './grading.js'
-import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, nearRing, offset, outsideBox, random, seedAt } from './math.js'
+import { Grid, along, area, bounds, clamp, distance, inside, intersection, len2, nearest, nearRing, offset, outsideBox, random, seedAt, segmentDistance } from './math.js'
 import { Network, signalPhase } from './network.js'
 import { birdWalkPlan } from './pajaros-plan.js'
 import { marketWalkPlan } from './quemadero-plan.js'
@@ -73,7 +73,7 @@ export const landmarks = [
 export function special(x,z,r=0) {
   if(x>-50-r && x<407+r && z>701-r && z<1031+r) {
     for(let i=1;i<cablePath.length;i++){
-      if(nearest(x,z,cablePath[i-1],cablePath[i]).d<9+r)return true
+      if(segmentDistance(x,z,cablePath[i-1],cablePath[i])<9+r)return true
     }
   }
   return landmarks.some(l=>Math.abs(x-l.x)<l.rx+r && Math.abs(z-l.z)<l.rz+r)
@@ -95,13 +95,13 @@ function lineHits(a,b,p,clearance=0) {
     const c=p[i],d=p[(i+1)%p.length]
     if(outsideBox(c,d,x0,z0,x1,z1))continue
     if(intersection(a,b,c,d))return true
-    if(clearance && (nearest(c[0],c[1],a,b).d<clearance || nearest(a[0],a[1],c,d).d<clearance ||
-      nearest(b[0],b[1],c,d).d<clearance))return true
+    if(clearance && (segmentDistance(c[0],c[1],a,b)<clearance || segmentDistance(a[0],a[1],c,d)<clearance ||
+      segmentDistance(b[0],b[1],c,d)<clearance))return true
   }
   return inside(a[0],a[1],p)
 }
 function touches(p,q) {
-  if (inside(...q[0],p)) return true
+  if (inside(q[0][0],q[0][1],p)) return true
   for (let i=0;i<p.length;i++) if (lineHits(p[i],p[(i+1)%p.length],q)) return true
   return false
 }
@@ -130,7 +130,7 @@ function recreation(x,z){
 // storeys and cut only the piece of the ground floor used by the passage.
 export function inPassage(b,x,z,r=0) {
   for(const entry of b.passages) {
-    if(nearest(x,z,entry.a,entry.b).d<=entry.width-r)return true
+    if(segmentDistance(x,z,entry.a,entry.b)<=entry.width-r)return true
   }
   return false
 }
@@ -475,7 +475,7 @@ export class City {
     list.length=end
   }
   available(p,box,e) {
-    if (p.some(pt=>this.land.water(...pt))) return false
+    for(const pt of p)if(this.land.water(pt[0],pt[1]))return false
     if(e)for(const other of this.reserved){
       const o=other.box
       if(o.x0>box.x1 || o.x1<box.x0 || o.z0>box.z1 || o.z1<box.z0)continue
@@ -657,7 +657,7 @@ export class City {
       if((x-693)**2+(z-373)**2<12**2)return
       if(this.land.channel.edge(x,z)<16)return
       if(x>-50 && x<400 && z>703 && z<1022){
-        for(let i=1;i<cablePath.length;i++)if(nearest(x,z,cablePath[i-1],cablePath[i]).d<6.22)return
+        for(let i=1;i<cablePath.length;i++)if(segmentDistance(x,z,cablePath[i-1],cablePath[i])<6.22)return
       }
       // The cathedral square gets its own alignment of date palms.
       if(Math.abs(x+299)<38 && z>131 && z<173)return
@@ -870,7 +870,7 @@ export class City {
     }
     if (free(pos.x,pos.z,pos.yaw)) return pos
     const edges=[...this.net.grid.near(x,z,120)].filter(e=>!drive || !e.road.foot)
-    edges.sort((a,b)=>nearest(x,z,a.a,a.b).d-nearest(x,z,b.a,b.b).d)
+    edges.sort((a,b)=>segmentDistance(x,z,a.a,a.b)-segmentDistance(x,z,b.a,b.b))
     for (const e of edges) {
       const p=nearest(x,z,e.a,e.b)
       for (const t of [p.t,.5,.25,.75,.05,.95]) {

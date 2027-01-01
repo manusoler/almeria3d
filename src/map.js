@@ -170,6 +170,33 @@ export class Atlas {
     const {variant}=this.tiles
     this.ground(g,x,z,half*Math.SQRT2,half,scale,false,variant.includes('a'),variant.includes('d'))
   }
+  // El minimapa y el navegador del coche usan escalas distintas. Cada
+  // uno necesita solo la última consulta de calles y manzanas. La ciudad
+  // ya está construida y las celdas no cambian al girar la cámara.
+  miniLayout(g,x,z,r){
+    const key=g.canvas===this.display?'dashboardLayout':'miniLayoutData'
+    const {blocks,net:{grid}}=this.city
+    const a=blocks.key(x-r,z-r),b=blocks.key(x+r,z+r)
+    const c=grid.key(x-r,z-r),d=grid.key(x+r,z+r)
+    const old=this[key]
+    if(old && old.a===a && old.b===b && old.c===c && old.d===d)return old
+    const lots=[]
+    let batch=0,path
+    for(const building of blocks.rect(x-r,z-r,x+r,z+r)){
+      if(batch++%24===0){
+        path=new Path2D()
+        lots.push(path)
+      }
+      line(path,building.points)
+      if(building.holes)for(const ring of building.holes)line(path,ring)
+    }
+    const roads=[new Path2D(),new Path2D(),new Path2D()]
+    for(const e of grid.near(x,z,r)){
+      const path=roads[e.road.foot?0:e.road.major?2:1]
+      path.moveTo(e.a[0],e.a[1]);path.lineTo(e.b[0],e.b[1])
+    }
+    return this[key]={a,b,c,d,lots,roads}
+  }
   // Mar, zonas, edificios y vías, en metros. `half` es medio lado visible.
   ground(g,x,z,range,half,scale,mini,ortho,detail){
     g.fillStyle=sea;g.fill(this.shore)
@@ -191,31 +218,33 @@ export class Atlas {
       g.stroke()
     }
     if(ortho)drawAerial(g,this.aerial,x,z,range)
+    const layout=mini?this.miniLayout(g,x,z,range):null
     if (!ortho && detail) {
       g.fillStyle=mini?'#53606c':'#42515c'
       // fill() closes every subpath, including reversed courtyards. On a
       // large current path, explicitly calling closePath for each plot made
       // Chromium rescan all preceding polygons on every call. Short batches
       // are also much cheaper to rasterise than one path for the whole view.
-      let batch=0
-      g.beginPath()
-      for(const b of this.city.blocks.rect(x-half,z-half,x+half,z+half)){
-        line(g,b.points)
-        if(b.holes)for(const ring of b.holes)line(g,ring)
-        if(++batch%24===0){g.fill();g.beginPath()}
+      if(layout){
+        for(const path of layout.lots)g.fill(path)
+      }else{
+        let batch=0
+        g.beginPath()
+        for(const b of this.city.blocks.rect(x-half,z-half,x+half,z+half)){
+          line(g,b.points)
+          if(b.holes)for(const ring of b.holes)line(g,ring)
+          if(++batch%24===0){g.fill();g.beginPath()}
+        }
+        g.fill()
       }
-      g.fill()
     }
     g.lineJoin='round';g.lineCap='round'
     if(!ortho)paintSports(g,this.city,x,z,range,scale)
     if (mini) {
-      const groups=[[],[],[]]
-      for(const e of this.city.net.grid.near(x,z,range))groups[e.road.foot?0:e.road.major?2:1].push(e)
+      const groups=layout.roads
       for(let i=0;i<groups.length;i++){
-        g.beginPath()
-        for (const e of groups[i]) {g.moveTo(...e.a);g.lineTo(...e.b)}
         g.lineWidth=[1.6,4.7,7.7][i]/scale;g.strokeStyle=['#a3b1b886','#c6cecb','#f1e8ce'][i]
-        g.stroke()
+        g.stroke(groups[i])
       }
     } else if(!ortho || this.city.map.source!=='local') {
       if(ortho)g.globalAlpha=.31

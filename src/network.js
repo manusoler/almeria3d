@@ -248,6 +248,7 @@ export class Network {
   }
   nearest(x,z,{drive=false,walk=false,named=false,radius=300,filter=null}={}) {
     let best=null, limit=radius
+    const sample={}
     const check = list=>{
       for (const e of list) {
         if ((drive && e.road.foot) || (walk && !allowed(e,false)) || (named && !e.road.name) || (filter && !filter(e))) continue
@@ -255,7 +256,7 @@ export class Network {
         // enteros fuera del cuadrado de búsqueda.
         const {a,b}=e,r=limit+1e-8
         if(outsideBox(a,b,x-r,z-r,x+r,z+r))continue
-        const p=nearest(x,z,a,b)
+        const p=nearest(x,z,a,b,sample)
         if (p.d<limit) {
           best={x:p.x,z:p.z,t:p.t,d:p.d,e}
           limit=p.d

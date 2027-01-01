@@ -1,5 +1,7 @@
 # Estabilidad, memoria y recuperación de la imagen
 
+[Comparativa de las seis iteraciones y prioridades de rendimiento](mediciones-motor.md)
+
 [Volver al proyecto](../README.md) · [Medir la fluidez](hoja-de-ruta.md)
 
 ## Puerta de Purchena y el Paseo
@@ -81,6 +83,8 @@ Las 37 capas con sus niveles de detalle ocupan 197,33 MiB en RGBA8 a 1.024, 49,3
 
 El enlace `?estable`, la elección en el inicio protegido y la reducción al segundo corte en Automático duran solo esa sesión. La opción de la pausa sí guarda la elección del jugador. La plataforma no decide por sí sola si se aplica Estable.
 
+En Automático, una llegada con calles en preparación interrumpe la cuenta de fotogramas lentos cuando el jugador está parado. Al conducir, el juego sigue midiendo durante la carga de calles. Puede reducir el detalle si la lentitud se mantiene, primero en la distancia y las sombras y después en la resolución. Para recuperar detalle espera a que termine la carga. Los perfiles elegidos manualmente mantienen su ajuste.
+
 ## Medición de referencia
 
 Se parte de `2af2259`, la integración de las mediciones de carga posterior a `aaddbe7`. Equipo de desarrollo Linux, Node 22.23.2, trabajo serializado a baja prioridad, con menos de un núcleo de CPU en total por prueba. La comparación de memoria usa el plano incluido y dos vueltas en Fluido con el mismo guion. El programa hace una foto completa en cada punto, prepara reflejos, visita el garaje, la vista aérea y todos los interiores.
@@ -127,6 +131,34 @@ Después se repitió la misma maniobra de 260 m sobre `bccd27e`. Se usaron dos t
 | Estable | Sí | 13,23 / 13,50 | 180,9 / 156,4 | 64 / 58 | 171,30 / 167,95 | 1.144,06 / 1.145,99 |
 
 En Automático, con la captura del lienzo, la diferencia del grupo fue de +78,26 y +121,01 MiB. En Estable las texturas ocuparon 34,88 MiB frente a 73,67 MiB y la grabación también elevó la memoria del grupo. No hubo recargas ni pérdidas de WebGL en las ocho pasadas. El codificador, el sistema de captura y la GPU del teléfono pueden comportarse de otra manera.
+
+### Grabar la pantalla virtual completa
+
+En WebKitGTK se repitió la salida desde el aparcamiento con el código de `2af2259`. Un servidor X privado mostró únicamente la prueba en 844 × 390. FFmpeg codificó en memoria la pantalla de ese servidor desde el comienzo del trayecto, con H.264 por software a 30 FPS y 4 Mbit/s, sin sonido. Se descartó la salida. El servidor gráfico, el juego, la grabadora y el medidor compartieron un grupo de Linux limitado al 92 % de un núcleo. Tanto la competencia por la CPU como el ajuste automático del juego influyen en las medidas.
+
+| Orden | Grabación | FPS | p95 (ms) | Más de 100 ms | Pico de mallas (MiB) | Texturas al llegar (MiB) | Pico de grupo muestreado (MiB) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | No | 23,79 | 86 | 14 | 275,54 | 84,04 | 1.609,21 |
+| 2 | Sí | 14,82 | 120 | 49 | 251,03 | 75,56 | 1.668,07 |
+| 3 | Sí | 14,50 | 152 | 62 | 249,39 | 75,56 | 1.590,20 |
+| 4 | No | 24,03 | 87 | 10 | 277,79 | 84,04 | 1.708,17 |
+
+El pico de memoria proporcional de FFmpeg fue 48,67 y 49,93 MiB. Se incluye en el grupo y no hay que volver a sumarlo. El pico muestreado del grupo aumentó 58,86 MiB en la primera pareja y disminuyó 117,97 MiB en la segunda. Ambas grabaciones terminaron con menos recursos gráficos del juego y con peor fluidez. No se reprodujo una recarga. Estos ensayos no permiten estimar cuánto ocupa la grabadora de iOS ni qué proceso pudo terminar el teléfono.
+
+### Tres salidas en cabina sin reiniciar la página
+
+En `0a3c118` repetimos el paseo de unos 307 m en Chromium a partir de la plaza, con el tráfico activado. Se buscó el vehículo a pie y se cambió de vista con V para conducir desde el interior. Se repitió por separado con captura del lienzo desde la web. Cada grupo de tres salidas mantuvo una misma página, sin forzar la recogida de basura. Se volvió a colocar al jugador en la plaza entre salidas. Las vueltas consecutivas no son muestras independientes.
+
+| Captura | Pasada | FPS | p95 (ms) | Más de 100 ms | Mallas al llegar (MiB) | Pico de mallas acumulado (MiB) | Resolución al llegar |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| No | 1 | 22,67 | 93,3 | 13 | 146,12 | 154,88 | 1.356 × 627 |
+| No | 2 | 27,42 | 80,6 | 4 | 143,90 | 159,24 | 1.153 × 533 |
+| No | 3 | 27,32 | 79,4 | 1 | 146,68 | 159,24 | 1.153 × 533 |
+| Sí | 1 | 12,69 | 180,5 | 99 | 147,34 | 160,23 | 980 × 453 |
+| Sí | 2 | 14,81 | 105,7 | 55 | 148,06 | 160,23 | 833 × 385 |
+| Sí | 3 | 14,75 | 111,4 | 66 | 149,18 | 160,23 | 833 × 385 |
+
+La resolución cambió durante ambas series en Automático. La diferencia de FPS incluye esa adaptación y el trabajo de grabar. El pico acumulado de mallas no subió en la tercera vuelta. Para buscar una fuga hacen falta más recorridos y medidas de otras clases de memoria.
 
 ### Cambios de la primera iteración
 
@@ -504,3 +536,19 @@ En Linux, `--grupo` añade el máximo muestreado de `memory.current` durante la 
 También en Linux, `--procesos` pide a [DevTools](https://chromedevtools.github.io/devtools-protocol/tot/SystemInfo/#method-getProcessInfo) la lista de procesos de esa instancia de Chromium y lee [la memoria residente proporcional de cada uno](https://docs.kernel.org/filesystems/proc.html) en `smaps_rollup`. La PSS reparte las páginas compartidas. Se indica cuántos procesos se pudieron leer. La suma incluye el propio navegador, los procesos de renderizado y el proceso gráfico. Este último tampoco equivale a la memoria de vídeo. Son tres muestras fuera del cronometraje, al empezar, al llegar y tras parar la captura y solicitar la recogida de basura. No sumar estos datos al montón, los recursos del juego ni la medida del grupo. No se hace esta lectura en el juego publicado.
 
 En Linux con Python 3, PyGObject, GTK 3 y WebKit2 4.1 se puede ejecutar `python3 tools/prueba-webkit.py` para dos pérdidas y `python3 tools/prueba-webkit.py --cpu` para el motor por software. La variante `python3 tools/prueba-webkit.py --paseo` emplea Node para preparar el mismo recorrido desde la plaza. Fuerza la pérdida de contexto dos veces ya en marcha. Añadir `--ocultar` para ocultar la ventana y comprobar la pausa al volver, `--captura` para codificar vídeo del lienzo si el motor acepta VP8 en WebM, `--estable` para reducir el perfil o `--continuo` para recorrer la calle sin cortes forzados. Se necesita una pantalla con aceleración gráfica o un servidor X virtual compatible. Ni WebKitGTK ni los gestos emulados en Chromium sustituyen las pruebas de Safari en dispositivos físicos.
+
+### Repetir y comparar las mediciones
+
+Para conducir en cabina, usa `tools/medir-purchena.mjs --desde-plaza --cabina --pasadas=3 --guardado --procesos` con las dependencias de navegador indicadas arriba. Añade `--captura` en la segunda sesión. Se escribe un objeto JSON por vuelta en una línea. `--natural` omite la solicitud de recogida de basura incluso en una pasada suelta. Varias pasadas activan ese comportamiento por defecto.
+
+En Linux con WebKitGTK, Xvfb y FFmpeg con x11grab y libx264, ejecuta por turnos `bash tools/prueba-pantalla.sh control`, `bash tools/prueba-pantalla.sh pantalla`, otra vez `pantalla` y de nuevo `control`. Usa `--estable` para repetir con Estable. La opción `--grupo` solo tiene sentido en un grupo cgroup v2 dedicado al ensayo. El modo `lienzo` sirve para contrastar la captura desde la web. El script usa una pantalla virtual nueva y descarta el vídeo.
+
+Para comparar dos conjuntos del mismo medidor, guarda solo la salida JSON, sin las cabeceras de npm. Usa `node tools/comparar-consumo.mjs --antes antes1.json --antes antes2.json --despues ahora1.json --despues ahora2.json`. También admite una sola pasada por versión. En las series de cabina, cada fichero contiene todas las vueltas de una sesión y se compara por número de vuelta. Interpreta el intervalo mínimo y máximo como la variación observada. Para explicar un cambio revisa la resolución, la hora, el tráfico y la carga del equipo además de las medianas.
+
+Para comparar dos vueltas completas en Chromium, ejecuta `node tools/prueba-recorridos.mjs --intervalos --procesos --vueltas=2 > antes.jsonl` y repite en la otra versión con `despues.jsonl`. Usa `node tools/comparar-consumo.mjs --antes antes.jsonl --despues despues.jsonl`. El comando comprueba el escenario, los regresos y los resultados de cada parada. Las opciones de motor, esperas, recorridos y recogida de memoria deben coincidir. Cada p95 agrupa los intervalos observados durante las 16 paradas de esa vuelta. Se informa aparte de los tirones al llegar y de la memoria tras regresar. El perfilador de pruebas copia los tiempos al terminar cada parada. El juego publicado conserva solo la ventana breve del diagnóstico.
+
+Añade `--llegadas` a `tools/prueba-recorridos.mjs` para ver el reparto del intervalo más largo al cargar cada zona. Usa `--mismo-coche` para repetir sin cambiar de vehículo y `--natural` para observar el proceso sin pedir la recogida de basura al volver. Mide los FPS sin la instrumentación de llegadas.
+
+Para comprobar la ortofoto, ejecuta `node tools/prueba-ortofoto.mjs` y luego añade `--cpu`. En WebKitGTK usa `python3 tools/prueba-webkit.py --ortofoto` y repite con `--cpu`. Se cotejan todos los niveles tras alternar los dos planos y, con WebGL, tras forzar una pérdida de contexto. La lectura de píxeles sirve para comprobar el contenido y se excluye de las medidas de fluidez.
+
+Para revisar las reservas de interiores, ejecuta `node tools/prueba-geometria.mjs --reservas` y compara la salida con `src/room-size.js`. Repite la comprobación de geometría en el segundo plano con `--local`. Guarda la salida de una misma versión de la herramienta a ambos lados de cada cambio.

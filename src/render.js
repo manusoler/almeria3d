@@ -158,10 +158,17 @@ function compile(gl,{p,shaders}) {
   }
 }
 
-export function makeDecals() {
+export function makeDecals(size=1024) {
   const c=document.createElement('canvas')
-  c.width=1024;c.height=1024
+  c.width=c.height=size
   const g=c.getContext('2d')
+  if(!g){
+    c.width=c.height=1
+    // Las coordenadas de los rótulos y matrículas son las mismas.
+    if(size===1024)return makeDecals(512)
+    throw new Error('No se pudo preparar el lienzo de los rótulos.')
+  }
+  if(size!==1024)g.scale(size/1024,size/1024)
   const rect=(x,y,w,h,fill)=>{g.fillStyle=fill;g.fillRect(x,y,w,h)}
   const text=(s,x,y,font,color)=>{g.textAlign='center';g.textBaseline='middle';g.font=font;g.fillStyle=color;g.fillText(s,x,y)}
   rect(0,0,512,112,'#eaeaec')
@@ -310,6 +317,7 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
   // complete RGBA atlas never needs to live in JavaScript memory.
   let atlas=null
   try{
+    if(!g)throw new TargetError('No se pudo preparar el lienzo de las texturas.')
     if(gl)atlas=allocateAtlas(gl,size,textures.length)
   }catch(error){
     canvas.width=canvas.height=1
@@ -342,6 +350,8 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
     const [sky]=await Promise.all(pending)
     if(!current())return null
     if(gl && (gl.isContextLost() || gl.getError()!==gl.NO_ERROR))throw new Error('No hay memoria gráfica para las texturas.')
+    // No mantener el lienzo de transferencia al pedir el de los rótulos.
+    canvas.width=canvas.height=1
     return {size,layers,atlas,sky,decal:atlasOnly?null:makeDecals()}
   }catch(error){
     failed=true
@@ -349,7 +359,7 @@ export async function loadSurfaces(asset,size=1024,progress=()=>{},gl=null,retry
     await Promise.allSettled(pending)
     if(gl && current() && !gl.isContextLost())gl.deleteTexture(atlas)
     throw error
-  }finally{canvas.width=canvas.height=1}
+  }finally{if(canvas.width!==1)canvas.width=canvas.height=1}
 }
 
 // Tamaño lógico RGBA8 o profundidad de 24 bits en una palabra. No incluye
@@ -519,14 +529,43 @@ export class Renderer {
     gl.bindTexture(gl.TEXTURE_2D,texture)
     if(image.bytes)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,image.width,image.height,0,gl.RGBA,gl.UNSIGNED_BYTE,image.bytes)
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+    this.filterImage(wrap)
+    return texture
+  }
+  filterImage(wrap){
+    const gl=this.gl
     if(!wrap)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
     gl.generateMipmap(gl.TEXTURE_2D)
-    return texture
   }
-  setOrtho(image){
+  setOrtho(tiles){
     if(this.ortho)this.deleteTexture(this.ortho)
-    this.ortho=image?this.imageTexture(image,false):null
+    this.ortho=null
+    if(!tiles)return
+    // Las cuatro fotos del IGN ocupan cuadrantes exactos. Reutilizar el
+    // mismo lienzo de 6 MiB hasta completar la imagen de 3072 × 2048.
+    const g=this.gl,target=g.TEXTURE_2D
+    const width=Math.min(3072,g.getParameter(g.MAX_TEXTURE_SIZE)),height=2048
+    const canvas=document.createElement('canvas'),texture=g.createTexture()
+    if(!texture)throw new Error('No se pudo reservar la ortofoto.')
+    try{
+      const w=canvas.width=width/2,h=canvas.height=height/2
+      const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:false})
+      if(!ctx)throw new Error('No se pudo preparar la ortofoto.')
+      g.bindTexture(target,texture)
+      g.texStorage2D(target,1+Math.floor(Math.log2(width)),g.RGBA8,width,height)
+      for(let i=0;i<4;i++){
+        ctx.drawImage(tiles[i],0,0,w,h)
+        g.texSubImage2D(target,0,i%2*w,(i>>1)*h,g.RGBA,g.UNSIGNED_BYTE,canvas)
+      }
+      this.filterImage(false)
+      this.checkMemory()
+      this.textureSizes.set(texture,textureBytes(width,height,true))
+      this.ortho=texture
+    }catch(error){
+      if(!g.isContextLost())g.deleteTexture(texture)
+      throw error
+    }finally{canvas.width=canvas.height=1}
   }
   texture(w,h,depth=false,compare=false) {
     const g=this.gl,t=g.createTexture(),target=g.TEXTURE_2D
@@ -676,7 +715,7 @@ export class Renderer {
     const {vertices,indices:input}=mesh.data()
     // WebGL 2 reserva el índice máximo para reiniciar las primitivas.
     const short=!dynamic && mesh.n<=65535
-    const indices=short?new Uint16Array(input):input
+    const indices=short && input.BYTES_PER_ELEMENT!==2?new Uint16Array(input):input
     this.forget(gpu)
     if(dynamic)gpu.source=mesh
     else{
@@ -738,13 +777,32 @@ export class Renderer {
     g.bindTexture(layered?g.TEXTURE_2D_ARRAY:g.TEXTURE_2D,t)
   }
   setNavigation(image){
-    const g=this.gl
-    if(!this.dash)this.dash=g.createTexture()
-    this.textureSizes.set(this.dash,textureBytes(image.width,image.height,true))
-    this.bindTexture(6,this.dash)
-    if(image.bytes)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,image.width,image.height,0,g.RGBA,g.UNSIGNED_BYTE,image.bytes)
-    else g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,image)
-    g.generateMipmap(g.TEXTURE_2D)
+    const g=this.gl,target=g.TEXTURE_2D
+    const {width:w,height:h}=image
+    // El mapa de la cabina se actualiza varias veces por segundo. Mantener
+    // la misma reserva hasta el siguiente cambio de tamaño o contexto.
+    if(this.dash && (w!==this.dashWidth || h!==this.dashHeight)){
+      this.deleteTexture(this.dash)
+      this.dash=null
+    }
+    if(!this.dash){
+      if(this.dash===false)return
+      const t=g.createTexture()
+      if(!t){
+        // El mapa se puede consultar desde el menú. El material del
+        // salpicadero también se dibuja cuando no hay pantalla.
+        this.dash=false
+        return
+      }
+      this.dash=t
+      this.dashWidth=w;this.dashHeight=h
+      this.bindTexture(6,t)
+      g.texStorage2D(target,1+Math.floor(Math.log2(Math.max(w,h))),g.RGBA8,w,h)
+      this.textureSizes.set(t,textureBytes(w,h,true))
+    }else this.bindTexture(6,this.dash)
+    if(image.bytes)g.texSubImage2D(target,0,0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,image.bytes)
+    else g.texSubImage2D(target,0,0,0,g.RGBA,g.UNSIGNED_BYTE,image)
+    g.generateMipmap(target)
   }
   environment(program,time,light,zoom=1) {
     program.vec3('uAmbient',light.ambient)

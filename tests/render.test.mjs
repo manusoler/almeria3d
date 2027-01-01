@@ -135,8 +135,10 @@ test('El horizonte por software lee el lienzo de la ortofoto sin hacer otra copi
   const maps=r.maps[M.ortho]
   assert.equal(maps[0].buffer,data.buffer)
   assert.equal(maps[1].length,size*size/4)
+  assert.equal(r.resources().ortho,maps.reduce((sum,m)=>sum+m.byteLength,0))
   r.setOrtho(null)
   assert.equal(r.maps[M.ortho],null)
+  assert.equal(r.resources().ortho,0)
 })
 test('La sierra por software comparte puntos sin cambiar las caras ni la luz de sus laderas',()=>{
   function sierra(webgl){
@@ -1531,4 +1533,38 @@ test('Al girar y cambiar de calidad se separan las texturas antes de reservar la
     assert.equal(r.textureSizes.size,attached.size)
     for(const texture of r.textureSizes.keys())assert.ok(attached.has(texture))
   }
+})
+
+test('El navegador del coche conserva la misma reserva hasta cambiar de tamaño o perder el contexto',()=>{
+  let creadas=0,cambios=0,borradas=0,niveles=0,actual,fallo=false
+  const gl={
+    createTexture(){creadas++;return fallo?null:{}},
+    activeTexture(){},bindTexture(target,t){actual=t},
+    texStorage2D(target,n,format,w,h){niveles=n;actual.size=[w,h]},
+    texSubImage2D(...args){
+      cambios++
+      const dato=args.at(-1)
+      if(ArrayBuffer.isView(dato))assert.deepEqual(args.slice(4,6),actual.size)
+      else assert.deepEqual([dato.width,dato.height],actual.size)
+    },
+    deleteTexture(t){borradas++;assert.equal(t,actual)},generateMipmap(){}
+  }
+  const r=Object.assign(Object.create(Renderer.prototype),{gl,textureSizes:new Map()})
+  for(let i=0;i<50;i++)r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas,niveles],[1,50,0,9])
+  assert.equal(r.textureSizes.size,1)
+  assert.equal(r.textureSizes.get(actual),349524)
+  r.setNavigation({width:128,height:64,bytes:new Uint8Array(128*64*4)})
+  assert.deepEqual([creadas,cambios,borradas,niveles],[2,51,1,8])
+  assert.equal(r.textureSizes.size,1)
+  fallo=true
+  r.setNavigation({width:256,height:256})
+  r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas],[3,51,2])
+  assert.equal(r.textureSizes.size,0)
+  assert.ok(!r.dash)
+  r.dash=null
+  fallo=false
+  r.setNavigation({width:256,height:256})
+  assert.deepEqual([creadas,cambios,borradas],[4,52,2])
 })

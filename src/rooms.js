@@ -1,6 +1,7 @@
 import { places } from './almeria.js'
 import { clamp, identity, offset, pose } from './math.js'
 import { Mesh, uploadCached } from './mesh.js'
+import { roomSize } from './room-size.js'
 
 // Los recintos de barrio tienen su propio número de iluminación. No
 // ocupan posiciones en la lista de lugares descubiertos de la partida.
@@ -10,9 +11,11 @@ export const districtRooms=Object.freeze({museum:1001,cistern:1002,theatre:1003,
 // and heading of the model on the street. On a smaller imported lot we still
 // keep the indoor aisles and stairs at human scale.
 class Interior {
-  constructor(id,site,y,settings) {
+  constructor(id,site,y,settings,prepared,drafts) {
     Object.assign(this,settings)
     const [x,z,scale,a]=site
+    this.prepared=prepared
+    this.drafts=drafts
     this.id=id
     this.name=settings.name||places[id].name
     this.x=x;this.z=z;this.y=y;this.yaw=a+(this.rotate||0)
@@ -86,16 +89,34 @@ class Interior {
   }
   // Creating a detailed auditorium or a hypermarket would delay startup.
   // Build its mesh and collision plan only when someone walks in.
+  // Una reserva por ciudad. Cada interior se queda la suya durante el
+  // montaje, hasta que el motor ha copiado los datos, incluso si se
+  // preparan dos salas antes del siguiente dibujo.
+  borrow(size){
+    if(!size)return null
+    let bytes=0
+    for(let i=0;i<size.length;i+=2)bytes+=Mesh.storage(size[i],size[i+1])
+    const data=this.drafts.data?.byteLength>=bytes?this.drafts.data:new ArrayBuffer(bytes)
+    this.drafts.data=null
+    return {data,offset:0}
+  }
   ensure(){
     if(!this.ready){
-      const m=this.mesh=new Mesh(32768)
-      const roof=this.roof=new Mesh(8192)
+      const start=performance.now()
+      this.initialFrame=this.frame
+      // La reserva inicial es orientativa. Si cambia un local o el plano,
+      // Mesh sigue admitiendo todos los vértices e índices adicionales.
+      const size=roomSize[this.id],draft=this.draft=this.borrow(size)
+      const m=this.mesh=new Mesh(size?.[0]??32768,size?.[1],draft)
+      const roof=this.roof=new Mesh(size?.[2]??8192,size?.[3],draft)
       const frame=pose(this.x,this.y,this.z,this.yaw)
       if(this.polished || this.glazed || this.pool!=null){
-        const tiles=this.tiles=new Mesh(64)
-        const glazing=this.glazing=new Mesh(2048)
+        const tiles=this.tiles=new Mesh(size?.[4]??64,size?.[5],draft)
+        const glazing=this.glazing=new Mesh(size?.[6]??2048,size?.[7],draft)
         m.at(frame,()=>roof.at(frame,()=>tiles.at(frame,()=>glazing.at(frame,()=>this.draw(m,this,roof,tiles,glazing)))))
       }else m.at(frame,()=>roof.at(frame,()=>this.draw(m,this,roof)))
+      this.buildMs=performance.now()-start
+      this.prepared.add(this)
       this.ready=true
     }
     return this
@@ -109,6 +130,7 @@ class Interior {
       const upload=m=>{
         const mesh=uploadCached(renderer,m)
         if(mesh!==m)m.bytes=m.floats=m.indices=null
+        else this.draft=null
         return mesh
       }
       this.handle=[{mesh:upload(this.mesh),cast:true}]
@@ -130,6 +152,10 @@ class Interior {
       if(this.glazing?.count)this.handle.push({mesh:upload(this.glazing),blend:true})
       this.mesh=this.roof=this.tiles=this.glazing=null
       this.mobiles=null
+      if(this.draft && (this.drafts.data?.byteLength||0)<this.draft.data.byteLength)
+        this.drafts.data=this.draft.data
+      this.draft=null
+      this.bytes=this.handle.reduce((sum,o)=>sum+(o.mesh.bytes||0),0)
     }
     const items=[],frame=this.frame?.(time,state,hour)
     for(const item of this.handle){
@@ -145,9 +171,15 @@ class Interior {
     return items
   }
   release(renderer){
-    if(!this.handle)return
-    // El reflejo de la piscina comparte la malla del techo.
-    for(const obj of this.handle)renderer.free(obj.mesh)
+    if(!this.ready)return
+    // El reflejo de la piscina comparte la malla del techo. Puede haber
+    // también una entrada interrumpida, antes del primer dibujo.
+    if(this.handle)for(const obj of this.handle)renderer.free(obj.mesh)
+    this.prepared.delete(this)
+    this.draft=null
+    this.mesh=this.roof=this.tiles=this.glazing=this.mobiles=null
+    this.frame=this.initialFrame
+    this.bytes=0
     this.handle=this.reflection=null
     this.obstacles.length=this.guests.length=0
     this.storey=undefined
@@ -185,5 +217,7 @@ class Interior {
 
 export function registerRoom(city,id,site,y,settings){
   city.rooms??=new Map()
-  city.rooms.set(id,new Interior(id,site,y,settings))
+  city.preparedRooms??=new Set()
+  city.roomPool??={data:null}
+  city.rooms.set(id,new Interior(id,site,y,settings,city.preparedRooms,city.roomPool))
 }

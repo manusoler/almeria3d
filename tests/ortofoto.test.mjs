@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Horizon } from '../src/horizon.js'
+import { Renderer,textureBytes } from '../src/render.js'
 
 const fotos=['noroeste','noreste','suroeste','sureste']
 const activo=()=>true
@@ -84,14 +85,54 @@ test('Al sustituir las fotos durante la preparación solo se instala el último 
   assert.equal(capas.length,1)
 })
 
-test('WebGL recibe el lienzo completo antes de liberar la reserva de la ortofoto',async t=>{
-  const {h,capas,canvases,dibujos}=escena(t,false)
-  h.renderer.setOrtho=image=>{
-    assert.deepEqual([image.width,image.height],[3072,2048])
-    capas.push(image)
+function grafica(t,limit=4096){
+  const {h,canvases,dibujos}=escena(t,false)
+  const uploads=[],storage=[],released=[]
+  const gl={
+    TEXTURE_2D:10,RGBA8:11,RGBA:12,UNSIGNED_BYTE:13,NO_ERROR:0,
+    MAX_TEXTURE_SIZE:14,getParameter(key){assert.equal(key,this.MAX_TEXTURE_SIZE);return limit},
+    createTexture:()=>({}),bindTexture(){},texParameteri(){},
+    texStorage2D(...args){storage.push(args)},
+    texSubImage2D(...args){
+      const canvas=args.at(-1)
+      uploads.push([...args.slice(0,-1),canvas.width,canvas.height])
+    },
+    generateMipmap(){this.complete=uploads.length},
+    deleteTexture(tex){released.push(tex)},isContextLost:()=>false,getError:()=>0
   }
+  h.renderer=Object.assign(Object.create(Renderer.prototype),{
+    gl,textureSizes:new Map(),ortho:null
+  })
+  return {h,gl,storage,uploads,canvases,dibujos,released}
+}
+
+test('WebGL sube la ortofoto por cuadrantes y genera todos sus niveles al final',async t=>{
+  const {h,gl,storage,uploads,canvases,dibujos,released}=grafica(t)
   assert.ok(await h.setMosaic(fotos,()=>assert.fail('Pausa innecesaria'),activo))
-  assert.equal(capas[0],canvases[0])
-  assert.deepEqual([canvases.at(-1).width,canvases.at(-1).height],[1,1])
-  assert.deepEqual(dibujos,fotos.map((f,i)=>[f,i%2*1536,(i>>1)*1024,1536,1024]))
+  assert.equal(canvases.length,1)
+  assert.deepEqual(storage,[[10,12,11,3072,2048]])
+  assert.deepEqual(uploads,fotos.map((_,i)=>[10,0,i%2*1536,(i>>1)*1024,12,13,1536,1024]))
+  assert.equal(gl.complete,4)
+  assert.deepEqual([canvases[0].width,canvases[0].height],[1,1])
+  assert.deepEqual(dibujos,fotos.map(f=>[f,0,0,1536,1024]))
+  assert.equal(h.renderer.resources().ortho,textureBytes(3072,2048,true))
+  const texture=h.renderer.ortho
+  assert.ok(await h.setMosaic(null,async()=>{},activo))
+  assert.deepEqual(released,[texture])
+  assert.equal(h.renderer.resources().ortho,0)
+})
+
+test('Si la nueva ortofoto no cabe, soltar la anterior y la reserva fallida para volver al terreno',async t=>{
+  const {h,gl,storage,canvases,released}=grafica(t,2048)
+  await h.setMosaic(fotos,async()=>{},activo)
+  assert.deepEqual(storage,[[10,12,11,2048,2048]])
+  gl.getError=()=>0x0505
+  await assert.rejects(h.setMosaic([...fotos],async()=>{},activo),/reservar/)
+  assert.equal(h.images,null)
+  assert.equal(h.renderer.ortho,null)
+  assert.equal(h.renderer.resources().bytes,0)
+  assert.equal(new Set(released).size,2)
+  assert.deepEqual(canvases.map(c=>[c.width,c.height]),[[1,1],[1,1]])
+  gl.getError=()=>0
+  assert.ok(await h.setMosaic(fotos,async()=>{},activo))
 })

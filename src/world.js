@@ -133,7 +133,7 @@ import { drawBay } from './bahia.js'
 import { placeFlocks } from './bandadas.js'
 import { drawBirds, disposeBirds } from './aves.js'
 import { drawWheel } from './wheel.js'
-import { along, clamp, len2, offset, outOfView, pose } from './math.js'
+import { Grid, along, clamp, len2, offset, outOfView, pose } from './math.js'
 import { extents, Occlusion } from './occlusion.js'
 import { Mesh, uploadCached } from './mesh.js'
 import { LandmarkMesh } from './landmark-mesh.js'
@@ -242,6 +242,8 @@ export class World {
     yield* this.fair.prepare(this)
     yield [68,'Ajustando las pendientes…']
     yield* city.land.grades.finishing(city.land)
+    yield
+    yield* city.land.grades.compact()
     const aplazados=this.aplazados
     this.aplazados=null
     if(aplazados)for(const dibuja of aplazados){
@@ -555,6 +557,18 @@ export class World {
     indexRail(this,city.map.rail)
     this.solid=new Mesh(8192)
     this.shade=new Mesh(256)
+    // Ya están colocados los edificios, los objetos y las calles.
+    // Conservar el orden y las referencias de cada elemento al ajustar
+    // las listas de las celdas y las salidas de cada cruce.
+    for(const owner of [city.land.grades,city.net,city]){
+      for(const value of Object.values(owner))if(value instanceof Grid)yield* value.compact()
+      yield
+    }
+    for(let i=0;i<city.net.nodes.length;i++){
+      const node=city.net.nodes[i]
+      if(node.edges.length)node.edges=node.edges.slice()
+      if(i%2048===2047)yield
+    }
     this.connect()
   }
   // La gráfica consulta las luces y los reflejos del mundo que se dibuja.
@@ -635,11 +649,18 @@ export class World {
     this.resident+=obj.mesh?.bytes||0
     return true
   }
-  trimLandmarks(eye){
-    const limit=(this.renderer.ctx || this.renderer.quality===0?36:78)*1048576
+  streetLimit(){
+    return (this.renderer.quality===0?62:154)*1048576
+  }
+  landmarkLimit(){
+    return (this.renderer.ctx || this.renderer.quality===0?36:78)*1048576
+  }
+  trimLandmarks(eye,before=false){
+    const limit=this.landmarkLimit()
     for(const obj of this.landmarks){
       if(!obj.plan || !obj.mesh || obj.last===this.frame)continue
       const d=len2(obj.x-eye[0],obj.z-eye[2])
+      if(before && d<Math.max(obj.distance,obj.overhead||0))continue
       // A reflection probe can still hold this entry behind the player.
       if(d<obj.radius+90 || this.resident<limit && d<obj.distance+142)continue
       this.resident-=obj.mesh.bytes||0
@@ -683,7 +704,7 @@ export class World {
     const shade=shadow.count?uploadCached(this.renderer,shadow):null
     const bytes=(mesh?.bytes||0)+(shade?.bytes||0)
     this.evict(k)
-    const block={mesh,box:mesh?extents(m):null,shade,parked,bytes,lod,used:this.frame}
+    const block={tx,tz,mesh,box:mesh?extents(m):null,shade,parked,bytes,lod,used:this.frame}
     this.bytes+=bytes
     this.cache.set(k,block)
     return block
@@ -719,6 +740,7 @@ export class World {
   // Al quedar en segundo plano conservar la última vista, sus reflejos
   // y la sala del jugador. Devolver solo lo que se puede reconstruir.
   releaseInactive(active){
+    if(this.city.roomPool)this.city.roomPool.data=null
     for(const [k,block] of this.cache)if(block.used!==this.frame)this.evict(k)
     for(const obj of this.landmarks){
       if(!obj.plan || !obj.mesh || obj.last===this.frame || this.local?.objects.includes(obj))continue
@@ -731,6 +753,7 @@ export class World {
   // Mientras se abre otro plano podemos soltar lo que la cámara vuelve
   // a construir. Conservar la ciudad y los interiores por si falla la carga.
   clearViews(){
+    if(this.city?.roomPool)this.city.roomPool.data=null
     for (const k of this.cache.keys()) this.evict(k)
     for(const obj of this.reflectionTiles.values())this.renderer.free(obj.mesh)
     this.reflectionTiles.clear()
@@ -810,6 +833,12 @@ export class World {
     }
     const start=performance.now(),late=()=>performance.now()-start>=ms
     const cx=Math.floor(x/SIZE),cz=Math.floor(z/SIZE)
+    for(const [k,obj] of this.reflectionTiles) {
+      if(Math.abs(obj.i-cx)>2 || Math.abs(obj.j-cz)>2){
+        this.renderer.free(obj.mesh)
+        this.reflectionTiles.delete(k)
+      }
+    }
     const cells=[],queue=[]
     for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
       const d=len2((i+.5)*SIZE-x,(j+.5)*SIZE-z)
@@ -839,23 +868,48 @@ export class World {
     // Varias cámaras pueden consultar el mismo barrio en un fotograma.
     this.pending+=pending-(this.local && this.local.frame===this.frame?this.local.pending:0)
     this.renderer.neighborhoodPending=pending>0
-    for(const [k,obj] of this.reflectionTiles) {
-      if(Math.abs(obj.i-cx)>2 || Math.abs(obj.j-cz)>2){
-        this.renderer.free(obj.mesh)
-        this.reflectionTiles.delete(k)
-      }
-    }
     for (const o of this.landmarks){
       if(o.reflect && len2(o.x-x,o.z-z)<o.radius+55){this.loadLandmark(o);objects.push(o)}
     }
     this.local={x,z,objects,pending,frame:this.frame}
     return objects
   }
-  visible(camera,ms=6,preload=false) {
+  // Acotar las salas por el presupuesto de la vista exterior. Con el
+  // atlas de Estable usar solo lo que dejen libre calles y edificios.
+  // Al ocultar la página se devuelven las inactivas en todos los perfiles.
+  trimRooms(active,x,z){
+    const rooms=this.city.preparedRooms
+    if(!rooms?.size)return
+    const light=this.renderer.layerSize===256
+    const near=(this.renderer.profile?.near||0)+40
+    let used=0
+    for(const room of rooms){
+      // Con poca memoria soltar al alejarnos las salas que se hicieron
+      // en menos de un turno de carga. No interrumpir una entrada.
+      if(room!==active && (!room.handle || light && room.buildMs<50 && len2(room.x-x,room.z-z)>near)){
+        room.release(this.renderer)
+      }else used+=room.bytes||0
+    }
+    const limit=this.landmarkLimit()+this.streetLimit()
+    const available=light?limit-(this.resident||0)-(this.bytes||0):limit
+    if(used<=available || rooms.size===1 && rooms.has(active))return
+    for(const room of [...rooms].sort((a,b)=>a.buildMs-b.buildMs)){
+      if(room===active)continue
+      used-=room.bytes||0
+      room.release(this.renderer)
+      if(used<=available)break
+    }
+  }
+  visible(camera,ms=6,preload=false,activeRoom=camera.room) {
     if(camera.room){
       this.pending=0
-      this.renderer.hall=camera.room
-      return camera.room.upload(this.renderer,camera.time,camera.roomState,camera.hour)
+      const room=camera.room
+      const entering=this.renderer.hall!==room || !room.handle
+      this.renderer.hall=room
+      if(entering)this.trimRooms(room,room.x,room.z)
+      const items=room.upload(this.renderer,camera.time,camera.roomState,camera.hour)
+      if(entering)this.trimRooms(room,room.x,room.z)
+      return items
     }
     const list=[], {eye,target,fov}=camera
     this.renderer.hall=this.city.hallAt(eye[0],eye[2])||this.city.hallAt(eye[0],eye[2],43)
@@ -903,6 +957,18 @@ export class World {
     const column=Math.floor(eye[0]/SIZE),row=Math.floor(eye[2]/SIZE)
     if(!preload)this.occlusion.start(eye)
     this.frame++
+    // Tras un viaje, descartar antes de la primera subida las calles que
+    // ya no caben en la nueva vista. Conservar el solape y la histéresis.
+    if(moved>90 && this.cache.size){
+      // Las excepciones con índices de 32 bits no deben fijar la
+      // capacidad de los borradores para el resto de la partida.
+      if(!this.job && this.drafts?.[0].capacity>65536)this.drafts=null
+      if(!this.reflecting && this.solid?.capacity>65536)this.solid=new Mesh(8192)
+      for(const [k,{tx,tz}] of this.cache){
+        if(len2((tx+.5)*SIZE-eye[0],(tz+.5)*SIZE-eye[2])>range+73)this.evict(k)
+      }
+      this.trimLandmarks(eye,true)
+    }
     const count=Math.ceil(range/SIZE)+1
     const requests=[]
     for (let i=-count;i<=count;i++) for (let j=-count;j<=count;j++) {
@@ -1002,6 +1068,7 @@ export class World {
       list.push({mesh:obj.mesh,box:obj.box,far:reach,inMirror:obj.inMirror,cast:cast && !obj.blend,blend:obj.blend,hidden:behind})
     }
     this.trimLandmarks(eye)
+    this.trimRooms(activeRoom,eye[0],eye[2])
     if(!camera.aerial || range>=far*.78){
       // Si la ortofoto aún se está abriendo, evitar rehacer el fondo.
       // Nunca esperar por ella cuando ya está listo el barrio.
@@ -1056,7 +1123,7 @@ export class World {
     }
     // El relieve y el mar, al final: lo que tapan las calles no se sombrea.
     for(const item of this.background)list.push(item)
-    const limit=this.renderer.quality===0?62:154
-    for (const [k,v] of this.cache) if (this.frame-v.used>240 || (this.bytes>limit*1048576 && v.used!==this.frame)) this.evict(k)
+    const limit=this.streetLimit()
+    for (const [k,v] of this.cache) if (this.frame-v.used>240 || (this.bytes>limit && v.used!==this.frame)) this.evict(k)
   }
 }

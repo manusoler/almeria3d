@@ -9,7 +9,7 @@ import { instrumentar, interrupt, navegador, procesos } from './navegador.mjs'
 const {values}=parseArgs({options:{
   vueltas:{type:'string',default:'2'},cpu:{type:'boolean'},estable:{type:'boolean'},
   'solo-ruta':{type:'boolean'},natural:{type:'boolean'},procesos:{type:'boolean'},cortes:{type:'boolean'},
-  llegadas:{type:'boolean'},'mismo-coche':{type:'boolean'}
+  llegadas:{type:'boolean'},intervalos:{type:'boolean'},'mismo-coche':{type:'boolean'}
 }})
 const laps=Number(values.vueltas)
 assert.ok(Number.isInteger(laps) && laps>0,'Indica un número entero de vueltas')
@@ -105,13 +105,16 @@ function probe(){
       stage='muestra'
       last=0
     },
-    finish(){
+    finish(record){
       stage=null
       const info=diagnostics.save()
       const {mallas,mallasMiB,picoMallasMiB,texturas,texturasMiB,callesMiB,edificiosMiB,interioresMiB,programas,destinos}=info
       return {preparaciónMs:Math.round(ready-start),máximoAlLlegarMs:Math.round(longest),pausasAlLlegar:slow,
         intervaloMásLargoMs:detail,
         peatones:sim.traffic.peds.length,tráfico:sim.traffic.cars.length,
+        // Como máximo la ventana del propio contador. Copiar solo en el
+        // medidor, ya terminada la parada y fuera del tiempo de dibujo.
+        intervalosMs:record?Array.from(frames.times.subarray(0,frames.count)):undefined,
         ...frames.read(),mallas,mallasMiB,picoMallasMiB,texturas,texturasMiB,callesMiB,edificiosMiB,interioresMiB,
         programas,destinos,copiasMiB:info.copiasMiB,límitesMiB:info.límitesMiB,fallos:info.pérdidas,errorGL:renderer.gl?.getError()||0,tiempo:sim.time}
     },
@@ -189,7 +192,7 @@ await navegador(async({origin,page,errors,navigations})=>{
     await page.waitForFunction(()=>ronda.quiet,{timeout:65000})
     await run(()=>ronda.sample())
     await wait(2300)
-    const result=await run(()=>ronda.finish())
+    const result=await page.evaluate(record=>ronda.finish(record),!!values.intervalos)
     assert.ok(result.muestras>0 && result.mallas>0,name)
     assert.equal(result.fallos,cuts,name)
     assert.equal(result.errorGL,0,name)
@@ -216,7 +219,7 @@ await navegador(async({origin,page,errors,navigations})=>{
       if(values.procesos)row.chromium=await procesos(page)
       snapshots.push(row)
     }
-    console.log(JSON.stringify(row,(_,v)=>typeof v==='number'?Math.round(100*v)/100:v))
+    console.log(JSON.stringify(row,values.intervalos?null:(_,v)=>typeof v==='number'?Math.round(100*v)/100:v))
   }
   async function around(){
     await key('m')
@@ -307,3 +310,12 @@ await navegador(async({origin,page,errors,navigations})=>{
   }
   assert.deepEqual(errors,[])
 },{script:await instrumentar(probe)})
+
+// Un fichero interrumpido antes del regreso o con una aserción fallida
+// no puede pasar por una sesión válida al comparar los resultados.
+if(values.intervalos)console.log(JSON.stringify({
+  recorrido:route,vueltas:laps,motor:values.cpu?'software':'WebGL 2',
+  calidad:values.estable?'Estable':'Fluido',soloRuta:!!values['solo-ruta'],
+  cortes:!!values.cortes,mismoCoche:!!values['mismo-coche'],natural:!!values.natural,
+  llegadas:!!values.llegadas,procesos:!!values.procesos
+}))

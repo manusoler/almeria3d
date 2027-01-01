@@ -74,11 +74,18 @@ export function outOfView(front,dist,cutoff,radius){
   const side=Math.sqrt(Math.max(0,dist*dist-front*front)),sine=Math.sqrt(Math.max(0,1-cutoff*cutoff))
   return front*cutoff+side*sine<0 || side*cutoff-front*sine>radius
 }
-export function nearest(x, z, a, b) {
+// En los barridos de polígonos solo hace falta la distancia. Cuando
+// se va a usar el punto de contacto, se puede proporcionar su destino.
+export function segmentDistance(x, z, a, b, point) {
   const dx = b[0]-a[0], dz = b[1]-a[1]
   const t = clamp(((x-a[0])*dx + (z-a[1])*dz) / (dx*dx + dz*dz || 1), 0, 1)
   const px = a[0]+t*dx, pz = a[1]+t*dz
-  return {x:px, z:pz, t, d:len2(x-px, z-pz)}
+  if(point){point.x=px;point.z=pz;point.t=t}
+  return len2(x-px,z-pz)
+}
+export function nearest(x,z,a,b,point={}){
+  point.d=segmentDistance(x,z,a,b,point)
+  return point
 }
 export function intersection(a, b, c, d) {
   const ax = b[0] - a[0], az = b[1] - a[1], bx = d[0] - c[0], bz = d[1] - c[1]
@@ -121,7 +128,7 @@ export function nearRing(points,x,z,r){
   for(let i=0;i<points.length;i++){
     const a=points[i],b=points[(i+1)%points.length]
     if(outsideBox(a,b,x0,z0,x1,z1))continue
-    if(nearest(x,z,a,b).d<r)return true
+    if(segmentDistance(x,z,a,b)<r)return true
   }
   return false
 }
@@ -179,6 +186,15 @@ export class Grid {
       const list=this.cells.get(key),i=list?list.indexOf(obj):-1
       if(i>=0)list.splice(i,1)
     })
+  }
+  // Al crecer con push, una celda pequeña puede reservar muchos más
+  // huecos de los que usa. Ajustar sus listas al acabar de poblar el plano.
+  *compact(){
+    let count=0
+    for(const [key,list] of this.cells){
+      if(list.length>1)this.cells.set(key,list.slice())
+      if(++count%1024===0)yield
+    }
   }
   // For a read-only scan within one cell, its list is already unique.
   scan(x0,z0,x1,z1) {

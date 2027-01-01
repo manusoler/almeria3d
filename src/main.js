@@ -328,7 +328,10 @@ function adaptive(dt){
     autoQuality.reset()
     return false
   }
-  if(autoQuality.sample(dt,frameWork,pace.limit,world.pending))applyQuality()
+  // Al avanzar por el Paseo se incorporan calles durante casi todo el
+  // trayecto. Medir también esos fotogramas si el coche está en movimiento.
+  const driving=sim.drive && !sim.transfer && Math.abs(sim.car.speed)>.05
+  if(autoQuality.sample(dt,frameWork,pace.limit,world.pending,driving))applyQuality()
   return autoQuality.reduced
 }
 
@@ -467,6 +470,12 @@ async function chooseCity(data) {
     data.aerial=aerialTiles
     plan.aerial=aerialImages
     plan.showAerial=atlas?.showAerial
+  }
+  // El plano aproximado mantiene las fotos del callejero, pero su
+  // terreno no usa la ortofoto. Actuar solo tras preparar el nuevo plano.
+  if(world?.horizon.images){
+    if(city.survey && plan.aerial===world.horizon.images)next.horizon.images=plan.aerial
+    else renderer.setOrtho(null)
   }
   world?.dispose()
   sim=game;world=next;atlas=plan
@@ -1324,7 +1333,7 @@ function draw(dt,budget,preview=null,loadingSince=null) {
   // Al guardar con K, terminar las fachadas igual que en una foto aérea.
   if(takingPhoto)budget=Infinity
   else if(renderer.cityBudget)budget=renderer.cityBudget(camera,budget)
-  const items=world.visible(camera,budget)
+  const items=world.visible(camera,budget,false,sim.room)
   // Hay cámara en primera persona también a pie, en bici y en patinete.
   // Solo la cabina del vehículo utiliza las imágenes de sus retrovisores.
   const cabin=!!(sim.drive && camera.inside)
@@ -1522,13 +1531,13 @@ async function resources(gl,reuse=null){
 
 // Si el contexto funciona y solo falla la reserva inicial del atlas,
 // probar una vez la versión pequeña con los mismos programas.
-async function initialSurfaces(gl){
-  try{return await resources(gl)}
+async function initialSurfaces(gl,reuse){
+  try{return await resources(gl,reuse)}
   catch(error){
-    if(!(error instanceof TargetError) || gl.isContextLost() || quality()==='stable')throw error
+    if(!(error instanceof TargetError) || gl?.isContextLost() || quality()==='stable')throw error
     diagnostics.save('reserva de imagen fallida',null,error)
     chooseStable()
-    return resources(gl)
+    return resources(gl,reuse)
   }
 }
 
@@ -1808,7 +1817,7 @@ async function start(){
     else autoQuality=newQuality()
     canvas.hidden=true;canvas=byId('planB');canvas.hidden=false
     const next=new SoftwareRenderer()
-    const surfaces=await resources(null,reuse).finally(()=>{webp.clear();surfacesSource=null})
+    const surfaces=await initialSurfaces(null,reuse).finally(()=>{webp.clear();surfacesSource=null})
     await pause()
     await prepare(next.prepare(canvas,surfaces,selectedQuality()))
     renderer=next
