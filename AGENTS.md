@@ -51,9 +51,13 @@ Juego de exploración 3D en JavaScript con módulos ES. La documentación y la i
 
 ## Promoción en Twitter e Instagram
 
-Genera y guarda los vídeos y los textos para Twitter (X) o Instagram en el proyecto de promoción, `../almeria3d-promo/` respecto al repositorio principal del juego (`/home/manu/projects/almeria3d-promo/` en este equipo). Agrupa los materiales de cada publicación en una carpeta `AAAAMMDD-nombre`, con la fecha de creación y un nombre corto en minúsculas separado por guiones. Por ejemplo, `20261227-misiones-diarias/`. Guarda las revisiones en la misma carpeta junto con las portadas y los subtítulos que correspondan.
+El juego aporta novedades y [Almería 3D Promo](../almeria3d-promo/AGENTS.md) lleva la única agenda. En este equipo son `/home/manu/projects/gtalmeria/` y `/home/manu/projects/almeria3d-promo/`. Resuelve esas rutas desde el repositorio principal, también cuando trabajes en un árbol auxiliar.
 
-En los vídeos de novedades, compara el historial del juego con los montajes y subtítulos de las piezas anteriores. Evita repetir escenas y novedades que ya tengan su propio vídeo.
+1. **Al cambiar el juego**, si hay algo que merezca la pena enseñar, describe cómo probarlo al final del mensaje del commit, tras una línea en blanco. Usa una nota opcional como `Promo: Arranca el tren de la estación con la palanca en ?real&plan=Maqueta`. Omítela en ajustes internos. Evita generar un vídeo, imágenes o ficheros de redes por cada cambio.
+2. **Después de publicar y verificar ambas ramas**, ejecuta una vez desde la carpeta principal del juego `node ../almeria3d-promo/edicion/redes/revisar.mjs --escribir` si está disponible. Solo actualiza el seguimiento local de Promo a partir de `origin/master`. Si falta Promo o hay un bloqueo, deja constancia para la siguiente revisión. Se recupera el intervalo desde el último corte sin repetir la publicación del juego. En un clon nuevo consulta [la primera revisión](../almeria3d-promo/edicion/redes/README.md).
+3. **Al preparar redes**, trabaja desde Promo siguiendo su `AGENTS.md`. Revisa cambios pendientes, marcas por red, recibos, agenda y montajes del mismo tema. Confirma la novedad en el juego público. Agrupa hasta tres cambios de una misma historia. Con seis propuestas pendientes, decide qué sustituir antes de grabar. Deja las demás ideas en reserva.
+4. **Solo para una historia elegida**, guarda en Promo `AAAAMMDD-nombre/ficha.json` y un único `Video.mp4` vertical o `Foto.jpg` con ALT. Sigue el [ejemplo de ficha](../almeria3d-promo/README.md) y conserva las revisiones en la misma carpeta. Desde Promo usa `node edicion/redes/revisar.mjs --proponer AAAAMMDD-nombre --escribir` para asignar un turno local y actualizar el panel. Respeta las publicaciones confirmadas, máximo una al día y tres a la semana por red.
+5. **Antes de enviar**, presenta una pieza, fecha, hora, medios, textos y destinos a Manu. Cada envío requiere su aprobación expresa. X admite programación e Instagram personal usa aviso al móvil. Registra por separado lo que Manu haya hecho por su cuenta. Una entrega del juego nunca autoriza subir medios ni programar redes.
 
 ## Compilar y entregar
 
