@@ -284,12 +284,15 @@ function geometryChecks(map) {
     [map.rail,map.coast].every(a=>list(a) && a.every(lines)) &&
     [map.trees,map.crossings].every(a=>list(a) && a.every(coords))]
 }
+async function readAerial(bytes){
+  const tiles=JSON.parse(await unzip(bytes))
+  if(!validAerial(tiles))throw new Error('Ortofoto del paquete web incompleta.')
+  return tiles
+}
 export async function webAerial(){
   const response=await fetch(globalThis.ALMERIA_AERIAL_URL)
   if(!response.ok)throw new Error('Falta la ortofoto del paquete web.')
-  const tiles=JSON.parse(await unzip(await response.arrayBuffer()))
-  if(!validAerial(tiles))throw new Error('Ortofoto del paquete web incompleta.')
-  return tiles
+  return readAerial(await response.arrayBuffer())
 }
 
 export async function readWebData(city,relief){
@@ -297,8 +300,22 @@ export async function readWebData(city,relief){
   return readData(city,{web:true,grid})
 }
 let bundledLength=0
-export const embeddedLength=()=>bundledLength||globalThis.ALMERIA_MAP?.length||0
+export const embeddedLength=()=>bundledLength||globalThis.ALMERIA_PARTS?.[0]||globalThis.ALMERIA_MAP?.length||0
 export async function embedded(retrying){
+  // La copia compilada trae las mismas tres piezas que la web, en base64:
+  // ocupan unos dos megas menos que el plano entero. Delante va la longitud
+  // que tendría ese plano entero, para que quien ya jugaba con esta copia
+  // conserve la clave de sus preferencias. La ortofoto se une aquí porque
+  // sin red no se puede pedir después, y el plano queda como el de siempre.
+  const parts=globalThis.ALMERIA_PARTS
+  if(parts){
+    delete globalThis.ALMERIA_PARTS
+    bundledLength=parts[0]
+    const [city,relief,aerial]=parts.slice(1).map(text=>text?bytesFromBase64(text):null)
+    const map=await readWebData(city,relief)
+    if(aerial)map.aerial=await readAerial(aerial)
+    return map
+  }
   if(!globalThis.ALMERIA_MAP){
     if(globalThis.ALMERIA_MAP_URL){
       const get=async reload=>{

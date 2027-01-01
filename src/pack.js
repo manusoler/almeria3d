@@ -1,19 +1,34 @@
 // Guardar el plano en fragmentos de texto permite que el navegador ceda
 // entre ellos. Las copias anteriores lo guardaban en una cadena de JS.
-const current=/<template id="map-file">((?:<span>[A-Za-z0-9+/=]+<\/span>)*)<\/template>/
+// La copia compilada lo trae en las tres piezas de la web, cada una en su
+// <div>, con la longitud que tendría el plano entero en `data-length`.
+const current=/<template id="map-file"(?: data-length="\d+")?>((?:<span>[A-Za-z0-9+/=]+<\/span>|<\/?div>)*)<\/template>/
 const legacy=/<script id="map-data">globalThis\.ALMERIA_MAP="([A-Za-z0-9+/=]*)"<\/script>/
 const findMap=html=>current.exec(html)||legacy.exec(html)
 const valid=data=>/^[A-Za-z0-9+/=]*$/.test(data)
 const chunk=256*1024
 
-function mapFile(data){
+const spans=data=>{
   const blocks=[]
   for(let i=0;i<data.length;i+=chunk)blocks.push('<span>'+data.slice(i,i+chunk)+'</span>')
-  return '<template id="map-file">'+blocks.join('')+'</template>'
+  return blocks.join('')
 }
+// Un plano importado o exportado desde el juego viaja entero, en la forma
+// general. Las piezas solo salen de la compilación: ciudad, relieve y
+// ortofoto, las dos últimas opcionales.
+function mapFile(data){
+  if(typeof data==='string')return '<template id="map-file">'+spans(data)+'</template>'
+  return '<template id="map-file" data-length="'+data.length+'">'+
+    [data.city,data.relief,data.aerial].map(part=>'<div>'+spans(part||'')+'</div>').join('')+'</template>'
+}
+// Lee cualquiera de las dos formas, para que sustituir el plano de una
+// copia ya compilada no obligue a tocar también este script.
+const reader='<script id="map-data">{const map=document.getElementById("map-file"),n=map.dataset.length;'+
+  'if(n)globalThis.ALMERIA_PARTS=[+n,...Array.from(map.content.children,p=>p.textContent)];'+
+  'else globalThis.ALMERIA_MAP=map.content.textContent;map.remove()}</script>'
 
 export function hasBundledMap(html){
-  return !!findMap(html)?.[1]
+  return !!findMap(html)?.[1].replace(/<\/?div>/g,'')
 }
 
 export function replaceMap(html,data){
@@ -28,7 +43,9 @@ export function replaceMap(html,data){
 // de calles importadas, editar el DOM o cargar los ajustes de la partida.
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c')
 export function assemble(template,assets,code,data=''){
-  if(!template.includes('<!--game-scripts-->') || !valid(data))
+  const parts=typeof data==='string'?[data]:[data.city,data.relief||'',data.aerial||'']
+  if(!template.includes('<!--game-scripts-->') || !parts.every(part=>typeof part==='string' && valid(part)) ||
+    typeof data!=='string' && !(data.city && Number.isSafeInteger(data.length) && data.length>0))
     throw new Error('Plantilla de juego no válida.')
   // Mantener las URL de los recursos fuera del programa. Cada imagen
   // se lee como texto inerte y se usa también al exportar otra copia.
@@ -36,8 +53,7 @@ export function assemble(template,assets,code,data=''){
   const files=names.map(name=>'<span>'+assets[name].replaceAll('&','&amp;').replaceAll('<','&lt;')+'</span>')
   return template.replace('<!--game-scripts-->',()=>[
     mapFile(data),
-    '<script id="map-data">{const map=document.getElementById("map-file");'+
-      'globalThis.ALMERIA_MAP=map.content.textContent;map.remove()}</script>',
+    reader,
     '<template id="game-files">'+files.join('')+'</template>',
     '<script id="game-assets">globalThis.ALMERIA_TEMPLATE='+js(template)+';'+
       '{const files=document.getElementById("game-files");'+
