@@ -749,6 +749,18 @@ Abre [el garaje](https://almeria3d.es/?garaje) o pulsa **I** durante el juego. E
 3. Pulsa **Elegir coche** o **Intro** para conservar el modelo y el color en este navegador. **Esc** sale sin guardar. Si estás trabajando con un taxi o Surbus, la selección se aplica a tu coche personal cuando vuelvas a usarlo.
 4. Si acabas de empezar, aparecerás a pie frente a Carrefour. Sube con **F** y conduce con **WASD**. Cada modelo tiene una distancia entre ejes, respuesta del motor y radio de giro propios.
 
+### Derrapar con el coche
+
+En marcha, gira y da un toque al freno de mano con **Mayús**, **LB** en el mando o el botón **Mano**. Mantén el acelerador a fondo y el volante hacia la curva para tomarla de lado. Da toques al acelerador para cerrar o abrir el derrape. Para salir, suelta el volante o el acelerador y el coche se enderezará poco a poco. Si giras hacia el otro lado, saldrás antes. Con otro toque de freno de mano puedes enlazar una curva con la siguiente. Si lo mantienes pulsado, el coche se cruza más y pierde velocidad, lo que sirve para dar media vuelta.
+
+Mientras derrapas con el acelerador pisado, las ruedas traseras patinan, el motor sube hasta el corte y los neumáticos echan humo. Al principio son dos hilos. La goma se va calentando y en unos cinco segundos se convierte en una nube, que se queda flotando y se la lleva la brisa. Si sueltas el acelerador deja de salir, y si enlazas otra curva enseguida vuelve con fuerza porque las ruedas siguen calientes. En arena, césped o tierra las ruedas no humean.
+
+El motor del coupé deportivo toma su timbre de la grabación de un Toyota Supra turbo. Pisa a fondo y espera a que cargue el turbo: el silbido sube con las vueltas. Al levantar el pie o cambiar de marcha se oye la válvula de descarga, más fuerte cuanta más presión llevaba. Desde dentro del coche llega más apagado. Los demás modelos del garaje conservan su motor sintético.
+
+El claxon es una grabación y lo comparten todos los coches, también el taxi. Un toque a **B** da un pitido corto y, si la mantienes, suena hasta que la sueltas. Con el mando es la cruceta hacia abajo.
+
+Los conductores del tráfico llevan el mismo claxon. Pitan si les cierras el paso sin motivo, si te cruzas y tienen que frenar en seco o si les das un golpe. Esperan sin protestar cuando el semáforo está en rojo, tienes a alguien delante o llevas puestas las luces de emergencia.
+
 ## En bicicleta
 
 Busca **M → Lugares → Bicicletas** o escribe «aparcabicis» en el mapa. Acércate a la bici que quieras y pulsa **F**, **A** en el mando o el botón de la bici. En un soporte compartido, **G** saca el patinete. También puedes salir desde [Nueva Andalucía](https://almeria3d.es/?real&offline&barrio=Nueva%20Andaluc%C3%ADa&vista=Bicicleta) o usar **Qué hacer → Coger una bicicleta** para empezar ya montado.

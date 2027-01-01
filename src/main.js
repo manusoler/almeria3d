@@ -37,6 +37,7 @@ import { setSail } from './travesia.js'
 import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { HuellasView } from './huellas.js'
+import { HumoView } from './humo-vista.js'
 import { World } from './world.js'
 import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError } from './render.js'
 import { ContextRecovery } from './contexto.js'
@@ -101,7 +102,7 @@ function keepGame(){
   }
   return !unsaved
 }
-let renderer,canvas,car,huellas,people,trafficView,sim,world,big,atlas,garage,air
+let renderer,canvas,car,huellas,humo,people,trafficView,sim,world,big,atlas,garage,air
 const prefs={quality:'auto',pacing:'auto',hour:17+10/60,cycle:false,traffic:true,sound:true,busVoice:true,gpsVoice:true,parkTones:true,stickDrive:false,vibration:true,color:0,found:[],...readSetting(settingsKey,{})}
 if(!Number.isInteger(prefs.color) || !finishes[prefs.color])prefs.color=0
 if(!catalogue.some(v=>v.id===prefs.garage))prefs.garage=-1
@@ -1423,7 +1424,10 @@ function draw(dt,budget,preview=null,loadingSince=null) {
       publicoReyes(people,items,sim.city,camera)
     }else{
       if(world.carrozas)world.carrozas.dispose()
-      if(sim.exterior && !preview)huellas.draw(items,sim.huellas)
+      if(sim.exterior && !preview){
+        huellas.draw(items,sim.huellas)
+        humo.draw(items,sim.humo,camera,hora)
+      }
       if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
       const context=preview?air.context():null
       if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
@@ -1964,6 +1968,7 @@ async function start(){
   await prepare(nextCar.prepare(renderer))
   car=nextCar
   huellas=new HuellasView(renderer)
+  humo=new HumoView(renderer)
   await pause()
   loading(45)
   people=new People(renderer,true,appearance)
