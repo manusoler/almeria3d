@@ -6,7 +6,8 @@ import { identity, pose } from '../src/math.js'
 import { shadowBatch } from '../src/shaders.js'
 import { groupSize } from '../src/frustum.js'
 import { packVertices } from '../src/vertice.js'
-import { Mesh, uploadCached } from '../src/mesh.js'
+import { Mesh, textures, uploadCached } from '../src/mesh.js'
+import { astcBytes } from '../src/astc.js'
 import { Renderer, MeshError, TargetError, drawOrder, loadSurfaces, textureBytes } from '../src/render.js'
 import { interleave, nearEdge } from '../src/occlusion.js'
 
@@ -686,4 +687,79 @@ test('Al cambiar de perfil el cielo y los rótulos se sustituyen sin fugas y con
   assert.equal(r.skyTexture,clouds)
   assert.equal(r.textureSizes.size,3)
   assert.equal(r.textureSizes.get(r.decal),textureBytes(1024,1024,true))
+})
+
+test('Las capas descargadas se guardan como Blob y bastan para rehacer el atlas sin red',async t=>{
+  const saved=['document','Image','fetch','createImageBitmap'].map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)])
+  t.after(()=>{
+    for(const [name,before] of saved){
+      if(before)Object.defineProperty(globalThis,name,before)
+      else delete globalThis[name]
+    }
+  })
+  const context=canvas=>new Proxy({canvas},{get:(o,key)=>key in o?o[key]:()=>{}})
+  globalThis.document={createElement(){
+    const canvas={getContext(){return context(canvas)}}
+    return canvas
+  }}
+  globalThis.Image=class {
+    async decode(){this.width=this.height=64}
+  }
+  // Ficheros ASTC de 16 píxeles con bloque de 8 y un WebP opaco mínimo.
+  const packed=name=>{
+    const bytes=new Uint8Array(16+astcBytes(16,8)+astcBytes(8,8)).fill(name.length)
+    bytes.set([65,84,67,49,8,4,2,0])
+    return bytes
+  }
+  const picture=new Uint8Array(32)
+  picture.set(Buffer.from('RIFF'));picture.set(Buffer.from('WEBPVP8 '),8)
+  let online=true,requests=0
+  globalThis.fetch=async url=>{
+    if(!online)throw new TypeError('Sin red')
+    requests++
+    const bytes=url.endsWith('.astc')?packed(url):picture
+    return {ok:true,arrayBuffer:async()=>bytes.slice().buffer}
+  }
+  const bitmaps=[]
+  globalThis.createImageBitmap=async blob=>{
+    bitmaps.push(blob)
+    return {width:16,height:16,close(){}}
+  }
+  const uploads=[],opaque=[]
+  const gl={NO_ERROR:0,TEXTURE_2D_ARRAY:1,getExtension:()=>({}),createTexture:()=>({}),bindTexture(){},texStorage3D(){},
+    compressedTexSubImage3D(...args){uploads.push([args[1],args[4],args.at(-1).length,args.at(-1)[0]])},
+    texSubImage3D(...args){opaque.push(args.at(-1).width===16)},
+    deleteTexture(){},isContextLost:()=>false,getError:()=>0}
+  const cache=new Map()
+  const path=name=>name+'.webp',astc=name=>name+'.astc'
+  const load=(size,compressed)=>loadSurfaces(path,size,undefined,gl,undefined,cache,undefined,false,compressed)
+  const first=await load(16,astc)
+  assert.equal(first.atlasBytes,textures.length*(astcBytes(16,8)+astcBytes(8,8)))
+  assert.equal(requests,textures.length+1)
+  assert.equal(cache.size,textures.length+1)
+  let total=0
+  for(const file of cache.values()){
+    assert.ok(file instanceof Blob)
+    total+=file.size
+  }
+  assert.equal(total,textures.length*packed('').length+picture.length)
+  // Sin red, el atlas pequeño sale de los mismos ficheros guardados.
+  online=false
+  const before=uploads.splice(0).sort().join(' ')
+  const small=await load(8,astc)
+  assert.equal(small.atlasBytes,textures.length*astcBytes(8,8))
+  assert.equal(uploads.length,textures.length)
+  await load(16,astc)
+  assert.equal(uploads.splice(0).slice(textures.length).sort().join(' '),before)
+  // Y las imágenes se decodifican desde el propio Blob, sin otra copia.
+  cache.clear()
+  online=true
+  await load(16,null)
+  online=false
+  bitmaps.length=opaque.length=0
+  await load(16,null)
+  assert.equal(bitmaps.length,textures.length)
+  assert.ok(bitmaps.every(blob=>[...cache.values()].includes(blob)))
+  assert.ok(opaque.length===textures.length && opaque.every(Boolean))
+  assert.equal(requests,2*(textures.length+1))
 })

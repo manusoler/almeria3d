@@ -113,7 +113,8 @@ function details({renderer:r,world,sim,panel,quality,selected,pacing,webp}){
     programas:info.programs,pantallaMiB:mib(info.screen)})
   if(webp){
     let total=0
-    for(const src of webp.values())total+=src.byteLength
+    // Son Blob: ocupan fuera del montón de la página.
+    for(const src of webp.values())total+=src.size
     result.webpMiB=mib(total)
   }
   if(world){
