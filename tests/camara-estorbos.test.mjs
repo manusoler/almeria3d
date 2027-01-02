@@ -110,3 +110,25 @@ test('Las marquesinas del aparcamiento registran su cubierta para la cámara',()
   }
   assert.equal(canopyPitch(city,x,1.3,z,[0,-1],9.47,.331),.331,'Mirando al norte, el alero del sur queda a dos metros y no estorba')
 })
+
+test('A pie junto a una fachada la cámara pasa al lado libre en vez de pegarse al personaje',()=>{
+  // Quien camina hacia el norte acaba de pasar una esquina: a su altura el
+  // hombro derecho está libre, pero un metro por detrás hay fachada a 60 cm.
+  const muro=(x,z)=>x>.6 && z>1
+  const city={land:{base:flat,height:flat},stepAt:()=>null,objectAt:()=>null,buildingAt:(x,z,r=0)=>muro(x+r,z),
+    belowCeiling:(x,z,y)=>y}
+  const walker={...newDriver(),x:0,z:0,y:0,yaw:0}
+  const sim={city,car:{...newDriver(),x:90,z:90,y:0,yaw:0},player:walker,walker,drive:false,view:0,time:0,impact:0,toCar:100,
+    touchCar:()=>false,traffic:{enabled:true,cars:[]}}
+  Simulation.prototype.resetCamera.call(sim)
+  let v
+  for(let i=0;i<240;i++)v=Simulation.prototype.currentView.call(sim,1/60,1.78)
+  assert.equal(v.hideActor,false)
+  assert.ok(Math.hypot(v.eye[0]-v.target[0],v.eye[2]-v.target[2])>2.5)
+  assert.ok(!muro(v.eye[0],v.eye[2]))
+  // Sin fachada sigue sobre el hombro derecho.
+  city.buildingAt=()=>null
+  Simulation.prototype.resetCamera.call(sim)
+  for(let i=0;i<240;i++)v=Simulation.prototype.currentView.call(sim,1/60,1.78)
+  assert.ok(v.target[0]>.3)
+})

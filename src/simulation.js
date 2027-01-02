@@ -1871,6 +1871,9 @@ export class Simulation {
             const q=offset(at(p),side,t,yaw)
             const item=this.city.objectAt(...q,.279)
             if(item && item.type!=='parked' && item.height>1.17)return true
+            // Una fachada en esa línea acercaría la cámara de golpe hasta
+            // ocultar al personaje: igual que un poste, se rodea por el lado libre.
+            if(!this.rider && this.city.buildingAt(...q,.18,aim))return true
           }
           // Y entre el cuerpo y la cámara, que no miran por la misma línea.
           if(side && !this.rider)for(let t=.4;t<c.length;t+=.36){
