@@ -579,6 +579,10 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
+/* En una columna los ajustes quedan tras todas las acciones: un atajo
+   los acerca sin cambiar el orden de lectura ni el del foco. */
+#toPrefs {display:none}
+#prefsHeading {scroll-margin-top:14px}
 .options kbd {margin-left:auto}
 .stats,.credits,details p {font-size:13px;color:var(--quiet);line-height:1.45;margin-top:10px}
 .prefs {display:flex;flex-direction:column;gap:9px;font-size:14px}
@@ -687,6 +691,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   .go button {flex:1;font-size:13px;white-space:nowrap;padding:12px 6px;gap:6px}
   .panel {padding:20px}
   .columns,.keys {grid-template-columns:1fr}
+  #toPrefs {display:flex}
   .placeText strong {font-size:14px;max-width:195px}
   .prefs input[type=range]{width:45%}
   #footStatus {font-size:13px}

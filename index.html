@@ -932,6 +932,7 @@
         <div class="columns">
           <div class="options">
             <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
+            <button id="toPrefs" type="button"><span data-icon="down"></span>Ajustes</button>
             <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
             <button id="todayButton" data-action="today" aria-controls="today"><span data-icon="today"></span>Hoy en Almería<small id="todayProgress"></small></button>
@@ -949,7 +950,7 @@
             <div class="stats" id="stats"></div>
           </div>
           <div class="prefs">
-            <h3>Ajustes</h3>
+            <h3 id="prefsHeading">Ajustes</h3>
             <label>Gráficos<select id="quality" aria-describedby="qualityNote"><option value="auto">Automático</option><option value="stable">Estable</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
             <small id="qualityNote" role="status" hidden></small>
             <label>Fotogramas<select id="pacing"><option value="auto">Automático</option><option value="eco">Ahorro · 30 FPS</option><option value="60">Hasta 60 FPS</option><option value="free">Sin límite</option></select></label>

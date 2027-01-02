@@ -925,6 +925,10 @@ function showFinish(color){
   }
 }
 function settings(){
+  byId('toPrefs').onclick=()=>{
+    byId('prefsHeading').scrollIntoView({block:'start'})
+    byId('quality').focus({preventScroll:true})
+  }
   input.stickDrive=prefs.stickDrive
   input.vibration=prefs.vibration
   byId('calm').checked=steady()
