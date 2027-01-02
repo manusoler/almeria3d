@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { nearest, PadMenu } from '../src/pad-menu.js'
+import { nearest, PadMenu, searchOnOpen } from '../src/pad-menu.js'
 
 const box=(x,y,width=100,height=30)=>({x,y,width,height})
 
@@ -115,4 +115,21 @@ test('el mando vibra más cuanto más fuerte es el golpe', async () => {
   assert.ok(rumbleFor('land',1.4).strong>0)
   assert.equal(rumbleFor('arrived').strong,0)
   assert.equal(rumbleFor('door'),null)
+})
+
+test('al abrir el mapa el buscador recibe el foco solo con teclado físico y sin mando',()=>{
+  const doc=(...clases)=>({body:{classList:{contains:c=>clases.includes(c)}}})
+  const medio=tactil=>consulta=>{
+    assert.equal(consulta,'(pointer:coarse)')
+    return {matches:tactil}
+  }
+  assert.equal(searchOnOpen(doc(),medio(false)),true)
+  assert.equal(searchOnOpen(doc('keyNav'),medio(false)),true)
+  // En táctil se abriría el teclado en pantalla.
+  assert.equal(searchOnOpen(doc(),medio(true)),false)
+  // Con el mando el foco recorre los controles del panel.
+  assert.equal(searchOnOpen(doc('padInput'),medio(false)),false)
+  assert.equal(searchOnOpen(doc('padInput','padNav'),medio(true)),false)
+  // Sin matchMedia no hay señal de pantalla táctil.
+  assert.equal(searchOnOpen(doc(),undefined),true)
 })

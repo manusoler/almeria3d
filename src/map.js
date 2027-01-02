@@ -586,7 +586,7 @@ export class BigMap {
         this.mapTimer=setTimeout(()=>this.redraw(),85+wait)
       }
     })
-    this.input.addEventListener('focus',()=>{if(this.selected && canvas.clientWidth<=750)this.select(null)})
+    this.input.addEventListener('focus',()=>{if(!this.quiet && this.selected && canvas.clientWidth<=750)this.select(null)})
     this.input.addEventListener('keydown',e=>{
       if(e.key!=='Enter' || e.isComposing)return
       // El foco pasa a la ficha: la misma pulsación no debe activar su botón.
@@ -654,6 +654,14 @@ export class BigMap {
     }
     document.getElementById('seeCar').onclick=e=>this.choose(e.currentTarget,{name:'Mi coche',p:at(this.sim.car),icon:'car',parked:true})
     document.getElementById('fitRoute').onclick=()=>this.overview()
+  }
+  // Al abrir el mapa el cursor queda en el buscador sin cerrar la ficha
+  // del destino en curso, que en ventanas estrechas cede su sitio al
+  // tocar el campo.
+  focusSearch(){
+    this.quiet=true
+    this.input.focus({preventScroll:true})
+    this.quiet=false
   }
   choose(row,item){
     this.input.blur()
