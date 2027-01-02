@@ -3130,6 +3130,12 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
   /* Sin desenfoque, los cristales del mapa dejaban leer los rótulos del plano detrás del texto. */
   #map .glass {background:#0f181f}
 }
+
+/* En una ventana baja con ratón el velocímetro sube hasta el aviso del día:
+   mientras se conduce, el aviso se aparta a su izquierda. */
+@media (max-height:400px) and (pointer:fine),(max-height:400px) and (pointer:none){
+  #hud:has(#meter:not([hidden])) #todayChip {right:calc(var(--edge) + var(--meter) + 10px)}
+}
 </style>
 </head>
 <body>

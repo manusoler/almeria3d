@@ -3130,6 +3130,12 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
   /* Sin desenfoque, los cristales del mapa dejaban leer los rótulos del plano detrás del texto. */
   #map .glass {background:#0f181f}
 }
+
+/* En una ventana baja con ratón el velocímetro sube hasta el aviso del día:
+   mientras se conduce, el aviso se aparta a su izquierda. */
+@media (max-height:400px) and (pointer:fine),(max-height:400px) and (pointer:none){
+  #hud:has(#meter:not([hidden])) #todayChip {right:calc(var(--edge) + var(--meter) + 10px)}
+}
 </style>
 <link rel="preload" as="fetch" href="recursos/ciudad-d7751c69659c46.bin" crossorigin="anonymous">
 <link rel="preload" as="fetch" href="recursos/relieve-63481671296a70.bin" crossorigin="anonymous">
@@ -4430,7 +4436,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-16f57c830f7f5f.js"></script>
-<script id="game-code" src="recursos/juego-789b8907f30941.js"></script>
+  <script src="recursos/datos-beded9a0467de2.js"></script>
+<script id="game-code" src="recursos/juego-547970a48774df.js"></script>
 </body>
 </html>
