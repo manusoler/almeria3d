@@ -14,7 +14,7 @@ import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
 import { resizeCanvas } from './calidad.js'
 import { MapTiles } from './map-base.js'
-import { cornerMatches, terms, landmarksFor, tip } from './search.js'
+import { cornerMatches, terms, landmarksFor, lugarPrincipal, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
 import { asDistance, at } from './simulation.js'
 
@@ -520,6 +520,15 @@ export class Atlas {
 
 // El callejero trae algunos nombres en minúscula («acceso al Aeropuerto»).
 const capital=text=>text?text[0].toLocaleUpperCase('es')+text.slice(1):text
+// «Aparecer» avisa de que el botón traslada al instante, sin recorrer la
+// ruta que se ve al lado. La descripción acompaña solo a ese rótulo.
+const jumpHints={goFoot:'Viaje instantáneo: apareces a pie en el destino',goCar:'Viaje instantáneo: apareces en el destino con el coche'}
+export function jumpLabel(id,text,doc=document){
+  const button=doc.getElementById(id)
+  button.lastChild.textContent=text
+  if(text.startsWith('Aparecer'))button.title=jumpHints[id]
+  else button.removeAttribute('title')
+}
 
 export class BigMap {
   constructor(canvas,atlas,sim,handlers){
@@ -586,7 +595,7 @@ export class BigMap {
         this.mapTimer=setTimeout(()=>this.redraw(),85+wait)
       }
     })
-    this.input.addEventListener('focus',()=>{if(this.selected && canvas.clientWidth<=750)this.select(null)})
+    this.input.addEventListener('focus',()=>{if(!this.quiet && this.selected && canvas.clientWidth<=750)this.select(null)})
     this.input.addEventListener('keydown',e=>{
       if(e.key!=='Enter' || e.isComposing)return
       // El foco pasa a la ficha: la misma pulsación no debe activar su botón.
@@ -654,6 +663,14 @@ export class BigMap {
     }
     document.getElementById('seeCar').onclick=e=>this.choose(e.currentTarget,{name:'Mi coche',p:at(this.sim.car),icon:'car',parked:true})
     document.getElementById('fitRoute').onclick=()=>this.overview()
+  }
+  // Al abrir el mapa el cursor queda en el buscador sin cerrar la ficha
+  // del destino en curso, que en ventanas estrechas cede su sitio al
+  // tocar el campo.
+  focusSearch(){
+    this.quiet=true
+    this.input.focus({preventScroll:true})
+    this.quiet=false
   }
   choose(row,item){
     this.input.blur()
@@ -948,10 +965,12 @@ export class BigMap {
           const title=terms(item.name).join(' ')
           return term.every(t=>title.includes(t))
         })
-        // Al escribir el nombre completo del edificio, Intro debe
+        // Al escribir el nombre del edificio, o su comienzo, Intro debe
         // abrir su ficha antes que un paseo que pasa por su puerta.
-        const exact=candidates[0]?.id!=null && terms(candidates[0].name).join(' ')===term.join(' ')
-        if(named.length<=6)candidates.splice(exact?1:0,0,...named)
+        const query=term.join(' ')
+        let first=0
+        candidates.forEach((item,i)=>{if(lugarPrincipal(item,query))first=i+1})
+        if(named.length<=6)candidates.splice(first,0,...named)
         if(!named.length && plans.length<=6)candidates.push(...plans)
       }
       if(!roads && term.some(t=>/^l\d+$|^(bus|surbus|parada)$/.test(t)))candidates.push(...lineMatches(this.sim.city,term,here))
@@ -1070,8 +1089,8 @@ export class BigMap {
       (active?' · Parada '+(choice.index+1)+' de ':' · ')+plan.stops.length+(active?'':' paradas')
     document.getElementById('fitRoute').hidden=true
     document.getElementById('planRoute').lastChild.textContent=active?'Continuar':'Iniciar GPS'
-    document.getElementById('goCar').lastChild.textContent='Ver en coche'
-    document.getElementById('goFoot').lastChild.textContent='Ver a pie'
+    jumpLabel('goCar','Ver en coche')
+    jumpLabel('goFoot','Ver a pie')
     document.getElementById('goFoot').hidden=false
     this.overview()
   }
@@ -1110,7 +1129,7 @@ export class BigMap {
     plan.lastChild.textContent=booking?'Ir en taxi':'Ruta GPS'
     plan.disabled=false
     const go=document.getElementById('goFoot')
-    go.lastChild.textContent=item?.activity?'Empezar':item?.id===76?'En patinete':'Ir a pie'
+    jumpLabel('goFoot',item?.activity?'Empezar':item?.id===76?'En patinete':'Aparecer a pie')
     this.selected=item=this.sim.resolve(item)
     this.views=booking || item?.reach || item?.activity?[]:otherViews(item,this.sim.city,this.sim.traffic)
     this.options.hidden=!this.views.length
@@ -1158,7 +1177,7 @@ export class BigMap {
         booking?'Elige otro destino para el taxi':'Sin ruta continua'
       document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.activity || item.district || item.premise && !item.door || item.bikeId!=null || item.dock!=null?' · '+(item.rincon?item.name:item.description):'')
       document.getElementById('fitRoute').hidden=!route
-      document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'
+      jumpLabel('goCar',item.parked?'Subir al coche':'Aparecer en coche')
       document.getElementById('goFoot').hidden=!!item.parked
       if(item.activity){
         plan.disabled=!route

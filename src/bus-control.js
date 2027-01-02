@@ -327,7 +327,13 @@ export function moveBus(sim,dt,input){
   const locked=c.door>.0001 || w.opened || w.exchange || w.exit
   const brake=locked || input.brake || sim.exitRequested
   const assist=w.assist && w.path
-  if(brake)c.speed=Math.sign(old)*Math.max(0,v-8.91*dt)
+  // Freno de mano al conducir sin asistencia. Con el volante girado la
+  // zaga se desliza hacia fuera unos grados y vuelve sola al soltarlo.
+  const hand=!!input.hand && !locked && !assist && !sim.exitRequested
+  if(hand && !c.skid && old>4 && Math.abs(input.right)>.3)c.skid={n:0}
+  const sk=assist || locked?c.skid=null:c.skid
+  if(sk && hand)c.speed=Math.max(0,old-4.2*dt)
+  else if(brake)c.speed=Math.sign(old)*Math.max(0,v-8.91*dt)
   else if(old*gas<-.05)c.speed=Math.sign(old)*Math.max(0,v-5.31*dt)
   else if(gas)c.speed=clamp(old+gas*dt*(gas<0?1.937:2.891-.052*v),-4.1,22.26)
   else c.speed=Math.sign(old)*Math.max(0,v-.756*dt)
@@ -358,10 +364,13 @@ export function moveBus(sim,dt,input){
     else{
       // Integrate the rear axle, then place the centre of the coach in
       // front of it. The back sweeps outwards on a turn, also in reverse.
-      const turn=Math.tan(c.steer)*ds/wheelbase
+      // Al derrapar, el eje trasero avanza desviado del rumbo del morro.
+      const n=sk?sk.n:0
+      if(sk)sk.n=damp(n,hand?input.right*.4*smooth(4,9,v):0,hand?2.6:3.4,dt)
+      const turn=Math.tan(c.steer)*ds/wheelbase+(sk?sk.n-n:0)
       const yaw=c.yaw+turn
       const axis=offset(here(c),0,rear,c.yaw)
-      const [x,z]=offset(offset(axis,0,-ds,c.yaw+turn*.5),0,-rear,yaw)
+      const [x,z]=offset(offset(axis,0,-ds,c.yaw+turn*.5-(sk?(n+sk.n)*.5:0)),0,-rear,yaw)
       step={x,z,yaw}
     }
     const candidate={...step,line:c.line,articulated:c.articulated,rearAxle:c.rearAxle}
@@ -390,6 +399,7 @@ export function moveBus(sim,dt,input){
       }
     }else{
       c.speed=0
+      c.skid=null
       c.braking=c.brake=true
       if(v>3 && sim.impact<.1 && hit!=='pedestrian'){
         sim.event('bump',v)
@@ -402,6 +412,22 @@ export function moveBus(sim,dt,input){
       }
     }
   }else c.lean=damp(c.lean,0,4.5,dt)
+  if(sk){
+    const lado=Math.abs(c.speed*Math.sin(sk.n))
+    c.slide=damp(c.slide||0,hand?1.2+lado:lado,11,dt)
+    // Las ruedas traseras marcan el asfalto mientras se arrastran.
+    if(hand && c.skid && c.speed>1.4 && sim.huellas){
+      const sn=Math.sin(c.yaw),cs=Math.cos(c.yaw)
+      for(const i of [2,3]){
+        const u=i===2?-1.06:1.06
+        sim.huellas.pisar(i,c.x+u*cs-rear*sn,c.y-.01,c.z+u*sn+rear*cs,.3,Math.min(.8,.4+c.slide*.06))
+      }
+    }
+    if(!c.skid || c.speed<1.5 || !hand && Math.abs(sk.n)<.02){
+      c.skid=null
+      sim.huellas?.soltar()
+    }
+  }else if(c.slide)c.slide=c.slide<.02?0:damp(c.slide,0,11,dt)
   c.dive=damp(c.dive,clamp((c.speed-old)/dt*.0059,-.028,.024),5,dt)
   c.rev=damp(c.rev,.083+v*.036+Math.max(0,gas)*.111,7,dt)
   c.gear=c.speed<-.07?-1:c.articulated?Math.min(5,1+Math.floor(v/4.5)):'D'

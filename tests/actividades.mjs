@@ -219,7 +219,9 @@ export function checkActivities(check,city,plan){
       assert.equal(s.bike?.home,bikeId,street)
       assert.equal(s.viewpoint().emptyBike,bikeId)
       const before=s.distanceCycled
-      for(let j=0;j<75;j++)s.update(1/30,{forward:1})
+      // Pedalear hasta salir del soporte, cuesta arriba o en llano, sin
+      // pasar del tramo que revisa la salida antes de frenar.
+      for(let j=0;j<75 && s.distanceCycled-before<=4;j++)s.update(1/30,{forward:1})
       assert.ok(s.distanceCycled-before>3.5,street)
       s.interact()
       for(let j=0;j<45;j++)s.update(1/30)

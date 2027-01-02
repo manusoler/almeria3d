@@ -1585,7 +1585,7 @@ test('El desglose de WebGL comparte el total de texturas de la pantalla, la prof
   r.probe=pair(2)
   const a=r.resources()
   assert.deepEqual(a,{count:10,bytes:760,targets:5,screen:100,atlas:500,shadow:100,
-    mirrors:56,depth:180,probe:4,ortho:0,programs:2})
+    mirrors:56,depth:180,probe:4,ortho:0,multisample:0,programs:2})
   r.ortho=texture(80)
   const b=r.resources()
   assert.equal(b.ortho,80)

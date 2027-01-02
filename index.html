@@ -114,7 +114,7 @@
           <div class="salaMandos">
             <button data-action="view" class="glass" aria-label="Cambiar de cámara" title="Cambiar de cámara (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
             <button data-action="reset" class="glass" aria-label="Repetir" title="Repetir (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
-            <button data-action="enter" class="glass">Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
+            <button data-action="enter" class="glass"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           </div>
         </div>
         <div id="salaBarras" hidden>
@@ -168,7 +168,7 @@
             <span id="hopRound"></span><span id="hopBest"></span>
           </div>
           <div class="hopTools">
-            <button data-action="enter" class="glass" aria-label="Salir de la rayuela"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+            <button data-action="enter" class="glass" aria-label="Salir de la rayuela"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
             <button data-action="view" class="glass" title="Cambiar de vista (V)" aria-label="Cambiar de vista"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
             <button data-action="reset" class="glass" title="Repetir (R)" aria-label="Repetir desde la primera ronda"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
           </div>
@@ -177,7 +177,7 @@
           <div role="status" aria-atomic="true"><strong id="hopCue"></strong><small id="hopHint"></small></div>
           <div id="hopGauge" aria-hidden="true"><i></i></div>
           <div class="hopButtons">
-            <button data-action="jump" data-press><span id="hopAction"></span><span class="keyCap">Espacio</span><span class="padCap">B</span></button>
+            <button data-action="jump" data-press><span id="hopAction"></span><span class="keyCap">Espacio</span><span class="padCap">A</span></button>
             <button data-action="scooter" data-press>Dos pies<span class="keyCap">G</span><span class="padCap">↑</span></button>
           </div>
         </div>
@@ -266,7 +266,7 @@
       </div>
       <div id="damas" role="group" aria-label="Damas en San Luis" hidden>
         <div class="damasTools">
-          <button data-action="enter" class="glass" aria-label="Volver a la plaza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass" aria-label="Volver a la plaza"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="damasOtra" class="glass" aria-label="Nueva partida" title="Nueva partida"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
         </div>
         <div class="damasMarcador glass">
@@ -282,7 +282,7 @@
       </div>
       <div id="balanza" role="group" aria-label="El peso justo · Frutería" hidden>
         <div class="scaleTools">
-          <button data-action="enter" class="glass" aria-label="Volver y dejar la balanza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass" aria-label="Volver y dejar la balanza"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
         <div class="orderTicket glass" role="status" aria-atomic="true">
@@ -301,7 +301,7 @@
         </div>
       </div>
       <div id="instrument" role="group" aria-label="Guitarra española" hidden>
-        <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+        <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
         <div class="glass chordSelect">
           <button data-icon="left" data-action="chordPrev" aria-label="Acorde anterior" title="Acorde anterior (←)"></button>
           <button id="chordName" data-action="silence" aria-live="polite" title="Apagar las cuerdas (Retroceso)"></button>
@@ -320,7 +320,7 @@
       </div>
       <div id="batuta" role="group" aria-label="Dirigir el cuarteto en el Julián Arcas" hidden>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar la batuta"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar la batuta"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="reset" class="glass" aria-label="Volver al principio" title="Volver al principio (R)">↻<span class="keyCap">R</span><span class="padCap">X</span></button>
         </div>
@@ -348,7 +348,7 @@
       <div id="piano" role="group" aria-label="Piano de cola del Auditorio Maestro Padilla" hidden>
         <div id="pianoKeys" role="group" aria-label="Teclas del piano"></div>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
         <div class="glass pianoScore">
@@ -365,7 +365,7 @@
       <div id="percussion" role="group" aria-label="Instrumento de láminas" hidden>
         <div id="strikeArea" aria-hidden="true"></div>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="birdWalk" class="glass" hidden><span data-icon="nav"></span><b></b><span class="keyCap">G</span><span class="padCap">↑</span></button>
         </div>
@@ -419,7 +419,7 @@
           <div class="trim"><b id="sailSpeed"></b><span id="sailSheet"></span></div>
         </div>
         <div class="helmTools">
-          <button class="glass" data-action="enter" aria-label="Volver a tierra"><span data-icon="back"></span><b>Volver</b><span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button class="glass" data-action="enter" aria-label="Volver a tierra"><span data-icon="back"></span><b>Salir</b><span class="keyCap">F</span><span class="padCap">A</span></button>
           <button class="glass" data-action="reset" title="Repetir (R)" aria-label="Repetir"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
           <button class="glass" data-action="view" title="Cambiar de cámara (V)" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
@@ -441,20 +441,20 @@
           </div>
         </div>
         <div class="skateTools">
-          <button class="glass" data-action="enter" aria-label="Salir y bajar del monopatín"><span data-icon="back"></span><b>Salir</b><span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button class="glass" data-action="enter" aria-label="Salir y bajar del monopatín"><span data-icon="back"></span><b>Salir</b><span class="keyCap">F</span><span class="padCap">B</span></button>
           <button class="glass" data-action="reset" title="Repetir (R)" aria-label="Repetir el reto"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
           <button class="glass" data-action="view" title="Cambiar de cámara (V)" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
         <div class="skateControls">
           <button data-action="assist" class="glass" aria-pressed="true" aria-label="Vuelta guiada"><span data-icon="nav"></span><b>Guiada</b><span class="keyCap">U</span><span class="padCap">→</span></button>
           <button data-action="scooter" data-press class="glass">Kickflip<span class="keyCap">G</span><span class="padCap">↑</span></button>
-          <button data-action="jump" data-press class="glass">Saltar<span class="keyCap">Espacio</span><span class="padCap">B</span></button>
+          <button data-action="jump" data-press class="glass">Saltar<span class="keyCap">Espacio</span><span class="padCap">A</span></button>
         </div>
         <div class="skateHint glass"></div>
       </div>
       <div id="cometaPanel" role="group" aria-label="Cometa en Costacabana" hidden>
         <div class="cometaTools">
-          <button data-action="enter" class="glass" aria-label="Salir y recoger la cometa"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button data-action="enter" class="glass" aria-label="Salir y recoger la cometa"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" title="Cambiar de cámara" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="reset" class="glass" title="Volver a empezar" aria-label="Volver a empezar"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
         </div>
@@ -466,7 +466,7 @@
       </div>
       <div id="dogPanel" role="group" aria-label="Circuito canino" hidden>
         <div class="dogTools">
-          <button data-action="enter" class="glass" title="Salir del circuito (F)" aria-label="Salir del circuito"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button data-action="enter" class="glass" title="Salir del circuito (F)" aria-label="Salir del circuito"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="reset" class="glass" title="Repetir (R)" aria-label="Repetir"><span data-icon="restart"></span>Repetir<span class="keyCap">R</span><span class="padCap">X</span></button>
           <button data-action="view" class="glass" title="Cambiar de cámara (V)" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="parkWalk" class="glass" hidden><span data-icon="nav"></span><b></b><span class="keyCap">G</span><span class="padCap">↑</span></button>
@@ -528,7 +528,7 @@
           <button data-icon="walk" data-action="enter" id="enterTouch" aria-label="Subir o bajar"></button>
           <button data-hold="Space" id="brakeTouch">Freno</button>
         </div>
-        <div class="pedals"><button data-hold="SprintBike" id="sprintBike" hidden>Esprint</button><button data-hold="ShiftLeft" id="handbrake" aria-label="Freno de mano" hidden>Mano</button><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
+        <div class="pedals"><button data-hold="SprintBike" id="sprintBike" hidden>Esprint</button><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
       </div>
     </div>
     <div id="toast" role="status" hidden></div>
@@ -599,7 +599,7 @@
         </div>
         <p id="tourStops" hidden></p>
         <p id="activityHint" hidden></p>
-        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar"><span data-icon="car"></span>Ir en coche</button><button id="goFoot"><span data-icon="walk"></span>Ir a pie</button></div>
+        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar" title="Viaje instantáneo: apareces en el destino con el coche"><span data-icon="car"></span>Aparecer en coche</button><button id="goFoot" title="Viaje instantáneo: apareces a pie en el destino"><span data-icon="walk"></span>Aparecer a pie</button></div>
       </div>
       <button class="glass" id="stopRoute" hidden>Quitar GPS</button>
       <div class="mapTools glass">
@@ -644,7 +644,7 @@
             <button id="airFoot"><span data-icon="walk"></span>Ir a pie</button>
             <button id="airCar"><span data-icon="car"></span>Ir en coche</button>
           </div>
-          <div id="airHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</div>
+          <div id="airHelp"><span class="pickHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</span><span class="padHelp">Palancas mover y girar · LT / RT altura · ← Ir a pie · → Ir en coche · A foto · B volver</span></div>
         </div>
         <div id="airMessage" class="glass" role="status" hidden></div>
         <div id="airCredit"></div>
@@ -657,6 +657,7 @@
         <h2 id="choicesTitle"></h2>
         <div id="choiceList" role="group" aria-labelledby="choicesTitle"></div>
         <p><kbd>W</kbd><kbd>S</kbd> Elegir <kbd>F</kbd> Aceptar <kbd>Esc</kbd> Cerrar</p>
+        <button id="choiceCancel" data-action="resume">Cancelar</button>
       </div>
     </section>
 
@@ -852,7 +853,7 @@
             <div class="introTip">
               <span data-icon="walk"></span>
               <p class="forKeys">Mantén <b>↑</b> para avanzar y gira con <b>←</b> y <b>→</b>. También puedes usar <b>W A S D</b>.</p>
-              <p class="forTouch">Arrastra la <b>palanca de la izquierda</b> para andar. Suéltala para parar.</p>
+              <p class="forTouch">Arrastra la <b>palanca de la izquierda</b> para andar y llévala <b>a fondo</b> para correr. Suéltala para parar.</p>
               <p class="forPad">Mueve la <b>palanca izquierda</b> para andar. Suéltala para parar.</p>
             </div>
             <div class="introTip">
@@ -895,20 +896,20 @@
             <p class="forPad">Abre <b>Pausa</b> con el botón de menú y elige <b>Qué hacer</b>. También está en el <b>Mapa</b>.</p>
             <button id="introAll" data-action="activities"><span data-icon="plans"></span>Qué hacer<span>Ver todas las actividades</span><span data-icon="right"></span></button>
             <div id="introExample">
-              <div class="row"><strong>Un plan al azar</strong><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></div>
+              <div class="row"><strong>Un plan al azar</strong><span class="introActs"><button id="introMap" aria-label="Ver en el mapa" title="Ver en el mapa" hidden><span data-icon="map"></span><b>Ver en el mapa</b></button><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></span></div>
               <div role="status" aria-atomic="true">
                 <div class="row"><span id="introIcon" aria-hidden="true"></span><div><h3 id="introName"></h3><span id="introVenue"></span></div></div>
                 <p id="introHint"></p>
               </div>
             </div>
-            <p id="introTravel"><b>Empezar</b> te lleva al instante. Para seguir las flechas desde aquí, abre la ficha en el mapa y elige <b>Ruta GPS</b>.</p>
+            <p id="introTravel"><b>Probar este plan</b> te lleva al instante. Para seguir las flechas desde aquí, ábrelo en el mapa y elige <b>Ruta GPS</b>.</p>
           </div>
         </div>
         <footer>
           <button id="introPrev" aria-label="Paso anterior" hidden><span data-icon="left"></span>Atrás</button>
-          <button id="introMap" hidden><span data-icon="map"></span>Ver en el mapa</button>
           <button id="introNext" class="primary">Siguiente<span data-icon="right"></span></button>
-          <button id="introPlay" class="primary" hidden><span data-icon="play"></span>Empezar</button>
+          <button id="introPlay" hidden>Probar este plan</button>
+          <button id="introHere" class="primary" data-action="resume" hidden><span data-icon="play"></span>Jugar aquí</button>
         </footer>
       </div>
     </section>
@@ -933,6 +934,7 @@
         <div class="columns">
           <div class="options">
             <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
+            <button id="toPrefs" type="button"><span data-icon="down"></span>Ajustes</button>
             <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
             <button id="todayButton" data-action="today" aria-controls="today"><span data-icon="today"></span>Hoy en Almería<small id="todayProgress"></small></button>
@@ -952,7 +954,7 @@
             <div class="stats" id="stats"></div>
           </div>
           <div class="prefs">
-            <h3>Ajustes</h3>
+            <h3 id="prefsHeading">Ajustes</h3>
             <label>Gráficos<select id="quality" aria-describedby="qualityNote"><option value="auto">Automático</option><option value="stable">Estable</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
             <small id="qualityNote" role="status" hidden></small>
             <label>Fotogramas<select id="pacing"><option value="auto">Automático</option><option value="eco">Ahorro · 30 FPS</option><option value="60">Hasta 60 FPS</option><option value="free">Sin límite</option></select></label>
@@ -995,7 +997,7 @@
           <p><b>Mando.</b> La palanca izquierda mueve y la derecha mira. Los gatillos aceleran y frenan. El botón inferior hace lo mismo que <b>F</b>, el derecho salta o frena, el izquierdo recupera el coche y el superior cambia de cámara. Los botones frontales sirven para correr, o tirar del freno de mano al volante, y mirar atrás. En la cruceta, arriba saca el patinete y abajo toca el claxon. Izquierda y derecha ponen los intermitentes en tu coche y equivalen a <b>Y</b> y <b>U</b> en Surbus y taxi. Pulsar la palanca derecha enciende los faros y mantener pulsada la izquierda, las luces de emergencia. En los menús, la cruceta mueve la selección, el botón inferior la activa y el derecho cierra. En el mapa, la palanca derecha lo desplaza y los gatillos acercan y alejan.</p>
           <p>También puedes moverte con las flechas del teclado.</p>
         </details>
-        <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. «Mano» tira del freno de mano. Toca el radar para abrir el mapa.</p>
+        <p id="touchHelp">Mueve la palanca para caminar o girar el volante; a pie, llévala a fondo para correr. Arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. «Mano» tira del freno de mano. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
     <section class="overlay" id="credits" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>

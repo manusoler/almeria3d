@@ -4,7 +4,8 @@ import { obstructed, wheelStep } from './dos-ruedas.js'
 import { parkingClear } from './contactos.js'
 import { rollingStart } from './patinetes.js'
 
-const spec={bike:true,rear:trasera,front:delantera,radius:rueda,clearance:.299,topSpeed:9.32}
+// De paseo se rueda a 30 km/h y el esprint llega a 50.
+const spec={bike:true,rear:trasera,front:delantera,radius:rueda,clearance:.299,cruise:30/3.6,topSpeed:50/3.6,tyre:.045}
 const margin={...spec,clearance:.364}
 const reach=2.936
 const byCity=new WeakMap()
@@ -245,7 +246,7 @@ export function stopBike(sim){
 export function bikeStep(sim,dt,input){
   const p=sim.walker,b=sim.bike
   const dist=wheelStep(sim,b,spec,dt,input)
-  b.rest=input.forward<=.02 || b.speed>6.36 && !input.run
+  b.rest=input.forward<=.02 || b.speed>spec.cruise+.01 && !input.run
   if(!b.golpe)pedalear(b,dist,dt,p)
   sim.distanceCycled+=Math.abs(dist)
   if(b.exit && !b.golpe && p.speed<.225)leaveBike(sim)

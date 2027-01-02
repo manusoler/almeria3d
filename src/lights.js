@@ -69,11 +69,15 @@ export class StreetLights {
         const d=len2(eye[0]-x,eye[2]-z)
         halo(x,y,z,1.26+.008*d,0xffffee,1.12)
       }
-      for(const obj of r.lightSources?.(eye[0],eye[2])||[]){
-        const [x,y,z]=obj,d=len2(eye[0]-x,eye[2]-z)
+      // Desde el aire la cámara queda lejos de la calle que enseña: las
+      // farolas se piden y se recortan alrededor del punto mirado.
+      const aerial=camera.aerial && camera.target
+      const cx=aerial?camera.target[0]:eye[0],cz=aerial?camera.target[2]:eye[2]
+      for(const obj of r.lightSources?.(cx,cz)||[]){
+        const [x,y,z]=obj,d=len2(cx-x,cz-z)
         if(d>153)continue
         lamps.add(d,obj)
-        halo(x,y,z,Math.min(3.13,.91+.021*d),0xffcf91)
+        halo(x,y,z,Math.min(3.13,.91+.021*(aerial?len2(eye[0]-x,eye[2]-z):d)),0xffcf91)
       }
       const taillights=(car,own)=>{
         const d=len2(car.x-eye[0],car.z-eye[2])

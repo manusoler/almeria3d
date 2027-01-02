@@ -149,9 +149,26 @@ export function addressEntry(city,query,here){
     // Alcampo tiene su propia puerta en la galería del centro comercial.
     if(['alcampo','hipermercado alcampo','alcampo almeria'].includes(term.join(' ')) &&
       city.rooms?.get(23)?.arrivals?.Hipermercado)return {...places[23],indoor:true,insideAt:'Hipermercado'}
+    // El nombre de un lugar destacado lleva a ese lugar aunque un
+    // comercio cercano lo incluya en su rótulo, como «Mudanzas Alcazaba».
+    const consulta=term.join(' '),igual=item=>terms(item.name).join(' ')===consulta
+    const lugar=places.find(igual)
     const corner=cornerMatches(term,city)[0]
+    // La vista con la que se llega a ese mismo lugar conserva su entrada.
+    if(lugar && !(corner?.rank===0 && corner.item.lugarId===lugar.id))return lugar
     if(corner?.rank===0)return corner.item
-    const local=localMatches(city,term,here)[0]
+    const locales=localMatches(city,term,here),local=locales[0]
+    // Lo mismo con una calle del callejero, como «Calle Real» ante
+    // «Realtrack Systems». Si algún local se llama así o su rótulo empieza
+    // por esas palabras, como «Chamberí Café», se sigue buscando el local.
+    // Una vista de barrio cuyo rótulo empieza así, como la puerta del Muelle de
+    // Levante, es una llegada más precisa que el eje de la calle.
+    const via=!(corner?.rank<=1) && city.net?.streets?.find(igual)
+    if(via && !locales.some(({name,premise,door})=>{
+      // El rótulo de un portal repite su calle y no nombra un comercio.
+      const rotulo=door?'':terms(name).join(' ')
+      return rotulo===consulta || rotulo.startsWith(consulta+' ') || premise && nombreExacto(premise,consulta)
+    }))return via
     // «Americano» identifica un plan. «Pensión Americano» sigue
     // encontrando el negocio aunque el jugador esté en la otra punta.
     if(corner?.rank===1 && corner.item.activityInfo){

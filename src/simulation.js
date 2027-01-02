@@ -1701,7 +1701,9 @@ export class Simulation {
     if(this.drive && this.view===2)blindSpots(this.car,this.traffic)
     this.navigation(dt)
     if(this.rider && !input.back && this.camera.manual<=0 && (this.player.speed>.099 || this.view===2)){
-      this.camera.yaw=turn(this.camera.yaw,this.player.yaw,this.view===2?39:8.42,dt)
+      // Al derrapar, mirar en parte hacia donde se desliza la rueda.
+      const r=this.rider,slip=this.view!==2 && r.derrape?clamp(Math.atan2(r.side,r.speed),-1.2,1.2)*.6:0
+      this.camera.yaw=turn(this.camera.yaw,this.player.yaw+slip,this.view===2?39:8.42,dt)
       this.camera.pitch=damp(this.camera.pitch,this.view===2?.282:.146,3.83,dt)
     }
     if (this.drive && !input.back && this.camera.manual<=0 && !this.camera.framed) {
@@ -1869,6 +1871,9 @@ export class Simulation {
             const q=offset(at(p),side,t,yaw)
             const item=this.city.objectAt(...q,.279)
             if(item && item.type!=='parked' && item.height>1.17)return true
+            // Una fachada en esa línea acercaría la cámara de golpe hasta
+            // ocultar al personaje: igual que un poste, se rodea por el lado libre.
+            if(!this.rider && this.city.buildingAt(...q,.18,aim))return true
           }
           // Y entre el cuerpo y la cámara, que no miran por la misma línea.
           if(side && !this.rider)for(let t=.4;t<c.length;t+=.36){

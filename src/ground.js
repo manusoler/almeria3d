@@ -24,6 +24,7 @@ const terrainStyles=[
   [0xe8dfce,M.tile,4], [0x68abce,M.water,3], [0x699e6c,M.grass,6], [0xbd9879,M.rock,8], [0xc4bdb9,M.tile,7],
   [0xecebf1,M.road,8.5], [0xa29e65,M.crop,7], [0xbda991,M.dirt,6]
 ]
+const LOMA=[0xbda893,M.dirt,6]
 const hoyaStyles=terrainStyles.slice()
 hoyaStyles[SURFACE.park]=[0xb3a577,M.grass,8]
 const paratas=hoyaStyles.slice()
@@ -169,8 +170,12 @@ export function* terrainRows(city,x0,z0,size,near,mesh) {
     const na=natural[k],nb=natural[k+1],nc=natural[k+n+2],nd=natural[k+n+1]
     // El desnivel del cantil bajo las losas no es roca aflorando.
     const muelle=playaCable && x>25 && x<119 && z>862 && z<916
-    const base=outer || !muelle && Math.max(Math.abs(na-nb),Math.abs(na-nd))>step*.145?SURFACE.rock:SURFACE.town
+    const pendiente=Math.max(Math.abs(na-nb),Math.abs(na-nd))/step
+    const base=outer || !muelle && pendiente>.145?SURFACE.rock:SURFACE.town
     let type=surface===SURFACE.town?base:surface
+    // Entre el llano y la roca, una franja de tierra: sin ella los solares
+    // en cuesta suave alternaban losa y roca viva en cuadros de tres metros.
+    const loma=!outer && !muelle && surface===SURFACE.town && pendiente>.145 && pendiente<.3
     const norm=unit([na-nb+nd-nc,2*step,na-nd+nb-nc])
     const border=edges?.[j*n+i]
     const styles=playaCable?juntoAlCable:city.survey && huellaHoya(x,z)?paratas:
@@ -183,7 +188,7 @@ export function* terrainRows(city,x0,z0,size,near,mesh) {
       if(border && !cortes && (surface===SURFACE.town || recortable(surface)))type=acabado(areas,x+step*.5,z+step*.5,base)
       celdaFina(cota,mesh,x,z,step,[a,b,c,d],lados,(cell,n)=>{
         if(cortes)return recortaSuelo(mesh,cell,cortes,areas,base,n,styles)
-        const [p,,q]=cell,[col,m,s]=styles[type]||styles[0]
+        const [p,,q]=cell,[col,m,s]=loma && type===SURFACE.rock?LOMA:styles[type]||styles[0]
         mesh.quad(...cell,col,m,[p[0]/s,q[2]/s,q[0]/s,p[2]/s],n)
       })
       continue
@@ -197,7 +202,7 @@ export function* terrainRows(city,x0,z0,size,near,mesh) {
     }
     const playa=surface===SURFACE.town && !border && type===SURFACE.rock &&
       arenaBobar(land,x+step*.5,z+step*.5)
-    const [col,m,s]=playa||styles[type]||styles[0]
+    const [col,m,s]=playa||(loma && type===SURFACE.rock?LOMA:styles[type])||styles[0]
     mesh.quad([x,d,z+step],[x+step,c,z+step],[x+step,b,z],[x,a,z],col,m,[x/s,z/s,(x+step)/s,(z+step)/s],norm)
   }
 }

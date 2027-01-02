@@ -38,7 +38,7 @@ import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { HuellasView } from './huellas.js'
 import { World } from './world.js'
-import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError } from './render.js'
+import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError, presets } from './render.js'
 import { ContextRecovery } from './contexto.js'
 import { Diagnostics } from './diagnostico.js'
 import { SoftwareRenderer } from './software.js'
@@ -55,7 +55,7 @@ import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
-import { focusNav } from './pad-menu.js'
+import { focusNav, searchOnOpen } from './pad-menu.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
@@ -208,7 +208,7 @@ const input=new Input({act:action,look:(x,y)=>{pace.wake();sim?.look(x,y)},unloc
     pace.wake()
     sim.room.juego.apuntar(sim.roomState.practica,x,y,w,h)
   },
-  playing:()=>!panel && (sim?.cabalgata?'cabalgata':sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':
+  playing:()=>!panel && (sim?.cabalgata?'cabalgata':sim?.pesca?'pesca':sim?.uvas?'uvas':sim?.roomState?.practica?sim.room.juego.modo:sim?.penalties?'penaltis':sim?.damas?'damas':sim?.cometa?'cometa':sim?.weighing?'balanza':sim?.agility?'agility':sim?.music?'bars':sim?.rayuela?'rayuela':sim?.skate?'monopatin':
     sim?.roomState?.playing && (sim.roomState.conductor?'batuta':sim.roomState.piano?'piano':'guitar')),
   active:()=>!!sim && !busy && !panel,drive:()=>!panel && (sim?.drive||!!sim?.rider),
   menu:()=>recovery.paused || protecting?byId('loading'):!busy && panel && panel!=='air'?byId(panel):null,device:kind=>hud.device(kind),scroll:(x,y,zoom)=>{
@@ -229,7 +229,13 @@ let opener=null
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
 let temporaryStable=options.has('estable'),protecting=false
 const quality=()=>temporaryStable?'stable':prefs.quality
-const newQuality=()=>new AdaptiveQuality(quality()==='stable'?-1:software?1:autoLevel(),software)
+// En táctil, Automático puede ampliar solo la resolución hasta el tope de
+// Equilibrado. Tras una pérdida del contexto gráfico ya no lo intenta.
+let sharpen=true
+const newQuality=()=>{
+  const stable=quality()==='stable',level=stable?-1:software?1:autoLevel()
+  return new AdaptiveQuality(level,software,sharpen && !stable && !software && level===0?1:0)
+}
 let lastTime=0,frameWork=0,autoQuality=newQuality()
 let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
 let originalMap=null,activeKey=prefKey
@@ -328,7 +334,9 @@ function applyQuality(previous){
 function resize(restoring=false){
   if(!renderer || broken || recovery.paused && restoring!==true)return
   const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
-  const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*autoQuality.scale
+  const sharper=quality()==='auto'?autoQuality.sharper:0
+  const pixels=sharper?presets[Math.min(presets.length-1,renderer.quality+sharper)].pixels:renderer.profile.pixels
+  const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(pixels/(w*h)))*autoQuality.scale
   const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
   resizeCanvas(canvas,width,height)
   renderer.resize(width,height)
@@ -554,6 +562,49 @@ addEventListener('storage',e=>{
   if(course)syncBest(sim,course)
 })
 
+// Con un panel de texto abierto se puede ampliar con los dedos: hay letra
+// de 10 a 12 px. Al volver a la partida, al garaje o a la vista aérea se
+// recupera la escala normal, para que el lienzo y los mandos no queden
+// desplazados. Safari de iOS ignora `user-scalable` y siempre deja ampliar.
+const viewportMeta=document.querySelector('meta[name=viewport]')
+const viewportBase=viewportMeta?.content.replace(/,\s*user-scalable=no/,'')
+function panelZoom(name){
+  if(!viewportMeta)return
+  const text=name && name!=='air' && name!=='garage'
+  const content=viewportBase+(text?'':', user-scalable=no')
+  if(viewportMeta.content!==content)viewportMeta.content=content
+}
+// El botón Atrás del móvil cierra el panel abierto en lugar de salir del
+// juego. Al abrir el primero se añade una entrada al historial con la
+// misma dirección; si el panel se cierra de otro modo, se consume.
+let backEntry=false,consuming=0
+const pushPanel=()=>{
+  try{history.pushState({panel:true},'')}catch{return false}
+  return true
+}
+function panelHistory(open){
+  if(open && !backEntry){
+    // Si aún no se ha consumido la entrada del panel anterior, la nueva
+    // se añade al llegar su `popstate`.
+    backEntry=consuming>0 || pushPanel()
+  }else if(!open && backEntry){
+    backEntry=false
+    consuming++
+    history.back()
+  }
+}
+addEventListener('popstate',()=>{
+  if(consuming){
+    consuming--
+    if(backEntry && !consuming)backEntry=pushPanel()
+    return
+  }
+  if(!backEntry)return
+  backEntry=false
+  if(panel)show('')
+  // Cerrar una ficha puede abrir el álbum: sigue habiendo panel.
+  if(panel)panelHistory(true)
+})
 function show(name,place=null) {
   if(!sim || busy) return
   const from=panel
@@ -594,6 +645,8 @@ function show(name,place=null) {
     cancelPenalty(sim.penalties)
   }
   panel=name
+  panelZoom(name)
+  panelHistory(!!name)
   wakeFrame()
   if(from==='map')dropAerial()
   document.body.classList.toggle('panelOpen',!!panel)
@@ -691,6 +744,7 @@ function show(name,place=null) {
   }else{
     // Empezar a leer por el título, salvo que el panel ya haya elegido.
     const root=byId(name)
+    if(name==='map' && !root.contains(document.activeElement) && searchOnOpen())big.focusSearch()
     if(!root.contains(document.activeElement))(root.querySelector('h1,header h2')||root).focus({preventScroll:true})
   }
   lastTime=0
@@ -793,7 +847,8 @@ function action(name,direct=false){
   }
   if(!panel && name==='birdWalk' && followMusic(sim)){changed=true;hud.update(0,true);return}
   if(panel==='air'){
-    const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
+    // La cruceta baja al punto que se mira: a pie a la izquierda y en coche a la derecha.
+    const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit',service:'Foot',assist:'Car'}[name]
     if(button){byId('air'+button).click();return}
   }
   switch(name){
@@ -933,6 +988,10 @@ function showFinish(color){
   }
 }
 function settings(){
+  byId('toPrefs').onclick=()=>{
+    byId('prefsHeading').scrollIntoView({block:'start'})
+    byId('quality').focus({preventScroll:true})
+  }
   input.stickDrive=prefs.stickDrive
   input.vibration=prefs.vibration
   byId('calm').checked=steady()
@@ -1862,6 +1921,10 @@ function lostGraphics(e){
   e.preventDefault()
   if(broken)return
   diagnostics.save('pérdida WebGL','interrumpida')
+  // Con la memoria gráfica justa no se vuelve a ampliar la resolución.
+  sharpen=false
+  if(autoQuality.sharper)autoQuality.change(-autoQuality.sharper)
+  autoQuality.sharp=0
   if(!playable || busy && !recovery.paused){
     fail(new Error('Contexto WebGL perdido durante la carga'),
       'Se ha interrumpido la carga de la ciudad. Puedes reintentarlo o abrir el juego por software.')

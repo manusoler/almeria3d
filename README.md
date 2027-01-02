@@ -164,7 +164,7 @@ Lo básico en cada dispositivo:
 | Moverte o conducir | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o flechas | Palanca izquierda. Gatillos para acelerar y frenar | Palanca izquierda y pedales |
 | Mirar alrededor | Arrastrar con el ratón | Palanca derecha | Arrastrar con el dedo |
 | Correr | <kbd>Mayús</kbd> | Botón frontal izquierdo | Palanca hasta el borde |
-| Freno de mano al volante | <kbd>Mayús</kbd> | Botón frontal izquierdo | Botón «Mano» |
+| Freno de mano y derrape en coche, autobús, bici y patinete | <kbd>Espacio</kbd> | <kbd>B</kbd> (botón derecho) | Botón «Mano» |
 | Interactuar, subir y bajar | <kbd>F</kbd> o <kbd>E</kbd> | <kbd>A</kbd> (botón inferior) | Botón de la acción |
 | Cambiar de cámara | <kbd>V</kbd> o <kbd>C</kbd> | <kbd>Y</kbd> (botón superior) | Botón de cámara |
 | Mapa | <kbd>M</kbd> | Botón central | Tocar el radar |
@@ -176,7 +176,7 @@ El resto de teclas:
 
 | Tecla | Acción |
 | --- | --- |
-| <kbd>Espacio</kbd> | Saltar a pie o en monopatín. Como pasajero, acelerar el tiempo |
+| <kbd>Espacio</kbd> | Saltar a pie o en monopatín. Freno de mano al conducir o rodar. Como pasajero, acelerar el tiempo |
 | <kbd>Q</kbd> | Mirar atrás |
 | <kbd>R</kbd> | Recuperar el coche, devolver la bici o salir de un atasco |
 | <kbd>I</kbd> | Garaje y elección de coche |

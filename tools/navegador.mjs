@@ -101,7 +101,11 @@ export async function navegador(test,{script,compress=false,desktop=false}={}){
     const errors=[],navigations=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('error',e=>errors.push(e.message))
-    page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations.push(frame.url())})
+    // Contar solo las cargas de documento. Abrir un panel añade una
+    // entrada al historial con la misma dirección y no recarga la página.
+    const cdp=await page.createCDPSession()
+    await cdp.send('Page.enable')
+    cdp.on('Page.frameNavigated',({frame})=>{if(!frame.parentId)navigations.push(frame.url+(frame.urlFragment||''))})
     const origin='http://127.0.0.1:'+server.address().port
     const plan=process.argv.includes('--local')?'local':'real'
     return await test({page,errors,navigations,origin,plan,files})

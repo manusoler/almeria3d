@@ -102,6 +102,14 @@ export function nombreExacto(item,query){
   return item.nombres?.some(nombre=>terms(nombre).join(' ')===query)
 }
 
+// El lugar cuyo nombre empieza por lo escrito, o lo contiene como palabra
+// completa, es lo que se busca antes que un plan o un taxi que lo citan.
+export function lugarPrincipal(item,query){
+  if(item?.id==null || !query)return false
+  const base=terms(item.name).join(' ')
+  return base.startsWith(query) || (' '+base+' ').includes(' '+query+' ')
+}
+
 export function cornerMatches(words,city){
   const query=words.join(' ')
   const hits=[],corners=districtCorners(city)
@@ -157,7 +165,7 @@ export function tip(item,player=null){
   if(item.id===70)return 'Cruza el pórtico para llegar a la pista azul'
   if(item.id===73)return 'F para subir · L3 a Torrecárdenas y L11 a la Rambla'
   if(item.id===74)return 'F para subir · L19 a la UAL y L30 hacia el centro'
-  if(item.id===77 && item.wash)return 'Elige Ir en coche y avanza por el túnel de lavado'
+  if(item.id===77 && item.wash)return 'Elige Aparecer en coche y avanza por el túnel de lavado'
   if(item.id===76)return 'Sal en patinete por el carril bici junto a Carrefour'
   if(item.id===75)return 'Pulsa F para elegir destino en taxi'
   if(item.id===71)return 'Baja los escalones hasta la pista de baloncesto'

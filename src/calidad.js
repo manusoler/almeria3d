@@ -11,14 +11,19 @@ export function surfacePlan(quality,options,gl,level,memory){
 // En Automático se parte del perfil del dispositivo. Por debajo de Fluido
 // solo cambia la resolución, en los mismos tres pasos del 85 % de cada lado.
 export class AdaptiveQuality {
-  constructor(maximum,software=false){
+  // `sharp` permite pasos por encima del perfil máximo que solo amplían
+  // el tope de píxeles. En un móvil el perfil no pasa de Fluido, pero una
+  // pantalla densa con ritmo de sobra puede dibujar más nítida.
+  constructor(maximum,software=false,sharp=0){
     this.maximum=this.step=maximum
     this.software=software
+    this.sharp=sharp
     this.trial=this.active=0
     this.retries=new Map()
     this.reset()
   }
-  get level(){return Math.max(0,this.step)}
+  get level(){return Math.max(0,Math.min(this.step,this.maximum))}
+  get sharper(){return Math.max(0,this.step-this.maximum)}
   get scale(){return .85**Math.max(0,-this.step)}
   get reduced(){return this.step<this.maximum}
 
@@ -80,7 +85,9 @@ export class AdaptiveQuality {
     if(this.trial){
       // WebGL puede tardar más que el envío de sus órdenes. Comprobar el
       // ritmo real al recuperar detalle y espaciar los intentos fallidos.
-      if(fps<Math.min(40,limit*.92)){
+      // En los perfiles altos la subida debe quedar por encima del ritmo
+      // que después provocaría otra bajada.
+      if(fps<Math.min(this.step>0?45:40,limit*.92)){
         // Esperar 1, 2 o 4 minutos de juego solo en el escalón que falló.
         const delay=Math.min(240,(this.retries.get(this.step)?.delay??30)*2)
         this.retries.set(this.step,{delay,after:this.active+delay})
@@ -93,12 +100,15 @@ export class AdaptiveQuality {
     // Con calles todavía en preparación, bajar los píxeles apenas
     // alivia el trabajo de la CPU. Aplicar los márgenes que ya usa el
     // modo por software. Primero distancia y sombras, después resolución.
-    const minimum=Math.min(this.software || preparing?(this.step>0?24:15):28,limit*.8)
+    // Por encima de Fluido el detalle añadido no compensa ir a menos de
+    // 42 fps con un límite de 60: Equilibrado o Fluido se ven más suaves.
+    const minimum=Math.min(this.software || preparing?(this.step>0?24:15):this.step>0?42:28,limit*.8)
     this.slow=fps<minimum?this.slow+1:0
     // Si acaba de mejorar, esperar un tramo más. Tres tramos lentos
     // seguidos pesan más que una recuperación breve al final de cada uno.
     if(this.step>-3 && this.slow>=2 && (recent<minimum || this.slow>=3))return this.change(-1)
-    this.fast=this.reduced && spare?this.fast+1:0
+    // Con el límite de Ahorro no se gasta batería en más píxeles.
+    this.fast=(this.reduced || this.step<this.maximum+this.sharp && limit>=48) && spare?this.fast+1:0
     if(this.fast>=6 && this.active>=(this.retries.get(this.step+1)?.after??0)){
       this.trial=3
       return this.change(1)

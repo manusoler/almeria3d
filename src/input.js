@@ -36,13 +36,15 @@ const damasPad={enter:'damasElegir',jump:'enter',reset:'damasOtra',
   service:'damasIzq',assist:'damasDer',scooter:'damasArriba',horn:'damasAbajo'}
 const presas={ArrowLeft:'presaIzq',KeyA:'presaIzq',ArrowUp:'presaArriba',KeyW:'presaArriba',
   ArrowRight:'presaDer',KeyD:'presaDer',ArrowDown:'presaBajar',KeyS:'presaBajar'}
+// En las actividades A hace la acción principal y B sale. La faluca
+// conserva A para volver a tierra: B es allí el freno, como al conducir.
 const fuerza={enter:'jump',jump:'enter'}
 const keysByMode={
   cabalgata:{Space:'enter',Enter:'enter',KeyG:'bajarReyes',Backspace:'salirReyes',ArrowLeft:'anteriorReyes',ArrowRight:'siguienteReyes',ArrowUp:'rey',ArrowDown:'ritmoReyes'},
   pesca:{Space:'enter',Enter:'enter',Backspace:'salirPesca'},uvas:{Space:'enter',Enter:'enter',Backspace:'salirUvas'},damas:damasKeys,escalada:presas,penaltis:{Space:{penalty:'key',pressed:true}},balanza:scaleKeys,agility:dogKeys,bars:barKeys,piano:pianoKeys,batuta:batonKeys,guitar:guitarKeys}
-const padByMode={
+export const padByMode={
   cabalgata:{jump:'salirReyes',lights:'bajarReyes',service:'anteriorReyes',assist:'siguienteReyes',scooter:'rey',horn:'ritmoReyes'},
-  pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,crossfit:fuerza,futbolin:fuerza,billar:fuerza,karaoke:fuerza,dardos:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
+  pesca:{jump:'salirPesca'},uvas:{jump:'salirUvas'},damas:damasPad,rayuela:fuerza,monopatin:fuerza,cometa:fuerza,agility:{...fuerza,scooter:'parkWalk'},crossfit:fuerza,futbolin:fuerza,billar:fuerza,karaoke:fuerza,dardos:fuerza,escalada:{...fuerza,scooter:'presaArriba',horn:'presaBajar',service:'presaIzq',assist:'presaDer'},
   penaltis:{enter:{penalty:'pad',pressed:true},jump:'enter'},balanza:scalePad,bars:barPad,piano:pianoPad,batuta:batonPad,guitar:guitarPad}
 // Standard gamepad layout. The bumpers are held to run and to look back,
 // so they must not also switch a mode. Those two go on the D-pad.
@@ -357,8 +359,7 @@ export class Input {
         if(i===0 && !press(i) && this.padState[i] && this.playing?.()==='piano')this.act({piano:'pad'})
         if(press(i) && !this.padState[i]){
           const mode=this.playing?.()
-          if(mode==='agility')this.act(name==='scooter'?'parkWalk':name)
-          else this.act(padByMode[mode]?.[name] || name)
+          this.act(padByMode[mode]?.[name] || name)
         }
         this.padState[i]=press(i)
       }
@@ -369,7 +370,7 @@ export class Input {
       right:clamp(x+axis(down('KeyD'),down('KeyA'))+dead(sx)+(drive?arrows:0),-1,1),
       forward:clamp(y+axis(down('KeyW')||down('ArrowUp')||down('SprintBike'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
       turn:drive?0:arrows, lookX:rx, lookY:ry,
-      brake:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
+      brake:brake||down('Space'), hand:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
       back:back||down('KeyQ'), horn:horn||down('KeyB')
     }
   }
