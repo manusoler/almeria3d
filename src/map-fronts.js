@@ -161,7 +161,9 @@ export function addressEntry(city,query,here){
     // Lo mismo con una calle del callejero, como «Calle Real» ante
     // «Realtrack Systems». Si algún local se llama así o su rótulo empieza
     // por esas palabras, como «Chamberí Café», se sigue buscando el local.
-    const via=city.net?.streets?.find(igual)
+    // Una vista de barrio cuyo rótulo empieza así, como la puerta del Muelle de
+    // Levante, es una llegada más precisa que el eje de la calle.
+    const via=!(corner?.rank<=1) && city.net?.streets?.find(igual)
     if(via && !locales.some(({name,premise,door})=>{
       // El rótulo de un portal repite su calle y no nombra un comercio.
       const rotulo=door?'':terms(name).join(' ')
