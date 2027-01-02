@@ -520,6 +520,15 @@ export class Atlas {
 
 // El callejero trae algunos nombres en minúscula («acceso al Aeropuerto»).
 const capital=text=>text?text[0].toLocaleUpperCase('es')+text.slice(1):text
+// «Aparecer» avisa de que el botón traslada al instante, sin recorrer la
+// ruta que se ve al lado. La descripción acompaña solo a ese rótulo.
+const jumpHints={goFoot:'Viaje instantáneo: apareces a pie en el destino',goCar:'Viaje instantáneo: apareces en el destino con el coche'}
+export function jumpLabel(id,text,doc=document){
+  const button=doc.getElementById(id)
+  button.lastChild.textContent=text
+  if(text.startsWith('Aparecer'))button.title=jumpHints[id]
+  else button.removeAttribute('title')
+}
 
 export class BigMap {
   constructor(canvas,atlas,sim,handlers){
@@ -1070,8 +1079,8 @@ export class BigMap {
       (active?' · Parada '+(choice.index+1)+' de ':' · ')+plan.stops.length+(active?'':' paradas')
     document.getElementById('fitRoute').hidden=true
     document.getElementById('planRoute').lastChild.textContent=active?'Continuar':'Iniciar GPS'
-    document.getElementById('goCar').lastChild.textContent='Ver en coche'
-    document.getElementById('goFoot').lastChild.textContent='Ver a pie'
+    jumpLabel('goCar','Ver en coche')
+    jumpLabel('goFoot','Ver a pie')
     document.getElementById('goFoot').hidden=false
     this.overview()
   }
@@ -1110,7 +1119,7 @@ export class BigMap {
     plan.lastChild.textContent=booking?'Ir en taxi':'Ruta GPS'
     plan.disabled=false
     const go=document.getElementById('goFoot')
-    go.lastChild.textContent=item?.activity?'Empezar':item?.id===76?'En patinete':'Ir a pie'
+    jumpLabel('goFoot',item?.activity?'Empezar':item?.id===76?'En patinete':'Aparecer a pie')
     this.selected=item=this.sim.resolve(item)
     this.views=booking || item?.reach || item?.activity?[]:otherViews(item,this.sim.city,this.sim.traffic)
     this.options.hidden=!this.views.length
@@ -1158,7 +1167,7 @@ export class BigMap {
         booking?'Elige otro destino para el taxi':'Sin ruta continua'
       document.getElementById('selectedDistance').textContent=desc+(item.platform?.estimated?' · Ubicación aproximada':item.activity || item.district || item.premise && !item.door || item.bikeId!=null || item.dock!=null?' · '+(item.rincon?item.name:item.description):'')
       document.getElementById('fitRoute').hidden=!route
-      document.getElementById('goCar').lastChild.textContent=item.parked?'Subir al coche':'Ir en coche'
+      jumpLabel('goCar',item.parked?'Subir al coche':'Aparecer en coche')
       document.getElementById('goFoot').hidden=!!item.parked
       if(item.activity){
         plan.disabled=!route
