@@ -566,6 +566,37 @@ function panelZoom(name){
   const content=viewportBase+(text?'':', user-scalable=no')
   if(viewportMeta.content!==content)viewportMeta.content=content
 }
+// El botón Atrás del móvil cierra el panel abierto en lugar de salir del
+// juego. Al abrir el primero se añade una entrada al historial con la
+// misma dirección; si el panel se cierra de otro modo, se consume.
+let backEntry=false,consuming=0
+const pushPanel=()=>{
+  try{history.pushState({panel:true},'')}catch{return false}
+  return true
+}
+function panelHistory(open){
+  if(open && !backEntry){
+    // Si aún no se ha consumido la entrada del panel anterior, la nueva
+    // se añade al llegar su `popstate`.
+    backEntry=consuming>0 || pushPanel()
+  }else if(!open && backEntry){
+    backEntry=false
+    consuming++
+    history.back()
+  }
+}
+addEventListener('popstate',()=>{
+  if(consuming){
+    consuming--
+    if(backEntry && !consuming)backEntry=pushPanel()
+    return
+  }
+  if(!backEntry)return
+  backEntry=false
+  if(panel)show('')
+  // Cerrar una ficha puede abrir el álbum: sigue habiendo panel.
+  if(panel)panelHistory(true)
+})
 function show(name,place=null) {
   if(!sim || busy) return
   const from=panel
@@ -599,6 +630,7 @@ function show(name,place=null) {
   }
   panel=name
   panelZoom(name)
+  panelHistory(!!name)
   wakeFrame()
   if(from==='map')dropAerial()
   document.body.classList.toggle('panelOpen',!!panel)
