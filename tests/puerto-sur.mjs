@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { accessWalk } from '../src/acceso-pie.js'
 import { drawBuilding } from '../src/buildings.js'
+import { ejeCapitania, portada } from '../src/capitania.js'
+import { shorePoint } from '../src/coast.js'
 import { carCollision } from '../src/driving.js'
 import { explanadaAlmadrabillas } from '../src/memorial.js'
+import { exportPlan, importPlan } from '../src/landmark-mesh.js'
 import { along, distance, heading, offset } from '../src/math.js'
 import { Mesh } from '../src/mesh.js'
 import { Occlusion } from '../src/occlusion.js'
@@ -57,6 +60,7 @@ export function checkPuertoSur(check,city,world,plan){
   check(plan+' · Los rincones del puerto y Las Almadrabillas admiten guardado, visitas y GPS en coche',()=>{
     const sim=new Simulation(city)
     const nombres=[[puerto,'Maritima'],[puerto,'Galeria'],[puerto,'Tinglado'],
+      [puerto,'Capitania'],[puerto,'PretilLevante'],[puerto,'PortalCapitania'],
       [parque,'Tolerancia'],[parque,'PlayaCable'],[parque,'PuertaCable'],[parque,'ParqueVictimas'],[parque,'Estanque']]
     if(city.survey)nombres.push([puerto,'Ribera'],[parque,'Piscina'],[parque,'Jover'])
     for(const [barrio,key] of nombres){
@@ -116,6 +120,75 @@ export function checkPuertoSur(check,city,world,plan){
         y=nivel
       }
     }
+  })
+
+  check(plan+' · Del morro al rellano de Capitanía, con reanudación a mitad de la escalera',()=>{
+    const sim=new Simulation(city),e=ejeCapitania(city)
+    const p=(u,v)=>offset(e,u,v,e[2]),q=(u,v=1.03)=>p(...portada(u,v))
+    const morro=districtEntry(puerto,'Capitania'),portal=districtEntry(puerto,'PortalCapitania')
+    assert.ok(sim.visit(morro,false))
+    sim.target(portal)
+    assert.ok(sim.route?.guidedWalk)
+    const puntos=sim.route.points
+    const alto=city.land.base(...e)+1.493
+    const curva=puntos.filter(t=>Math.abs(city.stepAt(...t)-alto)<.001)
+    const mirador=sim.resolve(districtEntry(puerto,'PretilLevante')).access
+    assert.ok(curva.some(v=>distance(v,mirador)<.01))
+    for(const cima of [curva[0],curva.at(-1)]){
+      const i=puntos.indexOf(cima),pie=puntos[i+(cima===curva[0]?-1:1)]
+      assert.ok(carCollision(city,...pie,heading(pie,cima)))
+      const cotas=new Set()
+      for(let j=0;j<=60;j++){
+        const v=along(pie,cima,j/60)
+        assert.ok(!city.collision(...v,.38))
+        cotas.add(city.stepAt(...v))
+      }
+      assert.equal(cotas.size,10)
+    }
+    assert.ok(carCollision(city,...q(4.09),heading(q(4.09),q(10.13))))
+    const escalones=new Set()
+    for(let u=4.42;u<10.13;u+=.085){
+      assert.ok(!city.collision(...q(u),.36))
+      assert.ok(city.collision(...q(u,2.06),.36))
+      escalones.add(city.stepAt(...q(u)))
+    }
+    assert.equal(escalones.size,19)
+    follow(sim,[...sim.route.points.slice(1,-1),q(7.21)])
+    const restaurada=new Simulation(city)
+    restaurada.resumeFrom(restorable(snapshot(sim),city.map))
+    assert.ok(restaurada.route?.guidedWalk && restaurada.goal.corner==='PortalCapitania')
+    assert.ok(Math.abs(restaurada.walker.y-sim.walker.y)<.2)
+    follow(restaurada,restaurada.route.points.slice(1))
+    assert.ok(distance(at(restaurada.player),sim.resolve(portal).access)<.16)
+    assert.ok(Math.abs(restaurada.walker.y-city.land.base(...e)-3.22)<.015)
+    follow(restaurada,[q(28.91),q(12.1),q(4.09)])
+    assert.ok(city.collision(...q(29.63),.36))
+    assert.ok(!city.collision(...p(2.61,-2.61),.38))
+    assert.ok(city.collision(...p(1.51,5.44),.27))
+    for(const bajo of [p(2.95,2.67),p(-69,6.1)])
+      assert.ok(city.belowCeiling(...bajo,Infinity,city.land.base(...bajo))<4.2)
+  })
+
+  check(plan+' · La silueta y los detalles de la torre de Salvamento se pueden reconstruir por separado',()=>{
+    const eje=ejeCapitania(city),p=(u,v)=>offset(eje,u,v,eje[2])
+    assert.equal(shorePoint(city.land.shore,...p(-40,-10)).style,'breakwater')
+    assert.equal(shorePoint(city.land.shore,...p(-40,46)).style,'wall')
+    const torre=city.buildingAt(...p(-1,0)),oficinas=city.buildingAt(...p(-61,0))
+    assert.ok(torre?.modelled && torre.height>50 && oficinas?.modelled && oficinas.height<11)
+    assert.ok(!torre.datum && !oficinas.plinth)
+    assert.equal(torre.minHeight,0)
+    assert.equal(city.buildingAt(...p(-1,0),0,39),torre)
+    const partes=world.landmarks.filter(l=>distance(eje,[l.x,l.z])<.01)
+    assert.ok(partes.length>1)
+    let cima=0
+    for(const l of partes){
+      assert.ok(l.plan && !l.plan.edits.length)
+      const m=importPlan(structuredClone(exportPlan(l.plan))).build()
+      comprobarMalla(m)
+      assert.ok(m.data().indices.every(i=>i<m.n))
+      if(l.distance>1200)for(let i=0;i<m.n;i++)cima=Math.max(cima,m.floats[i*7+1])
+    }
+    assert.ok(cima-city.land.base(...eje)>66)
   })
 
   check(plan+' · El jardín, el eje del monumento y el contorno del estanque dejan paso al peatón',()=>{

@@ -75,7 +75,7 @@ function recorrido(city,desde,hasta,datos,parada){
   desde.parkWalk=hasta.parkWalk={points,edges,canJoin,...datos}
 }
 
-export function* enlaceLevante(city){
+export function* enlaceLevante(city,prolongacion){
   const plaza=city.entrances.get(16),oliveros=city.vistasBarrio.get('Oliveros')
   const mar=city.vistasBarrio.get('Las Almadrabillas'),puerto=city.vistasBarrio.get('Puerto de Almería')
   const tomate=oliveros?.get('TomateVelas'),muelle=puerto?.get('PuertaLevante'),sede=puerto?.get('AutoridadPortuaria')
@@ -86,6 +86,11 @@ export function* enlaceLevante(city){
   for(const key of ['MiradorVelas','CascadaVelas','Pueblos','MonolitoPueblos','IndaloPueblos'])if(!mar?.has(key))return
   const plano=city.survey?avenida:aproximado
   const {calles,cruces,enlaces}=plano(city,plaza,tomate,mar,muelle)
+  if(prolongacion){
+    enlaces.push(...prolongacion.enlaces)
+    cruces.push(...prolongacion.cruces)
+    calles.push(...prolongacion.calles)
+  }
   const cruce=(x,z)=>cruces.some(([a,b])=>nearest(x,z,a,b).d<1.722)
   const accesos=[plaza,muelle,sede,...calles].map(v=>v.streetWalk).filter(Boolean)
   yield* linkFootpaths(city,[],enlaces,accesos,cruce)
@@ -99,5 +104,10 @@ export function* enlaceLevante(city){
     activity:'PaseoLevante',from:'Rosa de los vientos',to:'Autoridad Portuaria',hour:15.736,
     hint:'Baja desde el mirador de las Velas hasta la bandera y sigue las palmeras del muelle de Levante',
     aliases:'Puerto de Almería mástil bandera plaza de las Velas mirador rambla'
+  })
+  if(prolongacion)recorrido(city,puerto.get('Capitania'),puerto.get('PortalCapitania'),{
+    activity:'PaseoCapitania',from:'Morro de Levante',to:'Capitanía Marítima',hour:17.1,
+    hint:'Sube al pretil del morro, baja junto a la torre y sigue los pasamanos rojos hasta la puerta de Capitanía',
+    aliases:'Puerto de Almería muelle de Levante torre de control Marina Mercante'
   })
 }
