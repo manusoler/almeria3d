@@ -272,6 +272,8 @@ h3,.placeHeading {font-size:11px;letter-spacing:.11em;color:var(--quiet)}
 .go {margin-top:16px}
 .go button,.options button,.dataActions button,#stopRoute {background:#ffffff10;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700}
 .go button:hover,.options button:hover,.dataActions button:hover {background:#ffffff19}
+/* «Aparecer en coche» no cabe con los otros dos botones en 320 px. */
+@media(max-width:350px){.go {flex-wrap:wrap}}
 button.primary {background:var(--accent);color:#19232c}
 button.primary:hover {background:#ffda8b;color:#19232c}
 #stopRoute {position:absolute;right:var(--edge);top:var(--edge);background:#172029}
@@ -443,8 +445,13 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .introCard h1 {font-size:16px;letter-spacing:0}
 .introCard button {font-size:14px;min-height:44px;font-weight:700;border-radius:10px;padding:0 12px}
 .introCard button:not(.primary):hover {background:#ffffff10}
-#introCount {font-size:13px;font-weight:600;color:var(--quiet)}
-#introSkip,#introShuffle {margin-left:auto;margin-right:-8px;padding:0 8px}
+/* La cabecera conserva su altura en el último paso, ya sin enlace de salida. */
+#introCount {font-size:13px;font-weight:600;color:var(--quiet);min-height:44px;display:flex;align-items:center}
+#introSkip,.introActs {margin-left:auto;margin-right:-8px}
+#introSkip,#introShuffle,#introMap {padding:0 8px}
+.introActs {display:flex;gap:2px}
+#introMap {min-width:44px;gap:7px}
+#introMap b {font-weight:inherit}
 #introSkip {color:var(--accent)}
 .introProgress {display:flex;gap:5px;padding:0 var(--inset)}
 .introProgress i {flex:1;background:#ffffff21;height:3px;border-radius:3px}
@@ -484,7 +491,7 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 #introDaily {font-size:15px;margin:9px 0 15px}
 #introExample {padding:3px 17px 16px;border:1px solid #8cdfc438;background:#20403f88;border-radius:14px}
 #introExample strong {color:#a1e9d5;font-size:14px}
-#introShuffle {color:#a1e9d5}
+#introShuffle,#introMap {color:#a1e9d5}
 #introExample .row {gap:12px}
 #introIcon {width:49px;height:49px;background:#aff4d916}
 #introName {font-size:19px;line-height:1.16;color:#fff;letter-spacing:-.015em;text-transform:none}
@@ -495,8 +502,8 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .introCard footer button {min-height:46px}
 #introPrev {margin-right:auto;margin-left:-9px;gap:3px}
 #introNext {padding:0 21px}
-#introMap {background:#ffffff12}
-#introMap:hover {background:#ffffff1a}
+#introPlay {background:#ffffff12}
+#introPlay:hover {background:#ffffff1a}
 @media(max-width:475px),(max-height:570px){
   #tutorial {--inset:16px}
   .introCard {min-height:min(530px,100%)}
@@ -513,7 +520,7 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
   #introExample {padding:0 12px 12px}
   #introName {font-size:17px}
   #introTravel,#introHint {font-size:14px;margin-top:10px}
-  #introMap span,#introPlay span {display:none}
+  #introMap b,#introHere span {display:none}
 }
 @media(max-width:374px){
   #introPrev {font-size:0;gap:0;min-width:36px}
@@ -595,6 +602,10 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:32px}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
+/* En una columna los ajustes quedan tras todas las acciones: un atajo
+   los acerca sin cambiar el orden de lectura ni el del foco. */
+#toPrefs {display:none}
+#prefsHeading {scroll-margin-top:14px}
 .options kbd {margin-left:auto}
 .stats,.credits,details p {font-size:13px;color:var(--quiet);line-height:1.45;margin-top:10px}
 .prefs {display:flex;flex-direction:column;gap:9px;font-size:14px}
@@ -703,6 +714,7 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   .go button {flex:1;font-size:13px;white-space:nowrap;padding:12px 6px;gap:6px}
   .panel {padding:20px}
   .columns,.keys {grid-template-columns:1fr}
+  #toPrefs {display:flex}
   .placeText strong {font-size:14px;max-width:195px}
   .prefs input[type=range]{width:45%}
   #footStatus {font-size:13px}
@@ -791,7 +803,8 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 #mapTabs {display:flex;flex:none;padding:3px;border-radius:11px;background:#ffffff0b}
 #mapTabs button {flex:1;padding:8px 0;border-radius:8px;font-size:13px;font-weight:650;color:#bec8ce}
 #mapTabs button:hover {color:white}
-#mapTabs button[aria-pressed=true]{color:#ffdc8c;background:#ffffff17}
+/* El dorado es solo de la lista abierta, con un fondo que la separa de las demás. */
+#mapTabs button[aria-pressed=true]{color:#ffdc8c;background:#ffcb552e;box-shadow:inset 0 0 0 1px #ffcb5559}
 @media(max-width:750px){
   #mapTabs button {font-size:12px;padding:6px 0}
   #map.chosen #mapTabs {display:none}
@@ -870,7 +883,8 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 
 /* Repartir lo que sobra, no el ancho: así todas dejan aire a los lados. */
 #mapTabs button {white-space:nowrap;font-size:12px;flex:1 1 auto}
-#mapTabs button[data-tab="activities"] {color:#ffe0a2}
+/* «Qué hacer» se distingue con el verde de los planes, sin parecer elegida. */
+#mapTabs button[data-tab="activities"][aria-pressed=false]:not(:hover) {color:#a1e9d5}
 #matches.activities {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-content:start;align-items:center;gap:3px}
 #matches.activities .empty {grid-column:1/-1}
 #matches .planRow {padding:9px 5px 9px 8px;gap:9px}
@@ -1309,6 +1323,12 @@ body:has(#dialogue.speaking) #locality .placeText{display:none}
 #choices p {margin:11px 4px 0;font-size:12px;color:var(--quiet)}
 #choices p kbd {margin:0 3px 0 8px}
 #choices p kbd:first-child {margin-left:0}
+/* Sin teclado ni mando no hay línea de ayuda: la lista se cierra con su fila. */
+#choiceCancel {display:none}
+/* Con cuatro opciones y esa fila, un móvil apaisado necesita el hueco de abajo. */
+@media (hover:none) and (pointer:coarse) and (max-height:420px) {
+  #choices {padding-bottom:max(8%,40px)}
+}
 #progressBars {display:grid;gap:9px;margin-top:16px}
 #progressBars button {display:grid;width:100%;padding:0;background:none;border:0;border-radius:4px;text-align:left;cursor:pointer;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px;color:var(--quiet)}
 #progressBars b {color:#f9fcff;font-weight:650}
@@ -1326,6 +1346,7 @@ body.padNav :focus {outline:2px solid var(--accent);outline-offset:3px}
 #matches :focus-visible,body.padNav #matches :focus {outline-offset:-2px}
 @media (hover:none) and (pointer:coarse) {
   .options kbd,#controls,#choices p,#choiceList kbd,#doorHint kbd,#platformControls kbd,#lineAssist kbd,#dialogue kbd {display:none}
+  body:not(.padInput) #choiceCancel {display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:8px;border-radius:10px;font-weight:650;font-size:15px;color:var(--quiet);box-shadow:inset 0 0 0 1px var(--line)}
   .prefs label.touchOnly,.prefs label.padOnly {display:flex}
   #turnLeft,#turnRight {pointer-events:auto;padding:9px;margin:-9px;font-size:calc(var(--meter)*.17);top:31%}
   #turnLeft {left:13%}
@@ -3722,7 +3743,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
         </div>
         <p id="tourStops" hidden></p>
         <p id="activityHint" hidden></p>
-        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar"><span data-icon="car"></span>Ir en coche</button><button id="goFoot"><span data-icon="walk"></span>Ir a pie</button></div>
+        <div class="row go"><button class="primary" id="planRoute"><span data-icon="nav"></span>Ruta GPS</button><button id="goCar" title="Viaje instantáneo: apareces en el destino con el coche"><span data-icon="car"></span>Aparecer en coche</button><button id="goFoot" title="Viaje instantáneo: apareces a pie en el destino"><span data-icon="walk"></span>Aparecer a pie</button></div>
       </div>
       <button class="glass" id="stopRoute" hidden>Quitar GPS</button>
       <div class="mapTools glass">
@@ -3780,6 +3801,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
         <h2 id="choicesTitle"></h2>
         <div id="choiceList" role="group" aria-labelledby="choicesTitle"></div>
         <p><kbd>W</kbd><kbd>S</kbd> Elegir <kbd>F</kbd> Aceptar <kbd>Esc</kbd> Cerrar</p>
+        <button id="choiceCancel" data-action="resume">Cancelar</button>
       </div>
     </section>
 
@@ -3975,7 +3997,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
             <div class="introTip">
               <span data-icon="walk"></span>
               <p class="forKeys">Mantén <b>↑</b> para avanzar y gira con <b>←</b> y <b>→</b>. También puedes usar <b>W A S D</b>.</p>
-              <p class="forTouch">Arrastra la <b>palanca de la izquierda</b> para andar. Suéltala para parar.</p>
+              <p class="forTouch">Arrastra la <b>palanca de la izquierda</b> para andar y llévala <b>a fondo</b> para correr. Suéltala para parar.</p>
               <p class="forPad">Mueve la <b>palanca izquierda</b> para andar. Suéltala para parar.</p>
             </div>
             <div class="introTip">
@@ -4018,20 +4040,20 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
             <p class="forPad">Abre <b>Pausa</b> con el botón de menú y elige <b>Qué hacer</b>. También está en el <b>Mapa</b>.</p>
             <button id="introAll" data-action="activities"><span data-icon="plans"></span>Qué hacer<span>Ver todas las actividades</span><span data-icon="right"></span></button>
             <div id="introExample">
-              <div class="row"><strong>Un plan al azar</strong><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></div>
+              <div class="row"><strong>Un plan al azar</strong><span class="introActs"><button id="introMap" aria-label="Ver en el mapa" title="Ver en el mapa" hidden><span data-icon="map"></span><b>Ver en el mapa</b></button><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></span></div>
               <div role="status" aria-atomic="true">
                 <div class="row"><span id="introIcon" aria-hidden="true"></span><div><h3 id="introName"></h3><span id="introVenue"></span></div></div>
                 <p id="introHint"></p>
               </div>
             </div>
-            <p id="introTravel"><b>Empezar</b> te lleva al instante. Para seguir las flechas desde aquí, abre la ficha en el mapa y elige <b>Ruta GPS</b>.</p>
+            <p id="introTravel"><b>Probar este plan</b> te lleva al instante. Para seguir las flechas desde aquí, ábrelo en el mapa y elige <b>Ruta GPS</b>.</p>
           </div>
         </div>
         <footer>
           <button id="introPrev" aria-label="Paso anterior" hidden><span data-icon="left"></span>Atrás</button>
-          <button id="introMap" hidden><span data-icon="map"></span>Ver en el mapa</button>
           <button id="introNext" class="primary">Siguiente<span data-icon="right"></span></button>
-          <button id="introPlay" class="primary" hidden><span data-icon="play"></span>Empezar</button>
+          <button id="introPlay" hidden>Probar este plan</button>
+          <button id="introHere" class="primary" data-action="resume" hidden><span data-icon="play"></span>Jugar aquí</button>
         </footer>
       </div>
     </section>
@@ -4056,6 +4078,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
         <div class="columns">
           <div class="options">
             <button data-action="resume" class="primary"><span data-icon="play"></span>Continuar</button>
+            <button id="toPrefs" type="button"><span data-icon="down"></span>Ajustes</button>
             <button data-action="map"><span data-icon="map"></span>Mapa y viaje rápido<kbd>M</kbd></button>
             <button data-action="activities"><span data-icon="plans"></span>Qué hacer</button>
             <button id="todayButton" data-action="today" aria-controls="today"><span data-icon="today"></span>Hoy en Almería<small id="todayProgress"></small></button>
@@ -4073,7 +4096,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
             <div class="stats" id="stats"></div>
           </div>
           <div class="prefs">
-            <h3>Ajustes</h3>
+            <h3 id="prefsHeading">Ajustes</h3>
             <label>Gráficos<select id="quality" aria-describedby="qualityNote"><option value="auto">Automático</option><option value="stable">Estable</option><option value="0">Fluido</option><option value="1">Equilibrado</option><option value="2">Alto</option><option value="3">Ultra</option></select></label>
             <small id="qualityNote" role="status" hidden></small>
             <label>Fotogramas<select id="pacing"><option value="auto">Automático</option><option value="eco">Ahorro · 30 FPS</option><option value="60">Hasta 60 FPS</option><option value="free">Sin límite</option></select></label>
@@ -4116,7 +4139,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
           <p><b>Mando.</b> La palanca izquierda mueve y la derecha mira. Los gatillos aceleran y frenan. El botón inferior hace lo mismo que <b>F</b>, el derecho salta o frena, el izquierdo recupera el coche y el superior cambia de cámara. Los botones frontales sirven para correr, o tirar del freno de mano al volante, y mirar atrás. En la cruceta, arriba saca el patinete y abajo toca el claxon. Izquierda y derecha ponen los intermitentes en tu coche y equivalen a <b>Y</b> y <b>U</b> en Surbus y taxi. Pulsar la palanca derecha enciende los faros y mantener pulsada la izquierda, las luces de emergencia. En los menús, la cruceta mueve la selección, el botón inferior la activa y el derecho cierra. En el mapa, la palanca derecha lo desplaza y los gatillos acercan y alejan.</p>
           <p>También puedes moverte con las flechas del teclado.</p>
         </details>
-        <p id="touchHelp">Mueve la palanca para caminar o girar el volante y arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. «Mano» tira del freno de mano. Toca el radar para abrir el mapa.</p>
+        <p id="touchHelp">Mueve la palanca para caminar o girar el volante; a pie, llévala a fondo para correr. Arrastra sobre la imagen para mirar alrededor. Al conducir, las flechas aceleran y dan marcha atrás. Con «Acelerar con la palanca» también puedes hacerlo empujándola. En el velocímetro, el botón del faro enciende las luces, las flechas ponen los intermitentes y el triángulo, las luces de emergencia. Los botones redondos cambian de cámara, suben o bajan del vehículo y frenan o saltan. «Mano» tira del freno de mano. Toca el radar para abrir el mapa.</p>
       </div>
     </section>
     <section class="overlay" id="credits" role="dialog" aria-modal="true" aria-labelledby="creditsHeading" hidden>
@@ -4436,7 +4459,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-b7b534e75a0ce2.js"></script>
-<script id="game-code" src="recursos/juego-c2ee34e8becc14.js"></script>
+  <script src="recursos/datos-3b88039d9f133d.js"></script>
+<script id="game-code" src="recursos/juego-73e20a7a6b7256.js"></script>
 </body>
 </html>
