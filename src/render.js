@@ -1242,8 +1242,11 @@ export class Renderer {
     program.int('uSky',1)
   }
   draw(items,program,planes,shadow=false,pass=0) {
-    const g=this.gl,ranges=this.ranges,lots=[],token=++this.drawToken
-    let mat=null, tint=null, transparent=false, far=0,used=0,origin
+    // Los lotes y sus listas de matrices se reutilizan de un dibujo al
+    // siguiente: con la calle llena eran cientos de objetos por pasada. Cada
+    // dibujo empieza por el primero y termina antes de que empiece otro.
+    const g=this.gl,ranges=this.ranges,lots=this.lots??=[],token=++this.drawToken
+    let mat=null, tint=null, transparent=false, far=0,used=0,open=0,origin
     const batches=this.shadowBatches
     const place=mesh=>{
       if(mesh.generation!==this.generation)this.restoreMesh(mesh)
@@ -1286,12 +1289,16 @@ export class Renderer {
         let lot=mesh.lotToken===token?mesh.lot:null
         while(lot && (lot.tint!==paint || lot.far!==reach))lot=lot.next
         if(!lot){
-          lot={mesh,tint:paint,far:reach,models:[],next:mesh.lotToken===token?mesh.lot:null}
+          lot=lots[open++]??={mesh:null,tint:null,far:0,models:[],n:0,next:null}
+          lot.mesh=mesh
+          lot.tint=paint
+          lot.far=reach
+          lot.n=0
+          lot.next=mesh.lotToken===token?mesh.lot:null
           mesh.lot=lot
           mesh.lotToken=token
-          lots.push(lot)
         }
-        lot.models.push(obj.model)
+        lot.models[lot.n++]=obj.model
         continue
       }
       if (!shadow && !!obj.blend!==transparent) {
@@ -1334,26 +1341,31 @@ export class Renderer {
       this.triangles+=count*mesh.count/3
     }
     if (transparent) {g.disable(g.BLEND);g.depthMask(true)}
-    if(!lots.length)return
+    if(!open)return
     // Una sola subida con las matrices de todos los lotes de esta pasada.
-    // Los lotes son locales y cada malla suelta el suyo al terminar.
+    // Cada malla suelta su lote al terminar.
     let total=0
-    for(const lot of lots){
+    for(let i=0;i<open;i++){
+      const lot=lots[i]
       lot.mesh.lot=null
-      if(lot.models.length>=BATCH_MIN)total+=lot.models.length
+      if(lot.n>=BATCH_MIN)total+=lot.n
     }
     if(total){
       if(this.instanceData.length<total*16)this.instanceData=new Float32Array(total*24)
       let k=0
-      for(const {models} of lots)if(models.length>=BATCH_MIN)for(const model of models){
-        this.instanceData.set(model,k)
-        k+=16
+      for(let i=0;i<open;i++){
+        const {models,n}=lots[i]
+        if(n>=BATCH_MIN)for(let j=0;j<n;j++){
+          this.instanceData.set(models[j],k)
+          k+=16
+        }
       }
       g.bindBuffer(g.ARRAY_BUFFER,this.instanceBuffer)
       g.bufferData(g.ARRAY_BUFFER,this.instanceData.subarray(0,total*16),g.DYNAMIC_DRAW)
     }
     let first=0
-    for(const {mesh,models,tint:paint,far:reach} of lots){
+    for(let i=0;i<open;i++){
+      const lot=lots[i],{mesh,models,n,tint:paint,far:reach}=lot
       if(far!==reach){far=reach;program.float('uFar',far)}
       if(tint!==paint || tint===null){
         tint=paint
@@ -1361,10 +1373,9 @@ export class Renderer {
         else program.vec4('uTint',1,1,1,0)
       }
       place(mesh)
-      const n=models.length
       if(n<BATCH_MIN){
-        for(const model of models){
-          program.mat('uModel',model)
+        for(let j=0;j<n;j++){
+          program.mat('uModel',models[j])
           g.drawElements(g.TRIANGLES,mesh.count,mesh.indexType,0)
         }
         mat=null
@@ -1385,6 +1396,10 @@ export class Renderer {
         this.drawCalls++
       }
       this.triangles+=n*mesh.count/3
+      // El lote queda para el dibujo siguiente sin retener la malla, el
+      // tinte ni las matrices de este.
+      lot.mesh=lot.tint=lot.next=null
+      models.fill(null,0,n)
     }
   }
   captureSurroundings(items,camera,car,time,hour,light,cabin=camera.inside) {

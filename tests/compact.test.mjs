@@ -383,6 +383,20 @@ test('Las copias de una pieza pequeña salen en un lote y las demás se dibujan 
   // El tinte del segundo lote se aplica antes de dibujarlo.
   const order=calls.filter(c=>c[0]==='lote' || c[0]==='tinte')
   assert.deepEqual(order.slice(order.findIndex(c=>c[0]==='lote' && c[2]===4)-1)[0],['tinte',1])
+  // Los lotes se reutilizan sin retener mallas, tintes ni matrices, y un
+  // segundo dibujo con menos copias no arrastra las del anterior.
+  const libres=()=>renderer.lots.every(l=>l.mesh===null && l.tint===null && l.next===null && l.models.every(m=>m===null))
+  assert.ok(renderer.lots.length>=2 && libres())
+  const primera=calls.slice(),reservados=renderer.lots.slice()
+  calls.length=0
+  renderer.draw(items,program,null)
+  assert.deepEqual(calls,primera)
+  assert.ok(renderer.lots.every((l,i)=>l===reservados[i]) && libres())
+  calls.length=0
+  renderer.draw(items.slice(1),program,null)
+  assert.deepEqual(calls.filter(c=>c[0]==='lote'),[['lote',36,4],['lote',36,4]])
+  assert.deepEqual(calls.find(c=>c[0]==='datos'),['datos',8*16])
+  assert.ok(libres())
   // Las sombras agrupan con su propio programa las diez ruedas con matriz.
   calls.length=0
   renderer.draw(items,program,null,true)
