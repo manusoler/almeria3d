@@ -554,6 +554,18 @@ addEventListener('storage',e=>{
   if(course)syncBest(sim,course)
 })
 
+// Con un panel de texto abierto se puede ampliar con los dedos: hay letra
+// de 10 a 12 px. Al volver a la partida, al garaje o a la vista aérea se
+// recupera la escala normal, para que el lienzo y los mandos no queden
+// desplazados. Safari de iOS ignora `user-scalable` y siempre deja ampliar.
+const viewportMeta=document.querySelector('meta[name=viewport]')
+const viewportBase=viewportMeta?.content.replace(/,\s*user-scalable=no/,'')
+function panelZoom(name){
+  if(!viewportMeta)return
+  const text=name && name!=='air' && name!=='garage'
+  const content=viewportBase+(text?'':', user-scalable=no')
+  if(viewportMeta.content!==content)viewportMeta.content=content
+}
 function show(name,place=null) {
   if(!sim || busy) return
   const from=panel
@@ -586,6 +598,7 @@ function show(name,place=null) {
     cancelPenalty(sim.penalties)
   }
   panel=name
+  panelZoom(name)
   wakeFrame()
   if(from==='map')dropAerial()
   document.body.classList.toggle('panelOpen',!!panel)
