@@ -319,13 +319,21 @@ export class Hud {
     el.hidden=!text
     write(el,text)
   }
-  // A long street name wraps before it runs under the hint bar beside it.
+  // Un nombre largo de calle aparta primero la barra de teclas centrada, si
+  // a su derecha queda sitio, y solo se parte en más líneas con lo que falte.
   fitStreet(){
-    const street=byId('street'),tips=byId('tips').getBoundingClientRect(),box=byId('locality').getBoundingClientRect()
+    const street=byId('street'),bar=byId('tips')
     street.style.maxWidth=''
-    const left=street.getBoundingClientRect().left
-    if(tips.width && left<tips.left && box.bottom>tips.top && box.top<tips.bottom)
-      street.style.maxWidth=Math.max(110,tips.left-left-14)+'px'
+    bar.style.marginLeft=''
+    const tips=bar.getBoundingClientRect(),name=street.getBoundingClientRect()
+    if(!tips.width || name.left>=tips.left || name.bottom<=tips.top || name.top>=tips.bottom)return
+    const over=name.right+14-tips.left
+    if(over<=0)return
+    const foot=byId('footStatus').getBoundingClientRect()
+    const room=(foot.width?foot.left:innerWidth)-14-tips.right
+    const shift=Math.max(0,Math.min(over,room))
+    if(shift)bar.style.marginLeft=shift+'px'
+    if(over>shift)street.style.maxWidth=Math.max(110,tips.left+shift-name.left-14)+'px'
   }
   labels(){
     labelKeys(byId('hud'),!!this.pad)
