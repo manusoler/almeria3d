@@ -3786,7 +3786,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
             <button id="airFoot"><span data-icon="walk"></span>Ir a pie</button>
             <button id="airCar"><span data-icon="car"></span>Ir en coche</button>
           </div>
-          <div id="airHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</div>
+          <div id="airHelp"><span class="pickHelp">WASD mover · R / F altura · Arrastra para girar · Rueda para acercar · K foto</span><span class="padHelp">Palancas mover y girar · LT / RT altura · ← Ir a pie · → Ir en coche · A foto · B volver</span></div>
         </div>
         <div id="airMessage" class="glass" role="status" hidden></div>
         <div id="airCredit"></div>
