@@ -2071,3 +2071,34 @@ verify('Costacabana conserva sus siete bajadas a la arena y el eje transitable d
     assert.ok(sim.groundY(...p)>.212)
   }
 })
+
+verify('El enlace de búsqueda lleva al lugar o a la calle de ese nombre antes que a un comercio que lo cita',async()=>{
+  const {addressEntry,localMatches}=await import('../src/map-fronts.js')
+  const s=new Simulation(city),desde=at(s.player)
+  // Comparar por identidad: si fallara, assert.equal intentaría escribir
+  // la diferencia entre dos objetos de los que cuelga toda la red.
+  const es=(a,b,texto)=>assert.ok(a===b,texto+' → '+(a?.name??a))
+  for(const texto of ['Alcazaba','alcazaba','  ALCAZABA ','La Alcazaba'])
+    es(addressEntry(city,texto,desde),places.find(p=>p.name==='Alcazaba'),texto)
+  assert.equal(addressEntry(city,'Catedral de la Encarnación',desde)?.id,places.find(p=>p.name==='Catedral de la Encarnación').id)
+  // El Paseo tiene su propia vista de llegada, que conserva la entrada.
+  for(const texto of ['Paseo de Almería','paseo de almeria']){
+    const paseo=addressEntry(city,texto,desde)
+    assert.ok(paseo?.name==='Paseo de Almería' && !paseo.premise,texto+' → '+paseo?.name)
+  }
+  for(const [texto,nombre] of [['Calle Real','Calle Real'],['C/ Real','Calle Real']]){
+    const via=addressEntry(city,texto,desde)
+    es(via,city.net.names.get(nombre),texto)
+    assert.ok(via.edges.length && !via.premise && s.visit(via,false),texto)
+    assert.ok(via.edges.some(e=>distance(at(s.player),along(e.a,e.b,.5))<e.len),texto)
+  }
+  // La vista propia de un lugar sigue siendo su llegada.
+  assert.equal(addressEntry(city,'Compañía de María',desde)?.key,'CompaniaMaria')
+  // Quien nombra el comercio, su portal o solo una palabra sigue
+  // llegando al local más cercano que coincide.
+  for(const texto of ['Mudanzas Alcazaba','Real Track Systems','Vitaldent','Chamberí','Reyes Católicos 10','Calle Real 2']){
+    const local=addressEntry(city,texto,desde)
+    assert.ok(local?.premise,texto)
+    assert.ok(local.premise===localMatches(city,terms(texto),desde)[0].premise,texto)
+  }
+})
