@@ -46,3 +46,27 @@ test('Una rotonda llena también se deshace',()=>{
   assert.equal(traffic.easeJam(player,player),true)
   assert.equal(traffic.cars.length,11)
 })
+
+test('El paso conserva la lista si nadie se retira y, si no, entrega otra con los mismos en su orden',()=>{
+  const vistos=[]
+  const t={fuera:new Set(),updateAgent(a,dt,player,car,time,walk,scooter){
+    vistos.push([a,dt,player,car,time,walk,scooter,this.lista.length])
+    return !this.fuera.has(a)
+  }}
+  const paso=(lista,walk)=>{t.lista=lista;return Traffic.prototype.avanzar.call(t,lista,.1,'p','c',7,walk,'s')}
+  const lista=['a','b','c','d','e']
+  assert.equal(paso(lista,false),lista)
+  assert.deepEqual(vistos.map(v=>v[0]),lista)
+  assert.deepEqual(vistos[0],['a',.1,'p','c',7,false,'s',5])
+  // La lista recorrida no cambia: durante el paso los demás la consultan entera.
+  for(const fuera of [['a'],['e'],['b','d'],['a','b','c','d','e'],['c']]){
+    t.fuera=new Set(fuera)
+    vistos.length=0
+    const queda=paso(lista,true)
+    assert.notEqual(queda,lista)
+    assert.deepEqual(queda,lista.filter(a=>!t.fuera.has(a)))
+    assert.deepEqual(lista,['a','b','c','d','e'])
+    assert.deepEqual(vistos.map(v=>v[7]),[5,5,5,5,5])
+  }
+  assert.deepEqual(paso([],true),[])
+})

@@ -963,6 +963,18 @@ export class Traffic {
       if(a.articulated)followHitch(a,this.city)
     }
   }
+  // Casi ningún paso retira a nadie: conservar entonces la misma lista en
+  // lugar de copiarla entera. Como con `filter`, la lista no cambia durante
+  // el recorrido y solo se visitan quienes estaban al empezar.
+  avanzar(list,dt,player,car,time,walk,scooter){
+    let keep=null
+    for(let i=0,n=list.length;i<n;i++){
+      const a=list[i]
+      if(!this.updateAgent(a,dt,player,car,time,walk,scooter))keep??=list.slice(0,i)
+      else if(keep)keep.push(a)
+    }
+    return keep||list
+  }
   step(dt,player,car,time,scooter=null) {
     if(!this.enabled) return
     this.cabin=this.cars.find(a=>a.carrying)
@@ -972,8 +984,8 @@ export class Traffic {
     else avanzarGolpes(this,dt,player,car,scooter)
     this.cooldown-=dt
     if(this.cooldown<=0){this.populate(player,false,car);this.cooldown=.71}
-    this.cars=this.cars.filter(a=>this.updateAgent(a,dt,player,car,time,false,scooter))
-    this.peds=this.peds.filter(a=>this.updateAgent(a,dt,player,car,time,true,scooter))
+    this.cars=this.avanzar(this.cars,dt,player,car,time,false,scooter)
+    this.peds=this.avanzar(this.peds,dt,player,car,time,true,scooter)
     this.riders.step(dt,player,car,scooter)
     this.strollers.step(dt,player,car,scooter,this)
     this.pitidos.step(dt,this,player,car,time,scooter)
