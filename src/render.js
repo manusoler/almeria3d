@@ -1261,9 +1261,9 @@ export class Renderer {
       const obj=items[i]
       const mesh=obj.mesh
       if (!mesh?.count || (shadow && !obj.cast) || (!shadow && obj.hidden)) continue
-      drawRanges(planes,mesh,obj.model,ranges,pass)
-      if(!ranges.length)continue
-      const whole=obj.model && ranges.length===2 && !ranges[0] && ranges[1]===mesh.count
+      const filled=drawRanges(planes,mesh,obj.model,ranges,pass)
+      if(!filled)continue
+      const whole=obj.model && filled===2 && !ranges[0] && ranges[1]===mesh.count
       // La sombra solo escribe profundidad. Se pueden agrupar las copias
       // completas de una malla tras comprobar la visibilidad de cada una.
       // Las caras recortadas o sin matriz siguen el camino individual.
@@ -1319,7 +1319,7 @@ export class Renderer {
       }
       place(mesh)
       const bytes=mesh.indexType===g.UNSIGNED_SHORT?2:4
-      for(let i=0;i<ranges.length;i+=2){
+      for(let i=0;i<filled;i+=2){
         const count=ranges[i+1]-ranges[i]
         g.drawElements(g.TRIANGLES,count,mesh.indexType,ranges[i]*bytes)
         this.drawCalls++; this.triangles+=count/3

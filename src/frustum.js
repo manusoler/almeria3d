@@ -118,29 +118,35 @@ function visible(planes,boxes,i,m){
   return true
 }
 
-// Return pairs of [first, end) in a reusable list. Bridge small holes to
-// avoid replacing the saved geometry with many tiny draw calls.
+// Write pairs of [first, end) into a reusable list and return how many
+// numbers are valid. Bridge small holes to avoid replacing the saved
+// geometry with many tiny draw calls.
+// La lista nunca se acorta: al vaciarla, el motor de JavaScript suelta su
+// reserva y la primera pareja de cada pieza volvía a crearla. Lo que quede
+// más allá de la cuenta devuelta es de una pieza anterior.
 // «pass» 1 deja solo los grupos opacos y 2 los que pueden descartar. Un
 // hueco nunca se salva por encima de un grupo de la otra clase.
 export function drawRanges(planes,mesh,model,out,pass=0){
-  out.length=0
   const {groups,count,cut}=mesh
-  if(pass===2 && !cut)return
+  if(pass===2 && !cut)return 0
   if(!groups){
-    if(pass!==1 || !cut)out.push(0,count)
-    return
+    if(pass===1 && cut)return 0
+    out[0]=0;out[1]=count
+    return 2
   }
   if(!planes && !(pass && cut)){
-    if(pass!==2)out.push(0,count)
-    return
+    if(pass===2)return 0
+    out[0]=0;out[1]=count
+    return 2
   }
-  let blocked=false
+  let blocked=false,n=0
   for(let i=0,g=0,first=0;i<groups.length;i+=7,g++,first+=groupSize){
     if(pass && cut && (pass===2)!==!!cut[g]){blocked=true;continue}
     if(planes && !visible(planes,groups,i,model))continue
     const end=Math.min(first+groupSize,count)
-    if(out.length && !blocked && first-out[out.length-1]<=groupSize)out[out.length-1]=end
-    else out.push(first,end)
+    if(n && !blocked && first-out[n-1]<=groupSize)out[n-1]=end
+    else{out[n++]=first;out[n++]=end}
     blocked=false
   }
+  return n
 }

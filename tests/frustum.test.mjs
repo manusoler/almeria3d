@@ -6,9 +6,10 @@ import { look, mul, ortho, perspective, pose } from '../src/math.js'
 import { lighting, presets, Renderer, shadowProjection } from '../src/render.js'
 
 const ranges=(matrix,eye,mesh,model=null)=>{
-  const out=[]
-  drawRanges(frustum(matrix,eye),{count:mesh.count,groups:groupBounds(mesh)},model,out)
-  return out
+  // La lista de trabajo llega con los rangos de la pieza anterior y nunca
+  // se acorta: solo vale lo que indica la cuenta devuelta.
+  const out=[7,7,7,7,7,7,7,7]
+  return out.slice(0,drawRanges(frustum(matrix,eye),{count:mesh.count,groups:groupBounds(mesh)},model,out))
 }
 
 test('Fluido distribuye la carga entre dos fotogramas sin quitar tiempo a las fotos ni a los giros',()=>{
@@ -84,9 +85,9 @@ test('Los tramos visibles mantienen el orden de los índices y el último lote p
   mesh.count-=12
   const p=perspective(1,1,.1,50)
   assert.deepEqual(ranges(p,null,mesh),[groupSize,3*groupSize,5*groupSize,mesh.count])
-  const out=[]
-  drawRanges(null,mesh,null,out)
-  assert.deepEqual(out,[0,mesh.count])
+  const out=[9,9,9]
+  assert.equal(drawRanges(null,mesh,null,out),2)
+  assert.deepEqual(out,[0,mesh.count,9])
 })
 
 test('Los triángulos que pueden descartarse pasan al final y el resto se dibuja con el programa opaco',async()=>{
@@ -107,9 +108,9 @@ test('Los triángulos que pueden descartarse pasan al final y el resto se dibuja
   const gpu={groups:groupBounds(order),cut:cutGroups(order),count:mesh.count}
   assert.deepEqual([...gpu.cut],[0,1,1])
   const solid=[],cut=[],all=[]
-  drawRanges(null,gpu,null,solid,1)
-  drawRanges(null,gpu,null,cut,2)
-  drawRanges(null,gpu,null,all)
+  assert.equal(drawRanges(null,gpu,null,solid,1),2)
+  assert.equal(drawRanges(null,gpu,null,cut,2),2)
+  assert.equal(drawRanges(null,gpu,null,all),2)
   assert.deepEqual(solid,[0,groupSize])
   assert.deepEqual(cut,[groupSize,mesh.count])
   assert.deepEqual(all,[0,mesh.count])
@@ -118,12 +119,13 @@ test('Los triángulos que pueden descartarse pasan al final y el resto se dibuja
   assert.equal(cutLast(plain),null)
   assert.equal(cutGroups(plain),null)
   const none=[]
-  drawRanges(null,{groups:groupBounds(plain),cut:null,count:3},null,none,2)
+  assert.equal(drawRanges(null,{groups:groupBounds(plain),cut:null,count:3},null,none,2),0)
   assert.deepEqual(none,[])
   // Una malla animada no tiene grupos y se clasifica entera.
   const moving={count:3,cut:cutGroups(mesh,true)}
-  drawRanges(null,moving,null,none,1)
+  assert.equal(drawRanges(null,moving,null,none,1),0)
   assert.deepEqual(none,[])
-  drawRanges(null,moving,null,none,2)
+  assert.equal(drawRanges(null,moving,null,none,2),2)
   assert.deepEqual(none,[0,3])
+  assert.equal(drawRanges(null,moving,null,none,1),0)
 })
