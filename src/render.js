@@ -746,7 +746,7 @@ export class Renderer {
       screen:size(this.rgb)+size(this.zbuffer),atlas:size(this.atlas),shadow:size(this.shadow)+size(this.farShadow),
       depth:size(this.zbuffer)+size(this.shadow)+size(this.farShadow)+size(this.rear?.depth)+size(this.reverseBuffer?.depth)+size(this.probe?.depth),
       mirrors:pair(this.rear)+pair(this.reverseBuffer),probe:pair(this.probe),ortho:size(this.ortho),
-      programs:Object.keys(this.programs||{}).length}
+      multisample:this.multi?.bytes||0,programs:Object.keys(this.programs||{}).length}
   }
   // Si el navegador ha invalidado los objetos no se pueden volver a pasar
   // a WebGL, ni siquiera para borrarlos. Si falló el montaje, sí hay que
@@ -762,6 +762,9 @@ export class Renderer {
         discardShaders(gl,this.programs)
       }
       if(this.empty)gl.deleteVertexArray(this.empty)
+      if(this.multi){
+        gl.deleteRenderbuffer(this.multi.color);gl.deleteRenderbuffer(this.multi.depth);gl.deleteFramebuffer(this.multi.fb)
+      }
       if(this.instanceBuffer)gl.deleteBuffer(this.instanceBuffer)
       for(const texture of this.textureSizes.keys())gl.deleteTexture(texture)
       for(const name of targets)if(this[name])gl.deleteFramebuffer(this[name])
@@ -770,7 +773,7 @@ export class Renderer {
     for(const name of Object.keys(this.programs||{}))this[name]=null
     for(const name of targets)this[name]=null
     this.programs=this.empty=this.instanceBuffer=this.lights=this.nube=this.humo=this.shadow=this.atlas=this.skyTexture=this.decal=null
-    this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=null
+    this.rgb=this.zbuffer=this.probe=this.reverseBuffer=this.rear=this.ortho=this.dash=this.multi=null
     this.sinHumo=false
     this.backup=this.lastProbe=this.mirrorKept=this.keptShadow=this.draft=null
     // La textura lejana se ha borrado con las demás de textureSizes.
@@ -911,7 +914,41 @@ export class Renderer {
       this.lastProbe=this.mirrorKept=null
       // La última: si no cabe, el perfil queda completo sin ella.
       this.setFar(index>1)
+      this.multisample()
     }finally{gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+  }
+  // Ultra dibuja la escena con cuatro muestras por píxel, o dos por encima
+  // de 2,1 millones de píxeles para no pasar de unos 80 MiB, y la resuelve
+  // sobre las texturas de siempre antes del humo y del acabado. Los demás
+  // perfiles no reservan nada. Si la reserva falla, Ultra sigue sin ellas.
+  multisample(){
+    const g=this.gl,w=this.width,h=this.height,old=this.multi
+    const n=this.quality===3 && w && g.renderbufferStorageMultisample?Math.min(w*h>2100000?2:4,g.getParameter(g.MAX_SAMPLES)||0):0
+    if(old && old.samples===n && old.w===w && old.h===h)return
+    if(old){
+      g.deleteRenderbuffer(old.color);g.deleteRenderbuffer(old.depth);g.deleteFramebuffer(old.fb)
+      this.multi=null
+    }
+    if(n<2)return
+    const fb=g.createFramebuffer(),color=g.createRenderbuffer(),depth=g.createRenderbuffer()
+    try{
+      if(!fb || !color || !depth)throw new TargetError('No se pudo reservar el búfer de muestras.')
+      g.bindRenderbuffer(g.RENDERBUFFER,color)
+      g.renderbufferStorageMultisample(g.RENDERBUFFER,n,g.RGBA8,w,h)
+      g.bindRenderbuffer(g.RENDERBUFFER,depth)
+      g.renderbufferStorageMultisample(g.RENDERBUFFER,n,g.DEPTH_COMPONENT24,w,h)
+      g.bindFramebuffer(g.FRAMEBUFFER,fb)
+      g.framebufferRenderbuffer(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.RENDERBUFFER,color)
+      g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,depth)
+      this.checkBuffer()
+      this.multi={fb,color,depth,samples:n,w,h,bytes:w*h*n*8}
+    }catch(error){
+      g.deleteRenderbuffer(color);g.deleteRenderbuffer(depth);g.deleteFramebuffer(fb)
+      if(!(error instanceof TargetError))throw error
+    }finally{
+      g.bindRenderbuffer(g.RENDERBUFFER,null)
+      g.bindFramebuffer(g.FRAMEBUFFER,null)
+    }
   }
   // Destino y textura de la cascada lejana. Fluido, Equilibrado y Estable
   // no reservan ninguno de los dos. Si falla la reserva se devuelve lo
@@ -1028,6 +1065,7 @@ export class Renderer {
       const {rgb,depth}=this.colorTarget(this.buffer,w,h,old)
       this.rgb=rgb;this.zbuffer=depth
       this.width=w;this.height=h
+      this.multisample()
     }finally{this.gl.bindFramebuffer(this.gl.FRAMEBUFFER,null)}
   }
   // Una calle, un interior o un edificio con plano se reconstruyen desde
@@ -1646,7 +1684,7 @@ export class Renderer {
       g.disable(g.POLYGON_OFFSET_FILL)
     }
 
-    g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
+    g.bindFramebuffer(g.FRAMEBUFFER,this.multi?.fb||this.buffer)
     g.viewport(0,0,w,h)
     this.bindTexture(3,this.shadow)
     // La unidad 8 es de la cascada lejana. Sin ella recibe el mapa cercano:
@@ -1732,6 +1770,14 @@ export class Renderer {
       g.colorMask(false,false,false,false)
       this.draw(transparent.filter(o=>o.floor).map(o=>({...o,blend:false})),this.scene,planes)
       g.colorMask(true,true,true,true)
+    }
+    if(this.multi){
+      // El humo y el acabado leen color y profundidad ya resueltos.
+      g.bindFramebuffer(g.READ_FRAMEBUFFER,this.multi.fb)
+      g.bindFramebuffer(g.DRAW_FRAMEBUFFER,this.buffer)
+      g.blitFramebuffer(0,0,w,h,0,0,w,h,g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT,g.NEAREST)
+      g.invalidateFramebuffer(g.READ_FRAMEBUFFER,[g.COLOR_ATTACHMENT0,g.DEPTH_ATTACHMENT])
+      g.bindFramebuffer(g.FRAMEBUFFER,this.buffer)
     }
     g.disable(g.DEPTH_TEST)
     const humo=this.humo && this.drawSmoke(this.humo,{eye,forward,right:right.map(v=>v*tan*w/h),up:up.map(v=>v*tan),
