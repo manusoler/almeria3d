@@ -729,11 +729,11 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   #touch .actions {bottom:calc(var(--bottom) + 76px)}
   #touch .pedals button {width:62px;height:62px}
   #touch .pedals svg {width:33px;height:33px}
-  #brakeTouch,#sprintBike,#handbrake {font-size:11px;font-weight:bold}
-  #touch :is(#sprintBike,#handbrake) {width:52px;height:52px}
+  #brakeTouch,#sprintBike {font-size:11px;font-weight:bold}
+  #touch #sprintBike {width:52px;height:52px}
   @media(max-width:371px){
     #touch .pedals {gap:5px}
-    #touch .pedals button,#touch :is(#sprintBike,#handbrake) {width:51px;height:51px}
+    #touch .pedals button,#touch #sprintBike {width:51px;height:51px}
   }
   body.walking .pedals {visibility:hidden}
   body.walking #touch .actions {bottom:calc(var(--bottom) + 22px)}
@@ -3649,7 +3649,7 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
           <button data-icon="walk" data-action="enter" id="enterTouch" aria-label="Subir o bajar"></button>
           <button data-hold="Space" id="brakeTouch">Freno</button>
         </div>
-        <div class="pedals"><button data-hold="SprintBike" id="sprintBike" hidden>Esprint</button><button data-hold="ShiftLeft" id="handbrake" aria-label="Freno de mano" hidden>Mano</button><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
+        <div class="pedals"><button data-hold="SprintBike" id="sprintBike" hidden>Esprint</button><button data-hold="KeyS" data-icon="down" aria-label="Frenar y marcha atrás"></button><button data-hold="KeyW" data-icon="up" aria-label="Acelerar"></button></div>
       </div>
     </div>
     <div id="toast" role="status" hidden></div>
