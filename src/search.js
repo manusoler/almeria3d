@@ -165,7 +165,7 @@ export function tip(item,player=null){
   if(item.id===70)return 'Cruza el pórtico para llegar a la pista azul'
   if(item.id===73)return 'F para subir · L3 a Torrecárdenas y L11 a la Rambla'
   if(item.id===74)return 'F para subir · L19 a la UAL y L30 hacia el centro'
-  if(item.id===77 && item.wash)return 'Elige Ir en coche y avanza por el túnel de lavado'
+  if(item.id===77 && item.wash)return 'Elige Aparecer en coche y avanza por el túnel de lavado'
   if(item.id===76)return 'Sal en patinete por el carril bici junto a Carrefour'
   if(item.id===75)return 'Pulsa F para elegir destino en taxi'
   if(item.id===71)return 'Baja los escalones hasta la pista de baloncesto'

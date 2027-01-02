@@ -256,6 +256,8 @@ h3,.placeHeading {font-size:11px;letter-spacing:.11em;color:var(--quiet)}
 .go {margin-top:16px}
 .go button,.options button,.dataActions button,#stopRoute {background:#ffffff10;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700}
 .go button:hover,.options button:hover,.dataActions button:hover {background:#ffffff19}
+/* «Aparecer en coche» no cabe con los otros dos botones en 320 px. */
+@media(max-width:350px){.go {flex-wrap:wrap}}
 button.primary {background:var(--accent);color:#19232c}
 button.primary:hover {background:#ffda8b;color:#19232c}
 #stopRoute {position:absolute;right:var(--edge);top:var(--edge);background:#172029}
