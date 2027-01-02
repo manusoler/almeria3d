@@ -369,7 +369,7 @@ export class Input {
       right:clamp(x+axis(down('KeyD'),down('KeyA'))+dead(sx)+(drive?arrows:0),-1,1),
       forward:clamp(y+axis(down('KeyW')||down('ArrowUp')||down('SprintBike'),down('KeyS')||down('ArrowDown'))-(drive && !this.stickDrive?0:dead(sy)),-1,1),
       turn:drive?0:arrows, lookX:rx, lookY:ry,
-      brake:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
+      brake:brake||down('Space'), hand:brake||down('Space'), run:sprint||down('SprintBike')||down('ShiftLeft')||down('ShiftRight')||(!drive && len2(sx,sy)>.86),
       back:back||down('KeyQ'), horn:horn||down('KeyB')
     }
   }

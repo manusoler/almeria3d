@@ -824,12 +824,12 @@ test('El acelerador sostiene el derrape en la curva sin acabar en trompo',()=>{
     // Freno de mano mantenido: se cruza sin pasar de unos setenta y cinco grados.
     const s=escena({speed})
     for(let i=0;i<150;i++){
-      s.tick(1/60,0,{right:lado,run:true})
+      s.tick(1/60,0,{right:lado,hand:true})
       assert.ok(Math.abs(morro(s.car))<1.32,speed+' '+morro(s.car))
     }
     // Un toque y gas: el coche sigue de lado mientras se pise a fondo.
     const g=escena({speed})
-    g.tick(.35,1,{right:lado,run:true})
+    g.tick(.35,1,{right:lado,hand:true})
     g.tick(.5,1,{right:lado})
     const rumbo=g.car.yaw
     for(let i=0;i<90;i++){
@@ -857,7 +857,7 @@ test('El acelerador sostiene el derrape en la curva sin acabar en trompo',()=>{
 test('Los toques de acelerador gradúan cuánto se cruza el coche',()=>{
   const medir=gas=>{
     const s=escena({speed:18})
-    s.tick(.35,1,{right:1,run:true})
+    s.tick(.35,1,{right:1,hand:true})
     s.tick(.65,1,{right:1})
     let suma=0
     for(let i=0;i<120;i++){
@@ -878,10 +878,10 @@ test('Los toques de acelerador gradúan cuánto se cruza el coche',()=>{
 
 test('Otro toque de freno de mano enlaza el derrape hacia el lado contrario',()=>{
   const s=escena({speed:20})
-  s.tick(.4,1,{right:1,run:true})
+  s.tick(.4,1,{right:1,hand:true})
   s.tick(.6,1,{right:1})
   assert.ok(morro(s.car)>.7)
-  s.tick(.4,1,{right:-1,run:true})
+  s.tick(.4,1,{right:-1,hand:true})
   s.tick(.6,1,{right:-1})
   assert.ok(morro(s.car)<-.6,morro(s.car))
 })
@@ -889,7 +889,7 @@ test('Otro toque de freno de mano enlaza el derrape hacia el lado contrario',()=
 test('Contravolantear corta el derrape sin lanzar el coche hacia el otro lado',()=>{
   for(const speed of [14,25]){
     const s=escena({speed})
-    s.tick(.7,0,{right:1,run:true})
+    s.tick(.7,0,{right:1,hand:true})
     assert.ok(morro(s.car)>.6)
     let otro=0
     for(let i=0;i<84;i++){
@@ -902,11 +902,11 @@ test('Contravolantear corta el derrape sin lanzar el coche hacia el otro lado',(
 
 test('El freno de mano marcha atrás para recto o da la vuelta según el volante',()=>{
   const recto=escena({speed:-9})
-  recto.tick(1.5,0,{run:true})
+  recto.tick(1.5,0,{hand:true})
   cerca(recto.car.yaw,0,1e-6)
   assert.ok(recto.car.speed>-5)
   const vuelta=escena({speed:-9})
-  vuelta.tick(.8,0,{run:true,right:1})
+  vuelta.tick(.8,0,{hand:true,right:1})
   vuelta.tick(1.2,1)
   // Sigue avanzando hacia el sur, ahora con el morro por delante.
   assert.ok(vuelta.car.speed>4 && Math.abs(morro(vuelta.car))<.1)
@@ -934,7 +934,7 @@ test('El freno de mano cruza el coche, sujeta en parado y no depende de los foto
     const s=escena({speed:16})
     let max=0,cruce=0
     for(let i=0;i<1.6*hz;i++){
-      s.tick(1/hz,0,{right,run:run && i<.8*hz},hz)
+      s.tick(1/hz,0,{right,hand:run && i<.8*hz},hz)
       max=Math.max(max,Math.abs(s.car.chassis.side))
       cruce=Math.max(cruce,Math.abs(morro(s.car)))
     }
@@ -951,14 +951,17 @@ test('El freno de mano cruza el coche, sujeta en parado y no depende de los foto
   cerca(izquierda.yaw,-con.yaw,1e-6)
   // Sujeta el coche aunque se acelere, sin encender las luces de freno.
   const parado=escena({speed:4})
-  parado.tick(3,1,{run:true})
+  parado.tick(3,1,{hand:true})
   assert.equal(parado.car.speed,0)
   assert.equal(parado.car.brake,false)
   parado.tick(1,1)
   assert.ok(parado.car.speed>3)
-  // Arrancar con la tecla de correr ya pulsada no bloquea las ruedas.
+  // Echado en parado frena como el pedal y el coche arranca al soltarlo.
   const arranque=escena()
-  arranque.tick(1.5,1,{run:true})
+  arranque.tick(1.5,1,{hand:true})
+  assert.equal(arranque.car.speed,0)
+  assert.ok(arranque.car.brake && !arranque.car.chassis.deriva)
+  arranque.tick(1.5,1)
   assert.ok(arranque.car.speed>5)
 })
 
@@ -968,7 +971,7 @@ test('Las marcas de neumático aparecen al derrapar, se limitan y no dejan hueco
   s.sim.huellas=new Huellas()
   s.tick(.5,0,{right:0})
   assert.equal(s.sim.huellas.n,0)
-  for(let i=0;i<150;i++)s.tick(1/120,0,{right:1,run:true})
+  for(let i=0;i<150;i++)s.tick(1/120,0,{right:1,hand:true})
   const h=s.sim.huellas
   assert.ok(h.n>20 && h.n<=320,h.n)
   // El final de un tramo coincide con el principio del siguiente.
@@ -1001,4 +1004,33 @@ test('Un coche golpeado que se retira del tráfico deja de deslizar',()=>{
   const {x,z}=a
   s.tick(.2,0,{brake:true})
   assert.deepEqual([a.x,a.z,a.golpe,s.traffic.golpes.length],[x,z,null,0])
+})
+
+test('El freno de mano desliza la zaga del Surbus al girar y no actúa con asistencia ni en recta',()=>{
+  for(const line of [3,11]){
+    const s=autobus(line,12),{car}=s
+    const marcas=[]
+    s.sim.huellas={pisar:(...a)=>marcas.push(a),soltar:()=>marcas.push(null)}
+    // En recta frena sin cruzarse.
+    s.tick(.3,0,{hand:true,brake:true})
+    assert.ok(!car.skid && car.yaw===0 && car.speed<12 && !marcas.length,String(line))
+    car.speed=12
+    const libre=autobus(line,12)
+    libre.tick(1,0,{right:1})
+    s.tick(1,0,{right:1,hand:true,brake:true})
+    // Gira más que sin freno de mano, con un ángulo acotado, y pierde velocidad.
+    assert.ok(car.skid && car.skid.n>.2 && car.skid.n<=.4,String(car.skid?.n))
+    assert.ok(car.yaw>libre.car.yaw+.15 && car.speed<libre.car.speed-3 && car.slide>1)
+    assert.ok(marcas.length>6 && marcas.every(m=>m && m[0]>=2 && Number.isFinite(m[1]+m[2]+m[3])))
+    s.tick(2.5,.5,{right:0})
+    assert.equal(car.skid,null)
+    assert.equal(marcas.at(-1),null)
+    assert.ok(car.speed>3)
+    // Con la línea asistida es un freno normal.
+    car.speed=12
+    car.work.assist=true
+    car.work.path={total:500,corner:()=>0,frame:d=>({x:car.x,z:car.z-.1,yaw:car.yaw})}
+    s.tick(.5,0,{right:1,hand:true,brake:true})
+    assert.ok(!car.skid && car.speed<8.5)
+  }
 })

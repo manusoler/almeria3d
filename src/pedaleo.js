@@ -47,7 +47,10 @@ export function pedalear(a,dist,dt,base=a){
   const anterior=c.impulso
   c.impulso=damp(anterior,empuje,10,dt)
   const media=dist<0?1:empuje+(anterior-c.impulso)/(10*dt)
-  c.t=angle(c.t+dist/rueda*piñon/plato*media)
+  // Por encima de unos 26 km/h sube de marcha: las piernas mantienen la
+  // cadencia en lugar de girar tan rápido como la rueda.
+  const marcha=Math.min(1,7.36*dt/Math.max(Math.abs(dist),1e-6))
+  c.t=angle(c.t+dist/rueda*piñon/plato*media*marcha)
   c.apoyo=damp(c.apoyo,1-smooth(.12,.97,vel),5.7,dt)
   pieDeApoyo(base,c,dt)
 }

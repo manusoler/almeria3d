@@ -27,7 +27,7 @@ function escena({speed=17,type=SURFACE.parking,muro=null}={}){
     }
   }
   const derrapar=(t,gas=1,hz=60)=>{
-    tick(.3,{forward:gas,right:1,run:true},hz)
+    tick(.3,{forward:gas,right:1,hand:true},hz)
     tick(t-.3,{forward:gas,right:1},hz)
   }
   return {sim,car,humo:sim.humo,tick,derrapar}
@@ -75,7 +75,7 @@ test('Al derrapar con gas el motor sube al corte y baja al soltarlo',()=>{
   assert.ok(s.car.rev>.94 && s.car.rev>antes+.1,antes+' '+s.car.rev)
   // Con el freno de mano echado el motor también sube, embragado.
   const mano=escena()
-  mano.tick(.9,{forward:1,right:1,run:true})
+  mano.tick(.9,{forward:1,right:1,hand:true})
   assert.ok(mano.car.rev>.9,mano.car.rev)
   const n=s.humo.serie
   s.tick(1.5,{right:1})
@@ -160,7 +160,7 @@ test('Sin humo, como en el dibujo por software, se derrapa igual y la pantalla p
   const con=escena(),sin=escena()
   sin.sim.humo=null
   const mover=s=>{
-    for(let i=0;i<360;i++)driveCar(s.sim,1/120,{forward:1,right:1,run:i<36})
+    for(let i=0;i<360;i++)driveCar(s.sim,1/120,{forward:1,right:1,hand:i<36})
     return [s.car.x,s.car.z,s.car.yaw,s.car.rev]
   }
   assert.deepEqual(mover(sin),mover(con))
