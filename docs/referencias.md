@@ -1152,6 +1152,13 @@ El frente naranja y blanco de la [heladería Jijona](https://gelatomaps.com/hela
 
 - El [rincón de las guitarras](https://img05.restaurantguru.com/r200-Psychedelic-PUB-exterior.jpg) sirve de referencia para el friso de madera, las dos guitarras cruzadas, las láminas y la mesa roja. La distribución, las fundas de discos, la barra y el propio juego de futbolín son una interpretación. El sonido de los impactos se genera en el juego sin descargar grabaciones.
 
+
+### De Séneca a la portada de la Virgen del Mar
+
+- Las fotografías de fachada de la Dirección General del Catastro orientan la [casa del 5](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=7872004WF4777S), de 1960, y la [del 6](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=7772506WF4777S), de 1983. La del 5 es una torre estrecha sobre un bajo de piedra oscura con persiana y puerta de reja. Sus plantas vuelan escalonadas, la primera es ciega y las demás tienen dos huecos con persiana y antepecho. La del 6 tiene una puerta de garaje, un portón de hierro con clavos, una ventana con reja y un cierre en arco. Arriba lleva tres balcones en cajones de hormigón con celosías y un ático retirado con toldo verde.
+- El número de plantas, los colores y el reparto de huecos son una interpretación de esas fotos sobre la huella y la altura de la cartografía incluida. Los dos faroles de brazo son un recurso del juego para iluminar la acera de noche y no reproducen el alumbrado real.
+- El itinerario aprovecha el paso de peatones ya descrito en la [esquina de Séneca](#los-dos-lados-de-la-esquina-de-séneca-y-los-pubs-del-11-y-del-7) y el tramo peatonal de Martínez Almagro recogido en [Virgen del Mar y Santo Domingo](#virgen-del-mar-y-santo-domingo). La posición de las paradas, el rodeo de la fuente y la distancia corresponden al plano del juego.
+
 ### Real, 64 y la entrada a la plaza Masnou
 
 - La [esquina del Lupión](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=7772701WF4777S) y el [censo andaluz de 2021](https://www.juntadeandalucia.es/export/drupaljda/censo_minorista_web_18.01.2021.pdf#page=13) sitúan el café en Real, 64. La [foto de la entrada](https://img05.restaurantguru.com/rc9c-Cafe-Lupion-exterior.jpg) y la [crónica de su regreso](https://www.lavozdealmeria.com/la-foodineta/274548/vuelve-calle-real-clasico-desayunos-77-anos-vida.html) orientan la rotulación y los desayunos. Los colores de las sombrillas distinguen las mesas jugables.
