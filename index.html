@@ -895,20 +895,20 @@
             <p class="forPad">Abre <b>Pausa</b> con el botón de menú y elige <b>Qué hacer</b>. También está en el <b>Mapa</b>.</p>
             <button id="introAll" data-action="activities"><span data-icon="plans"></span>Qué hacer<span>Ver todas las actividades</span><span data-icon="right"></span></button>
             <div id="introExample">
-              <div class="row"><strong>Un plan al azar</strong><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></div>
+              <div class="row"><strong>Un plan al azar</strong><span class="introActs"><button id="introMap" aria-label="Ver en el mapa" title="Ver en el mapa" hidden><span data-icon="map"></span><b>Ver en el mapa</b></button><button id="introShuffle"><span data-icon="shuffle"></span>Otra idea</button></span></div>
               <div role="status" aria-atomic="true">
                 <div class="row"><span id="introIcon" aria-hidden="true"></span><div><h3 id="introName"></h3><span id="introVenue"></span></div></div>
                 <p id="introHint"></p>
               </div>
             </div>
-            <p id="introTravel"><b>Empezar</b> te lleva al instante. Para seguir las flechas desde aquí, abre la ficha en el mapa y elige <b>Ruta GPS</b>.</p>
+            <p id="introTravel"><b>Probar este plan</b> te lleva al instante. Para seguir las flechas desde aquí, ábrelo en el mapa y elige <b>Ruta GPS</b>.</p>
           </div>
         </div>
         <footer>
           <button id="introPrev" aria-label="Paso anterior" hidden><span data-icon="left"></span>Atrás</button>
-          <button id="introMap" hidden><span data-icon="map"></span>Ver en el mapa</button>
           <button id="introNext" class="primary">Siguiente<span data-icon="right"></span></button>
-          <button id="introPlay" class="primary" hidden><span data-icon="play"></span>Empezar</button>
+          <button id="introPlay" hidden>Probar este plan</button>
+          <button id="introHere" class="primary" data-action="resume" hidden><span data-icon="play"></span>Jugar aquí</button>
         </footer>
       </div>
     </section>

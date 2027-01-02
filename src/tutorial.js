@@ -22,6 +22,7 @@ export class Tutorial {
     this.next=get('Next')
     this.map=get('Map')
     this.play=get('Play')
+    this.here=get('Here')
     this.shuffle=get('Shuffle')
     this.example=get('Example')
     this.travel=get('Travel')
@@ -64,7 +65,9 @@ export class Tutorial {
     this.index=index
     const last=index===this.pages.length-1
     this.count.textContent=(index+1)+' de '+this.pages.length
-    this.skip.textContent=this.replay?'Volver a Pausa':last?'Explorar a mi aire':'Saltar tutorial'
+    // En el último paso del primer tutorial ya sale por el botón principal.
+    this.skip.textContent=this.replay?'Volver a Pausa':'Saltar tutorial'
+    this.skip.hidden=last && !this.replay
     this.steps.forEach((step,i)=>step.classList.toggle('filled',i<=index))
     this.pages.forEach((page,i)=>page.hidden=i!==index)
     if(last && !this.options){
@@ -73,7 +76,10 @@ export class Tutorial {
     }
     if(last && this.today)this.name.textContent=this.today()
     this.previous.hidden=index===0
+    // El botón principal deja jugar donde se está. El plan sugerido, que
+    // traslada al instante, queda como acción secundaria.
     this.next.hidden=last
+    this.here.hidden=!last
     this.play.hidden=this.map.hidden=!last || !this.item
     this.body.scrollTop=0
     const target=last?(this.today?this.mission:this.item?this.map:this.all):this.next
