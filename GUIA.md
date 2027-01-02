@@ -719,6 +719,8 @@ El [camino de la noria a los conciertos](https://almeria3d.es/?real&offline&plan
 
 Elige **M → Carrefour Almería → Patinete al Estadio por Manuel Azaña · 2,3 km → Ir** o abre [la salida directa](https://almeria3d.es/?lugar=30&vista=PatineteEstadio). Aparecerás en el carril bici de la avenida del Mediterráneo, al lado del Parque Carrefour. Mantén **W** o el acelerador táctil. La dirección asistida toma el desvío de Manuel Azaña y sigue por las Trivium hasta la explanada sur del Estadio. El GPS indica cuánto queda. Suelta el acelerador para ir más despacio, toca el timbre con **B** y pulsa **F** para frenar y bajar. **U** conmuta la asistencia y puedes tomar el control girando.
 
+Fuera de la guía del carril, el patinete alcanza 50 km/h. La bici rueda a 30 km/h y llega a 50 con el esprint. En los dos, **S** frena con suavidad y **Espacio** bloquea la rueda trasera. Si lo mantienes mientras giras a más de 13 km/h, la rueda se va de lado y deja su marca en el suelo. Al soltarlo vuelve a agarrar y sales hacia donde apunta el manillar, con algo menos de velocidad. Sirve para tomar una esquina cerrada sin pararte.
+
 Desde **Calle Manuel Azaña** puedes ir [al Estadio](https://almeria3d.es/?lugar=43&vista=PatineteAzana) o, en sentido contrario, [al Rafael Florido](https://almeria3d.es/?lugar=43&vista=PatineteGeneralife). A pie, cruza el [pasaje al parque del Generalife](https://almeria3d.es/?lugar=43&vista=Generalife) o pasea junto a [la Seguridad Social](https://almeria3d.es/?buscar=INSS) y a los [garajes D y E](https://almeria3d.es/?lugar=43&vista=Garajes).
 
 En la [acera norte de Manuel Azaña](https://almeria3d.es/?lugar=43) puedes avanzar con **W** desde el banco hasta la [terraza del 119](https://almeria3d.es/?lugar=43&vista=Terraza). Verás los [coches aparcados en diagonal](https://almeria3d.es/?lugar=43&vista=Diagonal) y los [escaparates](https://almeria3d.es/?lugar=43&vista=Escaparates). También puedes buscar la [cafetería](https://almeria3d.es/?buscar=Cafeter%C3%ADa+Haza%C3%B1a) por su nombre o su número.
@@ -773,6 +775,7 @@ En el centro puedes recoger una bici entre el Cañillo y el Paseo, junto a la en
 | Esprintar | Mayús + W | LB + RT | Esprint |
 | Frenar y retroceder | S | LT | ↓ |
 | Frenar sin retroceder | Espacio | B | Freno |
+| Derrapar | Espacio + A o D | B + palanca | Freno + palanca |
 | Timbre | B | ↓ | Campanilla |
 | Luz | L | Pulsar la palanca derecha | Faro |
 | Seguir el carril bici | U | → | Seguir carril |

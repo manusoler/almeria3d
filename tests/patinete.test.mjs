@@ -86,3 +86,25 @@ test('El piloto absorbe los baches y la frenada y deja de impulsar el patinete a
   assert.equal(s.foot.load,0)
   assert.ok(Math.abs(s.flex)<.001)
 })
+
+test('El patinete alcanza 50 km/h, derrapa con el freno al girar y no lo hace despacio ni al bajar',()=>{
+  const sim=fixture(),{walker:p,scooter:s}=sim
+  sim.event=()=>{}
+  for(let i=0;i<120*12;i++)step(sim,1)
+  assert.ok(Math.abs(s.speed*3.6-50)<.01)
+  // Al pedir bajar frena en línea aunque se gire.
+  s.exit=true
+  for(let i=0;i<60;i++)step(sim,0,1)
+  assert.ok(!s.derrape && s.speed<12)
+  s.exit=false
+  for(let i=0;i<120;i++)step(sim,0,-1,true)
+  assert.ok(s.derrape && p.yaw<-.5 && s.lean>.2 && s.side>1)
+  // Frena hasta detenerse sin quedarse deslizando.
+  for(let i=0;i<120*4;i++)step(sim,0,-1,true)
+  assert.ok(!s.derrape && s.speed===0 && p.speed===0 && s.side===0)
+  for(let i=0;i<150;i++)step(sim,1)
+  assert.ok(s.speed>2 && s.speed<3.6)
+  const yaw=p.yaw
+  for(let i=0;i<20;i++)step(sim,0,1,true)
+  assert.ok(!s.derrape && p.yaw>yaw)
+})

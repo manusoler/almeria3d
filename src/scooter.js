@@ -4,9 +4,9 @@ import { nearbyRide, rollingStart, parkRide } from './patinetes.js'
 import { obstructed, wheelStep } from './dos-ruedas.js'
 
 // The small wheels sit 91 cm apart. The speed cap is a gameplay choice.
-export const wheelbase=.91, scooterRadius=.128, topSpeed=25/3.6
+export const wheelbase=.91, scooterRadius=.128, topSpeed=50/3.6
 const axle=wheelbase/2
-const spec={rear:axle,front:-axle,radius:scooterRadius,clearance:.149,topSpeed}
+const spec={rear:axle,front:-axle,radius:scooterRadius,clearance:.149,topSpeed,tyre:.06}
 export function newScooter(){
   return {speed:0,steer:0,lean:0,spin:0,frontSpin:0,pitch:0,brake:false,crouch:0,push:0,accel:0,lights:true}
 }

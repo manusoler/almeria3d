@@ -519,7 +519,7 @@ export class Sound {
     }else if(this.water && this.byWater)set(this.water.gain,0,.113)
     this.byWater=!!water
     set(this.electric.gain,sim.scooter || sim.kart?smooth(.036,2.1,v)*(input.forward>.28?.029:.011):0)
-    set(this.rotor.frequency,122+v*63.1,.035)
+    set(this.rotor.frequency,122+v*(sim.scooter?31.6:63.1),.035)
     if(sim.skate){
       const {speed,air,turn,distance}=sim.skate
       const contact=air?0:smooth(.15,7,speed)
@@ -569,10 +569,10 @@ export class Sound {
     for(const {osc,multiple} of this.notes)set(osc.frequency,rpm*multiple*(personal(c)?.pitch||1))
     set(this.engine.gain,grabado?0:driver?.105+.16*throttle+.094*c.rev+.045*patina:.069/(1+sim.toCar*.35))
     set(this.motorFilter.frequency,143+rpm*2+throttle*263+patina*480)
-    set(this.wind.gain,limpio?.02+.08*(v/45)**1.5:.038+(sim.rider?.149*v/6.95:.25*v/45))
+    set(this.wind.gain,limpio?.02+.08*(v/45)**1.5:.038+(sim.rider?.149*Math.min(v,11)/6.95:.25*v/45))
     const wash=sim.city?.tunnel
-    set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.rider?.081*v/6.95:.003)
-    set(this.skid.gain,driver?smooth(1.43,5.22,c.slide+(input.brake?v*.22:0))*.27:0)
+    set(this.road.gain,wash?.active?.175+.031*Math.sin(sim.time*9.6):driver?.12*v/45:sim.rider?.081*Math.min(v,11)/6.95:.003)
+    set(this.skid.gain,driver?smooth(1.43,5.22,c.slide+(input.brake?v*.22:0))*.27:sim.rider?.slide?smooth(1.43,7,sim.rider.slide)*.15:0)
     const beach=coastZ(sim.player.x)-sim.player.z
     set(this.surf.gain,(1-smooth(5,192,Math.abs(beach)))*(.139+.087*Math.sin(sim.time*.597)),.25)
   }

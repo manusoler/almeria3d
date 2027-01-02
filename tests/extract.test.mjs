@@ -1323,7 +1323,8 @@ verify('El patinete de Carrefour sale del soporte y conserva el color al volver 
   s.interact()
   assert.equal(s.scooter.finish,ride.finish)
   assert.equal(s.viewpoint().emptyDock,ride.dock)
-  tick(s,2,{forward:1})
+  // Parar antes de la puerta del hipermercado, que tiene prioridad sobre el patinete.
+  tick(s,1.6,{forward:1})
   s.interact()
   tick(s,2.1)
   assert.ok(!s.scooter && s.parkedRide)

@@ -265,9 +265,9 @@ export class Hud {
         touch?'Pulsa gas para avanzar y mantén el freno en las paradas. Toca la guía para cambiar de modo.':
         'W acelera, S o Espacio frenan. Pulsa U para cambiar de modo y F para bajar.')
     }else if(this.sim.bike){
-      text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
-        touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar y el botón de caminar para bajar y aparcar la bici.':
-        'W pedalea y Mayús esprinta. Gira con A y D. Espacio frena, B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
+      text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar y B girando para derrapar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
+        touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar, o mantenlo girando para derrapar, y el botón de caminar para bajar y aparcar la bici.':
+        'W pedalea y Mayús esprinta. Gira con A y D. S frena y Espacio bloquea la rueda trasera: mantenlo girando para derrapar. B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
     }else if(roomState?.practica){
       text=entrenamientoHelp(roomState.practica,this.pad,touch)
     }else if(this.sim.penalties){
