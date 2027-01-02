@@ -1519,7 +1519,11 @@ float ao(vec2 uv, float d) {
     float r=d-linearDepth(textureLod(uDepth,uv-o,0.).r);
     float k=max(.035,.004*d);
     float delta=max(l,r);
-    sum+=smoothstep(k,4.*k,delta)*smoothstep(k,k*3.,l+r)*(1.-smoothstep(.55,2.2,delta));
+    // En un rincón las dos muestras quedan más cerca que el píxel. Donde un
+    // suelo visto a ras cambia un poco de pendiente, una queda delante y la
+    // otra detrás casi lo mismo: ese pliegue no es un rincón y no se oscurece.
+    float corner=smoothstep(.12,.45,(l+r)/(abs(l-r)+k));
+    sum+=smoothstep(k,4.*k,delta)*smoothstep(k,k*3.,l+r)*(1.-smoothstep(.55,2.2,delta))*corner;
   }
   return 1.-sum*.039;
 }
