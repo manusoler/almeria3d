@@ -2625,7 +2625,20 @@ p:has(>#fitRoute) {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
   .utilities button,.go button,#platformControls button,#fitRoute {position:relative}
   :is(.utilities button,.go button,#platformControls button,#doorHint,#fitRoute)::after {content:"";position:absolute;inset:-6px -3px}
   .utilities button::after {inset:-5px -2px}
-  #fitRoute::after {inset:-14px -8px}
+  #fitRoute#fitRoute::after {inset:-16px -8px}
+  /* Ajustes de la pausa y controles del mapa: filas contiguas de 44 px en
+     lugar de 34 con hueco, y desplegables y pestañas de la misma altura. */
+  .prefs {gap:0}
+  .prefs label,.paint {min-height:44px;padding-block:0}
+  .prefs select {min-height:44px}
+  .prefs input[type=range] {height:44px}
+  #diagnostic summary {padding-block:12px}
+  #mapTabs#mapTabs button::after {inset:-10px 0}
+  #placeOrder,#activityFilter {min-height:44px}
+  #matches button {min-height:44px}
+  /* Ancla del área ampliada sin tocar su posición, que en apaisado es absoluta. */
+  #seeCar {transform:translate(0)}
+  #seeCar::after {content:"";position:absolute;inset:-6px 0}
 }
 @media (max-height:515px) and (max-width:480px) {
   #footStatus {display:none}
@@ -4417,7 +4430,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
       },true)
     </script>
   </main>
-  <script src="recursos/datos-b9115832015463.js"></script>
-<script id="game-code" src="recursos/juego-01394b41848d2e.js"></script>
+  <script src="recursos/datos-16f57c830f7f5f.js"></script>
+<script id="game-code" src="recursos/juego-789b8907f30941.js"></script>
 </body>
 </html>
