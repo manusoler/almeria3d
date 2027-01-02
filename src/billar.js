@@ -64,3 +64,6 @@ export const billar={
   inicio:inicioBillar,paso,pulsar,camara,apuntar:apuntarMesa,
   actores(items,people,camera){return !!camera.roomState?.practica}
 }
+
+// Otra sala puede jugar con las mismas reglas en su propia mesa.
+export const billarEn=puestos=>({...billar,puestos})

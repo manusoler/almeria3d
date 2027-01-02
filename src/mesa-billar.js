@@ -8,7 +8,8 @@ const {x:a,z:b,alto:h,radio:r,borde,labio}=tapete
 const madera=0x8d4a2e,negro=0x15141a,rojo=0xc33039,granate=0x942131
 const laton=0xd79c54,crema=0xfbecce,metal=0xaab5be,azul=0x2a88f6
 
-function tablero(m){
+// El paño y las bandas cambian de color de una sala a otra.
+export function tablero(m,paño=rojo,banda=granate){
   for(const s of [-1,1]){
     for(const t of [-1,1]){
       const x=s*(a-.134),z=t*(b-.137)
@@ -33,11 +34,11 @@ function tablero(m){
       m.box(s*(a-.003),h-.015,t*(b+borde),.218,.057,.015,metal,M.chrome)
     }
   }
-  m.box(0,h-.046,0,2*a,.092,2*b,rojo,M.seat)
+  m.box(0,h-.046,0,2*a,.092,2*b,paño,M.seat)
   for(const [x,z,u,v] of bandas){
-    m.tube([x,h+.019,z],[u,h+.019,v],labio,labio,rojo,M.paint,8)
-    m.box((x+u)/2,h+.012,(z+v)/2,Math.abs(x-u)+.019,.043,Math.abs(z-v)+.019,granate,M.seat)
-    for(const [i,j] of [[x,z],[u,v]])m.post(i,h-.009,j,.042,labio,granate,M.paint,9)
+    m.tube([x,h+.019,z],[u,h+.019,v],labio,labio,paño,M.paint,8)
+    m.box((x+u)/2,h+.012,(z+v)/2,Math.abs(x-u)+.019,.043,Math.abs(z-v)+.019,banda,M.seat)
+    for(const [i,j] of [[x,z],[u,v]])m.post(i,h-.009,j,.042,labio,banda,M.paint,9)
   }
   for(const [x,z] of troneras){
     m.post(x,h+.008,z,.005,.076,negro,M.rubber,18)
@@ -53,7 +54,7 @@ function tablero(m){
   }
 }
 
-function lamparas(m){
+export function lamparas(m){
   const cota=2.286
   m.tube([0,cota,0],[0,3.376,0],.024,.024,negro,M.metal,8)
   m.tube([0,cota,-.564],[0,cota,.564],.029,.029,negro,M.metal,8)
@@ -101,10 +102,10 @@ function punteado(d,x,z,angulo,l,y,base){
   for(let i=1;i<n;i++)d.push(mul(base,pose(x+u*l*i/n,y,z+v*l*i/n,angulo)))
 }
 
-export function montarBillar(m,r){
-  const base=posicion(r,mesaTrece),inicio=inicioBillar()
-  const {u,v}=mesaTrece
-  m.at(pose(u,0,v),()=>tablero(m))
+export function montarBillar(m,r,sitio=mesaTrece,paño,banda,sombra=0x6a1723){
+  const base=posicion(r,sitio),inicio=inicioBillar(sitio)
+  const {u,v}=sitio
+  m.at(pose(u,0,v),()=>tablero(m,paño,banda))
   r.block(u,v,(a+borde)*2,(b+borde)*2,h+.038)
   r.mobiles=[]
   const movil=(dibujar,transformacion)=>{
@@ -118,7 +119,7 @@ export function montarBillar(m,r){
     const t=e?.practica?.bolas.find(b=>b.n===q.n)??q
     if(t.caida<1)return mul(base,rodamiento(t))
   }})
-  movil(o=>o.post(0,0,0,.001,.031,0x6a1723,M.seat,12),{copies(time,e){
+  movil(o=>o.post(0,0,0,.001,.031,sombra,M.seat,12),{copies(time,e){
     return (e?.practica??inicio).bolas.filter(q=>!q.fuera).map(q=>mul(base,pose(q.x,h+.001,q.z)))
   }})
   movil(taco,{motion(time,e){

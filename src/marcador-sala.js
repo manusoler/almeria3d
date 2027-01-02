@@ -77,7 +77,7 @@ export class MarcadorSala {
     const porcentaje=Math.round(p.fuerza*100)
     const total=golpes+faltas
     this.el.style.setProperty('--tono','#ffba70')
-    texto(this.Lugar,'Calle 13')
+    texto(this.Lugar,p.sitio.sala||'Calle 13')
     texto(this.Titulo,total+(total===1?' golpe':' golpes'))
     texto(this.Cuenta,metidas.length+' / 3')
     texto(this.Dato,metidas.length?'Dentro · '+metidas.join(' · '):'Bolas 1, 2 y 8')
