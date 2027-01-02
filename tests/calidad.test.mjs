@@ -109,6 +109,27 @@ test('En una pantalla táctil solo se recupera la resolución, sin pasar de Flui
   assert.equal(q.reduced,false)
 })
 
+test('En táctil con ritmo de sobra se amplía solo la resolución y se devuelve si el ritmo cae',()=>{
+  const q=new AdaptiveQuality(0,false,1)
+  // Seis tramos con margen: sube un paso de nitidez sin cambiar de perfil.
+  assert.deepEqual(play(q,13,60,{limit:60,work:.004}),[[0,1]])
+  assert.equal(q.sharper,1)
+  assert.equal(q.reduced,false)
+  // A 60 fps se queda. Si cae por debajo de 42, vuelve y espera.
+  assert.deepEqual(play(q,20,60,{limit:60,work:.004}),[])
+  assert.deepEqual(play(q,7,38,{limit:60,work:.004}),[[0,1]])
+  assert.equal(q.sharper,0)
+  // Sin margen de trabajo no se intenta.
+  const justo=new AdaptiveQuality(0,false,1)
+  assert.deepEqual(play(justo,40,60,{limit:60,work:.009}),[])
+  // Con el límite en 30 tampoco: no se puede saber si sobra ritmo.
+  const ahorro=new AdaptiveQuality(0,false,1)
+  assert.deepEqual(play(ahorro,40,30,{limit:30,work:.004}),[])
+  // Sin el permiso, como en Estable o por software, nada cambia.
+  const fijo=new AdaptiveQuality(0)
+  assert.deepEqual(play(fijo,40,60,{limit:60,work:.004}),[])
+})
+
 test('Alcanzar el límite ocupado todo el fotograma no basta para subir',()=>{
   const q=new AdaptiveQuality(2)
   play(q,10,10)

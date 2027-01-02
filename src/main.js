@@ -38,7 +38,7 @@ import { People, playerAppearance } from './people.js'
 import { PlayerCar, finishes } from './car.js'
 import { HuellasView } from './huellas.js'
 import { World } from './world.js'
-import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError } from './render.js'
+import { loadSurfaces, startShaders, discardShaders, Renderer, MemoryError, MeshError, TargetError, presets } from './render.js'
 import { ContextRecovery } from './contexto.js'
 import { Diagnostics } from './diagnostico.js'
 import { SoftwareRenderer } from './software.js'
@@ -229,7 +229,13 @@ let opener=null
 let panel='',previousPanel='',busy=true,dirty=true,takingPhoto=false,software=false
 let temporaryStable=options.has('estable'),protecting=false
 const quality=()=>temporaryStable?'stable':prefs.quality
-const newQuality=()=>new AdaptiveQuality(quality()==='stable'?-1:software?1:autoLevel(),software)
+// En táctil, Automático puede ampliar solo la resolución hasta el tope de
+// Equilibrado. Tras una pérdida del contexto gráfico ya no lo intenta.
+let sharpen=true
+const newQuality=()=>{
+  const stable=quality()==='stable',level=stable?-1:software?1:autoLevel()
+  return new AdaptiveQuality(level,software,sharpen && !stable && !software && level===0?1:0)
+}
 let lastTime=0,frameWork=0,autoQuality=newQuality()
 let pending=null,controller=null,mapNotice='',changed=false,resetAsked=0
 let originalMap=null,activeKey=prefKey
@@ -328,7 +334,9 @@ function applyQuality(previous){
 function resize(restoring=false){
   if(!renderer || broken || recovery.paused && restoring!==true)return
   const w=Math.max(2,canvas.clientWidth),h=Math.max(2,canvas.clientHeight)
-  const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(renderer.profile.pixels/(w*h)))*autoQuality.scale
+  const sharper=quality()==='auto'?autoQuality.sharper:0
+  const pixels=sharper?presets[Math.min(presets.length-1,renderer.quality+sharper)].pixels:renderer.profile.pixels
+  const dpr=Math.min(devicePixelRatio || 1,Math.sqrt(pixels/(w*h)))*autoQuality.scale
   const width=Math.max(2,Math.round(w*dpr)), height=Math.max(2,Math.round(h*dpr))
   resizeCanvas(canvas,width,height)
   renderer.resize(width,height)
@@ -1904,6 +1912,10 @@ function lostGraphics(e){
   e.preventDefault()
   if(broken)return
   diagnostics.save('pérdida WebGL','interrumpida')
+  // Con la memoria gráfica justa no se vuelve a ampliar la resolución.
+  sharpen=false
+  if(autoQuality.sharper)autoQuality.change(-autoQuality.sharper)
+  autoQuality.sharp=0
   if(!playable || busy && !recovery.paused){
     fail(new Error('Contexto WebGL perdido durante la carga'),
       'Se ha interrumpido la carga de la ciudad. Puedes reintentarlo o abrir el juego por software.')

@@ -11,14 +11,19 @@ export function surfacePlan(quality,options,gl,level,memory){
 // En Automático se parte del perfil del dispositivo. Por debajo de Fluido
 // solo cambia la resolución, en los mismos tres pasos del 85 % de cada lado.
 export class AdaptiveQuality {
-  constructor(maximum,software=false){
+  // `sharp` permite pasos por encima del perfil máximo que solo amplían
+  // el tope de píxeles. En un móvil el perfil no pasa de Fluido, pero una
+  // pantalla densa con ritmo de sobra puede dibujar más nítida.
+  constructor(maximum,software=false,sharp=0){
     this.maximum=this.step=maximum
     this.software=software
+    this.sharp=sharp
     this.trial=this.active=0
     this.retries=new Map()
     this.reset()
   }
-  get level(){return Math.max(0,this.step)}
+  get level(){return Math.max(0,Math.min(this.step,this.maximum))}
+  get sharper(){return Math.max(0,this.step-this.maximum)}
   get scale(){return .85**Math.max(0,-this.step)}
   get reduced(){return this.step<this.maximum}
 
@@ -102,7 +107,8 @@ export class AdaptiveQuality {
     // Si acaba de mejorar, esperar un tramo más. Tres tramos lentos
     // seguidos pesan más que una recuperación breve al final de cada uno.
     if(this.step>-3 && this.slow>=2 && (recent<minimum || this.slow>=3))return this.change(-1)
-    this.fast=this.reduced && spare?this.fast+1:0
+    // Con el límite de Ahorro no se gasta batería en más píxeles.
+    this.fast=(this.reduced || this.step<this.maximum+this.sharp && limit>=48) && spare?this.fast+1:0
     if(this.fast>=6 && this.active>=(this.retries.get(this.step+1)?.after??0)){
       this.trial=3
       return this.change(1)
