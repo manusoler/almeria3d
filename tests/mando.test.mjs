@@ -47,3 +47,10 @@ test('la cámara aérea ofrece con el mando bajar a pie o en coche y lo explica'
   assert.match(main,/service:'Foot',assist:'Car'/)
   assert.match(html,/id="airFoot"/);assert.match(html,/id="airCar"/)
 })
+
+test('la salida de todas las actividades lleva la misma flecha y el mismo texto', () => {
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+  const salidas=html.split('\n').filter(l=>/data-action="(enter|salir[A-Za-z]*)"/.test(l) && /(Salir|Volver)</.test(l))
+  assert.ok(salidas.length>=14)
+  for(const l of salidas)assert.match(l,/<span data-icon="back"><\/span>(<b>)?Salir</,l.trim().slice(0,90))
+})
