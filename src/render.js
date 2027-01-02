@@ -61,6 +61,9 @@ function viewAxes(forward,right,up) {
     0,0,0,1])
 }
 
+// Muestras del filtro anisótropo del atlas en cada perfil.
+const ANISOTROPY=[4,4,8,16]
+
 export const presets=[
   {name:'Fluido',far:370,near:100,shadow:1024,pixels:850000},
   {name:'Equilibrado',far:545,near:146,shadow:1536,pixels:1650000},
@@ -689,8 +692,16 @@ export class Renderer {
   filterAtlas(compressed=false){
     const gl=this.gl
     if(!compressed)gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')
-    if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    this.filterAnisotropy()
+  }
+  // El firme visto en rasante pierde las juntas y las marcas viales con
+  // poca anisotropía. Alto y Ultra tienen margen para filtrar más muestras.
+  // Se aplica a la textura enlazada, que fuera de una carga es el atlas.
+  filterAnisotropy(){
+    const gl=this.gl,aniso=gl.getExtension('EXT_texture_filter_anisotropic')
+    if(!aniso)return
+    this.maxAnisotropy??=gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
+    gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(ANISOTROPY[this.quality]??4,this.maxAnisotropy))
   }
   // El cielo y los rótulos llegan solo si cambian de medida con el atlas.
   // Se sustituyen a la vez: si algo falla, sigue el juego anterior completo.
@@ -868,7 +879,15 @@ export class Renderer {
   }
   setQuality(index) {
     const gl=this.gl
+    const sharper=ANISOTROPY[index]!==ANISOTROPY[this.quality]
     this.quality=index; this.profile=presets[index]
+    if(sharper && this.atlas){
+      // Durante un cambio de atlas puede estar enlazado el que aún se carga.
+      const bound=gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY)
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.atlas)
+      this.filterAnisotropy()
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY,bound)
+    }
     const n=this.profile.shadow
     // Borrar cada textura con su destino enlazado la separa del búfer
     // antes de reservar la siguiente. Lo mismo al girar la pantalla.
