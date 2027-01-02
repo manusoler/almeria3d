@@ -487,3 +487,90 @@ test('Si fallan el plano y las texturas se muestra el de las texturas y ninguno 
     assert.deepEqual(sueltos,[])
   }finally{process.off('unhandledRejection',unhandled)}
 })
+
+// Con WebGL el adelanto monta también el mundo durante la espera de las
+// texturas. Mismo esquema que `etapas` y `descartarMundo` en `src/main.js`.
+function conMundo({capas,fallaMotor=false}){
+  const log=[]
+  let clock=0,motor='motor',previo=null,ciudades=0
+  const tick=()=>new Promise(resolve=>setTimeout(resolve,0))
+  const plano=Promise.resolve({city:'ciudad 1'})
+  function* etapas(p){
+    const city=p.city
+    for(let i=0;i<3;i++){clock+=20;log.push(city+' etapa '+i);yield}
+    if(!motor)return
+    previo={city,listo:false,suelto:false}
+    for(let i=0;i<4;i++){
+      clock+=20
+      log.push('mundo '+i+' de '+city)
+      yield i===1?[62,'Barrios']:undefined
+    }
+    previo.listo=true
+  }
+  const opciones={fondo:tick,pause:tick,parada:()=>false,now:()=>clock}
+  let early=adelantar(plano.then(etapas),opciones)
+  async function start(){
+    try{
+      try{await capas()}
+      finally{early.esperar()}
+      if(fallaMotor)throw new Error('sin programas')
+      log.push('motor listo')
+    }catch{
+      early.soltar()
+      if(previo)previo.suelto=true
+      const descartado=previo
+      motor=previo=null
+      early=adelantar(plano.then(p=>{
+        p.city='ciudad '+(++ciudades+1)
+        return etapas(p)
+      }),opciones)
+      log.push('software')
+      await tick();await tick()
+      await early.unir(()=>{})
+      return {descartado,previo,ciudad:(await plano).city}
+    }
+    await tick();await tick()
+    await early.unir((percent,message)=>log.push('barra '+percent+' '+message))
+    return {previo,ciudad:(await plano).city}
+  }
+  return {log,start}
+}
+const espera=turnos=>async()=>{for(let i=0;i<turnos;i++)await new Promise(resolve=>setTimeout(resolve,0))}
+
+test('Con WebGL el mundo se monta durante la descarga y llega entero a quien se une',async()=>{
+  const run=conMundo({capas:espera(30)})
+  const {previo,ciudad}=await run.start()
+  assert.ok(previo.listo && previo.city==='ciudad 1' && ciudad==='ciudad 1')
+  // Todo el mundo se montó antes de que el motor tuviera sus texturas.
+  assert.ok(run.log.indexOf('mundo 3 de ciudad 1')<run.log.indexOf('motor listo'))
+  // La barra recoge al unirse el último aviso que dejó el adelanto.
+  assert.equal(run.log.at(-1),'barra 62 Barrios')
+})
+
+test('Si las texturas llegan pronto el mundo adelantado se termina al unirse, en su orden',async()=>{
+  const run=conMundo({capas:espera(2)})
+  const {previo}=await run.start()
+  assert.ok(previo.listo)
+  const orden=run.log.filter(l=>/etapa|mundo/.test(l))
+  assert.deepEqual(orden,['ciudad 1 etapa 0','ciudad 1 etapa 1','ciudad 1 etapa 2',
+    'mundo 0 de ciudad 1','mundo 1 de ciudad 1','mundo 2 de ciudad 1','mundo 3 de ciudad 1'])
+  assert.ok(run.log.indexOf('motor listo')<run.log.indexOf('mundo 3 de ciudad 1'))
+})
+
+test('Si WebGL no arranca se descarta el mundo adelantado y la ciudad se monta de nuevo, sin mundo',async()=>{
+  const sueltos=[]
+  const unhandled=error=>sueltos.push(error)
+  process.on('unhandledRejection',unhandled)
+  try{
+    const run=conMundo({capas:espera(30),fallaMotor:true})
+    const {descartado,previo,ciudad}=await run.start()
+    // El mundo ya montado pertenecía a la primera ciudad: se suelta entero.
+    assert.ok(descartado.listo && descartado.suelto && descartado.city==='ciudad 1')
+    assert.equal(previo,null)
+    assert.equal(ciudad,'ciudad 2')
+    const tras=run.log.slice(run.log.indexOf('software')+1)
+    assert.deepEqual(tras,['ciudad 2 etapa 0','ciudad 2 etapa 1','ciudad 2 etapa 2'])
+    await new Promise(resolve=>setTimeout(resolve,5))
+    assert.deepEqual(sueltos,[])
+  }finally{process.off('unhandledRejection',unhandled)}
+})

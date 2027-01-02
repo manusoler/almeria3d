@@ -370,19 +370,33 @@ function withHeights(data){
 }
 // En el arranque, `early` trae la ciudad que empezó a montarse durante la
 // descarga de las texturas. El resto de llamadas la preparan aquí.
-async function chooseCity(data,early) {
-  data=withHeights(data)
-  const city=early?.city||new City(),next=new World()
+function newWorld(){
+  const next=new World()
   // El entoldado temporal del centro se retira al terminar el verano.
   const mes=new Date().getMonth()
   next.entoldado=options.has('toldos')?options.get('toldos')!=='0':mes>=5 && mes<=8
+  return next
+}
+async function chooseCity(data,early) {
+  data=withHeights(data)
+  const city=early?.city||new City()
   world?.clearViews()
-  await (early?early.ready():prepare(city.prepare(data)))
-  try{await prepare(next.prepare(city,renderer))}
+  try{await (early?early.ready():prepare(city.prepare(data)))}
   catch(err){
-    next.dispose()
-    world?.connect()
+    // El adelanto pudo fallar con el mundo a medio montar.
+    early?.world?.()?.dispose()
     throw err
+  }
+  // Con WebGL el adelanto puede traer también el mundo ya montado.
+  let next=early?.world?.()
+  if(!next){
+    next=newWorld()
+    try{await prepare(next.prepare(city,renderer))}
+    catch(err){
+      next.dispose()
+      world?.connect()
+      throw err
+    }
   }
   await pause()
   const traffic=new Traffic(city)
@@ -1905,7 +1919,7 @@ async function start(){
   // Elegir el plano no depende del dibujo. Resolverlo ya permite montar la
   // ciudad mientras bajan las texturas. Sus fallos se atienden más abajo, en
   // el punto donde se esperaba antes, tras los de las texturas.
-  const plano=(async()=>{
+  let plano=(async()=>{
     heights=await relief
     // Keep the map a player explicitly chose for this copy. A second HTML
     // exported with a different map must still start with its own data.
@@ -1926,9 +1940,31 @@ async function start(){
   })()
   plano.catch(()=>{})
   // Solo avanza durante la espera de las capas. Al llegar se detiene para
-  // no juntar su trabajo ni sus reservas con las del dibujo, el coche y
-  // los peatones, y se termina en su sitio de siempre.
-  adelanto=adelantar(plano.then(p=>p.city.prepare(p.mapa)),{fondo:turno,pause,parada:()=>broken})
+  // no juntar su trabajo con el del dibujo, el coche y los peatones, y se
+  // termina en su sitio de siempre. Con WebGL el motor admite mallas antes
+  // de tener las texturas, y el mundo se monta también durante esa espera:
+  // con una conexión lenta el hilo pasaba ese tiempo sin nada que hacer.
+  // Como `early`, estas variables viven en el contexto de `start`: se
+  // sueltan al terminar para no conservar la primera ciudad ni su mundo.
+  let motor=null,previo=null
+  const etapas=function*(p){
+    yield* p.city.prepare(p.mapa)
+    if(!motor)return
+    previo=newWorld()
+    yield* previo.prepare(p.city,motor)
+  }
+  // Si WebGL no llega a arrancar, el mundo adelantado no sirve al motor
+  // alternativo, que usa otras mallas, y la ciudad ya contiene sus cambios.
+  const descartarMundo=reanudar=>{
+    adelanto.soltar()
+    previo?.dispose()
+    motor=previo=null
+    if(reanudar)adelanto=adelantar(plano.then(p=>{
+      p.city=new City()
+      return etapas(p)
+    }),{fondo:turno,pause,parada:()=>broken})
+  }
+  adelanto=adelantar(plano.then(etapas),{fondo:turno,pause,parada:()=>broken})
   canvas=byId('scene')
   if(!options.has('cpu')){
     let gl
@@ -1943,6 +1979,7 @@ async function start(){
       const slowGPU=debug && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
       if(gl && (!slowGPU || options.has('webgl'))) {
         const shaders=startShaders(gl)
+        motor=new Renderer(gl)
         let surfaces
         try{surfaces=await initialSurfaces(gl)}
         catch(error){
@@ -1950,7 +1987,8 @@ async function start(){
           throw error
         }
         finally{adelanto.esperar()}
-        renderer=new Renderer(gl,surfaces,selectedQuality(),shaders)
+        motor.initialize(surfaces,selectedQuality(),shaders)
+        renderer=motor
         resize()
         renderer.checkMemory()
         canvas.addEventListener('webglcontextlost',lostGraphics)
@@ -1960,7 +1998,9 @@ async function start(){
         })
       }
     }catch(error){
-      if(error instanceof DownloadError)throw error
+      const download=error instanceof DownloadError
+      if(motor)descartarMundo(!download)
+      if(download)throw error
       diagnostics.save('fallo al iniciar WebGL',null,error)
       renderer?.release()
       console.warn(error);renderer=null
@@ -2002,9 +2042,9 @@ async function start(){
   // `early` vive en el contexto de `start`, que retienen los manejadores
   // creados aquí: soltarlo al terminar para no conservar la primera ciudad.
   let early=adelanto
-  try {await chooseCity(mapa,{city,ready:()=>early.unir(loading)})}
+  try {await chooseCity(mapa,{city,world:()=>previo,ready:()=>early.unir(loading)})}
   catch(err){
-    adelanto=early=null
+    adelanto=early=previo=plano=null
     if(!data || local)throw err
     console.warn(err)
     // Un mapa propio de otra versión puede no montarse. Volver al incluido.
@@ -2018,7 +2058,7 @@ async function start(){
     if(own)resumed='El mapa guardado no es compatible con esta versión. '+
       (sim.city.map===originalMap?'Se ha abierto el incluido.':'Se ha abierto el plano aproximado.')
   }
-  adelanto=early=null
+  adelanto=early=previo=motor=plano=null
   garage=new Garage(renderer,car,({style,color})=>{
     prefs.garage=sim.car.garage=style
     if(!sim.car.work)sim.fitCar()

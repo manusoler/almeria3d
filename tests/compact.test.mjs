@@ -352,6 +352,42 @@ test('Cada edificio singular se adelanta hasta las teselas que empiezan detrás 
   assert.equal(names(list),'t0 quiosco t1 c1 fuente t2 c2 t3')
 })
 
+test('El motor admite mallas antes de recibir las texturas y no reserva nada más hasta entonces',()=>{
+  const calls=[]
+  const gl=new Proxy({ARRAY_BUFFER:1,ELEMENT_ARRAY_BUFFER:2,STATIC_DRAW:3,DYNAMIC_DRAW:4,FLOAT:5,BYTE:6,UNSIGNED_BYTE:7,
+    UNSIGNED_SHORT:8,UNSIGNED_INT:9},{get(target,name){
+    if(name in target)return target[name]
+    return (...args)=>{
+      calls.push(name)
+      if(name.startsWith('create'))return {}
+      if(name==='isContextLost')return false
+    }
+  }})
+  const renderer=new Renderer(gl)
+  // Construirlo no toca el contexto: ni programas, ni texturas, ni destinos.
+  assert.deepEqual(calls,[])
+  assert.equal(renderer.programs,undefined)
+  assert.equal(renderer.supportProbe,true)
+  const box=()=>{const m=new Mesh();m.box(0,0,0,1,1,1,0xffffff);return m}
+  // Una malla con copia espera a su primer dibujo; la temporal se sube ya.
+  const kept=renderer.upload(box())
+  assert.equal(kept.generation,-1)
+  assert.ok(kept.saved && kept.count===36)
+  assert.ok(!calls.includes('bufferData'))
+  const sent=uploadCached(renderer,box())
+  assert.equal(sent.generation,renderer.generation)
+  assert.equal(calls.filter(name=>name==='bufferData').length,2)
+  assert.equal(renderer.meshCount,1)
+  assert.ok(renderer.meshBytes>0 && renderer.peakBytes===renderer.meshBytes)
+  // Solo se han pedido los objetos de esa malla.
+  assert.deepEqual(calls.filter(name=>name.startsWith('create')).sort(),['createBuffer','createBuffer','createVertexArray'])
+  renderer.free(sent)
+  renderer.free(kept)
+  assert.equal(renderer.meshCount,0)
+  assert.equal(renderer.meshBytes,0)
+  assert.equal(renderer.savedBytes,0)
+})
+
 test('Las copias de una pieza pequeña salen en un lote y las demás se dibujan sueltas',()=>{
   const calls=[]
   const gl={ARRAY_BUFFER:1,DYNAMIC_DRAW:2,TRIANGLES:4,FLOAT:5,UNSIGNED_SHORT:6,BLEND:7,

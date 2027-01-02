@@ -246,6 +246,23 @@ Medido sobre `950658e` en el mismo equipo, una ejecución de cada herramienta. L
 
 El montón y el ArrayBuffer de Node se tomaron con la sierra reconstruible ya aplicada, que no cambia las mallas. En una carga de escritorio la mayor tarea larga del arranque, la que evalúa el script y reserva el atlas, dura unos 280 ms (tres cargas de `?real&offline` a 1280 × 720 en Chromium sin ventana, leídas con el protocolo de DevTools sin activar su dominio `Runtime`: 280, 282 y 280 ms). Con ese dominio activo, como hace cualquier guion de Puppeteer, la misma tarea sube a 737–742 ms, porque V8 vuelve a recorrer el script de 8,3 MB para anotar las posiciones del código fuente. Esa diferencia es del instrumento y ningún jugador la paga, así que los 720–760 ms que figuraron aquí no sirven de presupuesto; tampoco los 372 ms medidos con el perfilador conectado. Para comparar, mide siempre sin `Runtime`. Con la red limitada a 10 Mbit/s la carga pasó de 21,0–21,4 s a 19,9 s. La memoria de la página en reposo no cambió de forma medible (398,5 y 400,5 MiB de PSS en tres cargas).
 
+### Carga con una conexión lenta
+
+Con WebGL el mundo se monta mientras bajan las texturas, igual que la ciudad. Antes el hilo principal terminaba la ciudad en el primer segundo de esa espera y quedaba ocioso hasta que llegaba la última capa. Medido el 2 de enero de 2027 en Chromium sin dominios de DevTools, con la web compilada servida en local, `?lugar=2`, la red limitada a 10 Mbit/s con 40 ms de latencia y la CPU sin limitar:
+
+| Caso | Antes | Ahora |
+| --- | ---: | ---: |
+| Escritorio 1280 × 720, hasta poder jugar | 17,4–17,8 s | 14,4–14,5 s |
+| Táctil 844 × 390 con densidad 2, hasta poder jugar | 15,2–15,3 s | 12,1–12,2 s |
+| Escritorio a 30 Mbit/s | 9,3 s | 8,8 s |
+| Pico de memoria de todo el navegador, escritorio | 898–913 MiB | 907–917 MiB |
+| Pico de memoria de todo el navegador, táctil | 880–888 MiB | 876–878 MiB |
+
+Sin límite de red no cambia: la mediana de cinco cargas alternas fue de 6,66 s antes y 6,61 s después. Con la CPU limitada a la cuarta parte tampoco (21,4 y 21,6 s en táctil; 28,1 y 28,2 s con la red a 10 Mbit/s): montar la ciudad ocupa ya toda la espera y el mundo apenas empieza. La ganancia es para equipos rápidos con mala conexión. No se ha medido en un teléfono.
+
+Si una textura no se puede reservar o el contexto se pierde a mitad de la descarga, el mundo adelantado se descarta, la ciudad se monta de nuevo y el juego arranca por software como antes (15,8 s en ambos casos con el fallo a los 10,5 s; 17,3 s frente a 17,1 con el contexto cortado).
+
+
 ### Cascada de sombras lejanas en Alto y Ultra
 
 Los perfiles Alto y Ultra reservan un segundo mapa de profundidad de 1024 × 1024 y 16 bits (2 MiB) con radio de 200 m y solo geometría estática. Se rehace al alejarse la cámara 8 m del centro anterior, al girar el sol 0,75° o al entrar una malla nueva en su radio; de noche, en interiores, en el garaje y en la vista aérea no actúa. Fluido, Equilibrado, Estable y el motor por software no reservan nada y su imagen no cambia (15 escenas comparadas). Conduciendo 25 s en Alto a 1280 × 720 en Chromium, dos pasadas de cada versión, el intervalo entre fotogramas fue de 16,7 ms en el p50, el p95 y el p99 con y sin la cascada; con ella hubo 7 fotogramas de más de 25 ms en una pasada (máximo 33,4) y ninguno en la otra, y unos 2.400 dibujos en el mapa lejano frente a unos 700.000 en total.

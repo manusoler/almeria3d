@@ -603,7 +603,9 @@ export class Renderer {
     this.meshCount=this.meshBytes=this.indexBytes=this.peakBytes=0
     this.drawToken=0
     this.textureSizes=new Map()
-    this.initialize(surfaces,quality,shaders)
+    // Sin superficies el motor ya admite mallas. Las texturas, los programas
+    // y los destinos de imagen llegan después con `initialize`.
+    if(surfaces)this.initialize(surfaces,quality,shaders)
   }
   // Conservar la identidad del motor. El coche, los personajes, el garaje
   // y el mundo siguen enlazados al mismo objeto durante la recuperación.
