@@ -55,7 +55,7 @@ import { startSkate } from './monopatin.js'
 import { startCourse } from './circuito-canino.js'
 import { Input } from './input.js'
 import { catalogue } from './body-spec.js'
-import { focusNav } from './pad-menu.js'
+import { focusNav, searchOnOpen } from './pad-menu.js'
 import { Garage } from './garage.js'
 import { AirPanel } from './vuelo.js'
 import { Sound } from './audio.js'
@@ -728,6 +728,7 @@ function show(name,place=null) {
   }else{
     // Empezar a leer por el título, salvo que el panel ya haya elegido.
     const root=byId(name)
+    if(name==='map' && !root.contains(document.activeElement) && searchOnOpen())big.focusSearch()
     if(!root.contains(document.activeElement))(root.querySelector('h1,header h2')||root).focus({preventScroll:true})
   }
   lastTime=0

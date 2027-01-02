@@ -2,6 +2,12 @@
 // a pointer: the panels then carry it to the next useful control.
 export const focusNav=()=>['padNav','keyNav'].some(name=>document.body.classList.contains(name))
 
+// Con teclado físico, lo que se teclee al abrir el mapa va al buscador.
+// En una pantalla táctil enfocarlo abriría el teclado en pantalla, y con
+// el mando el foco debe seguir libre para recorrer el panel.
+export const searchOnOpen=(doc=document,media=globalThis.matchMedia)=>
+  !doc.body.classList.contains('padInput') && !media?.('(pointer:coarse)').matches
+
 // Gamepad navigation for the DOM panels: map, pause, cartography and garage.
 // The D-pad or the left stick moves the focus to the nearest control in
 // that direction. A activates it and B closes the panel.
