@@ -151,8 +151,8 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
     assert.equal(result.lost,i)
     assert.equal(result.restored,i)
     assert.equal(result.error,0)
-    // Escena, escena opaca, dos de sombras, cielo, reflejos y presentación.
-    assert.equal(result.active.Program,7)
+    // Escena, escena opaca, dos de sombras, cielo, reflejos, humo y presentación.
+    assert.equal(result.active.Program,8)
     assert.equal(result.active.Framebuffer,5)
     assert.equal(result.active.Shader,0)
     // Dos por malla y el de las matrices de los lotes.
@@ -184,7 +184,7 @@ await navegador(async({page,errors,navigations,origin,plan})=>{
   assert.equal(d.gráficos,'stable')
   assert.equal(d.preferencia,'auto')
   assert.equal(d.capasPx,256)
-  assert.equal(d.programas,7)
+  assert.equal(d.programas,8)
   assert.equal(d.destinos,5)
   const active=await page.evaluate(()=>prueba.active)
   assert.equal(active.Texture,d.texturas)

@@ -283,7 +283,7 @@ async function trial(phase){
       assert.equal(result.capasPx,phase==='foto'?512:256)
       assert.equal(after.textures,result.texturas)
       assert.equal(result.destinos,5)
-      assert.equal(result.programas,7)
+      assert.equal(result.programas,8)
       assert.equal(await page.evaluate(()=>document.getElementById('scene').getContext('webgl2').getError()),0)
       if(phase==='giro' || phase==='textura')assert.ok(result.alto>result.ancho)
       if(phase!=='foto'){
