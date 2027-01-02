@@ -244,7 +244,7 @@ Medido sobre `950658e` en el mismo equipo, una ejecución de cada herramienta. L
 | `tools/prueba-recorridos.mjs --vueltas=2`: texturas al volver, MiB | 30,26 | 22,26 |
 | `tools/prueba-planos.mjs --paneles --procesos`: objetos retenidos de la escena anterior | 0 | 0 |
 
-El montón y el ArrayBuffer de Node se tomaron con la sierra reconstruible ya aplicada, que no cambia las mallas. En una carga de escritorio la mayor tarea larga del arranque bajó de unos 760 ms a 316 ms, y con la red limitada a 10 Mbit/s la carga pasó de 21,0–21,4 s a 19,9 s. La memoria de la página en reposo no cambió de forma medible (398,5 y 400,5 MiB de PSS en tres cargas).
+El montón y el ArrayBuffer de Node se tomaron con la sierra reconstruible ya aplicada, que no cambia las mallas. En una carga de escritorio la mayor tarea larga del arranque, la que evalúa el script y reserva el atlas, dura entre 720 y 760 ms (ocho cargas de `?real&offline` a 1280 × 720 en Chromium sin ventana y sin perfilador, con el equipo en reposo; la misma medida sobre el commit `1335800` da 720–737 ms). Los 316 ms que figuraban aquí no se reproducen sin perfilador; con él conectado la misma tarea se reparte y se midieron 372 ms, que no son comparables. Con la red limitada a 10 Mbit/s la carga pasó de 21,0–21,4 s a 19,9 s. La memoria de la página en reposo no cambió de forma medible (398,5 y 400,5 MiB de PSS en tres cargas).
 
 ### Cascada de sombras lejanas en Alto y Ultra
 
