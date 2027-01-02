@@ -210,6 +210,30 @@ test('Place aliases, accents, common abbreviations and district names resolve in
   assert.deepEqual(terms('C/ de las Flores'),['calle','flores'])
 })
 
+test('El lugar que empieza por lo escrito o lo contiene como palabra va antes que sus planes',async()=>{
+  const {terms,landmarksFor,lugarPrincipal}=await import('../src/search.js')
+  const principales=texto=>{
+    const consulta=terms(texto).join(' '),lista=landmarksFor(terms(texto))
+    // El mapa inserta los planes tras el último lugar principal.
+    let corte=0
+    lista.forEach((item,i)=>{if(lugarPrincipal(item,consulta))corte=i+1})
+    return lista.slice(0,corte).map(item=>item.name)
+  }
+  assert.deepEqual(principales('catedral'),['Catedral de la Encarnación'])
+  assert.equal(principales('CATEDRAL de la encarnacion')[0],'Catedral de la Encarnación')
+  assert.equal(principales('playa')[0],'Playa del Zapillo')
+  assert.equal(principales('alcaz')[0],'Alcazaba')
+  assert.equal(principales('estadio')[0],'Estadio de los Juegos Mediterráneos')
+  assert.ok(principales('estadio').includes('Estadio Juan Rojas'))
+  assert.ok(principales('zapillo').includes('Playa del Zapillo'))
+  const lugar={id:1,name:'Playa del Zapillo'}
+  assert.ok(lugarPrincipal(lugar,'playa') && lugarPrincipal(lugar,'zapillo') && lugarPrincipal(lugar,'playa zap'))
+  // Un trozo en mitad de una palabra, un barrio o un rincón sin ficha
+  // propia no adelantan a los planes.
+  assert.ok(!lugarPrincipal(lugar,'apillo') && !lugarPrincipal(lugar,'') && !lugarPrincipal({name:'Playa del Zapillo'},'playa'))
+  assert.ok(!lugarPrincipal({name:'El Zapillo',district:true},'zapillo'))
+})
+
 test('Surface car parks are paved, underground polygons remain invisible',()=>{
   const map=emptyMap('osm'),pts=[[1,1],[25,1],[25,22],[1,22],[1,1]]
   for(const parking of ['underground','surface','multi-storey'])addWay(map,{amenity:'parking',parking},pts)
