@@ -65,9 +65,11 @@ export function parkingStands(world,trolleys){
           m.quad(p(u,0,h-.201),p(u,v,height-.172),p(u,v,top),p(u,0,h+.075),iron,M.metal)
         }
         m.tube(p(u1,0,h-.081),p(u1,v,height-.081),.078,.074,iron,M.metal,5)
+        // Las correas siguen el plano del faldón y no el terreno de debajo:
+        // donde el firme no es plano asomaban sobre la chapa vistas desde el aire.
         for(let j=1;j<=4;j++){
-          const H=h+.373*j/5-.019
-          m.tube(p(u1,v*j/5,H),p(u2,v*j/5,H),.036,.036,iron,M.metal,5,false)
+          const t=j/5,at=(from,to)=>[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t-.019,from[2]+(to[2]-from[2])*t]
+          m.tube(at(a,b),at(d,c),.036,.036,iron,M.metal,5,false)
         }
         if(i%4===2)m.tube(p(mid-.686,1.14*s,h-.071),p(mid+.686,1.14*s,h-.071),.044,.044,0xffefd0,M.lamp,7)
         if(center){
