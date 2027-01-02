@@ -15,7 +15,7 @@ function play(q,seconds,fps,{limit=30,work=.005,loading=false,driving=false}={})
 test('Un parón aislado por tramo no equivale a varios segundos lentos',()=>{
   const q=new AdaptiveQuality(2)
   for(let i=0;i<10;i++){
-    assert.deepEqual(play(q,1,30,{limit:60}),[])
+    assert.deepEqual(play(q,1,48,{limit:60}),[])
     assert.equal(q.sample(1.1,1,60,false),false)
   }
   assert.deepEqual(play(q,3.8,20),[])
@@ -73,11 +73,32 @@ test('El dibujo por software protege antes los fotogramas de Equilibrado y conse
 })
 
 test('El redondeo de los intervalos no reduce la imagen justo en el límite',()=>{
-  for(const [fps,limit,cpu] of [[24,30,true],[24,30,false],[28,60,false],[28,Infinity,false]]){
+  for(const [fps,limit,cpu] of [[24,30,true],[24,30,false],[42,60,false],[42,Infinity,false]]){
     const q=new AdaptiveQuality(1,cpu)
     assert.deepEqual(play(q,60,fps,{limit}),[])
     assert.deepEqual(play(q,5,fps-1,{limit}),[[0,1]])
   }
+  // En Fluido la resolución solo se reduce por debajo de 28 fps.
+  for(const limit of [60,Infinity]){
+    const q=new AdaptiveQuality(0)
+    assert.deepEqual(play(q,60,28,{limit}),[])
+    assert.deepEqual(play(q,5,27,{limit}),[[0,.85]])
+  }
+})
+
+test('Por encima de Fluido, Automático baja si no llega a 42 fps y no vuelve a subir a un ritmo que lo haría bajar',()=>{
+  // Alto a 38 fps con el límite en 60: antes se quedaba ahí.
+  const q=new AdaptiveQuality(2)
+  assert.deepEqual(play(q,6,38,{limit:60}),[[1,1]])
+  // En Equilibrado va a 46: se queda, y no prueba a subir sin margen.
+  assert.deepEqual(play(q,120,46,{limit:60,work:.004}),[])
+  // Con margen prueba Alto; si allí vuelve a 43 fps, regresa y espera.
+  assert.deepEqual(play(q,13,60,{limit:60,work:.004}),[[2,1]])
+  assert.deepEqual(play(q,5,43,{limit:60,work:.004}),[[1,1]])
+  assert.deepEqual(play(q,25,60,{limit:60,work:.004}),[])
+  // Con el límite en 30 no cambia nada: 26 fps siguen bastando.
+  const lento=new AdaptiveQuality(2)
+  assert.deepEqual(play(lento,60,26,{limit:30}),[])
 })
 
 test('En una pantalla táctil solo se recupera la resolución, sin pasar de Fluido',()=>{
