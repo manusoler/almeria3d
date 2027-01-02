@@ -54,6 +54,7 @@ function sampleGroup(){
 function route(){
   const frames=[]
   let watching=false,road,origin,walking=false,driving=false,reverse=false,turn=false
+  let blocked=null,dodge=null,dodges=0
   const sample=input.sample.bind(input)
   input.sample=()=>{
     const keys=sample()
@@ -78,6 +79,25 @@ function route(){
         return keys
       }
     }
+    // Un corro de vecinos o un coche parado pueden cortar la línea recta:
+    // nadie atraviesa a un peatón. Retroceder y rodearlo, como haría quien
+    // conduce, alternando el lado si vuelve a quedar detenido.
+    if(dodge!=null){
+      const t=sim.time-dodge
+      if(t<1.3 || t<3.4){
+        keys.forward=t<1.3?(c.speed< -3.5?0:-1):c.speed>6?0:1
+        keys.right=t<1.3?0:dodges%2?-1:1
+        return keys
+      }
+      dodge=null
+    }
+    if(Math.abs(c.speed)>.3)blocked=null
+    else if(blocked==null)blocked=sim.time
+    else if(sim.time-blocked>1.5){
+      blocked=null
+      dodge=sim.time
+      dodges++
+    }
     const edge=road.find(e=>e.b[1]>c.z+12)??road.at(-1)
     const x=edge.a[0]+(c.z+12-edge.a[1])*edge.dx/edge.dz
     const d=Math.atan2(x-c.x,-12)-c.yaw
@@ -99,7 +119,7 @@ function route(){
     stage(){
       const {x,z,speed,yaw}=sim.car
       return {x,z,speed,yaw,walking,reverse,turn,driving,drive:sim.drive,panel,near:sim.nearCar,
-        brake:sim.car.brake,sonar:sim.car.sonar?.d,exit:!!sim.exitRequested}
+        brake:sim.car.brake,sonar:sim.car.sonar?.d,exit:!!sim.exitRequested,dodges}
     },
     checkpoint(){
       const {x,z,speed}=sim.car
@@ -189,7 +209,7 @@ function route(){
         máximoMs:round(intervals.at(-1)),másDe100Ms:intervals.filter(x=>x>100).length,
         llamadas:avg(1),triángulos:avg(2),resolución:[width,height]}
       return {performanceStats,meshCount,meshBytes,peakBytes,savedBytes,resources:renderer.resources(),checks:this.checks,
-        meters:sim.distanceDriven-this.begin,walked:origin?sim.distanceWalked-this.walked:0,
+        meters:sim.distanceDriven-this.begin,walked:origin?sim.distanceWalked-this.walked:0,dodges,
         losses:diagnostics.info.pérdidas,recoveries:this.recoveries,active:sim.drive}
     }
   }
@@ -414,8 +434,10 @@ else await navegador(async({origin,page,errors,navigations})=>{
     assert.equal(m.losses,recover?2:0)
     assert.equal(m.recoveries,m.losses)
     assert.ok(m.active)
-    if(plaza)assert.ok(m.walked>20 && m.meters>=290 && m.meters<330)
-    else assert.ok(m.meters>=255 && m.meters<280)
+    // Cada rodeo añade una marcha atrás y un desvío: unos 25 m como mucho.
+    assert.ok(m.dodges<=3)
+    if(plaza)assert.ok(m.walked>20 && m.meters>=290 && m.meters<330+25*m.dodges)
+    else assert.ok(m.meters>=255 && m.meters<280+25*m.dodges)
     if(capture)assert.ok(bytes>0)
     let guardado
     if(m.checks){
