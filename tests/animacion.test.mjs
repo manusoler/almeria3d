@@ -1170,6 +1170,17 @@ test('La articulación conserva el largo de los huesos incluso si el objetivo y 
   }
   const b=bone(a,[3,2,-1],[1,0,0])
   for(const j of [0,4,8])assert.equal(Math.hypot(...b.slice(j,j+3)),1)
+  // Los vectores de trabajo no salen de cada llamada: un resultado no
+  // cambia al resolver después otra articulación u otro hueso.
+  const primero=joint(a,[1.3,1.4,-1.2],[0,0,-1],.451,.445),copia=structuredClone(primero),hueso=b.slice()
+  const segundo=joint([0,1,0],[.2,.3,.4],[1,0,0],.29,.261)
+  bone(segundo[0],segundo[1],[0,0,1])
+  assert.deepEqual(primero,copia)
+  assert.deepEqual(b,hueso)
+  assert.ok(primero[0]!==segundo[0] && primero[1]!==segundo[1])
+  // Con puntos con tipo se conserva el redondeo de su formato.
+  const f=new Float32Array([1.1,2.2,-1.3]),g=[1.3,1.4,-1.2]
+  assert.equal(bone(f,g,[1,0,0])[5],Math.fround(Math.fround(f[1]-g[1])/(Math.hypot(Math.fround(f[0]-g[0]),Math.fround(f[1]-g[1]),Math.fround(f[2]-g[2]))||1)))
 })
 
 test('La tela mantiene el volumen al flexionarse y cada lado reutiliza su propio búfer',()=>{

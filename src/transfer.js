@@ -1,7 +1,7 @@
 import { personal } from './body-spec.js'
 import { steeringPose, steeringRadius } from './chassis.js'
 import { drawArm, drawLeg } from './limbs.js'
-import { angle, basis, clamp, cross, diff, len2, mix, mul, offset, point, pose, smooth, unit3 } from './math.js'
+import { angle, basis, clamp, diff, len2, mix, mul, offset, point, pose, smooth, unit3 } from './math.js'
 
 const blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 const add=(a,b,k)=>Array.isArray(a)?[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]:a.map((v,i)=>v+b[i]*k)
@@ -75,10 +75,31 @@ export function transferView(sim,after){
   return {...after,eye,target,yaw,fov:mix(before.fov,after.fov,blendT)}
 }
 
+// Vectores de trabajo de `joint` y `bone`: cada figura resuelve cuatro
+// articulaciones y ocho huesos por dibujo, y cada uno creaba cuatro o cinco
+// vectores que no salían de aquí. Ninguna de las dos funciones llama a la
+// otra ni conserva estos vectores al volver. Las operaciones y su orden son
+// los de `diff`, `cross` y `unit3`.
+const ta=[0,0,0],tb=[0,0,0],tc=[0,0,0],ejeZ=[0,0,1],ejeY=[0,1,0]
+const vector=a=>Array.isArray(a) && a.length===3
+function resta(a,b,out){
+  out[0]=a[0]-b[0];out[1]=a[1]-b[1];out[2]=a[2]-b[2]
+  return out
+}
+function cruz(a,b,out){
+  const x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0]
+  out[0]=x;out[1]=y;out[2]=z
+  return out
+}
+// Perpendicular a `y` y al eje, o a un eje fijo si son casi paralelos.
+function atraves(y,axis,out){
+  cruz(y,axis,out)
+  return length(out)>.00001?out:cruz(y,Math.abs(y[2])<.9?ejeZ:ejeY,out)
+}
 export function joint(from,to,pole,upper,lower){
   // Tanto el alcance como la dirección parten de la distancia sin
-  // recortar. La resta ya ha creado un vector propio para esta articulación.
-  const dir=diff(to,from),dist=length(dir)
+  // recortar. Un punto con tipo conserva el redondeo de su formato.
+  const dir=vector(to)?resta(to,from,ta):diff(to,from),dist=length(dir)
   const d=clamp(dist,Math.abs(upper-lower)+.002,upper+lower-.0001)
   if(dist<1e-8){
     dir[0]=0;dir[1]=-1;dir[2]=0
@@ -86,20 +107,17 @@ export function joint(from,to,pole,upper,lower){
     dir[0]/=dist;dir[1]/=dist;dir[2]/=dist
   }
   const along=(d*d+upper*upper-lower*lower)/(2*d)
-  const perpendicular=normalize(cross(across(dir,pole),dir))
+  const perpendicular=normalize(cruz(atraves(dir,pole,tb),dir,tc))
   const bend=add(from,dir,along)
   const h=Math.sqrt(Math.max(0,upper*upper-along*along))
   for(let i=0;i<3;i++)bend[i]+=perpendicular[i]*h
   return [bend,add(from,dir,d)]
 }
 const normalize=v=>unit3(v[0],v[1],v[2],v)
-function across(y,axis){
-  const z=cross(y,axis)
-  return length(z)>.00001?z:cross(y,Math.abs(y[2])<.9?[0,0,1]:[0,1,0])
-}
 // `hacer` permite pedir la matriz a la reserva del fotograma (`basisF`).
+// Copia los tres ejes en la matriz y no los guarda.
 export function bone(a,b,right,hacer=basis){
-  const y=normalize(diff(a,b)),z=normalize(across(right,y)),x=cross(y,z)
+  const y=normalize(vector(a)?resta(a,b,ta):diff(a,b)),z=normalize(atraves(right,y,tb)),x=cruz(y,z,tc)
   return hacer(x,y,z,a)
 }
 function keys(t,frames){
