@@ -67,6 +67,7 @@ import { checkReloj } from './paseo-reloj.mjs'
 import { checkPatrona } from './paseo-patrona.mjs'
 import { checkMasterpool } from './paseo-masterpool.mjs'
 import { checkPatioLuces } from './patio-luces.mjs'
+import { checkCasaRua } from './casa-rua.mjs'
 import { checkCuevas } from './paseo-cuevas.mjs'
 import { checkSereno } from './paseo-sereno.mjs'
 import { checkCruces } from './paseo-cruces.mjs'
@@ -372,6 +373,7 @@ export function checkDistricts(check,city,world,plan){
   checkPatrona(check,city,plan)
   checkMasterpool(check,city,plan)
   checkPatioLuces(check,city,plan)
+  checkCasaRua(check,city,plan)
   checkPoliclinica(check,city,plan)
   checkTaller(check,city,plan)
   checkAlondra(check,city,plan)

@@ -54,6 +54,7 @@ import { abrirCorrederas } from './puertas-mediterraneo.js'
 import { boardingPlaces } from './platforms.js'
 import { busHit } from './surbus.js'
 import { busAssist,busCabinView,busHint,busKey,busNear,enterBus,exitBus,moveBus,recoverBus,serviceBus,takeBus } from './bus-control.js'
+import { pasoRua } from './casa-rua.js'
 import { takeTaxi,taxiStep,taxiHint,taxiKey } from './taxista.js'
 import { callTaxi, taxiRoute } from './taxi-ride.js'
 import { reverseAssist } from './reverse.js'
@@ -1604,6 +1605,7 @@ export class Simulation {
     const input={...noInput,...keys}
     this.time+=dt
     this.humo?.avanzar(dt,this)
+    pasoRua(this,dt)
     if(this.camera.recuerdo59)paso59(this,input)
     if(this.camera.torculo)pasoTaller(this,input)
     if(this.camera.canicas)pasoCanicas(this,input)

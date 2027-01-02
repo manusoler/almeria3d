@@ -21,6 +21,7 @@ import { playGuitar } from './cuerdas.js'
 import { weigh } from './balanza.js'
 import { accionPesca } from './pesca.js'
 import { accionReyes } from './cabalgata.js'
+import { dibujarRua } from './casa-rua.js'
 import { dibujarCarrozas, publicoReyes } from './carrozas.js'
 import { accionUvas } from './uvas.js'
 import { accionDamas } from './damas.js'
@@ -1508,6 +1509,7 @@ function draw(dt,budget,preview=null,loadingSince=null) {
       if(sim.exterior || preview)car.draw(items,sim.car,cabin,sim.drive&&camera.hideActor,sim.transfer)
       const context=preview?air.context():null
       if(!preview || context.near || camera.voyage)people.drawPlayer(items,sim,camera,!preview && diaria.reparto)
+      if(!preview)dibujarRua(people,items,sim)
       if(preview && !context.near)people.drawSports(items,context.sports,camera,sim.time)
       trafficView.draw(items,context?.traffic??sim.traffic,context?.player??sim.player,sim.time,camera)
     }
