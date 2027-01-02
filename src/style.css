@@ -780,7 +780,8 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 #mapTabs {display:flex;flex:none;padding:3px;border-radius:11px;background:#ffffff0b}
 #mapTabs button {flex:1;padding:8px 0;border-radius:8px;font-size:13px;font-weight:650;color:#bec8ce}
 #mapTabs button:hover {color:white}
-#mapTabs button[aria-pressed=true]{color:#ffdc8c;background:#ffffff17}
+/* El dorado es solo de la lista abierta, con un fondo que la separa de las demás. */
+#mapTabs button[aria-pressed=true]{color:#ffdc8c;background:#ffcb552e;box-shadow:inset 0 0 0 1px #ffcb5559}
 @media(max-width:750px){
   #mapTabs button {font-size:12px;padding:6px 0}
   #map.chosen #mapTabs {display:none}
@@ -859,7 +860,8 @@ body.cockpit #gear {position:static;transform:none;font-size:12px;min-width:22px
 
 /* Repartir lo que sobra, no el ancho: así todas dejan aire a los lados. */
 #mapTabs button {white-space:nowrap;font-size:12px;flex:1 1 auto}
-#mapTabs button[data-tab="activities"] {color:#ffe0a2}
+/* «Qué hacer» se distingue con el verde de los planes, sin parecer elegida. */
+#mapTabs button[data-tab="activities"][aria-pressed=false]:not(:hover) {color:#a1e9d5}
 #matches.activities {display:grid;grid-template-columns:minmax(0,1fr) 42px;align-content:start;align-items:center;gap:3px}
 #matches.activities .empty {grid-column:1/-1}
 #matches .planRow {padding:9px 5px 9px 8px;gap:9px}
