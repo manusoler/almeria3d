@@ -88,6 +88,25 @@ test('Los focos más próximos conservan el orden en los empates y los demás ma
   assert.equal(data.size,2)
 })
 
+test('Desde el aire las farolas se piden y se recortan alrededor del punto mirado',()=>{
+  const data=new Map(),scene={int(k,v){data.set(k,v)},vec4(k,...v){data.set(k,v)}}
+  const pedidas=[]
+  // Una farola junto a la calle mirada y otra junto a la cámara, a 300 m.
+  const renderer={quality:1,upload(){return {}},update(g,m){g.data=m.data()},
+    lightSources(x,z){pedidas.push([x,z]);return [[300,8,10,.7],[5,8,0,.7]]}}
+  const lights=new StreetLights(renderer)
+  const ver=camera=>lights.prepare(scene,[],camera,{x:0,z:0},1,[1,0,0],[0,1,0],4)
+  const aereo=ver({eye:[0,200,0],target:[300,0,0],aerial:true,inside:true})
+  assert.deepEqual(pedidas.pop(),[300,0])
+  assert.equal(data.get('uLampCount'),1)
+  assert.deepEqual(data.get('uLamp[0]'),[300,8,10,.7])
+  assert.equal(aereo.mesh.data.indices.length,6)
+  // A pie o en coche sigue mandando la posición del ojo.
+  ver({eye:[0,2,0],target:[300,0,0],inside:true})
+  assert.deepEqual(pedidas.pop(),[0,0])
+  assert.deepEqual(data.get('uLamp[0]'),[5,8,0,.7])
+})
+
 test('El halo mira a la cámara y se adelanta hacia el ojo en cada esquina',()=>{
   const {renderer,draw}=calle()
   renderer.lightSources=()=>[[0,0,-10,1]]
