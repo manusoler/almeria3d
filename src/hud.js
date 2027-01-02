@@ -266,7 +266,7 @@ export class Hud {
         'W acelera, S o Espacio frenan. Pulsa U para cambiar de modo y F para bajar.')
     }else if(this.sim.bike){
       text=this.pad?'RT pedalea y LT frena. Mantén LB para esprintar y B girando para derrapar. Usa ↓ como timbre, → para seguir el carril bici y A para bajar.':
-        touch?'Pedalea con ↑ o usa el esprint. Pulsa Freno para parar, o mantenlo girando para derrapar, y el botón de caminar para bajar y aparcar la bici.':
+        touch?'Pedalea con ↑ o usa el esprint. Pulsa Mano para parar, o mantenlo girando para derrapar, y el botón de caminar para bajar y aparcar la bici.':
         'W pedalea y Mayús esprinta. Gira con A y D. S frena y Espacio bloquea la rueda trasera: mantenlo girando para derrapar. B toca el timbre, L enciende la luz y U sigue el carril bici. F aparca la bici y R la devuelve.'
     }else if(roomState?.practica){
       text=entrenamientoHelp(roomState.practica,this.pad,touch)
@@ -460,7 +460,6 @@ export class Hud {
       document.body.classList.toggle('cockpit',display==='cockpit'||!!rider)
       document.body.classList.toggle('scooting',!!rider)
       byId('sprintBike').hidden=!sim.bike
-      byId('handbrake').hidden=!sim.drive || car.bus
       byId('bellTouch').hidden=walking
       byId('bellTouch').setAttribute('aria-label',rider && !sim.kart?'Timbre':'Claxon')
       byId('footStatus').hidden=!walking
@@ -512,7 +511,7 @@ export class Hud {
       const offer=sim.boarding,activity=sim.walker.bench,exercise=activity?.seat.exercise
       byId('exerciseHint').hidden=!exercise || activity.rising
       const jump=exercise?'Parar':activity?'Salir':'Saltar'
-      write(byId('brakeTouch'),passenger?'×6':walking?jump:'Freno')
+      write(byId('brakeTouch'),passenger?'×6':walking?jump:sim.kart?'Freno':'Mano')
       byId('onBoard').hidden=!passenger
       if(passenger){
         const {bus,train,wait,called,next,remaining}=passenger

@@ -713,11 +713,11 @@ summary {font-size:16px;font-weight:700;cursor:pointer}
   #touch .actions {bottom:calc(var(--bottom) + 76px)}
   #touch .pedals button {width:62px;height:62px}
   #touch .pedals svg {width:33px;height:33px}
-  #brakeTouch,#sprintBike,#handbrake {font-size:11px;font-weight:bold}
-  #touch :is(#sprintBike,#handbrake) {width:52px;height:52px}
+  #brakeTouch,#sprintBike {font-size:11px;font-weight:bold}
+  #touch #sprintBike {width:52px;height:52px}
   @media(max-width:371px){
     #touch .pedals {gap:5px}
-    #touch .pedals button,#touch :is(#sprintBike,#handbrake) {width:51px;height:51px}
+    #touch .pedals button,#touch #sprintBike {width:51px;height:51px}
   }
   body.walking .pedals {visibility:hidden}
   body.walking #touch .actions {bottom:calc(var(--bottom) + 22px)}

@@ -363,13 +363,14 @@ export function driveCar(sim,dt,input){
   const c=sim.car,b=roadBody(c),model=personal(c)
   const s=c.chassis?.body===b?c.chassis:fitChassis(c,sim.city)
   const old=c.speed,speed=Math.abs(old),gas=input.forward
-  const brake=input.brake || sim.exitRequested
-  // Se acciona al pulsar con el coche en marcha. Quien arranca con la
-  // tecla de correr ya pulsada no se queda frenado sin saber por qué.
-  if(!input.run || c.work?.lane || sim.city.tunnel?.distance)s.mano=false
+  // Espacio y su botón son el freno de mano, igual que en la bici y el
+  // patinete. Se acciona al pulsar con el coche en marcha. Casi parado,
+  // en la fila de taxis o en el túnel de lavado frena como el pedal.
+  if(!input.hand || c.work?.lane || sim.city.tunnel?.distance)s.mano=false
   else if(!s.tirado && speed>2.2)s.mano=true
-  s.tirado=!!input.run
+  s.tirado=!!input.hand
   const hand=s.mano
+  const brake=sim.exitRequested || (input.hand?!hand:!!input.brake)
   // El contacto puede invertir brevemente la velocidad. La petición
   // de marcha atrás dura hasta que el jugador suelte el control.
   c.backing=!brake && gas<-.16
