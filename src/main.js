@@ -580,7 +580,15 @@ function show(name,place=null) {
     tutorial.close()
     if(!prefs.tutorial){prefs.tutorial=true;save()}
   }
-  for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices','album','today'])byId(key).hidden=name!==key
+  // «hidden» cambia al momento y el estilo anima la entrada y la salida. El
+  // panel que se va queda inerte: ni clics ni foco mientras se desvanece.
+  // Al pasar a un menú desde otro panel se releva el contenido y el velo sigue.
+  const relay=!!from && !!name && byId(name).classList.contains('overlay')
+  for(const key of ['pause','tutorial','map','dataPage','credits','garage','air','choices','album','today']){
+    const el=byId(key),closed=name!==key
+    if(el.hidden!==closed)el.classList.toggle('relay',relay)
+    el.hidden=el.inert=closed
+  }
   if(name){
     silencePiano(sim)
     cancelPenalty(sim.penalties)

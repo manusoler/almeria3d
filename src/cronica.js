@@ -117,9 +117,9 @@ export class Cronica {
   get objetivo(){
     if(this.fin){
       const accion=this.datos.titular?'Ver recorte':'Elegir titular'
-      return {titulo:'¡Crónica completa!',texto:accion+' · '+trialTime(this.fin),fin:true}
+      return {titulo:'¡Crónica completa!',texto:accion+' · '+trialTime(this.fin),etapa:etapas.length,fin:true}
     }
-    if(this.activa)return {titulo:'Zapillo · '+(this.etapa+1)+' de 4',texto:etapas[this.etapa]}
+    if(this.activa)return {titulo:'Zapillo · '+(this.etapa+1)+' de 4',texto:etapas[this.etapa],etapa:this.etapa}
   }
   get invitacion(){
     const s=this.sim,{message,contact}=s.neighbours

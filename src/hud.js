@@ -40,6 +40,15 @@ export function write(el,text){
   if(el.textContent!==String(text)) el.textContent=text
 }
 
+// Destello breve de un aviso que cambia sin que lo pida el jugador. La
+// animación espera a que se cierre el panel y la clase se va con ella.
+export function highlight(el){
+  el.classList.add('flash')
+  // Dos cambios seguidos vuelven a encenderlo.
+  for(const a of el.getAnimations())if(a.animationName==='flash')a.currentTime=0
+  el.onanimationend=el.onanimationcancel=()=>el.classList.remove('flash')
+}
+
 function mostrarCometa(s,pad,touch){
   const panel=byId('cometaPanel')
   if(panel.hidden===!!s){
@@ -370,6 +379,25 @@ export class Hud {
     this.lastTalk=message
     this.lastContact=contact
   }
+  // Señalar que la instrucción del GPS es otra, no que queden menos metros.
+  // La primera de cada destino solo se anota. En una ruta con paradas, la
+  // siguiente sí se señala. Sin ruta todavía no hay instrucción que comparar.
+  turnChanged(nav,text,at){
+    const {sim}=this
+    if(nav.hidden){
+      this.turnText=null
+      nav.classList.remove('flash')
+      return
+    }
+    if(!text)return
+    const same=this.turnGoal===sim.goal || sim.tour?.index>0
+    // Dos giros seguidos pueden leerse igual. En la misma ruta los
+    // distingue su sitio. Al recalcularla solo cuenta lo que se lee.
+    const next=text!==this.turnText || this.turnRoute===sim.route && at!==this.turnAt
+    if(next && same && this.turnText)highlight(nav)
+    this.turnText=text;this.turnAt=at
+    this.turnGoal=sim.goal;this.turnRoute=sim.route
+  }
   bind(sim,atlas) {
     this.sim=sim;this.atlas=atlas
     const map=sim.city.map
@@ -381,8 +409,9 @@ export class Hud {
     byId('housingSource').hidden=!sim.city.survey
     byId('extraCredit').innerHTML=extra
     write(byId('source'),map.source==='local'?'Plano aproximado':'OpenStreetMap')
-    write(byId('mapButton'),map.source==='local'?'Cartografía · Plano local':'Cartografía · OpenStreetMap')
+    write(byId('mapButton'),map.source==='local'?'Plano local':'OpenStreetMap')
     this.last=''
+    this.turnText=null
     this.elapsed=0
     this.update(0,true)
   }
@@ -632,13 +661,18 @@ export class Hud {
       if(this.pad)this.labels()
       const nav=byId('navigation')
       nav.hidden=!sim.goal || !!sim.agility || !!sim.room || !!sim.ride || !!passenger || looking
-      if(!nav.hidden){
+      if(nav.hidden)this.turnChanged(nav)
+      else{
         const route=sim.route,turn=nextTurn(route)
         const point=route?.points[Math.min(route.cursor+1,route.points.length-1)] || destination(sim.goal,sim.drive)
         const rotation=turn?turn.angle:angle(heading(at(sim.player),point)-sim.camera.yaw)
         if(!nav.firstChild)nav.innerHTML=icon('up',26)+'<div><div><b></b> <span></span></div><small></small><i></i></div>'
         const recover=!!sim.streetRecovery
         nav.classList.toggle('noExit',recover)
+        const tail=sim.lastMetres && (rider || sim.drive)
+        const foot=sim.walkPreview || tail && sim.goal.continueOnFoot && sim.goal.parkWalk
+        this.turnChanged(nav,recover?'sin salida':foot?'a pie':turn?turn.action+' · '+turn.name:route && 'destino',
+          recover || foot?undefined:turn?.at)
         if(recover){
           write(nav.querySelector('b'),'Calle sin salida')
           write(nav.querySelector('span'),'')
@@ -646,8 +680,6 @@ export class Hud {
           write(nav.querySelector('i'),'')
           return
         }
-        const tail=sim.lastMetres && (rider || sim.drive)
-        const foot=sim.walkPreview || tail && sim.goal.continueOnFoot && sim.goal.parkWalk
         navigationArrow(nav,turn,rotation,!!foot)
         if(foot){
           write(nav.querySelector('b'),asDistance(foot.total))

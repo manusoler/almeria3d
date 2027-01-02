@@ -525,9 +525,9 @@ export function nextTurn(route){
   if(!turn)return null
   if(turn.exit){
     const inbound=turn.entry-route.progress
-    return {distance:inbound>1?inbound:turn.at-route.progress,angle:turn.angle,
+    return {at:turn.at,distance:inbound>1?inbound:turn.at-route.progress,angle:turn.angle,
       action:(inbound>1?'Rotonda · ':'Toma la ')+turn.exit+'.ª salida',name:turn.name,exit:turn.exit}
   }
-  return {distance:turn.at-route.progress,angle:turn.angle,name:turn.name,
+  return {at:turn.at,distance:turn.at-route.progress,angle:turn.angle,name:turn.name,
     action:Math.abs(turn.angle)>2.47?'Cambia de sentido':turn.angle>0?'Gira a la derecha':'Gira a la izquierda'}
 }

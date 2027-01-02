@@ -4,6 +4,7 @@ import { tieneBocado } from './desayuno.js'
 import { columnas, distintivos, laminas, misiones, porLamina, turnos } from './misiones.js'
 import { focusNav } from './pad-menu.js'
 import { icon } from './map.js'
+import { highlight } from './hud.js'
 
 const el=nombre=>document.getElementById('today'+nombre)
 const numero=i=>String(i+1).padStart(2,'0')
@@ -123,9 +124,14 @@ export class Hoy {
     chip.dataset.action=plan?'cronica':'today'
     chip.setAttribute('aria-controls',plan?'album':'today')
     chip.firstElementChild.querySelector('use').setAttribute('href',plan?'#i-sail':'#i-today')
+    // Señalar el avance de la crónica, no su primera aparición.
+    const avanza=plan && !chip.hidden && plan.etapa>this.etapa
+    this.etapa=plan?.etapa
+    if(!plan)chip.classList.remove('flash')
     if(plan){
       el('Medal').hidden=true
       chip.hidden=false
+      if(avanza)highlight(chip)
       chip.classList.toggle('earned',!!plan.fin)
       chip.querySelector('small').textContent=plan.titulo
       chip.querySelector('b').textContent=plan.texto

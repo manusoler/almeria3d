@@ -66,6 +66,9 @@ a:hover { color:var(--accent) }
   body:not(.playing,.cometa,.canine,.skating,.sailing) #byline {left:var(--edge);right:var(--edge)}
 }
 body.clean #hud,body.panelOpen #hud {opacity:0;visibility:hidden}
+/* Se desvanece mientras entra el panel, ya sin atender toques. */
+body.panelOpen #hud {transition:opacity .15s,visibility .15s}
+body.panelOpen #hud :is(button,a) {pointer-events:none}
 #optics {
   position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse at center,transparent 46%,#08151a32 62%,#091014bf 78%,#06090cfa 95%);
@@ -200,12 +203,19 @@ kbd {font-family:inherit;font-weight:700;display:inline-flex;font-size:12px;colo
 #navigation.noExit small {white-space:normal;font-size:inherit}
 #navigation b {font-size:15px;color:var(--accent);white-space:nowrap;margin-right:5px}
 #navigation small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dae3e9;font-size:12px;margin-top:3px}
-#toast {top:17%;z-index:6;pointer-events:none;animation:notify .2s ease-out}
+#toast {top:17%;z-index:6;pointer-events:none;animation:notify .2s ease-out;transition:opacity .2s ease-out,transform .2s ease-out}
+/* La salida retrasa display solo cuando el aviso termina. Si lo aparta otra
+   regla, se quita al momento. */
+#toast[hidden] {opacity:0;transform:translate(-50%,7px);transition:opacity .2s ease-in,transform .2s ease-in,display .2s allow-discrete}
 #available {top:11%;font-size:13px;color:var(--accent)}
 body.panelOpen #available,body.clean #available {display:none}
 body:has(#optics:not([hidden])) #available {display:none}
 body:has(#optics:not([hidden])) #toast {top:max(22%,106px)}
 @keyframes notify {from {opacity:0;transform:translate(-50%,7px)}}
+/* Otra instrucción del GPS u otro paso de la crónica. Con un panel abierto
+   el destello espera a que el jugador vuelva a la calle. */
+body:not(.panelOpen,.clean) .flash {animation:flash .8s ease-out}
+@keyframes flash {0%,30% {background-color:#5d4a1cf2;box-shadow:0 6px 19px #0002,0 0 0 2px var(--accent)}}
 #touch {display:none}
 
 /* Atlas */
@@ -273,6 +283,28 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .overlay {background:rgba(9,15,21,.58);backdrop-filter:blur(6px)}
 .panel {padding:30px;width:min(760px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain}
 .panel header {margin-bottom:24px}
+/* Entrada y salida de los paneles. «hidden» cambia al instante y aquí solo
+   se retrasa display. Se animan la opacidad y el desplazamiento de la ficha,
+   nunca el desenfoque. Sin allow-discrete, el panel aparece y se va de golpe. */
+:where(.overlay,#map,#garage,#air,#choices) {transition:opacity .18s ease-out}
+:where(.overlay,#map,#garage,#air,#choices)[hidden] {opacity:0;transition:opacity .18s ease-out,display .18s allow-discrete}
+:where(.overlay,#choices)>.glass {transition:opacity .18s ease-out,transform .18s ease-out}
+:where(.overlay,#choices)[hidden]>.glass {transform:translateY(8px)}
+@starting-style {
+  :where(.overlay,#map,#garage,#air,#choices):not([hidden]) {opacity:0}
+  :where(.overlay,#choices):not([hidden])>.glass {transform:translateY(8px)}
+}
+/* El mapa devuelve su lienzo al cerrarse: se ve ya la calle y solo se
+   desvanecen la lista y las herramientas, sin un fondo vacío de por medio. */
+#map[hidden] {background:none}
+/* De un panel a un menú, el velo nuevo está completo desde el principio. El
+   anterior pierde el suyo y su ficha se va antes, sin mezclar los textos. */
+.overlay.relay:not([hidden]) {transition:none}
+#game .relay[hidden] {z-index:5;background:none;backdrop-filter:none;transition-duration:.12s}
+.overlay.relay>.glass {transform:none}
+@starting-style {
+  .overlay.relay:not([hidden])>.glass {opacity:0;transform:none}
+}
 /* Álbum de retratos. Las acciones quedan a mano también en horizontal. */
 #album {
   padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
@@ -580,13 +612,28 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .options {display:grid;gap:9px;align-content:start}
 .options button {justify-content:start;padding:13px 14px;min-height:48px}
 .options kbd {margin-left:auto}
+/* Lo que no cambia la partida, en dos columnas y con menos peso. */
+.secundarias {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit;color:#dbe3e8}
+.secundarias button {padding:6px 11px;gap:9px;font-size:13px;line-height:1.2;text-align:left;background:#ffffff0a}
+.secundarias svg {width:18px;height:18px}
+.secundarias small {display:block;margin-top:2px;font-size:11px;font-weight:600;color:var(--quiet)}
+/* Con ratón basta una fila más baja: así entran todas en 800 px de alto. */
+@media (pointer:fine) {
+  .options {gap:6px}
+  .options button {min-height:44px;padding-block:9px}
+  .secundarias button {padding-block:5px}
+}
 .stats,.credits,details p {font-size:13px;color:var(--quiet);line-height:1.45;margin-top:10px}
 .prefs {display:flex;flex-direction:column;gap:9px;font-size:14px}
 .prefs h3 {margin:4px 0 7px}
 #qualityNote {line-height:1.45;color:var(--quiet);font-size:13px}
 .prefs label,.paint {min-height:33px;padding:3px 0;font-weight:600}
 .prefs input,.prefs select,.prefs label {cursor:pointer}
-.prefs select {padding:7px 9px;border-radius:8px;background:#283740;max-width:55%}
+/* Flecha propia: la del navegador queda pegada al borde. */
+.prefs select {
+  appearance:none;padding:7px 32px 7px 11px;border-radius:8px;max-width:55%;
+  background:#283740 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dbe3e8' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 9 7 7 7-7'/%3E%3C/svg%3E") no-repeat right 11px center/13px
+}
 .prefs input[type=range] {max-width:50%;min-width:85px}
 .prefs input[type=checkbox] {width:20px;height:20px}
 .prefs b {color:var(--accent);font-size:14px}
@@ -3111,6 +3158,8 @@ body.cabalgata:has(#planoReyes:not([hidden])) .utilities {visibility:hidden}
   .utilities button,.utilities time,#tips,#navigation,#toast,#available,#touch button,#footStatus,.glass:not(.panel,.overlay *) {backdrop-filter:none}
   .utilities button,.utilities time {background:#0c151edb}
   #touch button {background:#15232cc4}
+  /* Al cerrarse, el panel se desvanece con la partida ya en marcha. */
+  #game .overlay[hidden] {backdrop-filter:none}
   /* Sin desenfoque, los cristales del mapa dejaban leer los rótulos del plano detrás del texto. */
   #map .glass {background:#0f181f}
 }
