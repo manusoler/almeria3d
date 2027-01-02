@@ -80,6 +80,9 @@ const rooms={
   MesasMasterpool:['Ver las ocho mesas de Masterpool','Mira la sala desde la entrada. La mesa libre es la más cercana a la puerta.','door'],
   BarraMasterpool:['Acercarse a la barra de Masterpool','La barra ocupa la pared del fondo a la derecha, frente al cuadro del torneo.','door'],
   BillarMasterpool:['Una partida de pool en Masterpool','Mete las tres bolas de color en los menos golpes posibles. Si cuelas la blanca sumas uno de penalización.','exercise'],
+  BelenProvincial:['Ver el Belén Provincial','El portal queda frente a la entrada del patio. Rodea el tablero para ver el resto.','door'],
+  CastilloBelen:['Buscar el castillo y la fragua del belén','Están en la esquina del fondo a la izquierda, junto al herrero que golpea el yunque.','door'],
+  ReyesBelen:['Ver llegar a los Reyes Magos del belén','Los tres camellos vienen por el lado derecho del tablero, cerca del portal.','door'],
   Billar:['Una partida de billar','Mete las tres bolas de color en los menos golpes posibles. Si cuelas la blanca sumas uno de penalización.','exercise'],
   1028:['Entrar en La Mala Original','Pasa bajo el letrero rojo de Gabriel Callejón y ve hasta la barra de la croquetería.','cafe'],
   Croquetas:['Probar las croquetas de La Mala','Te sirven tres sobre una pizarra. Prueba cada sabor cuando quieras y acércate otra vez si te apetece repetir.','cafe'],
@@ -132,6 +135,7 @@ function indoors(city,add){
     const door={access,carAccess:room.carAccess||city.entrances?.get(id)?.carAccess,
       streetWalk:room.streetWalk,continueOnFoot:room.continueOnFoot}
     for(const key of [null,...Object.keys(room.arrivals||{})]){
+      if(key && room.temporada && !room.temporada())continue
       const [name,hint,icon]=rooms[key||id]||[key||room.title,'Visita el interior de '+room.name+'.','door']
       const music=['piano','guitar','music'].includes(icon)
       const place={...site,roomId:id,indoor:true,insideAt:key}

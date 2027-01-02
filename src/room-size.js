@@ -39,4 +39,5 @@ export const roomSize={
   1029:[13910,31470,72,108], // Calle 13
   1030:[15654,33486,24,36], // Brutus
   1031:[42540,111696,72,108], // Masterpool 3.0
+  1032:[23702,69408,408,612], // Patio de Luces de la Diputación, con el belén montado
 }

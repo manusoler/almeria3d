@@ -4,6 +4,7 @@ import { along, bounds, distance, offset } from './math.js'
 import { M } from './mesh.js'
 import { alturaPalacio, alzada, anchoAcceso, cajaEscalera, casaLirola, dintel, distribucionPalacio, huella, peldanos } from './palacio-provincial.js'
 import { connectStreet } from './paseos.js'
+import { patioLuces } from './patio-luces.js'
 import { mesaCalle } from './terrazas-centro.js'
 import { walkLevel } from './suelo.js'
 import { vistaBarrio } from './vistas-barrio.js'
@@ -160,5 +161,8 @@ export function* diputacion(world){
     connectStreet(city,frente,calle)
     vistaBarrio(city,'Centro',frente)
   }else connectStreet(city,entrada,entrada.access)
+  // La cancela del rellano da paso al patio de luces.
+  const cancela=p(0,-3.45)
+  patioLuces(city,cancela,f.yaw,walkLevel(city,...cancela),entrada)
   vistaBarrio(city,'Centro',entrada)
 }

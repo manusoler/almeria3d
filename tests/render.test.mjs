@@ -18,6 +18,7 @@ import { newDriver } from '../src/simulation.js'
 import { serve } from '../tools/server.mjs'
 import { Sound } from '../src/audio.js'
 import { activityEntry } from '../src/actividades.js'
+import { temporadaBelen } from '../src/patio-luces.js'
 import { districtRooms } from '../src/rooms.js'
 import { readSetting, saveSetting } from '../src/data.js'
 
@@ -1296,6 +1297,10 @@ test('All destinations generate complete near and distant scenery with valid ver
       assert.equal(keys.length,25)
       assert.equal(new Set(keys.map(o=>o.mesh)).size,2)
       assert.ok(keys.every(o=>o.mesh.count>0 && o.model.every(Number.isFinite)))
+    }else if(id===districtRooms.patioLuces){
+      // En temporada giran la rueda del molino, el martillo y un pastor.
+      assert.equal(moving.length,temporadaBelen()?3:0)
+      assert.ok(moving.every(piece=>piece.model.every(Number.isFinite)))
     }else assert.equal(moving.length,0)
     assert.ok(scene.every(piece=>piece.mesh.count>0))
     assert.ok(scene[0].mesh.count>6000)

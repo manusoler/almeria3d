@@ -1,5 +1,15 @@
 # Almería · A tu aire
 
+## Patio de Luces y Belén Provincial · 2 de enero de 2027
+
+La cancela del [zaguán de la Diputación](http://127.0.0.1:4173/?real&offline&barrio=Centro&vista=ZaguanLirola), en Navarro Rodrigo, da paso ahora al [Patio de Luces](http://127.0.0.1:4173/?real&offline&plan=sala-1032): suelo de mármol, galería alta sobre columnas con barandilla de hierro y montera de vidrio. Se sube la escalera, se pulsa la tecla de interacción ante la cancela y se sale por el mismo sitio.
+
+Del 14 de diciembre al 5 de enero, según la fecha civil de Almería, el centro del patio lo ocupa el [Belén Provincial](http://127.0.0.1:4173/?real&offline&plan=BelenProvincial) sobre un tablero de 12 por 8,3 m rodeado por una catenaria. Tiene el [castillo de Herodes con la fragua](http://127.0.0.1:4173/?real&offline&plan=CastilloBelen), el pueblo encalado con su mercado, el río con el puente y el molino, el portal con la estrella, la [comitiva de los Reyes](http://127.0.0.1:4173/?real&offline&plan=ReyesBelen), el anuncio a los pastores, el olivar con los aceituneros y los telares. Son 163 figuras. Giran la rueda del molino, golpea el martillo del herrero y un pastor da vueltas por el camino. Fuera de esas fechas el patio sigue abierto con cuatro paneles de exposición, y las tres visitas del belén no se anuncian. Busca **Belén Provincial** o **Patio de Luces** en el mapa. [Zona C04](docs/capital.md#peticiones-del-2-de-enero-de-2027) · [Fuentes e interpretación](docs/referencias.md#el-patio-de-luces-y-el-belén-provincial).
+
+El patio existe en los dos planos. Su arquitectura es una interpretación, porque no se han encontrado plano ni fotos suficientes, y el belén resume en 163 figuras las casi mil del real. Se han comprobado la subida desde el zaguán, el guardado ante la cancela, la entrada, la vuelta completa al tablero, la salida y la bajada a la calle, además de las fechas de apertura y cierre, que solo se simulan en las pruebas. Las cuatro llegadas se abrieron en Chromium con WebGL 2 y dos con el motor por software, sin errores. `tools/prueba-segundo-plano.mjs` entró en las 39 salas y volvió tras ocultar la página. No se han probado el cambio de plano desde dentro, el patio de noche ni, en el navegador, el aspecto fuera de temporada.
+
+La sala reserva 23.702 vértices y 69.408 índices con el belén montado, con 23.136 triángulos. En Node, el pico de mallas lógicas de `npm run memoria -- --json` se mantuvo en 143,80 MiB.
+
 ## Masterpool 3.0 en Pérez Galdós · 2 de enero de 2027
 
 [Del café de Pérez Galdós al billar](http://127.0.0.1:4173/?real&offline&plan=PaseoMasterpool) · 99 m. El paseo sale de la pastelería, cruza Blasco Ibáñez y después Pérez Galdós, y sigue la acera del [bloque de ladrillo del 29](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=PasoGaldos) por delante de su [portal](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=PortalGaldos) hasta la [puerta de Masterpool 3.0](http://127.0.0.1:4173/?real&offline&barrio=Regiones%20Devastadas&vista=Masterpool), bajo el rótulo de la bola 8.
