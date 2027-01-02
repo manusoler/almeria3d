@@ -87,3 +87,18 @@ test('con mando los avisos nombran sus botones', () => {
   assert.equal(padNotice('Carrefour Almería · 1 de 79'),'Carrefour Almería · 1 de 79')
   assert.equal(padNotice('Sigues donde lo dejaste · Avenida del Mediterráneo'),'Sigues donde lo dejaste · Avenida del Mediterráneo')
 })
+
+test('la lista táctil se cierra con una fila que no cuenta como opción', async () => {
+  const {readFile}=await import('node:fs/promises')
+  const page=await readFile(new URL('../index.html',import.meta.url),'utf8')
+  const css=await readFile(new URL('../src/style.css',import.meta.url),'utf8')
+  const panel=page.slice(page.indexOf('<section id="choices"'),page.indexOf('<section id="garage"'))
+  // Fuera de #choiceList: las teclas W, S y F recorren solo las opciones.
+  assert.match(panel,/<div id="choiceList"[^>]*><\/div>\s*<p>.*<\/p>\s*<button id="choiceCancel" data-action="resume">Cancelar<\/button>/)
+  // Oculta salvo en táctil sin mando, donde ocupa al menos 44 px.
+  assert.match(css,/\n#choiceCancel \{display:none\}/)
+  const touch=css.match(/body:not\(\.padInput\) #choiceCancel \{([^}]*)\}/)
+  assert.ok(touch && /display:flex/.test(touch[1]) && /min-height:44px/.test(touch[1]))
+  const before=css.lastIndexOf('@media',touch.index)
+  assert.match(css.slice(before,touch.index),/^@media \(hover:none\) and \(pointer:coarse\) \{/)
+})
