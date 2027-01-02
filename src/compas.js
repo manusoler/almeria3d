@@ -24,7 +24,7 @@ export class BatonPanel{
     const ready=s.mode==='ready',end=s.mode==='done'
     const bar=Math.min(beats/3,1+Math.floor((s.beat+1e-8)/3))
     const part=sections[Math.floor((bar-1)/8)]
-    this.exit.setAttribute('aria-label',s.listening?'Levantarte':'Dejar la batuta')
+    this.exit.setAttribute('aria-label',s.listening?'Volver y levantarte':'Volver y dejar la batuta')
     set(this.title,end?'Fin del ensayo':title)
     set(this.detail,s.listening?(end?'Julián Arcas · Cuarteto de cuerda':'Ensayo · '+part+' · '+bar+' / '+beats/3):ready?'Cuarteto de cuerda · 3/4':end?
       s.hits+' de '+beats+' pulsos · Racha de '+s.longest:

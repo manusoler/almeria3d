@@ -143,7 +143,7 @@
             <div id="penaltyAttempts" role="img"></div><span id="penaltyBest"></span>
           </div>
           <div class="penaltyTools">
-            <button data-action="enter" class="glass" aria-label="Volver al paseo" title="Volver al paseo (F)"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
+            <button data-action="enter" class="glass" aria-label="Salir y volver al paseo" title="Volver al paseo (F)"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">B</span></button>
             <button data-action="view" class="glass" aria-label="Cambiar de cámara" title="Cambiar de cámara (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
             <button data-action="reset" class="glass" aria-label="Reiniciar la tanda" title="Reiniciar la tanda (R)"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
           </div>
@@ -182,7 +182,7 @@
         </div>
       </div>
 <div id="pesca" role="group" aria-label="Pesca con caña" hidden>
-        <button id="dejarPesca" data-action="salirPesca" aria-label="Guardar la caña"><span data-icon="back"></span>Salir</button>
+        <button id="dejarPesca" data-action="salirPesca" aria-label="Salir y guardar la caña"><span data-icon="back"></span>Salir</button>
         <div id="sitioPesca">
           <strong id="dondePesca"></strong>
           <div id="cuentaPesca"></div>
@@ -242,7 +242,7 @@
       </section>
       <div id="nochevieja" role="group" aria-label="Las doce uvas en la Catedral" hidden>
         <canvas id="polvora" aria-hidden="true" hidden></canvas>
-        <button id="dejarUvas" data-action="salirUvas" aria-label="Volver a la plaza"><span data-icon="back"></span>Salir</button>
+        <button id="dejarUvas" data-action="salirUvas" aria-label="Salir y volver a la plaza"><span data-icon="back"></span>Salir</button>
         <div id="relojUvas">
           <strong>ALMERÍA</strong>
           <span>Plaza de la Catedral</span>
@@ -281,7 +281,7 @@
       </div>
       <div id="balanza" role="group" aria-label="El peso justo · Frutería" hidden>
         <div class="scaleTools">
-          <button data-action="enter" class="glass" aria-label="Dejar la balanza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass" aria-label="Volver y dejar la balanza"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
         <div class="orderTicket glass" role="status" aria-atomic="true">
@@ -300,7 +300,7 @@
         </div>
       </div>
       <div id="instrument" role="group" aria-label="Guitarra española" hidden>
-        <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+        <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
         <div class="glass chordSelect">
           <button data-icon="left" data-action="chordPrev" aria-label="Acorde anterior" title="Acorde anterior (←)"></button>
           <button id="chordName" data-action="silence" aria-live="polite" title="Apagar las cuerdas (Retroceso)"></button>
@@ -319,7 +319,7 @@
       </div>
       <div id="batuta" role="group" aria-label="Dirigir el cuarteto en el Julián Arcas" hidden>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Dejar la batuta"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar la batuta"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="reset" class="glass" aria-label="Volver al principio" title="Volver al principio (R)">↻<span class="keyCap">R</span><span class="padCap">X</span></button>
         </div>
@@ -347,7 +347,7 @@
       <div id="piano" role="group" aria-label="Piano de cola del Auditorio Maestro Padilla" hidden>
         <div id="pianoKeys" role="group" aria-label="Teclas del piano"></div>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
         <div class="glass pianoScore">
@@ -364,7 +364,7 @@
       <div id="percussion" role="group" aria-label="Instrumento de láminas" hidden>
         <div id="strikeArea" aria-hidden="true"></div>
         <div class="musicTools">
-          <button data-action="enter" class="glass leaveMusic" aria-label="Dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
+          <button data-action="enter" class="glass leaveMusic" aria-label="Volver y dejar de tocar"><span data-icon="back"></span>Volver<span class="keyCap">F</span><span class="padCap">B</span></button>
           <button data-action="view" class="glass" aria-label="Cambiar de vista" title="Cambiar de vista (V)"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="birdWalk" class="glass" hidden><span data-icon="nav"></span><b></b><span class="keyCap">G</span><span class="padCap">↑</span></button>
         </div>
@@ -440,7 +440,7 @@
           </div>
         </div>
         <div class="skateTools">
-          <button class="glass" data-action="enter" aria-label="Bajar del monopatín"><span data-icon="back"></span><b>Salir</b><span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button class="glass" data-action="enter" aria-label="Salir y bajar del monopatín"><span data-icon="back"></span><b>Salir</b><span class="keyCap">F</span><span class="padCap">A</span></button>
           <button class="glass" data-action="reset" title="Repetir (R)" aria-label="Repetir el reto"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
           <button class="glass" data-action="view" title="Cambiar de cámara (V)" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
         </div>
@@ -453,7 +453,7 @@
       </div>
       <div id="cometaPanel" role="group" aria-label="Cometa en Costacabana" hidden>
         <div class="cometaTools">
-          <button data-action="enter" class="glass" aria-label="Recoger la cometa y salir"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
+          <button data-action="enter" class="glass" aria-label="Salir y recoger la cometa"><span data-icon="back"></span>Salir<span class="keyCap">F</span><span class="padCap">A</span></button>
           <button data-action="view" class="glass" title="Cambiar de cámara" aria-label="Cambiar de cámara"><span data-icon="camera"></span><span class="keyCap">V</span><span class="padCap">Y</span></button>
           <button data-action="reset" class="glass" title="Volver a empezar" aria-label="Volver a empezar"><span data-icon="restart"></span><span class="keyCap">R</span><span class="padCap">X</span></button>
         </div>
