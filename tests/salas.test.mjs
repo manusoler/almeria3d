@@ -76,6 +76,30 @@ test('Un interior activo y su partida sobreviven a la cámara exterior. Se suelt
   assert.equal(live.size,0)
 })
 
+test('Solo siguen montados los tres interiores más recientes, y volver a uno lo renueva',()=>{
+  const {scene,city,live,visit,room}=rooms()
+  const salas=[1,2,3,4,5].map(id=>room(id))
+  for(const sala of salas){
+    visit(sala)
+    // Salas lentas de montar: el perfil no las suelta por cercanía.
+    sala.buildMs=90
+  }
+  const montadas=()=>salas.filter(sala=>sala.handle).map(sala=>sala.id).join()
+  assert.equal(montadas(),'3,4,5')
+  assert.equal(city.preparedRooms.size,3)
+  // Sin obstáculos ni invitados de las que se soltaron.
+  assert.equal(salas[0].obstacles.length+salas[0].guests.length,0)
+  // Volver a la 3 la pone al día: la siguiente entrada suelta la 4.
+  visit(salas[2])
+  visit(salas[0])
+  assert.equal(montadas(),'1,3,5')
+  // En la calle se conservan esas tres mientras quepan en el presupuesto.
+  scene.trimRooms(null,0,0)
+  assert.equal(montadas(),'1,3,5')
+  scene.dispose()
+  assert.equal(live.size+city.preparedRooms.size,0)
+})
+
 test('Se puede abandonar la sala entre la entrada y el primer dibujo, también si se pierde el contexto',()=>{
   const {scene,city,live,room}=rooms()
   const a=room(1).ensure()

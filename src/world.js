@@ -206,6 +206,8 @@ import { clockHand, handAngle, segundero } from './relojes.js'
 
 const SIZE=96
 const key=(x,z)=>x+z*65536
+// Interiores que siguen montados tras salir de ellos.
+const RECENT_ROOMS=3
 
 export const newRequests=()=>({key:new Float64Array(12).fill(NaN),list:null})
 
@@ -1040,6 +1042,17 @@ export class World {
       if(room!==active && (!room.handle || light && room.buildMs<50 && len2(room.x-x,room.z-z)>near)){
         room.release(this.renderer)
       }else used+=room.bytes||0
+    }
+    // Fuera del presupuesto, conservar solo los tres interiores más
+    // recientes: volver a uno anterior lo monta de nuevo, y los demás
+    // dejan de ocupar memoria gráfica durante el resto del paseo.
+    if(active)active.visited=this.roomVisit=(this.roomVisit||0)+1
+    if(rooms.size>RECENT_ROOMS){
+      const old=[...rooms].filter(room=>room!==active && room.handle).sort((a,b)=>(b.visited||0)-(a.visited||0))
+      for(const room of old.slice(active?RECENT_ROOMS-1:RECENT_ROOMS)){
+        used-=room.bytes||0
+        room.release(this.renderer)
+      }
     }
     const limit=this.landmarkLimit()+this.streetLimit()
     const available=light?limit-(this.resident||0)-(this.bytes||0):limit
