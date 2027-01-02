@@ -839,7 +839,8 @@ function action(name,direct=false){
   }
   if(!panel && name==='birdWalk' && followMusic(sim)){changed=true;hud.update(0,true);return}
   if(panel==='air'){
-    const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit'}[name]
+    // La cruceta baja al punto que se mira: a pie a la izquierda y en coche a la derecha.
+    const button={enter:'Shot',jump:'Exit',reset:'Reset',view:'Top',horn:'Hour',scooter:'Orbit',service:'Foot',assist:'Car'}[name]
     if(button){byId('air'+button).click();return}
   }
   switch(name){

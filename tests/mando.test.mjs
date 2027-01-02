@@ -37,3 +37,13 @@ test('en las actividades A hace la acción principal y B sale, y la página lo r
   assert.match(boton('>Saltar<'),/data-action="jump".*padCap">A</)
   assert.match(boton('Volver a tierra'),/padCap">A</)
 })
+
+test('la cámara aérea ofrece con el mando bajar a pie o en coche y lo explica', () => {
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
+  const ayuda=html.split('\n').find(l=>l.includes('id="airHelp"'))
+  assert.match(ayuda,/class="pickHelp">WASD/)
+  assert.match(ayuda,/class="padHelp">[^<]*← Ir a pie · → Ir en coche/)
+  const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
+  assert.match(main,/service:'Foot',assist:'Car'/)
+  assert.match(html,/id="airFoot"/);assert.match(html,/id="airCar"/)
+})
