@@ -65,7 +65,7 @@ test('La destacada se consulta en el último paso y al volver se mantienen el pl
   assert.deepEqual(events,['lista'])
 })
 
-test('Otra idea cambia el plan, Atrás lo conserva y sólo Empezar lo pone en marcha',()=>{
+test('Otra idea cambia el plan, Atrás lo conserva y sólo Probar este plan lo pone en marcha',()=>{
   const {events,tutorial,get,open,click,focus}=guide()
   const items=[{name:'Tocar el piano',icon:'piano'},{name:'Subir a la noria',icon:'wheel'}]
   open(items)
@@ -73,9 +73,12 @@ test('Otra idea cambia el plan, Atrás lo conserva y sólo Empezar lo pone en ma
   last()
   const other=items.find(a=>a.name!==get('introName').textContent)
   assert.equal(focus(),'introMap')
+  // El primer tutorial termina por el botón principal, sin otro enlace de salida.
+  assert.deepEqual([get('introHere').hidden,get('introNext').hidden,get('introSkip').hidden],[false,true,true])
   get('introShuffle').onclick()
   assert.equal(get('introName').textContent,other.name)
   click('introPrev')
+  assert.deepEqual([get('introHere').hidden,get('introPlay').hidden,get('introSkip').hidden],[true,true,false])
   click('introNext')
   assert.equal(get('introName').textContent,other.name)
   click('introMap')
@@ -84,11 +87,28 @@ test('Otra idea cambia el plan, Atrás lo conserva y sólo Empezar lo pone en ma
   open([items[0]],true)
   last()
   assert.ok(get('introShuffle').hidden)
+  assert.deepEqual([get('introHere').hidden,get('introSkip').hidden,get('introSkip').textContent],[false,false,'Volver a Pausa'])
+  assert.deepEqual(events.at(-1),'lista')
   click('introPlay')
   assert.deepEqual(events.at(-1),['jugar',items[0]])
   tutorial.close()
   open([],true)
   last()
   assert.ok(get('introMap').hidden && get('introPlay').hidden)
+  assert.equal(get('introHere').hidden,false)
   assert.equal(focus(),'introAll')
+})
+
+test('El botón principal del último paso deja jugar donde se está y el plan sugerido es secundario',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const page=await readFile(new URL('../index.html',import.meta.url),'utf8')
+  const card=page.slice(page.indexOf('<section id="tutorial"'),page.indexOf('</section>',page.indexOf('<section id="tutorial"')))
+  const foot=card.slice(card.lastIndexOf('<footer>'))
+  const tags=[...foot.matchAll(/<button id="(\w+)"([^>]*)>(.*)<\/button>/g)].map(m=>[m[1],/class="primary"/.test(m[2]),m[3].replace(/<[^>]+>/g,'')])
+  assert.deepEqual(tags,[['introPrev',false,'Atrás'],['introNext',true,'Siguiente'],['introPlay',false,'Probar este plan'],['introHere',true,'Jugar aquí']])
+  // Seguir la partida es la misma acción que cerrar un panel: no traslada a nadie.
+  assert.match(foot,/<button id="introHere" class="primary" data-action="resume" hidden>/)
+  assert.match(card,/<b>Probar este plan<\/b> te lleva al instante/)
+  // La ficha del plan sigue a mano, junto a «Otra idea», con nombre accesible.
+  assert.match(card,/<button id="introMap" aria-label="Ver en el mapa"[^>]*>.*<button id="introShuffle">/)
 })

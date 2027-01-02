@@ -427,8 +427,13 @@ button.primary:hover {background:#ffda8b;color:#19232c}
 .introCard h1 {font-size:16px;letter-spacing:0}
 .introCard button {font-size:14px;min-height:44px;font-weight:700;border-radius:10px;padding:0 12px}
 .introCard button:not(.primary):hover {background:#ffffff10}
-#introCount {font-size:13px;font-weight:600;color:var(--quiet)}
-#introSkip,#introShuffle {margin-left:auto;margin-right:-8px;padding:0 8px}
+/* La cabecera conserva su altura en el último paso, ya sin enlace de salida. */
+#introCount {font-size:13px;font-weight:600;color:var(--quiet);min-height:44px;display:flex;align-items:center}
+#introSkip,.introActs {margin-left:auto;margin-right:-8px}
+#introSkip,#introShuffle,#introMap {padding:0 8px}
+.introActs {display:flex;gap:2px}
+#introMap {min-width:44px;gap:7px}
+#introMap b {font-weight:inherit}
 #introSkip {color:var(--accent)}
 .introProgress {display:flex;gap:5px;padding:0 var(--inset)}
 .introProgress i {flex:1;background:#ffffff21;height:3px;border-radius:3px}
@@ -468,7 +473,7 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 #introDaily {font-size:15px;margin:9px 0 15px}
 #introExample {padding:3px 17px 16px;border:1px solid #8cdfc438;background:#20403f88;border-radius:14px}
 #introExample strong {color:#a1e9d5;font-size:14px}
-#introShuffle {color:#a1e9d5}
+#introShuffle,#introMap {color:#a1e9d5}
 #introExample .row {gap:12px}
 #introIcon {width:49px;height:49px;background:#aff4d916}
 #introName {font-size:19px;line-height:1.16;color:#fff;letter-spacing:-.015em;text-transform:none}
@@ -479,8 +484,8 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
 .introCard footer button {min-height:46px}
 #introPrev {margin-right:auto;margin-left:-9px;gap:3px}
 #introNext {padding:0 21px}
-#introMap {background:#ffffff12}
-#introMap:hover {background:#ffffff1a}
+#introPlay {background:#ffffff12}
+#introPlay:hover {background:#ffffff1a}
 @media(max-width:475px),(max-height:570px){
   #tutorial {--inset:16px}
   .introCard {min-height:min(530px,100%)}
@@ -497,7 +502,7 @@ body:not(.padInput) .forPad,.padInput .forKeys,.forTouch {display:none}
   #introExample {padding:0 12px 12px}
   #introName {font-size:17px}
   #introTravel,#introHint {font-size:14px;margin-top:10px}
-  #introMap span,#introPlay span {display:none}
+  #introMap b,#introHere span {display:none}
 }
 @media(max-width:374px){
   #introPrev {font-size:0;gap:0;min-width:36px}
