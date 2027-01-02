@@ -1,5 +1,19 @@
 # Almería · A tu aire
 
+## Capitanía Marítima y el morro de Levante · 2 de enero de 2027
+
+Desde el [morro de Levante](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Capitania) se ve la torre de Salvamento completa, con la cabina acristalada sobre el muelle y las dos pasarelas rojas. El [paseo hasta Capitanía](http://127.0.0.1:4173/?real&offline&plan=PaseoCapitania) recorre 127 m en el plano incluido y [134 m en el aproximado](http://127.0.0.1:4173/?local&offline&plan=PaseoCapitania). Sube al [pretil de la escollera](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=PretilLevante), baja junto a la torre y sigue la fachada hasta los 19 peldaños de la [entrada de Capitanía](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=PortalCapitania). La visita termina en el rellano exterior.
+
+También se puede llegar andando desde la [Autoridad Portuaria](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=AutoridadPortuaria). Busca **Capitanía Marítima** en el mapa y activa el GPS. Si llegas en coche, la guía continúa a pie al bajar. Se han comprobado la ida, la vuelta y el guardado en la escalera. [Zona S11](docs/capital.md#petición-del-2-de-enero-de-2027) · [Fuentes e interpretación](docs/referencias.md#capitanía-marítima-y-torre-de-salvamento).
+
+En la cartografía incluida, las instrucciones para construir las seis partes del conjunto ocupan 80.316 bytes. Al llegar a Capitanía, esas mallas ocuparon 616.794 bytes en WebGL 2 y 705.614 por software. Las dos salidas a la Universidad las liberaron y las dos vueltas recuperaron el mismo tamaño. Sin red, dos pérdidas de WebGL conservaron el GPS al inicio del paseo y la posición en el rellano. Al cambiar de pestaña y volver se conservó la altura sobre el pretil y la escalera en ambos motores.
+
+Frente a `c505bda`, el arranque en Trajano con Chromium táctil y ASTC mantuvo las 43 peticiones y pasó de 12.983.877 a 12.991.213 bytes comprimidos. La vista pasó de 54,22 a 54,27 MiB de mallas y conservó los 21,93 MiB de texturas.
+
+En dos vueltas con WebGL 2 y Fluido, el pico de mallas pasó de 183,75 a 183,78 MiB. Al volver a Purchena se midieron 172,73 MiB de mallas, 22,26 de texturas y 712,19 de PSS de Chromium. El p95 de las paradas fue de 19,6 y 26,5 ms, frente a 20,9 y 27,8 ms. Las llegadas al puerto no superaron 63 ms por fotograma. Hubo pausas al llegar al Paseo y la Alcazaba en las dos versiones. En una prueba aparte, ninguna de las seis mallas de Capitanía se construyó ni se dibujó al llegar a esos dos puntos.
+
+En Node, frente a `4c63d42`, las dos vueltas mantuvieron 189,64 MiB de pico de mallas lógicas y 159,28 al regresar. El montón de JavaScript pasó de 290,96 a 291,25 MiB y los ArrayBuffer de 101,94 a 102,01 MiB. En tres pasadas de fluidez por versión, la mediana del p95 de preparación pasó de 4,72 a 5,10 ms. Al repetir dos veces con las seis mallas y dos sin ellas en la misma ciudad, dio 4,96 y 4,86 ms respectivamente. En esas rutas solo se construyó la silueta lejana de 47.304 bytes.
+
 ## Cabalgata de Reyes · 1 de enero de 2027
 
 El [desfile desde Puerta de Purchena](http://127.0.0.1:4173/?real&offline&plan=Cabalgata) solo se abre el **5 de enero**, de medianoche a medianoche en Almería. El cortejo virtual reúne seis carrozas. La guía permite saltar entre once tramos del itinerario de 2027 y continuar a pie. El plano incluido cubre unos 2,41 km. El aproximado adapta los enlaces a sus propias calles.

@@ -1,6 +1,7 @@
 import { forecourt } from './forecourt.js'
 import { M } from './mesh.js'
 import { pose } from './math.js'
+import { morroLevante } from './morro-levante.js'
 import { agave } from './nature.js'
 import { connectStreet } from './paseos.js'
 import { enlaceLevante } from './paso-levante.js'
@@ -177,5 +178,7 @@ export function* muelleLevante(world){
   forecourt(world,sede,acceso,99,1063)
   vistas(zona)
   yield
-  yield* enlaceLevante(world.city)
+  const prolongacion=yield* morroLevante(world)
+  yield
+  yield* enlaceLevante(world.city,prolongacion)
 }

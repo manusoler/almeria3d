@@ -21,7 +21,10 @@ const vistas=[
   ['Las Almadrabillas','MonolitoPueblos','Monolito de los 102 pueblos'],
   ['Las Almadrabillas','IndaloPueblos','Indalo y Sol de Villalán'],
   ['Puerto de Almería','PuertaLevante','Muelle de Levante'],
-  ['Puerto de Almería','AutoridadPortuaria','Autoridad Portuaria de Almería']
+  ['Puerto de Almería','AutoridadPortuaria','Autoridad Portuaria de Almería'],
+  ['Puerto de Almería','Capitania','Capitanía Marítima'],
+  ['Puerto de Almería','PretilLevante','Morro de Levante'],
+  ['Puerto de Almería','PortalCapitania','Escalera de Capitanía']
 ]
 
 function comprobar(city,puntos){

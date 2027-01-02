@@ -25,9 +25,13 @@ export function shoreline(land){
         if(inland){nx=-nx;nz=-nz}
         const arena=x>936 || land.front && x>625 && z>1100 && beachU(x,z)> -977.72 ||
           land.front && playaAlmadrabillas(x,z)
+        // Al pie de Capitanía la escollera protege la cara del Cable.
+        // La dársena opuesta conserva el cantil vertical de atraque.
+        const levante=z>971 && z<1141 && x> -260 && x< -142 && nz>.23
         const style=x< -1865 && !quay?'cliff':arena && !quay?'sand':
-          (z>1090 && nz>.05 || x< -1280 && z>820)?'breakwater':'wall'
+          (levante || z>1090 && nz>.05 || x< -1280 && z>820)?'breakwater':'wall'
         const edge={x,z,a,b,nx,nz,dx,dz,style,len:len/count}
+        if(levante)edge.levante=true
         // En los codos del muelle del Cable los dos cantiles dejan un
         // triángulo al descubierto por detrás de la arista. Se guarda la
         // dirección del tramo anterior, aunque quede en otra tesela.
@@ -83,7 +87,7 @@ export function boulder(m,x,y,z,rx,ry,rz,rng,detail,color=0x9e8d7e){
 }
 export function coastalMesh(city,edges,lod,m){
   const detail=lod===2,land=city.land
-  for(const {a,b,x,z,nx,nz,dx,dz,len,style,esquina,inicioCala,finCala} of edges){
+  for(const {a,b,x,z,nx,nz,dx,dz,len,style,levante,esquina,inicioCala,finCala} of edges){
     const r=random(seedAt(x,z))
     const pt=(p,u,y,t=0)=>[p[0]+nx*u+dx*t,y,p[1]+nz*u+dz*t]
     const strip=(lo,hi,y0,y1,c,mat,extra=.14)=>{
@@ -130,9 +134,10 @@ export function coastalMesh(city,edges,lod,m){
       const steps=Math.max(1,Math.ceil(len/(detail?1.31:2.16)))
       for(let i=0;i<steps;i++){
         const t=(i+r()*.52)*len/steps
-        const [u,,v]=pt(a,cliff?r()*2.5-.3:r()*2,0,t)
+        const [u,,v]=pt(a,cliff?r()*2.5-.3:levante?1.63+r()*1.08:r()*2,0,t)
         const size=.83+r()*1.41
-        boulder(m,u,.03,v,size*1.13,size*(cliff?1.19:.64),size,r,detail,cliff?0xb49374:0x938776)
+        if(levante)boulder(m,u,.216,v,size*1.337,size*.869,size*1.25,r,detail,0xc3ac91)
+        else boulder(m,u,.03,v,size*1.13,size*(cliff?1.19:.64),size,r,detail,cliff?0xb49374:0x938776)
         if(cliff && lod) {
           const [xx,,zz]=pt(a,-3.6-r()*4,0,t)
           if(city.net.surface(xx,zz,3.83))continue

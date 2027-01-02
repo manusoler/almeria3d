@@ -11,7 +11,8 @@ import { paso } from './aceras-centro.mjs'
 const paseos=[
   ['PaseoSalmeron','La Chanca','Chafarinas','Jardinera',989,977],
   ['PaseoVelas','Oliveros','TomateVelas','IndaloPueblos',245,137],
-  ['PaseoLevante','Las Almadrabillas','MiradorVelas','AutoridadPortuaria',329,338]
+  ['PaseoLevante','Las Almadrabillas','MiradorVelas','AutoridadPortuaria',329,338],
+  ['PaseoCapitania','Puerto de Almería','Capitania','PortalCapitania',127,134]
 ]
 
 function reanudar(sim){
@@ -65,7 +66,7 @@ export function checkPaseosParque(check,city,plan){
       ['Centro','TempleteParque','Delfines','Remador','Jardinera',...(real?['Favorita']:[])],
       ['Oliveros','TomateVelas'],
       ['Las Almadrabillas','MiradorVelas','CascadaVelas','MonolitoPueblos','IndaloPueblos','Pueblos'],
-      ['Puerto de Almería','PuertaLevante','AutoridadPortuaria']
+      ['Puerto de Almería','PuertaLevante','AutoridadPortuaria','Capitania','PretilLevante','PortalCapitania']
     ]
     for(const [barrio,...keys] of grupos)for(const key of keys){
       const sim=new Simulation(city),vista=barrio?districtEntry(barrio,key):places[key]

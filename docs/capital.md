@@ -6,6 +6,10 @@
 
 Unir Séneca con la Virgen del Mar en el **Centro (H04 y H05)** y la plaza con el Museo de la Guitarra en **Catedral (H03)**. Continuar por los callejones de Encuentro y el barranco de la Hoya en **La Almedina (H02)**.
 
+### Petición del 2 de enero de 2027
+
+- [x] **S11 · Capitanía Marítima.** Desde el [morro de Levante](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Capitania) se ve la torre completa. El [paseo](http://127.0.0.1:4173/?real&offline&plan=PaseoCapitania) pasa por el [pretil de la escollera](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=PretilLevante) y llega al [rellano de Capitanía](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=PortalCapitania). Desde allí se puede volver andando hasta la [Autoridad Portuaria](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=AutoridadPortuaria). Queda por unir Ribera con los accesos de viajeros de la [estación marítima](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Maritima).
+
 ### Petición del 1 de enero de 2027
 
 - [x] **C04, C08 y C06 · Cabalgata de Reyes.** El 5 de enero abre [Puerta de Purchena](http://127.0.0.1:4173/?real&offline&plan=Cabalgata) y elige una de las once paradas hasta el Anfiteatro. Se puede bajar a pie en Orberá, Oliveros y Altamira y volver al inicio. Prioridad antes de la siguiente edición, verificar el paso por Belén y la llegada al Anfiteatro con el nuevo programa. Las calles laterales mantienen los pendientes de sus zonas.
@@ -113,7 +117,7 @@ En **C04** también se puede elegir la [Compañía de María](http://127.0.0.1:4
 | S08 | 2 | Las Almadrabillas y Cable Inglés | [Cable Inglés, memorial, estanque, calistenia y La Ballena. Club de Mar, pantalanes, prismáticos, pistas, dos piscinas y banco frente al mar. Dos puestos de pesca](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=PiscinaClub) | Revisar el encuentro de la zona de patinaje con el carril bici y la entrada desde Ángel Jover. Completar la fachada del varadero | Desde el dique volver a la puerta del Club, pasar entre las dos pistas de pádel y sentarse frente al mar tras las piscinas | 332, 956 |
 | S09 | 2 | Las Velas y desembocadura de la Rambla | [Cascadas de las Velas y plaza de los Pueblos](http://127.0.0.1:4173/?real&offline&barrio=Las%20Almadrabillas&vista=CascadaVelas) | Ajustar pasos y vistas hacia el muelle de Levante desde ambos lados del agua | Llegar desde la Circular y localizar la entrada del puerto | 77, 656 |
 | S10 | 2 | Nicolás Salmerón | [Parque Viejo, plaza de la Marina y fuente de los Peces](http://127.0.0.1:4173/?real&offline&barrio=Casco%20hist%C3%B3rico&vista=PlazaMarina) | Cerrar el paseo de sombra entre ficus, mobiliario y cruces hacia el casco | Ir desde la fuente al acceso de la estación marítima y al Parque Nuevo | -288, 464 |
-| S11 | 2 | Puerto de Almería | [Estación marítima, ferris, tinglado y muelle de Levante](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Maritima) | Dar continuidad al frente de Ribera y los accesos de viajeros | Recorrer el borde permitido del puerto y volver a la parada | -314, 517 |
+| S11 | 2 | Puerto de Almería | [Capitanía Marítima, morro y muelle de Levante, estación marítima, ferris y tinglado](http://127.0.0.1:4173/?real&offline&barrio=Puerto%20de%20Almer%C3%ADa&vista=Capitania) | Dar continuidad al frente de Ribera y los accesos de viajeros | Ir del tinglado a la estación marítima por el borde de Ribera y volver a la parada | -287, 1062 |
 | S12 | 2 | Nueva Almería y Auditorio | [Maestro Padilla, columnata y jardines](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=ColumnataPadilla) | Mejorar la conexión de la salida del teatro con la desembocadura de la avenida | Salir del piano, rodear el auditorio y acercarse al Palmeral | 1733, 1789 |
 | S13 | 3 | Nueva Almería y La Térmica | [Parque de la Enfermería y plaza de Argentina](http://127.0.0.1:4173/?real&offline&barrio=Nueva%20Almer%C3%ADa&vista=Enfermeria) | Revisar el frente de chalés y los pasos del parque hacia la costa | Enlazar el monolito y el paseo marítimo entre tapias y zonas verdes | 2228, 1626 |
 
@@ -290,6 +294,7 @@ El [mapa de trabajo](http://127.0.0.1:4173/docs/capital.html) permite filtrar es
 - [S08 · Pescar en la punta del Club de Mar](http://127.0.0.1:4173/?real&offline&plan=PescaClub)
 - [S08 · Del varadero a los prismáticos del dique del Club de Mar](http://127.0.0.1:4173/?real&offline&plan=PaseoDique)
 - [S08 · Entre las pistas de pádel y las piscinas del Club de Mar hasta el banco de la orilla](http://127.0.0.1:4173/?real&offline&plan=PaseoPiscinaClub)
+- [S11 · Del morro de Levante por la escollera hasta la puerta de Capitanía Marítima](http://127.0.0.1:4173/?real&offline&plan=PaseoCapitania)
 - [N03 · De la calle Granada a la plaza de toros por Vilches](http://127.0.0.1:4173/?real&offline&plan=PaseoVilches)
 - [N03 · De Vilches a San Ildefonso por el portón de la Macarena](http://127.0.0.1:4173/?real&offline&plan=PaseoIldefonso)
 - [N03 · Por las casas bajas de Emilio Berruezo hasta el taller de Arqueros](http://127.0.0.1:4173/?real&offline&plan=PaseoBerruezo)
