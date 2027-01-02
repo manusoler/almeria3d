@@ -125,6 +125,8 @@ export function routeBadges(labels,xy,player,w,h){
   return marks
 }
 
+// Coste de rehacer la lista, en ms, a partir del cual el buscador agrupa las pulsaciones.
+const SEARCH_SLOW=40
 export class Atlas {
   constructor(city) {
     this.city=city
@@ -571,12 +573,17 @@ export class BigMap {
       this.results();this.select(null)
     }
     this.input.addEventListener('input',()=>{
-      this.results()
-      this.announceResults()
+      // Donde rehacer la lista es rápido se responde a cada tecla. Donde
+      // cuesta, como en un móvil modesto, el teclado iba un paso por detrás:
+      // allí se espera a que la escritura haga una pausa.
+      const wait=this.searchCost>SEARCH_SLOW?Math.min(180,this.searchCost*1.5):0
+      clearTimeout(this.searchTimer)
+      this.searchTimer=wait?setTimeout(()=>this.applySearch(),wait):0
+      if(!wait)this.applySearch()
       if(this.selected)this.select(null)
       else if(this.tab==='activities' || this.localMode==='corners' || this.localMode==='districts'){
         clearTimeout(this.mapTimer)
-        this.mapTimer=setTimeout(()=>this.redraw(),85)
+        this.mapTimer=setTimeout(()=>this.redraw(),85+wait)
       }
     })
     this.input.addEventListener('focus',()=>{if(this.selected && canvas.clientWidth<=750)this.select(null)})
@@ -584,6 +591,8 @@ export class BigMap {
       if(e.key!=='Enter' || e.isComposing)return
       // El foco pasa a la ficha: la misma pulsación no debe activar su botón.
       e.preventDefault()
+      // Intro con pulsaciones aún agrupadas debe abrir el resultado de lo escrito.
+      if(this.searchTimer)this.applySearch()
       if(!e.repeat)this.list.querySelector('button')?.click()
     })
     canvas.addEventListener('wheel',e=>{
@@ -767,6 +776,7 @@ export class BigMap {
   // El centro, el zoom y la selección se conservan al volver.
   release(){
     clearTimeout(this.mapTimer)
+    clearTimeout(this.searchTimer)
     cancelAnimationFrame(this.drawing);this.drawing=0
     this.atlas.refresh=null
     this.atlas.tiles.clear()
@@ -778,6 +788,7 @@ export class BigMap {
   }
   redraw(){
     clearTimeout(this.mapTimer)
+    clearTimeout(this.searchTimer)
     cancelAnimationFrame(this.drawing);this.drawing=0
     this.atlas.refresh=()=>this.redraw()
     const w=this.canvas.clientWidth,h=this.canvas.clientHeight
@@ -871,7 +882,18 @@ export class BigMap {
   launch(item){
     if(beginActivity(this.sim,item))this.handlers.close()
   }
+  applySearch(){
+    clearTimeout(this.searchTimer)
+    this.searchTimer=0
+    const start=performance.now()
+    this.results()
+    this.announceResults()
+    this.searchCost=performance.now()-start
+  }
   results(){
+    // Cualquier otra vía que rehaga la lista deja sin efecto la espera.
+    clearTimeout(this.searchTimer)
+    this.searchTimer=0
     const term=terms(this.input.value)
     const match=s=>term.every(t=>s.includes(t))
     const showTours=this.tab==='tours',roads=this.tab==='roads'||this.tab==='new',unseen=this.tab==='new'
