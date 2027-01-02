@@ -102,6 +102,14 @@ export function nombreExacto(item,query){
   return item.nombres?.some(nombre=>terms(nombre).join(' ')===query)
 }
 
+// El lugar cuyo nombre empieza por lo escrito, o lo contiene como palabra
+// completa, es lo que se busca antes que un plan o un taxi que lo citan.
+export function lugarPrincipal(item,query){
+  if(item?.id==null || !query)return false
+  const base=terms(item.name).join(' ')
+  return base.startsWith(query) || (' '+base+' ').includes(' '+query+' ')
+}
+
 export function cornerMatches(words,city){
   const query=words.join(' ')
   const hits=[],corners=districtCorners(city)

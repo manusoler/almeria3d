@@ -14,7 +14,7 @@ import { EXTENT } from './geo.js'
 import { drawAerial } from './aerial.js'
 import { resizeCanvas } from './calidad.js'
 import { MapTiles } from './map-base.js'
-import { cornerMatches, terms, landmarksFor, tip } from './search.js'
+import { cornerMatches, terms, landmarksFor, lugarPrincipal, tip } from './search.js'
 import { cablePath, districts, places, quays, destination } from './almeria.js'
 import { asDistance, at } from './simulation.js'
 
@@ -948,10 +948,12 @@ export class BigMap {
           const title=terms(item.name).join(' ')
           return term.every(t=>title.includes(t))
         })
-        // Al escribir el nombre completo del edificio, Intro debe
+        // Al escribir el nombre del edificio, o su comienzo, Intro debe
         // abrir su ficha antes que un paseo que pasa por su puerta.
-        const exact=candidates[0]?.id!=null && terms(candidates[0].name).join(' ')===term.join(' ')
-        if(named.length<=6)candidates.splice(exact?1:0,0,...named)
+        const query=term.join(' ')
+        let first=0
+        candidates.forEach((item,i)=>{if(lugarPrincipal(item,query))first=i+1})
+        if(named.length<=6)candidates.splice(first,0,...named)
         if(!named.length && plans.length<=6)candidates.push(...plans)
       }
       if(!roads && term.some(t=>/^l\d+$|^(bus|surbus|parada)$/.test(t)))candidates.push(...lineMatches(this.sim.city,term,here))
